@@ -425,6 +425,28 @@ if [ "$fixture_errors" -eq 9 ]; then log_success "Agent roles valid; the failing
 else log_error "agent-roles rule: the failing fixture raised $fixture_errors of 9 errors"; fi
 echo ""
 
+# An unquoted " #" in a frontmatter value starts a YAML comment: Claude Code drops the rest of the value.
+# yaml_comment_errors <files...> prints one line per such value.
+yaml_comment_errors() {
+    awk -v q="'" 'FNR == 1 { fm = ($0 == "---"); next }
+        fm && $0 == "---" { fm = 0 }
+        fm && /^[A-Za-z_-]+:/ {
+            v = $0; sub(/^[A-Za-z_-]+:[[:space:]]*/, "", v); c = substr(v, 1, 1)
+            if (c != "\"" && c != q && c != ">" && c != "|" && (c == "#" || v ~ /[[:space:]]#/))
+                print FILENAME ":" FNR ": an unquoted \" #\" starts a YAML comment; quote the value"
+        }' "$@"
+}
+echo "Validating frontmatter values..."
+while IFS= read -r line; do [ -n "$line" ] && log_error "$line"; done <<< "$(yaml_comment_errors plugins/pd/skills/*/SKILL.md plugins/pd/commands/*.md plugins/pd/agents/*.md)"
+# The failing fixture: one cut value, one quoted value and a "#" in the body; only the first may be flagged.
+yaml_fixture=$(mktemp -d)
+printf -- '---\nname: a\ndescription: cut ## here\nargument-hint: "kept # here"\n---\nbody # not frontmatter\n' > "$yaml_fixture/a.md"
+fixture_errors=$(yaml_comment_errors "$yaml_fixture/a.md" | grep -c . || true)
+rm -rf "$yaml_fixture"
+if [ "$fixture_errors" -eq 1 ]; then log_success "Frontmatter values valid; the failing fixture flags its one cut value"
+else log_error "frontmatter-comment rule: the failing fixture raised $fixture_errors of 1 error"; fi
+echo ""
+
 # Validate commands (commands/*.md - all frontmatter fields are optional per official docs)
 echo "Validating Commands..."
 cmd_count=0

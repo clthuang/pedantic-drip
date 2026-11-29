@@ -1,5 +1,5 @@
 ---
-description: End the session — commit WIP, write ## Now and a handoff entry
+description: "End the session — commit WIP, write ## Now and a handoff entry"
 ---
 
 # /pd:wrap-up
