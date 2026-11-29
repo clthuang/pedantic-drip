@@ -87,19 +87,6 @@ Claude Code plugin providing a structured development workflow—skills, command
 - Required for numbered menus (not ASCII `1. Option` blocks)
 - Required for any user selection
 
-**AskUserQuestion format:**
-```
-AskUserQuestion:
-  questions: [{
-    "question": "Your question",
-    "header": "Category",
-    "options": [
-      {"label": "Option", "description": "What this does"}
-    ],
-    "multiSelect": false
-  }]
-```
-
 **Exceptions (plain text OK):**
 - Informational messages with no choice ("Run /verify to check")
 - Error messages with instructions
@@ -139,32 +126,15 @@ scripts/release-pr.sh minor      # Release: opens the release PR into main; the 
 
 ## Quick Reference
 
-**Naming conventions:** lowercase, hyphens, no spaces
-- Skills: gerund form (`creating-tests`, `reviewing-code`)
-- Agents: action/role (`code-reviewer`, `security-auditor`)
-- Plugins: noun (`datascience-team`)
-
 **Token budget:** SKILL.md <500 lines, <5,000 tokens
 
-**Documentation sync:** When adding, removing, or renaming skills, commands, agents, or hooks in `plugins/pd/`, update:
-- `README.md` — the command tables, the skill list and the skill and agent counts
-- `README_FOR_DEV.md` — the skill tables and the agent groups
-- `plugins/pd/README.md` — component counts table and command/agent tables
-- `plugins/pd/commands/secretary.md` — Specialist Fast-Path table (if renaming agents listed there)
-- `README_FOR_DEV.md` — hooks table (if adding/removing hooks)
+**Documentation sync:** adding, removing or renaming a component in `plugins/pd/` means walking the checklist in `plugins/pd/skills/updating-docs/SKILL.md`.
 
 A hookify rule (`.claude/hookify.docs-sync.local.md`) will remind you on plugin component edits.
 
 **Agent model tiers:** Every `subagent_type:` dispatch must include `model:` (fable/opus/sonnet/haiku) matching the agent's frontmatter. Verify with: `grep -rn 'subagent_type:' plugins/pd/ | wc -l` and confirm each has a nearby `model:` line.
 
 **Reviewer prompt consistency:** Every review prompt carries the return schema pinned in `plugins/pd/references/workflow-results.md` ("The review call"), inline, per `plugins/pd/references/review-call.md` — never prose like "Return assessment with approval status".
-
-**Project-aware config:** `.claude/pd.local.md` fields (injected at session start by `pd-session-start.sh` once the repo is adopted: `/pd:adopt` sets `sop: 1`):
-- `artifacts_root` (default: `docs/dev_artifacts`) — root directory for work items, plans, brainstorms, rca and backlog items
-- `base_branch` (default: `auto` — detects from remote HEAD, falls back to `main`) — merge target branch
-- `release_script` (default: empty) — path to release script, conditional execution
-
-Skills/commands reference these as `{pd_artifacts_root}`, `{pd_base_branch}`, `{pd_release_script}`.
 
 **Base branch for this repo is `main`** — `base_branch: auto` resolves to it from the remote HEAD. Branches merge to `main` through PRs; releases go through `scripts/release-pr.sh`.
 
