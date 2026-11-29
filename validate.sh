@@ -449,7 +449,8 @@ yaml_comment_errors() {
             if (plain >= 0 && ind > plain) { if (rest ~ /^#/ || rest ~ /[[:space:]]#/) flag(); next }
             plain = -1
             if (rest ~ /^#/) next
-            sub(/^- +/, "", rest)
+            # A list item that holds a mapping indents its keys past the "- ".
+            if (match(rest, /^- +/)) { dash = RLENGTH; rest = substr(rest, dash + 1); if (rest ~ /^[A-Za-z0-9_-]+:([[:space:]]|$)/) ind += dash }
             sub(/^[A-Za-z0-9_-]+:([[:space:]]+|$)/, "", rest)
             if (rest == "") next
             c = substr(rest, 1, 1)
@@ -460,8 +461,8 @@ yaml_comment_errors() {
 }
 echo "Validating frontmatter values..."
 while IFS= read -r line; do [ -n "$line" ] && log_error "$line"; done <<< "$(yaml_comment_errors plugins/pd/skills/*/SKILL.md plugins/pd/commands/*.md plugins/pd/agents/*.md)"
-# The failing fixture: four cut values (a plain one, a continued one, a nested one, a CRLF file's) are flagged; the
-# quoted, block, flow-list, comment-line and body "#"s are not.
+# The failing fixture: six cut values (plain, continued, nested, in a list of mappings, a bare list item's
+# continuation, a CRLF file's) are flagged; the quoted, block, flow-list, comment-line and body "#"s are not.
 yaml_fixture=$(mktemp -d)
 cat > "$yaml_fixture/a.md" <<'FIXTURE'
 ---
@@ -477,6 +478,14 @@ long: first line
 hooks:
   PreToolUse:
     - command: printf "x" # cut
+  PostToolUse:
+    - matcher: Bash
+      command: "echo # kept"
+    - matcher: "Edit"
+      command: echo # cut
+items:
+  - first part
+    continued # cut
 quoted: "multi
   line # kept"
 ---
@@ -485,8 +494,8 @@ FIXTURE
 printf -- '---\r\nname: b\r\ndescription: crlf ## cut\r\n---\r\n' > "$yaml_fixture/b.md"
 fixture_errors=$(yaml_comment_errors "$yaml_fixture/a.md" "$yaml_fixture/b.md" | grep -c . || true)
 rm -rf "$yaml_fixture"
-if [ "$fixture_errors" -eq 4 ]; then log_success "Frontmatter values valid; the failing fixture flags its four cut values"
-else log_error "frontmatter-comment rule: the failing fixture raised $fixture_errors of 4 errors"; fi
+if [ "$fixture_errors" -eq 6 ]; then log_success "Frontmatter values valid; the failing fixture flags its six cut values"
+else log_error "frontmatter-comment rule: the failing fixture raised $fixture_errors of 6 errors"; fi
 # A quoted description gets the same checks as a plain one (run in a subshell, so its warnings stay out of the count).
 desc_fixture=$(mktemp -d)
 printf -- '---\nname: a\ndescription: "You can do x. Use when y."\n---\n' > "$desc_fixture/SKILL.md"
