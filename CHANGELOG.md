@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.2.0] - 2026-11-29
+
 ### Changed
 
 - **Finish reads the PR review before every merge.** Outside YOLO too, `/pd:finish-workitem` reads the PR's review comments once the checks pass and stops on an actionable one. Both paths merge with `--match-head-commit`, so a push after the review fails the merge instead of landing unreviewed.
