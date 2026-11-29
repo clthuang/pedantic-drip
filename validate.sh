@@ -26,6 +26,11 @@ log_success() {
     echo -e "${GREEN}✓ $1${NC}"
 }
 
+# Strips one pair of surrounding quotes, so a quoted frontmatter value is checked as its text.
+unquote() {
+    sed -e 's/^"\(.*\)"[[:space:]]*$/\1/' -e "s/^'\(.*\)'[[:space:]]*\$/\1/"
+}
+
 log_info() {
     echo -e "  $1"
 }
@@ -71,7 +76,7 @@ validate_description() {
     local file=$1
     local content=$(cat "$file")
     local frontmatter=$(echo "$content" | sed -n '/^---$/,/^---$/p' | sed '1d;$d')
-    local description=$(echo "$frontmatter" | grep "^description:" | sed 's/^description:[[:space:]]*//')
+    local description=$(echo "$frontmatter" | grep "^description:" | sed 's/^description:[[:space:]]*//' | unquote)
 
     # Check minimum length
     if [ ${#description} -lt 50 ]; then
@@ -263,7 +268,7 @@ validate_command_frontmatter() {
 
     # Check description length (appears in /help output, should be concise)
     if echo "$frontmatter" | grep -q "^description:"; then
-        local desc=$(echo "$frontmatter" | grep "^description:" | sed 's/^description:[[:space:]]*//')
+        local desc=$(echo "$frontmatter" | grep "^description:" | sed 's/^description:[[:space:]]*//' | unquote)
         if [ ${#desc} -gt 80 ]; then
             log_warning "$file: Command description is ${#desc} chars (recommended <=80 for /help output)"
         fi
@@ -426,25 +431,71 @@ else log_error "agent-roles rule: the failing fixture raised $fixture_errors of 
 echo ""
 
 # An unquoted " #" in a frontmatter value starts a YAML comment: Claude Code drops the rest of the value.
-# yaml_comment_errors <files...> prints one line per such value.
+# yaml_comment_errors <files...> prints one line per such value. It follows indentation: a plain value is checked on
+# its own line and on its continuation lines, nested and list values too; quoted, block (> |) and flow ([ {) values
+# are skipped with their deeper lines, as are comment lines. CRLF line ends are stripped first.
 yaml_comment_errors() {
-    awk -v q="'" 'FNR == 1 { fm = ($0 == "---"); next }
-        fm && $0 == "---" { fm = 0 }
-        fm && /^[A-Za-z_-]+:/ {
-            v = $0; sub(/^[A-Za-z_-]+:[[:space:]]*/, "", v); c = substr(v, 1, 1)
-            if (c != "\"" && c != q && c != ">" && c != "|" && (c == "#" || v ~ /[[:space:]]#/))
-                print FILENAME ":" FNR ": an unquoted \" #\" starts a YAML comment; quote the value"
+    awk -v q="'" '
+        function flag() { print FILENAME ":" FNR ": an unquoted \" #\" starts a YAML comment; quote the value" }
+        { sub(/\r$/, "") }
+        FNR == 1 { fm = ($0 == "---"); skip = plain = -1; next }
+        !fm { next }
+        $0 == "---" { fm = 0; next }
+        /^[[:space:]]*$/ { next }
+        {
+            match($0, /^ */); ind = RLENGTH; rest = substr($0, ind + 1)
+            if (skip >= 0 && ind > skip) next
+            skip = -1
+            if (plain >= 0 && ind > plain) { if (rest ~ /^#/ || rest ~ /[[:space:]]#/) flag(); next }
+            plain = -1
+            if (rest ~ /^#/) next
+            sub(/^- +/, "", rest)
+            sub(/^[A-Za-z0-9_-]+:([[:space:]]+|$)/, "", rest)
+            if (rest == "") next
+            c = substr(rest, 1, 1)
+            if (c == "\"" || c == q || c == ">" || c == "|" || c == "[" || c == "{") { skip = ind; next }
+            if (c == "#" || rest ~ /[[:space:]]#/) flag()
+            plain = ind
         }' "$@"
 }
 echo "Validating frontmatter values..."
 while IFS= read -r line; do [ -n "$line" ] && log_error "$line"; done <<< "$(yaml_comment_errors plugins/pd/skills/*/SKILL.md plugins/pd/commands/*.md plugins/pd/agents/*.md)"
-# The failing fixture: one cut value, one quoted value and a "#" in the body; only the first may be flagged.
+# The failing fixture: four cut values (a plain one, a continued one, a nested one, a CRLF file's) are flagged; the
+# quoted, block, flow-list, comment-line and body "#"s are not.
 yaml_fixture=$(mktemp -d)
-printf -- '---\nname: a\ndescription: cut ## here\nargument-hint: "kept # here"\n---\nbody # not frontmatter\n' > "$yaml_fixture/a.md"
-fixture_errors=$(yaml_comment_errors "$yaml_fixture/a.md" | grep -c . || true)
+cat > "$yaml_fixture/a.md" <<'FIXTURE'
+---
+name: a
+description: cut ## here
+argument-hint: "kept # here"
+allowed-tools: ["Bash(printf ' # kept')", Read]
+summary: >
+  kept # literal
+# a comment line
+long: first line
+  continued ## cut
+hooks:
+  PreToolUse:
+    - command: printf "x" # cut
+quoted: "multi
+  line # kept"
+---
+body # not frontmatter
+FIXTURE
+printf -- '---\r\nname: b\r\ndescription: crlf ## cut\r\n---\r\n' > "$yaml_fixture/b.md"
+fixture_errors=$(yaml_comment_errors "$yaml_fixture/a.md" "$yaml_fixture/b.md" | grep -c . || true)
 rm -rf "$yaml_fixture"
-if [ "$fixture_errors" -eq 1 ]; then log_success "Frontmatter values valid; the failing fixture flags its one cut value"
-else log_error "frontmatter-comment rule: the failing fixture raised $fixture_errors of 1 error"; fi
+if [ "$fixture_errors" -eq 4 ]; then log_success "Frontmatter values valid; the failing fixture flags its four cut values"
+else log_error "frontmatter-comment rule: the failing fixture raised $fixture_errors of 4 errors"; fi
+# A quoted description gets the same checks as a plain one (run in a subshell, so its warnings stay out of the count).
+desc_fixture=$(mktemp -d)
+printf -- '---\nname: a\ndescription: "You can do x. Use when y."\n---\n' > "$desc_fixture/SKILL.md"
+desc_warnings=$(validate_description "$desc_fixture/SKILL.md")
+rm -rf "$desc_fixture"
+case $desc_warnings in
+    *third-person*) log_success "Quoted descriptions get the description checks" ;;
+    *) log_error "description checks: a quoted second-person description raised no third-person warning" ;;
+esac
 echo ""
 
 # Validate commands (commands/*.md - all frontmatter fields are optional per official docs)

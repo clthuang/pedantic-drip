@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Three skill and command descriptions were cut short.** An unquoted ` ##` in `description:` starts a YAML comment, so Claude saw only "…playbook — shape.md" for `designing` and `specifying`, and "…commit WIP, write" for `wrap-up`. The values are quoted, and `validate.sh` now errors on an unquoted ` #` in any skill, command or agent frontmatter value.
+- **Three skill and command descriptions were cut short.** An unquoted ` ##` in `description:` starts a YAML comment, so Claude saw only "…playbook — shape.md" for `designing` and `specifying`, and "…commit WIP, write" for `wrap-up`. The values are quoted, and `validate.sh` now errors on an unquoted ` #` in any skill, command or agent frontmatter value, continued and nested values included. Its description checks also read a quoted description without its quotes, so quoting no longer skips the length and third-person checks.
 
 ## [8.1.0] - 2026-11-27
 
