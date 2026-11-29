@@ -1,6 +1,6 @@
 ---
 name: specifying
-description: The Criteria stage's playbook — shape.md ## Requirements as observable expectations, calvin cycles through calvin-runner, and the user's sign-off; also an express work item's mini-spec. Use when a work item is in phase specify, or an express work item needs its mini-spec.
+description: "The Criteria stage's playbook — shape.md ## Requirements as observable expectations, calvin cycles through calvin-runner, and the user's sign-off; also an express work item's mini-spec. Use when a work item is in phase specify, or an express work item needs its mini-spec."
 ---
 
 # Specifying

@@ -56,7 +56,7 @@ This repository uses a two-level plugin system:
 
 **Location:** `skills/{skill-name}/SKILL.md`
 
-**Required Structure** (`name`: lowercase and hyphens only, gerund form preferred; `validate.sh` reads the whole value, so keep comments out of the frontmatter):
+**Required Structure** (`name`: lowercase and hyphens only, gerund form preferred; an unquoted ` #` in a value starts a YAML comment and Claude Code drops the rest, so quote such a value (`validate.sh` errors on one)):
 ```markdown
 ---
 name: skill-name-gerund

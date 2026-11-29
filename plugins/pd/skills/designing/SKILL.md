@@ -1,6 +1,6 @@
 ---
 name: designing
-description: The Contracts stage's playbook — shape.md ## Design with its Architecture diagram, one contract block per module and the Test strategy, reviewed by the review call. Use when a work item is in phase design, or when writing or reviewing `## Design`.
+description: "The Contracts stage's playbook — shape.md ## Design with its Architecture diagram, one contract block per module and the Test strategy, reviewed by the review call. Use when a work item is in phase design, or when writing or reviewing `## Design`."
 ---
 
 # Designing
