@@ -7,6 +7,7 @@ origin: brainstorms/2026-12-01-recursive-goal-aligned-problem-solving.md
 roadmap:
   - workitem: workitems/2026-12-02-agent-brief-carries-why-and-done
   - planned: decision-records-for-every-decision
+  - planned: default-constitution-and-goals-statement
   - planned: small-problems-run-as-one-node
     after: [agent-brief-carries-why-and-done]
   - planned: split-status-for-oversized-tasks
@@ -53,10 +54,14 @@ Next: Criteria for the first work item, agent-brief-carries-why-and-done. decisi
 **Order.**
 - **First, in parallel:**
   - agent-brief-carries-why-and-done (problem 2): every delegated agent gets the why, its definition of done, the principles, and its ancestors' definitions of done as written, calvin'd at the handoff;
-  - decision-records-for-every-decision (problem 3).
+  - decision-records-for-every-decision (problem 3);
+  - default-constitution-and-goals-statement: the default constitution the owner asked for (PRD goal 5), plus the goals-and-appetite statement agents decide against (problem 3).
 - **Then, both after the brief:**
   - small-problems-run-as-one-node (problem 1);
   - split-status-for-oversized-tasks.
 - **Last,** autonomy-trial-on-uncut-problem (problem 4): one problem the owner would normally cut down, handed over uncut, with YOLO on. Nested depth and a combine check at each node get built only if this trial needs them.
 
 ## Log
+
+## 2026-12-02 00:58+08:00 note
+Added `planned: default-constitution-and-goals-statement`, with no dependency. The owner asked for a default constitution (PRD goal 5, decision@2026-12-01 21:15+08:00), and the first five-item roadmap left it out by mistake. The first work item's shape.md names it as the home for principles.
