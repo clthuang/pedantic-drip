@@ -254,7 +254,7 @@ The advisors returned findings without an `evidence_quality` field, so each grad
 
 ## Now
 
-Next: the owner decides Open Question Q1 (a staged roadmap, one work item, or park), asked at promotion.
+Next: calvin cycle 1 on this PRD (ledger: agent_sandbox/2026-12-01/recursive-problem-solving/calvin-cycle-1.md), then revise, then a merit study by agents. Promotion waits until after the merit study.
 
 ## Links
 
@@ -294,3 +294,7 @@ Corrections from the research run, re-derived by the conductor:
 - The baseline in note@2026-12-01 21:12+08:00 counted line 4 of each log, a template example `A (user, verbatim): "Yes."`. Recount of `^A \(user, verbatim\)` over the four logs: 65 lines, less 4 template lines, gives 61 owner answers: 46 "(Recommended)", 6 plain approvals (4 "Signed off", 2 "Met"), 9 in the owner's own words. 52 of 61 (85%) added nothing beyond the recommendation.
 - "Tried already: YOLO mode" overstates it: no decision answered `A (conductor, on the user's behalf):` exists under docs/dev_artifacts. YOLO shipped in 8.1.0 (CHANGELOG.md:21) and is unused in this repo, not a failed trial.
 - pd has an inert constitution: docs/dev_artifacts/knowledge-bank/constitution.md, which no tooling reads.
+
+## 2026-12-01 21:49+08:00 decision
+Q: how should the recursive, goal-aligned pd move forward: a staged roadmap, one work item, park, or drop?
+A (user, verbatim): "Firstly deploy calvin to review the doc and then revise and then deploy agents to help me to investigate the idea and study its merit first."
