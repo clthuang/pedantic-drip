@@ -15,13 +15,13 @@ pd runs every piece of work through a fixed sequence of stages, at a depth chose
 - **The owner finds this "too choreographed and rigid".** All four rigidities hurt: fixed phase order, fixed depth, gate overhead and escalation friction. — Evidence: User input (decision@2026-12-01 21:12+08:00)
 - **Questions don't help the owner decide.** Questions "required further chats to get the useful details", and the owner is "not sure if I am making better quality decisions or not". — Evidence: User input (decision@2026-12-01 21:12+08:00)
 - **The logs agree.** The four current-format work item logs hold 61 owner answers. 46 took the option marked "(Recommended)" and 6 were plain approvals. — Evidence: the `^A \(user, verbatim\)` lines in `docs/dev_artifacts/workitems/2026-11-03-*/log.md` and `2026-11-26-stage-yolo-decisions-secretary-entry/log.md`, excluding each log's line 4, which is a template example (note@2026-12-01 21:42+08:00)
-- **Nobody knows whether a ruling helped.** No work item log has a `defect` entry, the only kind that records a problem found after merge. — Evidence: the `^## .* defect` grep over `docs/dev_artifacts/workitems` (research run, finding F24)
+- **Nobody knows whether a ruling helped.** No work item log has a `defect` entry, the only kind that records a problem found after merge. — Evidence: a `^## .* defect` grep over `docs/dev_artifacts/workitems` matches nothing
 
 The research argues that this bundles two problems. That is a judgment for the owner to weigh, not a ruling:
 
 - **Delegated authority:** what the owner decides, how questions reach them, and whether their rulings help. This is the pain the logs measure. — Evidence: the figures above
 - **Work shape:** fixed phase order and fixed depth, which is what recursion addresses.
-  - **The logs show no size failures.** None of the 16 backward moves in the four logs cites task size. — Evidence: the `(back)` entries in the four logs (finding F4)
+  - **The logs show no size failures.** None of the 16 backward moves in the four logs cites task size. — Evidence: the `(back)` entries in the four logs; their `Reason:` lines name review gates, calvin, a wrong test baseline, contract changes and post-finish review findings
   - **But the logs can't show them.** An executor has no way to report "too big", so that absence is partly blind. — Evidence: `plugins/pd/workflows/implement-tasks.js:38-39`
 
 ## Goals
@@ -44,7 +44,7 @@ The owner chose these at decision@2026-12-01 21:15+08:00. The measures attached 
   - **Measure:** review calls and tokens per one-file change, compared with today's express path. — Assumption: needs verification
 - **SC3. Quality holds.** Backward moves and post-merge defects per work item are no worse than the baseline.
   - **Backward-move baseline:** 2, 6, 4 and 4 per item. — Evidence: the `(back)` entries in the four logs
-  - **Defect baseline:** none exists, because no `defect` entries exist. — Evidence: finding F24
+  - **Defect baseline:** none exists, because no `defect` entries exist. — Evidence: a `^## .* defect` grep over `docs/dev_artifacts/workitems` matches nothing
   - **So outcome recording has to start before the redesign ships.**
 - **SC4. Each question can be decided in one read.** Every question to the owner carries Context, Implications, Premortem and Recommendation, checked mechanically the way the `Hard stop:` prefix is checked today. — Evidence: User input; the existing check is `plugins/pd/hooks/pd-yolo-guard.sh:181`
 - **SC5. A default constitution is in place.**
@@ -81,13 +81,13 @@ The owner chose these at decision@2026-12-01 21:15+08:00. The measures attached 
 - **Tickets go stale.** Tickets get left open, and tracking decays. A ticket's state is computed from files and logs, never stored separately. — Evidence: field report, "issues that never got closed" (https://dev.to/frankiey/herding-coding-agents-with-beads-5a32); thin-pd plan: "Project tracking goes stale" (`docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:551`)
 - **Parallel siblings edit the constitution at once.** Only the root writes the constitution; other nodes propose amendments. — Assumption: needs verification
 - **An owner question in the middle of a run ends the run.** — Evidence: "No mid-run user input" (https://code.claude.com/docs/en/workflows)
-- **The decision log grows too long to audit.** Today the conductor settles 32 to 52 calvin questions per plan without writing an entry for each one. — Evidence: `docs/dev_artifacts/workitems/2026-11-03-worktree-management-pd/log.md:192` and the two sibling logs (finding F9)
+- **The decision log grows too long to audit.** Today the conductor settles 32 to 52 calvin questions per plan without writing an entry for each one. — Evidence: `docs/dev_artifacts/workitems/2026-11-03-worktree-management-pd/log.md:192` and the two other 2026-11-03 logs
 
 ## Constraints
 
 **Behavioral**
 - **The owner owns goals, non-goals and risk appetite; agents own technical choices.** — Evidence: User input
-- **The owner leans toward thoroughness.** Of the 9 answers in the owner's own words, 4 asked for more than the agent proposed: "Run a 4th calvin cycle", "One more re-review", "Fix all four", "Fix all three before merging". Agents deciding alone must apply that appetite. — Evidence: the work item logs cited in finding F15
+- **The owner leans toward thoroughness.** Of the 9 answers in the owner's own words, 4 asked for more than the agent proposed: "Run a 4th calvin cycle", "One more re-review", "Fix all four", "Fix all three before merging". Agents deciding alone must apply that appetite. — Evidence: `docs/dev_artifacts/workitems/2026-11-03-codebase-explorer-uses-codegraph/log.md:74`, `2026-11-03-commit-guard-sees-wrapped-commits/log.md:97`, `2026-11-03-worktree-management-pd/log.md:372`, `2026-11-26-stage-yolo-decisions-secretary-entry/log.md:671`
 - **The repo's standing rules apply:** no backward compatibility, plugin portability, project-aware paths, uv. — Evidence: CLAUDE.md "Key Principles"
 - **Whether one-way doors always reach the owner is open** (Q4).
 
@@ -132,7 +132,7 @@ The owner chose these at decision@2026-12-01 21:15+08:00. The measures attached 
 
   — Evidence: User input; Spec Kit's constitution is written only by its own command and read by the others (https://github.com/github/spec-kit/blob/main/templates/commands/constitution.md)
 - **FR10. Tree view.** `pd-status` shows the node tree, its open nodes and its push-backs. The view is computed from files and logs, never stored separately. — Evidence: `plugins/pd/scripts/pd-status:44` computes roadmap progress this way today
-- **FR11. Outcome records.** A defect found after merge gets a `defect` entry, so SC3 can be measured. — Evidence: the `defect` kind exists (`plugins/pd/references/log-entries.md:146-152`) but has never been used (finding F24)
+- **FR11. Outcome records.** A defect found after merge gets a `defect` entry, so SC3 can be measured. — Evidence: the `defect` kind exists (`plugins/pd/references/log-entries.md:146-152`), but no log has used it
 
 **Non-functional**
 - **NFR1. Cost scales with the problem:** a change that fits one session costs one node. — Evidence: assessment.md ("Cost on small work")
@@ -144,7 +144,7 @@ The owner chose these at decision@2026-12-01 21:15+08:00. The measures attached 
 ## Non-Goals
 
 - **A database-backed tracker,** such as Beads on Dolt or the retired `entities.db`. — Evidence: https://github.com/steveyegge/beads ("powered by Dolt"); `CHANGELOG.md:233`
-- **Logging every small decision,** such as each calvin adjudication. This waits on the logging rule (Q2). — Evidence: finding F9
+- **Logging every small decision,** such as each calvin adjudication. This waits on the logging rule (Q2). — Evidence: `docs/dev_artifacts/workitems/2026-11-03-worktree-management-pd/log.md:192`
 - **Backward compatibility with the current phase sequence.** — Evidence: CLAUDE.md "Key Principles"
 - **Fewer questions as a goal in itself.** The owner didn't choose it. — Evidence: User input (decision@2026-12-01 21:15+08:00)
 
@@ -154,9 +154,9 @@ One `research-fanout` run produced 27 findings (run@2026-12-01 21:42+08:00).
 
 **What pd has today**
 - **Splitting:** an executor can't report that a task is too big. The only exits are `wrong-test`, which sends the task back to Plan, and a hard stop after three fix cycles. — Evidence: `plugins/pd/workflows/implement-tasks.js:36-39,67`; `plugins/pd/skills/implementing/SKILL.md:32`
-- **Depth:** triage sets it once, and it didn't predict cost. The two small items cost 5.2M and 8.4M tokens; the two standard items cost 9.6M and 16.4M. — Evidence: the `metrics` entries in the four logs (finding F2)
+- **Depth:** triage sets it once, and it didn't predict cost. The two small items cost 5.2M and 8.4M tokens; the two standard items cost 9.6M and 16.4M. — Evidence: the `metrics` entries at `docs/dev_artifacts/workitems/2026-11-03-codebase-explorer-uses-codegraph/log.md:269`, `2026-11-03-commit-guard-sees-wrapped-commits/log.md:501`, `2026-11-03-worktree-management-pd/log.md:504` and `2026-11-26-stage-yolo-decisions-secretary-entry/log.md:650`
 - **Tickets:** no work item has a parent. A roadmap plan is a one-level parent with `after:` dependencies, and its progress is computed. It can't nest, and at finish it never verifies its children's combined work. — Evidence: `plugins/pd/scripts/pd-new:4-8`; `plugins/pd/scripts/pd-status:43-64`; `plugins/pd/skills/finishing-branch/SKILL.md:23`
-- **Retired ticket tooling:** pd built parent/child, dependency and ready-task tooling before. The owner retired it on 2026-10-14 (ruling D9, "Retire all") because 22 of its 43 MCP tools had no caller and its tracking went stale. — Evidence: `docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:505-512,551`; `CHANGELOG.md:378`
+- **Retired ticket tooling:** pd built parent/child, dependency and ready-task tooling before. The owner retired it on 2026-10-14 (ruling D9, "Retire all") because 22 of its 43 MCP tools had no caller and its tracking went stale. — Evidence: `docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:509-512,551,1099`; `CHANGELOG.md:378`
 - **Decision log:** `log.md` has 12 entry kinds, and none of them is split, re-split, escalation or combine. The six-label decision record applies only to decisions made on the owner's behalf, and none has been recorded yet: YOLO is unused. — Evidence: `plugins/pd/references/log-entries.md:7,28`; `plugins/pd/scripts/pd_common.py:24`; note@2026-12-01 21:42+08:00
 - **Decisions inside a run:** agents in a workflow run have nowhere to record a decision. — Evidence: `plugins/pd/skills/workflow-transitions/SKILL.md:8`
 - **Owner questions:** the only rules are the `Hard stop:` prefix and a preview under 20 lines. No rule requires context, implications, a premortem or a recommendation. — Evidence: `plugins/pd/skills/workflow-transitions/SKILL.md:45-46`
@@ -184,7 +184,7 @@ One `research-fanout` run produced 27 findings (run@2026-12-01 21:42+08:00).
   — Evidence: https://arxiv.org/html/2503.13657v3; https://cognition.com/blog/dont-build-multi-agents; https://www.anthropic.com/engineering/multi-agent-research-system
 
 **Contradictions, stated rather than averaged**
-- **The owner's sketch checks size up front; ADaPT splits on failure.** pd's own triage estimates didn't predict cost (finding F2).
+- **The owner's sketch checks size up front; ADaPT splits on failure.** pd's own triage estimates didn't predict cost (see Depth, above).
 - **The owner asked for "a total rethink" and a ticket per branch.** All three advisors advise testing cheap assumptions first. Thin pd itself is unmeasured: four work items exist, and its own comparison needs about twenty (`docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:1074`).
 - **The owner asked for a recommendation in every question.** The weak evidence on automation bias suggests a prominent recommendation gets rubber-stamped.
 
