@@ -31,6 +31,8 @@ Next: Criteria for the first work item, agent-brief-carries-why-and-done. decisi
 
 ## Why
 
+**The long-term vision** (decision@2026-12-02 00:59+08:00): "The long term vision is that I can just speak to the secretary and the secretary will ask me some clarification questions on the objectives and constraints and then just figure out the rest". Each item below moves toward it. The owner answers questions about objectives and constraints once, at the root, and agents work out everything else against the principles, logging every decision.
+
 **What the owner wants.** The owner asked for four things (decision@2026-12-02 00:28+08:00 in the PRD's log):
 1. **Small problems shouldn't run the whole workflow.**
 2. **The same principles and rigor at every size,** starting with "every agent is clear on the why and the definition of done of the delegated task".
@@ -59,9 +61,13 @@ Next: Criteria for the first work item, agent-brief-carries-why-and-done. decisi
 - **Then, both after the brief:**
   - small-problems-run-as-one-node (problem 1);
   - split-status-for-oversized-tasks.
-- **Last,** autonomy-trial-on-uncut-problem (problem 4): one problem the owner would normally cut down, handed over uncut, with YOLO on. Nested depth and a combine check at each node get built only if this trial needs them.
+- **Last,** autonomy-trial-on-uncut-problem (problem 4, and the vision's first full test): the owner gives the secretary one problem they would normally cut down, uncut. The secretary asks only about objectives and constraints, then the rest runs with YOLO on. Success means no further question reaches the owner except one-way doors, and the owner reads the decision log afterwards. Nested depth and a combine check at each node get built only if this trial needs them.
 
 ## Log
 
 ## 2026-12-02 00:58+08:00 note
 Added `planned: default-constitution-and-goals-statement`, with no dependency. The owner asked for a default constitution (PRD goal 5, decision@2026-12-01 21:15+08:00), and the first five-item roadmap left it out by mistake. The first work item's shape.md names it as the home for principles.
+
+## 2026-12-02 00:59+08:00 decision
+Q: (unprompted, during the first work item's Criteria) what is the long-term aim?
+A (user, verbatim): "The long term vision is that I can just speak to the secretary and the secretary will ask me some clarification questions on the objectives and constraints and then just figure out the rest"
