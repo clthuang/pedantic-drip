@@ -5,7 +5,7 @@ title: Principle-driven problem solving at every size
 status: active
 origin: brainstorms/2026-12-01-recursive-goal-aligned-problem-solving.md
 roadmap:
-  - planned: agent-brief-carries-why-and-done
+  - workitem: workitems/2026-12-02-agent-brief-carries-why-and-done
   - planned: decision-records-for-every-decision
   - planned: small-problems-run-as-one-node
     after: [agent-brief-carries-why-and-done]
