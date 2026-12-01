@@ -10,8 +10,7 @@ status: active
 
 ## Now
 
-run in flight: research-fanout session 7532aef4-05ce-47f6-8491-9e326e1062f9
-Next: write the PRD from the run's findings, then ask promote, park or drop.
+Next: write the PRD from the research run's findings, then ask promote, park or drop.
 
 ## Links
 
@@ -41,3 +40,13 @@ A (user, verbatim): "we need to have a way of tracking the branching and and how
 ## 2026-12-01 21:19+08:00 note
 The owner selected none of the four proposed constraints and answered with a requirement and "This probably require a total rethink", so "existing stack only" is not a constraint. The repo's standing rules still bind (CLAUDE.md "Key Principles": no backward compatibility, plugin portability, project-aware paths, uv). Whether one-way doors always reach the owner stays an open question for the PRD.
 Research: research-fanout, because the question spans the codebase, prior art on the web and existing skills. Lenses: pre-mortem, opportunity-cost, first-principles (the owner expects a total rethink).
+
+## 2026-12-01 21:42+08:00 run research-fanout — finished
+Session: 7532aef4-05ce-47f6-8491-9e326e1062f9  Agents: 7. Tokens: 226468. Journal: ~/.claude/projects/-Users-terry-projects-pedantic-drip/7532aef4-05ce-47f6-8491-9e326e1062f9/subagents/workflows/wf_b9d6b9f8-48a/journal.jsonl
+Reason: the question spans the codebase, prior art on the web and existing skills. Lenses: pre-mortem, opportunity-cost, first-principles. 27 findings, stopped: none.
+
+## 2026-12-01 21:42+08:00 note
+Corrections from the research run, re-derived by the conductor:
+- The baseline in note@2026-12-01 21:12+08:00 counted line 4 of each log, a template example `A (user, verbatim): "Yes."`. Recount of `^A \(user, verbatim\)` over the four logs: 65 lines, less 4 template lines, gives 61 owner answers: 46 "(Recommended)", 6 plain approvals (4 "Signed off", 2 "Met"), 9 in the owner's own words. 52 of 61 (85%) added nothing beyond the recommendation.
+- "Tried already: YOLO mode" overstates it: no decision answered `A (conductor, on the user's behalf):` exists under docs/dev_artifacts. YOLO shipped in 8.1.0 (CHANGELOG.md:21) and is unused in this repo, not a failed trial.
+- pd has an inert constitution: docs/dev_artifacts/knowledge-bank/constitution.md, which no tooling reads.
