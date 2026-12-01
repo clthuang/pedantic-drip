@@ -1,0 +1,62 @@
+---
+id: 2026-12-02-principle-driven-problem-solving-every
+type: plan
+title: Principle-driven problem solving at every size
+status: active
+origin: brainstorms/2026-12-01-recursive-goal-aligned-problem-solving.md
+roadmap:
+  - planned: agent-brief-carries-why-and-done
+  - planned: decision-records-for-every-decision
+  - planned: small-problems-run-as-one-node
+    after: [agent-brief-carries-why-and-done]
+  - planned: split-status-for-oversized-tasks
+    after: [agent-brief-carries-why-and-done]
+  - planned: autonomy-trial-on-uncut-problem
+    after: [decision-records-for-every-decision, small-problems-run-as-one-node, split-status-for-oversized-tasks]
+---
+# Principle-driven problem solving at every size
+
+<!-- State lives only in the frontmatter above; history only in ## Log (plugins/pd/references/log-entries.md). Format: plugins/pd/references/doc-format.md. -->
+
+## Now
+
+Next: Criteria for the first work item, agent-brief-carries-why-and-done. decision-records-for-every-decision has no dependency and can start beside it.
+
+## Links
+
+- The PRD, its merit study and the owner's rulings: `docs/dev_artifacts/brainstorms/2026-12-01-recursive-goal-aligned-problem-solving.md`
+
+
+
+## Why
+
+**What the owner wants.** The owner asked for four things (decision@2026-12-02 00:28+08:00 in the PRD's log):
+1. **Small problems shouldn't run the whole workflow.**
+2. **The same principles and rigor at every size,** starting with "every agent is clear on the why and the definition of done of the delegated task".
+3. **Principles and metrics specified well enough** that decisions can be delegated.
+4. **More and more autonomy.**
+
+**What the merit study found.** The study, re-scored after the owner pointed out that pd's logs only hold work already cut to fit pd, supports the following:
+- **Small items run the full chain.** The two small items ran 12 and 21 review rounds on 5.2M and 8.4M tokens.
+- **An executor in plan mode is never pointed at the why** (`plugins/pd/workflows/implement-tasks.js:45-47`).
+- **Recursion's depth is unproven.** Usage logs can't show it, and prior art shows no measured gain on software work.
+
+**The owner's rulings.**
+- **Rigor floor** (decision@2026-12-02 00:34+08:00). Every node, at any size, keeps:
+  - a clear why and a measurable definition of done, checked before work starts;
+  - an independent check against that definition;
+  - every decision logged;
+  - full review, QA and security at merge.
+- **Calvin** runs on every cross-context handoff. It sits apart from the workflow's ceremony.
+- **The roadmap** is the five work items below (decision-2@2026-12-02 00:34+08:00).
+
+**Order.**
+- **First, in parallel:**
+  - agent-brief-carries-why-and-done (problem 2): every delegated agent gets the why, its definition of done, the principles, and its ancestors' definitions of done as written, calvin'd at the handoff;
+  - decision-records-for-every-decision (problem 3).
+- **Then, both after the brief:**
+  - small-problems-run-as-one-node (problem 1);
+  - split-status-for-oversized-tasks.
+- **Last,** autonomy-trial-on-uncut-problem (problem 4): one problem the owner would normally cut down, handed over uncut, with YOLO on. Nested depth and a combine check at each node get built only if this trial needs them.
+
+## Log

@@ -2,7 +2,7 @@
 id: 2026-12-01-recursive-goal-aligned-problem-solving
 type: brainstorm
 title: Recursive goal-aligned problem solving with decision logs
-status: active
+status: done
 ---
 # Recursive goal-aligned problem solving with decision logs
 
@@ -58,7 +58,13 @@ The owner's words come first in each goal; anything the conductor added is marke
 5. **"A default constitution":** the project's architecture, structure and design conventions. If none exists, create a basic one; it "needs to be maintained and updated as the project evolves". — Evidence: User input (note@2026-12-01 23:20+08:00; decision@2026-12-01 21:15+08:00)
 6. **Every question that reaches the owner has "clear context, implications, premortem summary and your recommendation".** — Evidence: User input (decision@2026-12-01 21:15+08:00)
 7. **The same principles and rigor at every size, and every delegated agent is clear on the why and the definition of done.** — Evidence: User input (decision@2026-12-02 00:28+08:00)
-   - **Proposal, the conductor's reading:** rigor is the principles every node keeps, whatever its size. Ceremony scales with size and risk: calvin cycles, separate design and plan documents, and their reviews.
+   - **The rigor floor every node keeps, whatever its size** (the owner's ruling, decision@2026-12-02 00:34+08:00):
+     - a clear why and a measurable definition of done, checked before work starts;
+     - an independent check against that definition;
+     - every decision logged;
+     - full review, QA and security at merge.
+   - **Ceremony scales with size and risk:** separate design and plan stages and their reviews.
+   - **Calvin is not ceremony:** "Calvin is orthogonal to the problem solving workflow… Calvin should still be ran on everything cross context." It runs on every handoff between contexts. — Evidence: User input (decision@2026-12-02 00:34+08:00)
 
 **Proposal: the owner's goals and risk appetite in writing.** Goal 1 needs them recorded somewhere agents can read; today they aren't (Q1). The owner set one default (decision@2026-12-01 23:20+08:00): be thorough at sign-off and keep the steps in between light.
 
@@ -129,6 +135,7 @@ The owner chose SC1, SC2, SC3 and SC4 at decision@2026-12-01 21:15+08:00 and nam
 **Behavioral**
 - **Agents decide "aligned with my goal but not relying on my technical capability".** — Evidence: User input
 - **Risk appetite:** thorough at sign-off, light in between. Full review and QA happen where work is signed off or merged; inside the tree, each node runs its proof and its parent's combine check. — Evidence: User input (decision@2026-12-01 23:20+08:00)
+- **Calvin runs on every cross-context handoff,** whatever the node's size. It catches "accidental assumptions or unspecified assumptions being passed on" and is separate from the workflow's ceremony. — Evidence: User input (decision@2026-12-02 00:34+08:00)
 - **The repo's standing rules apply:** no backward compatibility, plugin portability, project-aware paths, uv. — Evidence: CLAUDE.md "Key Principles"
 
 **Technical**
@@ -427,12 +434,12 @@ For the merit study, and then for Criteria:
 
 1. **Merit study: done** (see Merit Study). The owner has asked for it (decision@2026-12-01 21:49+08:00).
 2. **Re-scored after the owner's correction** (decision@2026-12-02 00:28+08:00): the verdicts that rest on usage logs are now Can't tell, and the recommendation is reordered around the owner's four problems.
-3. **The owner rules on the rigor floor for small problems and on the direction,** then promotion.
+3. **The owner's rulings** (decision@2026-12-02 00:34+08:00 and decision-2): the principles floor, calvin on every cross-context handoff, and a staged roadmap.
 4. **On promotion,** Criteria writes `shape.md` from this PRD and runs calvin on it. That's a second calvin run: this cycle ran on the PRD.
 
 ## Now
 
-Next: the owner rules on the rigor floor for small problems and on the direction (Next Steps, step 3).
+Promoted → plans/2026-12-02-principle-driven-problem-solving-every.md.
 
 ## Links
 
@@ -534,3 +541,14 @@ Merit study re-scored after the decision above.
   - a plan-mode executor is not pointed at ## Requirements (`plugins/pd/workflows/implement-tasks.js:45-47`, `plugins/pd/templates/plan.md:12-19`).
 - **Edited:** the PRD's Problem Statement, Goals (goal 7), Merit Study (re-scoring block, revised recommendation), Next Steps and Now.
 - **Memory:** the correction is saved as `feedback_usage_data_preselected.md`.
+
+## 2026-12-02 00:34+08:00 decision
+Q: what must every node keep, however small? (Options: a principles floor with calvin only above small; calvin at every node; calvin at the root only.)
+A (user, verbatim): "Go with 1 but Calvin is orthogonal to the problem solving workflow. Calvin is purely there to catch communication sloppinesses. So Calvin should still be ran on everything cross context. It is to ensure no accidental assumptions or unspecified assumptions being passed on."
+
+## 2026-12-02 00:34+08:00 decision-2
+Q: how should this move forward: a staged roadmap of the five revised steps, one work item first, or park?
+A (user, verbatim): "Staged roadmap (Recommended)"
+
+## 2026-12-02 00:35+08:00 note
+Promoted → plans/2026-12-02-principle-driven-problem-solving-every.md, a roadmap of five work items, per decision-2@2026-12-02 00:34+08:00. Each work item branches from main once this brainstorm and the plan reach main.
