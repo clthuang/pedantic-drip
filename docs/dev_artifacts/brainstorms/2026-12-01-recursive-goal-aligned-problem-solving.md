@@ -28,12 +28,20 @@ pd already does part of this, but the owner finds it "still a bit too choreograp
   — Evidence: the `^A \(user, verbatim\)` lines in `docs/dev_artifacts/workitems/2026-11-03-*/log.md` and `2026-11-26-stage-yolo-decisions-secretary-entry/log.md`, excluding each log's line 4, which is a template example (note@2026-12-01 21:42+08:00)
 - **No outcome is recorded for any ruling.** No log has a `defect` entry, so nobody can tell whether a ruling helped. That doesn't mean no defects happened: post-merge problems may sit in backlog lines or retros instead. — Evidence: a `^## .* defect` grep over `docs/dev_artifacts/workitems` matches nothing
 
+**The owner's four problems** (decision@2026-12-02 00:28+08:00):
+
+1. **Small problems run the whole workflow:** "running the full workflow on small problems that may not need it."
+2. **The same principles and rigor at every size:** "dynamically scale the problem solving principles consistently across different problems sizes while keeping the same rigor while working with multiple agents." The first principle: "every agent is clear on the why and the definition of done of the delegated task", so the breakdown below it "remains aligned, architecturally consistent and maintainable".
+3. **Principles that let decisions be delegated:** "further deepen and advocate the principle driven problem solving so that decisions can be delegated and decentralised since the metrics and principles are all specified".
+4. **The direction:** "ultimately, I'm trying to move towards a more and more autonomous problem solving framework".
+
 **The two parts of the problem, as the research sees them.** This is a judgment for the merit study to test, not a ruling:
 
 - **Delegated authority:** what the owner decides, how questions reach them, and whether their rulings help. The decision tally above is the only measure here.
 - **Work shape:** fixed phase order and fixed depth. Recursion is the owner's proposed remedy.
   - **The logs show no size failures.** None of the 16 backward moves in the four logs cites task size; their `Reason:` lines name review gates, calvin, a wrong test baseline, contract changes and post-finish review findings. — Evidence: the `(back)` entries in the four logs
   - **The logs couldn't show size failures:** an executor has no way to report "too big". — Evidence: `plugins/pd/workflows/implement-tasks.js:38-39`
+  - **The logs are a pre-selected sample.** The owner scopes work to fit pd's current limits before handing it over, so the logs can't show failures on work pd was never given. — Evidence: User input (decision@2026-12-02 00:28+08:00)
   - **Whether recursion improves anything measurable** is the merit study's main question.
 
 ## Goals
@@ -49,6 +57,8 @@ The owner's words come first in each goal; anything the conductor added is marke
    - **Conductor's reading:** "the bottom layer" is the branching node's own children.
 5. **"A default constitution":** the project's architecture, structure and design conventions. If none exists, create a basic one; it "needs to be maintained and updated as the project evolves". — Evidence: User input (note@2026-12-01 23:20+08:00; decision@2026-12-01 21:15+08:00)
 6. **Every question that reaches the owner has "clear context, implications, premortem summary and your recommendation".** — Evidence: User input (decision@2026-12-01 21:15+08:00)
+7. **The same principles and rigor at every size, and every delegated agent is clear on the why and the definition of done.** — Evidence: User input (decision@2026-12-02 00:28+08:00)
+   - **Proposal, the conductor's reading:** rigor is the principles every node keeps, whatever its size. Ceremony scales with size and risk: calvin cycles, separate design and plan documents, and their reviews.
 
 **Proposal: the owner's goals and risk appetite in writing.** Goal 1 needs them recorded somewhere agents can read; today they aren't (Q1). The owner set one default (decision@2026-12-01 23:20+08:00): be thorough at sign-off and keep the steps in between light.
 
@@ -291,6 +301,27 @@ The questions and criteria below were fixed before launch (note-2@2026-12-01 23:
 - **What the goals need:** five of the six goals need no recursion, and the sixth is satisfied by its own premise.
 - **The strongest design is feasible and light,** but the evidence supports building it last, behind a test.
 
+**Re-scored after the owner's correction (decision@2026-12-02 00:28+08:00).** The owner pre-scopes work to fit pd's limits, so the usage logs are a pre-selected sample. Verdicts that rest on them change; the others stand.
+
+- **S2 and S3: from Against to Can't tell.** Few sizing failures in logs of pre-cut work say nothing about work pd was never given. The one large request handed over uncut, item 114's "Do them all in one go", was over-ambitious. — Evidence: `docs/dev_artifacts/workitems/114-pd-data-model-hardening/retro.md:43`
+- **S5, goal 3: from Against to Can't tell,** for the same reason. S5's other readings are logical, not drawn from usage, and stand.
+- **S1 stands, and supports problem 1.** The bias doesn't touch it: that work was already small, and it still ran the whole chain.
+  - **Review load:** the two small-mode items ran 12 and 21 review rounds by S1's count, with 4 calvin review entries each.
+  - **Tokens:** 5,172,211 and 8,441,493.
+  - **No express item:** none of the four measured items ran express.
+
+  — Evidence: `docs/dev_artifacts/workitems/2026-11-03-codebase-explorer-uses-codegraph/log.md:269`; `docs/dev_artifacts/workitems/2026-11-03-commit-guard-sees-wrapped-commits/log.md:501`; the logs' `review` entries
+- **S4 and S6 stand:** neither uses pd's logs.
+- **New code fact for problem 2 (verified).**
+  - **What a plan-mode executor reads:** its task block, the plan's shared terms and its contract in `## Design`.
+  - **Its definition of done:** its test cases and proving command, each case tagged with the requirement it proves (`[B1]`).
+  - **What it is never told to read:** `## Requirements`, which holds the why. An express executor is told to read it.
+
+  — Evidence: `plugins/pd/workflows/implement-tasks.js:45-47`; `plugins/pd/templates/plan.md:12-19`
+- **The old step 4 can't fire as written.** Its trigger, a split child needing its own split on real work, needs work the owner didn't pre-cut. The trial has to be a problem the owner would normally cut down, handed over uncut.
+
+The table keeps the verdicts as first scored, before the correction.
+
 | Question | Verdict against the fixed criteria | Key evidence |
 |---|---|---|
 | S1 Cost by stage | **Partly for** | Overhead is real but small, and recursion isn't needed to cut it (details below). |
@@ -345,18 +376,23 @@ The questions and criteria below were fixed before launch (note-2@2026-12-01 23:
 - **Size:** a desk estimate of a few hundred to about 1,000 lines, against base scripts of 1,000, 626, 294, 280 and 316 lines (verified). Deleting phases or modes is a thin-pd-scale rewrite and needs new owner rulings, since thin pd's D8 kept design and planning as separate stages (`docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:1097`).
 - **The light check between levels has four candidate forms.** Thinning the plan-stage reviews would push their seven pre-code catches to sign-off.
 
-**What the study recommends, in order:**
-1. **Build the recorders and the delegated-authority pieces.** None of them changes the shape of work:
-   - a goals-and-appetite statement beside the constitution;
-   - a decision record for every decision, with Context and Recommendation;
+**What the study recommends, revised for the owner's four problems (decision@2026-12-02 00:28+08:00):**
+1. **One node contract for every size (problems 1 and 2).** Every delegated agent gets:
+   - the why, meaning the problem and the owner's goals;
+   - its definition of done;
+   - the principles, meaning the constitution and the goals-and-appetite statement;
+   - pointers to its ancestors' definitions of done, read as written.
+
+   The rigor floor is the same at every size; ceremony scales.
+2. **Principles and decision records (problem 3):**
+   - every decision recorded, with Context and Recommendation;
    - an always-on question-format check;
    - `Supersedes:`;
    - a decision trace on `defect`;
-   - a "needed more" marker;
-   - a too-big executor status.
-2. **Run one real work item with YOLO on.** No on-behalf decision has been recorded yet.
-3. **Add a `split` status** that re-plans into the same `plan.md` and is logged as a `split` entry, never as a backward move.
-4. **Build nested depth, per-node combine, and any phase or mode deletion** only after a split child is seen needing its own split on real work.
+   - a "needed more" marker.
+3. **Small problems run as one node (problem 1):** the clarity check, the work, an independent check against the definition of done, then the full review at merge, with no separate design or plan stage.
+4. **Split as needed:** a `split` executor status that re-plans into the same `plan.md`, logged as a `split` entry, never as a backward move.
+5. **An autonomy trial (problem 4):** one problem the owner would normally cut down, handed over uncut, with YOLO on. The owner reads the decision log afterwards. Nested depth and a combine check at each node get built only if that trial needs them.
 
 **Not verified:**
 - **Anything run:** nothing was.
@@ -390,12 +426,13 @@ For the merit study, and then for Criteria:
 ## Next Steps
 
 1. **Merit study: done** (see Merit Study). The owner has asked for it (decision@2026-12-01 21:49+08:00).
-2. **The owner reads the findings, then chooses:** the study's staged order, a different scope, one work item, park, or drop.
-3. **On promotion,** Criteria writes `shape.md` from this PRD and runs calvin on it. That's a second calvin run: this cycle ran on the PRD.
+2. **Re-scored after the owner's correction** (decision@2026-12-02 00:28+08:00): the verdicts that rest on usage logs are now Can't tell, and the recommendation is reordered around the owner's four problems.
+3. **The owner rules on the rigor floor for small problems and on the direction,** then promotion.
+4. **On promotion,** Criteria writes `shape.md` from this PRD and runs calvin on it. That's a second calvin run: this cycle ran on the PRD.
 
 ## Now
 
-Next: the owner reads the Merit Study, then chooses the next step (Next Steps, step 2).
+Next: the owner rules on the rigor floor for small problems and on the direction (Next Steps, step 3).
 
 ## Links
 
@@ -479,3 +516,21 @@ Reason: merit study questions S5 and S6 (note-2@2026-12-01 23:24+08:00). Lenses:
 
 ## 2026-12-01 23:42+08:00 note
 Merit study complete. S1, S2 and S3 ran as investigation-agent dispatches (subagent tokens 218374, 98848, 59024) and S4 as an internet-researcher dispatch (32969). Reports: agent_sandbox/2026-12-01/recursive-problem-solving/merit-study/. Verdicts against the fixed criteria: S1 partly for, S2 against, S3 against, S4 against (unproven), S5 against, S6 for in its light form; the PRD's Merit Study section gives the evidence.
+
+## 2026-12-02 00:28+08:00 decision
+Q: (unprompted, after the merit study) what does the owner make of the findings?
+A (user, verbatim): "Existing usage data cannot be fully relied on as I normally already scoped the problem to suit pd's current design limitations. Some of the problems that I want to address are:
+1) running the full workflow on small problems that may not need it.
+2) dynamically scale the problem solving principles consistently across different problems sizes while keeping the same rigor while working with multiple agents. The first principle is that every agent is clear on the why and the definition of done of the delegated task. This ensures the subsequent task breakdown remains aligned, architecturally consistent and maintainable.
+3) further deepen and advocate the principle driven problem solving so that decisions can be delegated and decentralised since the metrics and principles are all specified
+4) ultimately, I'm trying to move towards a more and more autonomous problem solving framework"
+
+## 2026-12-02 00:28+08:00 note
+Merit study re-scored after the decision above.
+- **Changed:** S2, S3 and S5's goal-3 reading go from Against to Can't tell, because they rest on usage logs of pre-cut work.
+- **Unchanged:** S1, S4, S6 and S5's other readings, which don't rest on usage.
+- **Checked against the code:**
+  - the two small-mode items' metrics lines (codegraph log:269, commit-guard log:501);
+  - a plan-mode executor is not pointed at ## Requirements (`plugins/pd/workflows/implement-tasks.js:45-47`, `plugins/pd/templates/plan.md:12-19`).
+- **Edited:** the PRD's Problem Statement, Goals (goal 7), Merit Study (re-scoring block, revised recommendation), Next Steps and Now.
+- **Memory:** the correction is saved as `feedback_usage_data_preselected.md`.
