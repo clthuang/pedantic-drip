@@ -10,7 +10,8 @@ status: active
 
 ## Now
 
-Next: Clarify — success criteria in measurable terms (asked 2026-12-01 21:12+08:00). Then constraints, then research.
+run in flight: research-fanout session 7532aef4-05ce-47f6-8491-9e326e1062f9
+Next: write the PRD from the run's findings, then ask promote, park or drop.
 
 ## Links
 
@@ -28,3 +29,15 @@ A (user, verbatim): "pd should also keep a decision logs in general and also wit
 Who it affects: the owner, the only user of pd (personal tooling across their projects).
 Tried already: YOLO mode (agents decide on the owner's behalf with decision records, off by default, per session); triage depths standard, small and express; backward phase moves (wrong-test, rejected verify finding, risk tag).
 Baseline, counted from `A (user` and `(back)` lines in the 4 work item logs that use the current format: owner rulings per item 6, 11, 13 and 39; backward moves per item 2, 6, 4 and 4. 46 of 66 owner rulings took the option marked "(Recommended)" and 11 more were plain approvals.
+
+## 2026-12-01 21:15+08:00 decision
+Q: which of these count as success: fewer, better questions (at most 3 per work item); every decision logged; depth fits the problem; quality holds?
+A (user, verbatim): "Every decision logged, Depth fits the problem, Quality holds, quality of the how each question is presented to me. They should have clear context, implications, premortem summary and your recommendation. Also, we need to create a default constitution "
+
+## 2026-12-01 21:19+08:00 decision
+Q: which constraints bind the design: existing stack only; no backward compat; keep per-node invariants; one-way doors reach the owner?
+A (user, verbatim): "we need to have a way of tracking the branching and and how the recurssion unwraps. I imagine each branching needs to have a ticket or something and then the when the bottom layer completes, the branching node should be responsible to verify and QA and push back if changes are required. This probably require a total rethink."
+
+## 2026-12-01 21:19+08:00 note
+The owner selected none of the four proposed constraints and answered with a requirement and "This probably require a total rethink", so "existing stack only" is not a constraint. The repo's standing rules still bind (CLAUDE.md "Key Principles": no backward compatibility, plugin portability, project-aware paths, uv). Whether one-way doors always reach the owner stays an open question for the PRD.
+Research: research-fanout, because the question spans the codebase, prior art on the web and existing skills. Lenses: pre-mortem, opportunity-cost, first-principles (the owner expects a total rethink).
