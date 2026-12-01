@@ -312,7 +312,8 @@ For the merit study, and then for Criteria:
 
 ## Now
 
-Next: the merit study by agents (Next Steps, step 1). Promotion waits until after it.
+run in flight: research-fanout session 7532aef4-05ce-47f6-8491-9e326e1062f9
+Next: the merit study (note@2026-12-01 23:24+08:00): S1-S4 as four dispatches, S5-S6 as the research-fanout run. Then the findings go to the owner before any promotion question.
 
 ## Links
 
@@ -376,3 +377,16 @@ To the owner: 3 rows (65, 66, 105), answered by decision@2026-12-01 23:20+08:00.
 Resolved by revision: the PRD now quotes the owner's words, marks every conductor extension "Proposal", fixes the triage-cost claim (row 102), the Route B nesting claim (row 108), the citations (rows 48, 63, 75, 84, 86) and the Next Steps (rows 107, 110-113), and adds the trace from the four rigidities to the requirements (row 99).
 Answered from evidence: rows 16 and 34 (the owner's first message, note@2026-12-01 23:20+08:00), row 33 (`plugins/pd/hooks/pd-yolo-guard.sh:11`: the guard runs only with YOLO on), row 74 (`plugins/pd/scripts/phase-gate.sh:77`).
 Left open as Open Questions Q1-Q15, for the merit study and then Criteria: the rows on the logging scope, split trigger, caps, rework, escalation, node storage, tickets for leaves, risk, invariants, retired tooling, YOLO, after-the-fact disagreement and recommendation prominence.
+
+## 2026-12-01 23:24+08:00 note
+Calvin cycle 1 outcomes, kept here because the ledger file is gitignored: resolved rows 1-8, 10-20, 24-25, 27, 31-36, 39-43, 48-51, 53-59, 63-78, 80-81, 84-89, 91-93, 96-97, 99-105, 107-113 (87); open rows 9 (Q1), 21 and 62 (Q2), 22-23, 38 and 79 (Q3), 28-30 (Q4), 44-47 (Q6), 60 (Q7), 61 and 90 (Q8), 94-95 (Q10), 98 (Q11), 82-83 (Q13), 37 (Q14), 26 (Criteria), 52 (the merit study) (25); dismissed row 106 (1).
+
+## 2026-12-01 23:24+08:00 note-2
+Merit study plan, fixed before launch per the owner's ruling (decision@2026-12-01 21:49+08:00). It's a desk study: no script runs, so any feasibility verdict is a desk verdict. Briefs quote the owner's sketch and rulings from this Log and treat the PRD's Research Summary and Strategic Analysis as claims to test.
+- S1 Cost by stage: in the four current-format items, how much of the tokens, owner questions and backward moves came from stages or review rounds that changed nothing? For merit: a material share did, so fixed phase order costs something a node flow could cut. Against: the costly stages are the ones that caught the rework.
+- S2 The 16 backward moves: for each, would a node flow (the owner's sketch, thorough at sign-off) avoid it, keep it, or move it earlier? For: most are avoided or moved earlier. Against: most are kept, or the node flow adds rework.
+- S3 Older history: across the 136 retros and the knowledge bank, how often does splitting or re-planning trouble appear, compared with contract and spec trouble? For: it recurs. Against: it's rare.
+- S4 Prior art on software work, starting with RDD (arXiv 2505.02576): does recursive or as-needed decomposition improve outcomes on software tasks? For: measured gains on coding tasks. Against: no gains, or a single-thread agent doing as well.
+- S5 Each owner goal: for each of the PRD's six goals, does the owner's method deliver it, is recursion needed for it, and what observation would show it failing? For: at least one goal only recursion delivers. Against: every goal can be delivered without recursion.
+- S6 Strongest version: the best design of the owner's method inside Claude Code's limits and the owner's appetite, with what it would cost and break. For: it delivers the goals without re-growing the retired tracker or adding gates. Against: the limits force something heavier than today's pd.
+Dispatch: S1, S2 and S3 to investigation-agent, S4 to internet-researcher, S5 and S6 to one research-fanout run with the lenses feasibility and working-backwards.
