@@ -10,143 +10,190 @@ status: active
 
 ## Problem Statement
 
-pd runs every piece of work through a fixed sequence of stages, at a depth chosen once at triage, and sends questions to the owner when a technical event happens.
+The owner's request, inspired by recursion, is a general way to solve problems (note@2026-12-01 23:20+08:00 quotes it verbatim):
 
-- **The owner finds this "too choreographed and rigid".** All four rigidities hurt: fixed phase order, fixed depth, gate overhead and escalation friction. — Evidence: User input (decision@2026-12-01 21:12+08:00)
-- **Questions don't help the owner decide.** Questions "required further chats to get the useful details", and the owner is "not sure if I am making better quality decisions or not". — Evidence: User input (decision@2026-12-01 21:12+08:00)
-- **The logs agree.** The four current-format work item logs hold 61 owner answers. 46 took the option marked "(Recommended)" and 6 were plain approvals. — Evidence: the `^A \(user, verbatim\)` lines in `docs/dev_artifacts/workitems/2026-11-03-*/log.md` and `2026-11-26-stage-yolo-decisions-secretary-entry/log.md`, excluding each log's line 4, which is a template example (note@2026-12-01 21:42+08:00)
-- **Nobody knows whether a ruling helped.** No work item log has a `defect` entry, the only kind that records a problem found after merge. — Evidence: a `^## .* defect` grep over `docs/dev_artifacts/workitems` matches nothing
+- **Clarify:** is the intent and success criteria clear and measurable? If not, push upward, to the human or to the agent that issued the work.
+- **Split:** if it's clear but too big for one session, check the existing docs and code for architecture, structure and design conventions; create a basic constitution if none exists; then break the work down.
+- **Do:** if it's clear and small enough, do it and verify it against the definition of done.
 
-The research argues that this bundles two problems. That is a judgment for the owner to weigh, not a ruling:
+pd already does part of this, but the owner finds it "still a bit too choreographed and rigid". — Evidence: User input (decision@2026-12-01 21:12+08:00)
 
-- **Delegated authority:** what the owner decides, how questions reach them, and whether their rulings help. This is the pain the logs measure. — Evidence: the figures above
-- **Work shape:** fixed phase order and fixed depth, which is what recursion addresses.
-  - **The logs show no size failures.** None of the 16 backward moves in the four logs cites task size. — Evidence: the `(back)` entries in the four logs; their `Reason:` lines name review gates, calvin, a wrong test baseline, contract changes and post-finish review findings
-  - **But the logs can't show them.** An executor has no way to report "too big", so that absence is partly blind. — Evidence: `plugins/pd/workflows/implement-tasks.js:38-39`
+- **Four rigidities hurt:** fixed phase order, fixed depth, gate overhead and escalation friction. — Evidence: User input (decision@2026-12-01 21:12+08:00)
+- **Questions don't help the owner decide:** they "required further chats to get the useful details", and the owner is "not sure if I am making better quality decisions or not". — Evidence: User input (decision@2026-12-01 21:12+08:00)
+- **The logs are consistent with that doubt, but they can't prove it.** The four current-format work item logs hold 61 owner answer lines:
+  - **46 took the option marked "(Recommended)".**
+  - **6 were plain approvals.**
+  - **Picking the recommended option may reflect its position rather than agreement.**
+
+  — Evidence: the `^A \(user, verbatim\)` lines in `docs/dev_artifacts/workitems/2026-11-03-*/log.md` and `2026-11-26-stage-yolo-decisions-secretary-entry/log.md`, excluding each log's line 4, which is a template example (note@2026-12-01 21:42+08:00)
+- **No outcome is recorded for any ruling.** No log has a `defect` entry, so nobody can tell whether a ruling helped. That doesn't mean no defects happened: post-merge problems may sit in backlog lines or retros instead. — Evidence: a `^## .* defect` grep over `docs/dev_artifacts/workitems` matches nothing
+
+**The two parts of the problem, as the research sees them.** This is a judgment for the merit study to test, not a ruling:
+
+- **Delegated authority:** what the owner decides, how questions reach them, and whether their rulings help. The decision tally above is the only measure here.
+- **Work shape:** fixed phase order and fixed depth. Recursion is the owner's proposed remedy.
+  - **The logs show no size failures.** None of the 16 backward moves in the four logs cites task size; their `Reason:` lines name review gates, calvin, a wrong test baseline, contract changes and post-finish review findings. — Evidence: the `(back)` entries in the four logs
+  - **The logs couldn't show size failures:** an executor has no way to report "too big". — Evidence: `plugins/pd/workflows/implement-tasks.js:38-39`
+  - **Whether recursion improves anything measurable** is the merit study's main question.
 
 ## Goals
 
-1. **Agents decide in line with the owner's goals,** not the owner's technical judgment. — Evidence: User input
-2. **Every decision and every branching is logged:** each split, re-split, escalation and combine. — Evidence: User input
-3. **Depth comes from the problem,** not from a choice made once at triage. — Evidence: User input ("Depth fits the problem")
-4. **Every branching is a tracked ticket.** When its children finish, the branching node verifies and runs QA on their combined work, and pushes back when changes are needed. — Evidence: User input (decision@2026-12-01 21:19+08:00)
-5. **A default constitution** exists for projects that have none, and is kept current as the project evolves. — Evidence: User input
-6. **Every question that reaches the owner carries** clear context, implications, a premortem summary and a recommendation. — Evidence: User input
+The owner's words come first in each goal; anything the conductor added is marked "Proposal".
+
+1. **Agents make decisions "aligned with my goal but not relying on my technical capability".** — Evidence: User input (decision@2026-12-01 21:12+08:00)
+2. **"Every decision logged",** and "each branching should be logged". — Evidence: User input (decisions@2026-12-01 21:12 and 21:15+08:00)
+   - **Branchings named by the owner:** splits; a re-split is a split.
+   - **Proposal:** escalation, combine and push-back are logged as branchings too.
+3. **"Depth fits the problem."** — Evidence: User input (decision@2026-12-01 21:15+08:00)
+4. **"Each branching needs to have a ticket or something".** "When the bottom layer completes, the branching node should be responsible to verify and QA and push back if changes are required." — Evidence: User input (decision@2026-12-01 21:19+08:00)
+   - **Conductor's reading:** "the bottom layer" is the branching node's own children.
+5. **"A default constitution":** the project's architecture, structure and design conventions. If none exists, create a basic one; it "needs to be maintained and updated as the project evolves". — Evidence: User input (note@2026-12-01 23:20+08:00; decision@2026-12-01 21:15+08:00)
+6. **Every question that reaches the owner has "clear context, implications, premortem summary and your recommendation".** — Evidence: User input (decision@2026-12-01 21:15+08:00)
+
+**Proposal: the owner's goals and risk appetite in writing.** Goal 1 needs them recorded somewhere agents can read; today they aren't (Q1). The owner set one default (decision@2026-12-01 23:20+08:00): be thorough at sign-off and keep the steps in between light.
 
 ## Success Criteria
 
-The owner chose these at decision@2026-12-01 21:15+08:00. The measures attached to them are proposals for the Criteria stage to confirm.
+The owner chose SC1, SC2, SC3 and SC4 at decision@2026-12-01 21:15+08:00 and named the constitution in the same answer. Every measure is a proposal for the Criteria stage to settle.
 
-- **SC1. Every decision is logged.** Each decision that meets the logging rule (open question Q2), and each split, re-split, escalation, combine and push-back, has a log entry with its rationale. `pd-lint` fails a branching that has no entry. — Assumption: needs verification (the logging rule isn't defined yet)
+- **SC1. Every decision is logged, and so is every branching.**
+  - **Mechanical check:** a child node names its parent, and `pd-lint` fails a child whose parent has no split entry naming it.
+  - **What counts as "a decision"** is open (Q2); the criterion stays as the owner gave it.
 - **SC2. Depth fits the problem.**
   - **A change that fits one session completes as one node,** with no separate specify, design or plan stage.
-  - **A node that fails as a leaf is split without asking the owner.**
-  - **Measure:** review calls and tokens per one-file change, compared with today's express path. — Assumption: needs verification
-- **SC3. Quality holds.** Backward moves and post-merge defects per work item are no worse than the baseline.
-  - **Backward-move baseline:** 2, 6, 4 and 4 per item. — Evidence: the `(back)` entries in the four logs
-  - **Defect baseline:** none exists, because no `defect` entries exist. — Evidence: a `^## .* defect` grep over `docs/dev_artifacts/workitems` matches nothing
-  - **So outcome recording has to start before the redesign ships.**
-- **SC4. Each question can be decided in one read.** Every question to the owner carries Context, Implications, Premortem and Recommendation, checked mechanically the way the `Hard stop:` prefix is checked today. — Evidence: User input; the existing check is `plugins/pd/hooks/pd-yolo-guard.sh:181`
-- **SC5. A default constitution is in place.**
-  - **Installed** when a project has none;
-  - **read** by every node before it splits;
-  - **amended** with a date and a reason on each change. — Evidence: User input
+  - **A node that turns out too big is split without asking the owner,** whatever triggers the split (Q3).
+  - **Measure:** fewer review calls and fewer tokens than today's express path for comparable changes. The threshold is open.
+- **SC3. Quality holds:** rework and post-merge defects are no worse than the baseline.
+  - **The baseline is thin:** four items, with 2, 6, 4 and 4 backward moves, too few to tell a real change from noise.
+  - **The redesign needs a larger baseline:** older items, or the next items run under today's pd.
+  - **Outcome recording must start first.**
+  - **"Rework" in a tree** (re-splits, push-backs, backward moves) is open (Q4).
+
+  — Evidence: the `(back)` entries in the four logs
+- **SC4. A question can be decided in one read.**
+  - **Required labels:** every question to the owner carries Context, Implications, Premortem and Recommendation, and a check refuses one that lacks a label.
+  - **Measure (proposal):** the share of questions the owner marks "needed more". Labels being present doesn't prove a question is decidable.
+- **SC5. Proposal: decision quality becomes visible.** Each `defect` entry names the decision entry it traces to, so the owner can see which rulings, theirs or an agent's, led to rework. — Evidence: User input ("not sure if I am making better quality decisions")
+- **SC6. The constitution is in place.**
+  - **Owner's words:** a project with none gets a basic one, and it's kept current.
+  - **Proposal:** each split entry cites the constitution version it read, so reading it is observable.
 
 ## User Stories
 
-- **As the owner,** I state a goal and what done means. Agents work out the depth, the split and the technical choices, and I read their decision log afterwards.
-- **As the owner,** when a question reaches me, the question alone is enough to decide: the context, what each option implies, how it could fail, and the agent's recommendation.
+- **As the owner,** I state a goal and what done means. Agents work out the depth, the split and the technical choices in line with my goals, and every decision they make is logged.
+- **As the owner,** when a question reaches me, the question alone is enough to decide: the context, what each option implies, a premortem, and the agent's recommendation.
 - **As the owner,** I can see the tree: which node split into what, which nodes are open, which pushed back on a child, and why.
-- **As a branching node,** when my children finish, I combine their work, verify it against my definition of done, and send a child back with a reason when it falls short.
-- **As a leaf node,** when my task turns out bigger than one session, I report "split me" with proposed children instead of spending three fix cycles failing.
+- **As a branching node,** when my children finish, I verify and run QA on their combined work against my definition of done, and push a child back when changes are needed.
+- **As a node that turns out too big,** I report that I need splitting, with proposed children.
 
 ## Use Cases
 
-1. **Small fix.** The owner asks for a fix. The root node is clear and fits one session, so it does the work and verifies it. That produces one decision entry and no stage ceremony.
+1. **Small fix.** The root node is clear and fits one session, so it does the work and runs its proving command. An agent other than the doer verifies it; a root has no parent, so that's an independent verifier, as Verify is today. Its decisions are logged.
 2. **Feature.**
-   - **Split:** the root is clear but too big. It reads the constitution and splits into three children, each with an intent, a definition of done, its interfaces to its siblings, and an order.
-   - **Combine:** the children run as leaves. The root combines their work, verifies it, and pushes one child back. The child fixes its part, and the root passes.
-3. **Wrong size guess.** A leaf tries, fails, and reports `split` with proposed children. Its parent splits it again, logs the re-split, and the work continues.
-4. **Unclear child.** A child can't make its definition of done measurable, so it escalates to its parent. The parent answers from its own context or the constitution. Only a conflict between goals, or a one-way door, becomes an owner question, in the full format.
-5. **New project.** A project with no constitution gets the default one before its first split.
+   - **Split:** the root is clear but too big. It reads the constitution and splits into children, each with an intent, a definition of done, its interfaces to its siblings, and an order.
+   - **Combine:** the children finish. The root verifies and runs QA on their combined work, and pushes one child back with a reason. The child fixes its part, and the root passes.
+3. **Wrong size guess.** A node reports that it needs splitting. Its parent splits it again and logs the re-split.
+4. **Unclear child.** A child can't make its definition of done measurable, so it escalates to its parent. The parent answers from its own context or the constitution. If it can't, the question moves up the chain. At the root, it reaches the owner only when the escalation rule (FR8, Q5) lets it through, and in the full question format.
+5. **New project.** A project with no constitution gets a basic one before its first split.
 
 ## Edge Cases & Error Handling
 
-- **Runaway depth.** Use a depth cap and a budget cap, and require each child to be strictly smaller than its parent. — Evidence: `agent_sandbox/2026-12-01/recursive-problem-solving/assessment.md` ("Wrong size guess"); ADaPT caps depth at 3 or 4 (https://arxiv.org/abs/2311.05772)
-- **A leaf overrates its own success.** The doer's "done" isn't trusted: someone other than the doer verifies it. — Evidence: ADaPT App. F, "slightly over-estimates its overall task success" (https://arxiv.org/html/2311.05772)
-- **Endless push-back.** A parent may reject a child at most three times; after that, the question escalates one level up. — Evidence: pd's three-cycle cap, `plugins/pd/workflows/verify-change.js:96`
-- **A parent's check misses defects at the seams.** pd's one whole-branch verify let blockers through to later reviewers four times on one work item. — Evidence: `docs/dev_artifacts/workitems/2026-11-26-stage-yolo-decisions-secretary-entry/log.md:540,592,673,744`; MAST: "the presence of a verifier is not a silver bullet" (https://arxiv.org/html/2503.13657v3)
-- **Siblings make conflicting decisions without saying so.** Siblings need to read each other's decision entries, so the log also coordinates siblings, not only audits them. — Evidence: Cognition, "Actions carry implicit decisions" (https://cognition.com/blog/dont-build-multi-agents)
-- **Intent drifts down the tree.** Each node carries its ancestors' definitions of done verbatim, by pointer. — Evidence: CLAUDE.md "Author-restated literals drift across artifacts" (features 119 and 126)
-- **Tickets go stale.** Tickets get left open, and tracking decays. A ticket's state is computed from files and logs, never stored separately. — Evidence: field report, "issues that never got closed" (https://dev.to/frankiey/herding-coding-agents-with-beads-5a32); thin-pd plan: "Project tracking goes stale" (`docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:551`)
-- **Parallel siblings edit the constitution at once.** Only the root writes the constitution; other nodes propose amendments. — Assumption: needs verification
-- **An owner question in the middle of a run ends the run.** — Evidence: "No mid-run user input" (https://code.claude.com/docs/en/workflows)
-- **The decision log grows too long to audit.** Today the conductor settles 32 to 52 calvin questions per plan without writing an entry for each one. — Evidence: `docs/dev_artifacts/workitems/2026-11-03-worktree-management-pd/log.md:192` and the two other 2026-11-03 logs
+- **Runaway depth.** A depth cap, a budget cap, and each child strictly smaller than its parent. The cap values, who sets them (proposal: `.claude/pd.local.md`, like the other budgets) and the measure of "smaller" are open (Q6). — Evidence: assessment.md, "The size check is a guess"; ADaPT caps depth at 3 or 4 (https://arxiv.org/abs/2311.05772)
+- **A node overrates its own success.** An agent other than the doer verifies the work: the parent for a child, an independent verifier for a root. — Evidence: ADaPT App. F, "slightly over-estimates its overall task success" (https://arxiv.org/html/2311.05772). Whether this carries over from game and shopping benchmarks to software is an assumption the merit study checks.
+- **Endless push-back.** Proposal: a parent pushes back on each child at most three times, then the question escalates. A root that hits the cap asks the owner. The owner said only "push back if changes are required"; the cap is borrowed from `plugins/pd/workflows/verify-change.js:96`.
+- **A parent's check misses defects at the seams.** pd's one whole-branch verify let blockers through to later reviewers four times on one work item. With the owner's appetite, the full review and QA run at sign-off, and a node's check is lighter. Whether that catches the seams is a merit-study question. — Evidence: `docs/dev_artifacts/workitems/2026-11-26-stage-yolo-decisions-secretary-entry/log.md:540,592,673,744`; MAST, "the presence of a verifier is not a silver bullet" (https://arxiv.org/html/2503.13657v3)
+- **Siblings make conflicting decisions without saying so.** Proposal:
+  - **Dependent siblings run in the order the split entry gives,** and a later one reads the decision entries of those before it.
+  - **Only siblings that share no decision run in parallel.**
+
+  — Evidence: Cognition, "Actions carry implicit decisions" (https://cognition.com/blog/dont-build-multi-agents)
+- **Intent drifts down the tree.** Each node points to its ancestors' definitions of done and reads them as written, never paraphrased. When an ancestor's definition changes, its descendants are invalidated, the way `Invalidates:` works today. That drift happens down a tree, as it did between pd's stage artifacts, is an inference. — Evidence: CLAUDE.md, "Author-restated literals drift across artifacts" (features 119 and 126)
+- **Tickets go stale.** A ticket's state is computed from the node files and their log entries, never stored separately. — Evidence: field report, "issues that never got closed" (https://dev.to/frankiey/herding-coding-agents-with-beads-5a32); thin-pd plan, "Project tracking goes stale" (`docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:551`)
+- **Two nodes amend the constitution at once.** Several work items, and so several roots, can be in flight. Who writes amendments is open (Q7).
+- **An owner question ends a workflow run,** and what happens to siblings still in flight is open (Q8). — Evidence: "No mid-run user input" (https://code.claude.com/docs/en/workflows)
+- **The decision log grows too long to read.** Today the conductor settles 32 to 52 calvin questions per plan without writing an entry for each. How the owner reads a long log is open (Q2). — Evidence: `docs/dev_artifacts/workitems/2026-11-03-worktree-management-pd/log.md:192` and the two other 2026-11-03 logs
+- **The node's job is to make the problem clear,** as in exploratory work and bug hunting, where the clarity check fails by design. Proposal: the clarity check gets a third outcome, investigate. — Evidence: assessment.md, "Where 'general' stops"
 
 ## Constraints
 
 **Behavioral**
-- **The owner owns goals, non-goals and risk appetite; agents own technical choices.** — Evidence: User input
-- **The owner leans toward thoroughness.** Of the 9 answers in the owner's own words, 4 asked for more than the agent proposed: "Run a 4th calvin cycle", "One more re-review", "Fix all four", "Fix all three before merging". Agents deciding alone must apply that appetite. — Evidence: `docs/dev_artifacts/workitems/2026-11-03-codebase-explorer-uses-codegraph/log.md:74`, `2026-11-03-commit-guard-sees-wrapped-commits/log.md:97`, `2026-11-03-worktree-management-pd/log.md:372`, `2026-11-26-stage-yolo-decisions-secretary-entry/log.md:671`
+- **Agents decide "aligned with my goal but not relying on my technical capability".** — Evidence: User input
+- **Risk appetite:** thorough at sign-off, light in between. Full review and QA happen where work is signed off or merged; inside the tree, each node runs its proof and its parent's combine check. — Evidence: User input (decision@2026-12-01 23:20+08:00)
 - **The repo's standing rules apply:** no backward compatibility, plugin portability, project-aware paths, uv. — Evidence: CLAUDE.md "Key Principles"
-- **Whether one-way doors always reach the owner is open** (Q4).
 
 **Technical**
-- **Not a constraint: staying on the existing stack.** — Evidence: User input (decision@2026-12-01 21:19+08:00)
-- **No user input during a workflow run.** — Evidence: https://code.claude.com/docs/en/workflows
-- **`workflow()` nests one level deep;** calling it inside a child workflow throws. — Evidence: the Workflow authoring reference, loaded 2026-12-01 ("Nesting is one level only: workflow() inside a child throws")
-- **Resume replays calls by position.** When one node's prompt changes, every agent call after it runs again. — Evidence: https://code.claude.com/docs/en/workflows
-- **Workflow scripts have no filesystem or shell access.** — Evidence: https://code.claude.com/docs/en/workflows
-- **pd caps subagent spawn depth at 1.** — Evidence: `plugins/pd/scripts/pd-init:47` (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`)
-- **Workflows and agents never write state; the conductor does.** — Evidence: `plugins/pd/skills/workflow-transitions/SKILL.md:8`
+- **The owner hasn't ruled on the stack.** The first message said "It feels like we should be able to" build this with loop engineering, graph engineering and the existing stack. A later message said "This probably require a total rethink". — Evidence: note@2026-12-01 23:20+08:00; decision@2026-12-01 21:19+08:00
+- **Platform facts that bind any design running inside Claude Code**, which pd does as a plugin:
+  - **A workflow run takes no user input.** — Evidence: https://code.claude.com/docs/en/workflows
+  - **`workflow()` nests one level deep;** calling it inside a child workflow throws. — Evidence: the Workflow authoring reference, loaded 2026-12-01
+  - **Resume replays calls by position.** When one node's prompt changes, every agent call after it runs again. — Evidence: https://code.claude.com/docs/en/workflows
+  - **Workflow scripts have no filesystem or shell access.** — Evidence: https://code.claude.com/docs/en/workflows
+- **pd caps subagent spawn depth at 1,** so a node agent can't start its own children. The conductor or a workflow script has to drive the recursion. — Evidence: `plugins/pd/scripts/pd-init:47` (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`)
+- **Today, workflows and agents never write state:** an agent returns its decisions as part of its result, and the conductor writes the entries. — Evidence: `plugins/pd/skills/workflow-transitions/SKILL.md:8`
 - **Three scripts parse the log entry shapes:** `pd-lint`, `pd-status` and `phase-gate.sh`. — Evidence: `plugins/pd/references/log-entries.md:3`
+- **The YOLO guard runs only while YOLO is on.** It exits at once without the session's `.yolo` flag file, so no check applies to owner questions today. — Evidence: `plugins/pd/hooks/pd-yolo-guard.sh:11`
 
 ## Requirements
 
+"Proposal" marks a requirement the conductor drew from the owner's sketch rather than from the owner's words.
+
 **Functional**
-- **FR1. Node.** A node is a unit of work with:
+- **FR1. Branching nodes are tickets.** A node is a unit of work with:
   - an intent;
   - a definition of done;
   - a pointer to its parent;
-  - pointers to its ancestors' definitions of done;
-  - a status.
+  - pointers to its ancestors' definitions of done.
 
-  Every node is a ticket. — Evidence: User input
-- **FR2. Clarity check.** Every node checks that its intent and definition of done are clear and measurable. A node that fails escalates to its parent; only the escalation rule (FR8, Q4) lets a question through to the owner. — Evidence: User input
-- **FR3. Split.** A split produces children that each pass FR2, with their interfaces and their order: a dependency graph, not a list. The splitting node reads the constitution first. — Evidence: User input; assessment "Children are born clear"
-- **FR4. Leaf.** A leaf does the work and verifies it against its definition of done. It may instead report `split` with proposed children. — Evidence: `plugins/pd/workflows/implement-tasks.js:38-39` has no such status today
-- **FR5. Combine.** When all of a node's children are done, the node:
-  - integrates their work;
-  - verifies it and runs QA against its own definition of done;
-  - pushes a child back with a reason when it falls short, up to three times before escalating. — Evidence: User input (decision@2026-12-01 21:19+08:00)
-- **FR6. Branching log.** Each split, re-split, escalation, combine and push-back is a log entry linked to its parent and its children. — Evidence: User input
-- **FR7. Decision log for every decision.** A decision that meets the logging rule gets a decision record, whether the owner or an agent made it and whether YOLO is on or off.
-  - **Fields kept from today's record:** Pros/cons, Trade-off, Implications, Premortem (`DECISION_RECORD`, `plugins/pd/scripts/pd_common.py:24`).
-  - **Fields added:** Context, Recommendation, and a superseded status. — Evidence: MADR template (https://github.com/adr/madr/blob/develop/template/adr-template.md); Nygard, "mark it as superseded" (https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions)
-- **FR8. Owner question format.** Every question to the owner carries Context, Implications for each option, a Premortem summary and a Recommendation, enforced mechanically. — Evidence: User input
-- **FR9. Default constitution.**
-  - **pd ships one,** and installs it when a project has none.
-  - **Amendments are versioned.**
-  - **Every node reads it before splitting.**
-  - **Only the root writes it;** other nodes propose amendments.
-
-  — Evidence: User input; Spec Kit's constitution is written only by its own command and read by the others (https://github.com/github/spec-kit/blob/main/templates/commands/constitution.md)
-- **FR10. Tree view.** `pd-status` shows the node tree, its open nodes and its push-backs. The view is computed from files and logs, never stored separately. — Evidence: `plugins/pd/scripts/pd-status:44` computes roadmap progress this way today
-- **FR11. Outcome records.** A defect found after merge gets a `defect` entry, so SC3 can be measured. — Evidence: the `defect` kind exists (`plugins/pd/references/log-entries.md:146-152`), but no log has used it
+  Every branching node is tracked as a ticket ("a ticket or something"). Its status is computed from its log entries. Whether leaves are tickets too is open (Q9). — Evidence: User input
+- **FR2. Clarity check.**
+  - **Every node checks** that its intent and definition of done are clear and measurable, using today's rule: every expectation names an observable outcome (`plugins/pd/scripts/phase-gate.sh:77`).
+  - **A node that fails escalates** to the agent that issued its work. — Evidence: User input ("pushing upwards (to human or the work issuing previous agent)")
+  - **Proposal:** a third outcome, investigate, for nodes whose job is to make the problem clear.
+- **FR3. Split.** The splitting node checks the docs, the code and the constitution for architecture, structure and design conventions, then chooses the axis to split along. — Evidence: User input
+  - **Proposal:** each child is born with an intent, a definition of done, its interfaces and its order relative to its siblings: a dependency graph, not a list.
+  - **Each child runs FR2 when it starts.**
+- **FR4. Do and verify.** A node that fits one session does the work and verifies it against its definition of done, and an agent other than the doer checks it. — Evidence: User input; assessment.md
+  - **Proposal:** a node may report that it needs splitting, with proposed children. When it may do so depends on Q3.
+- **FR5. Combine.** When a branching node's children finish, it verifies and runs QA on their combined work, and pushes a child back when changes are needed. — Evidence: User input
+  - **Verify** means review: judging the code against the definition of done.
+  - **QA** means running the code and reporting evidence, as today.
+  - **The push-back cap is a proposal** (see Edge Cases).
+- **FR6. Branching log.** Each split and re-split is a log entry naming the parent and the children; the owner asked for these. — Evidence: User input
+  - **Proposal:** escalation, combine and push-back get entries too.
+- **FR7. Every decision logged,** whether the owner or an agent made it. — Evidence: User input
+  - **Fields kept from today's record:** the four content fields, Pros/cons, Trade-off, Implications and Premortem, plus the metadata lines Session and Stage (`DECISION_RECORD`, `plugins/pd/scripts/pd_common.py:24`).
+  - **Fields added:** Context and Recommendation, from the owner's question format.
+  - **Superseding:** a later entry's `Supersedes: decision@…` line marks an earlier decision superseded, the way `Closes:` works, so the log stays append-only. — Evidence: Nygard, "mark it as superseded" (https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions)
+  - **What counts as a decision is open** (Q2).
+- **FR8. Escalation routing.** A question moves up the chain of issuers until a node can answer it from its context or the constitution. At the root, it goes to the owner. Which questions the root may settle without the owner is open (Q5). — Evidence: User input ("to human or the work issuing previous agent")
+- **FR9. Owner question format:** Context, Implications for each option, a Premortem summary and a Recommendation, with a check that applies whether YOLO is on or off. Proposal: a question that fails the check goes back to the agent to rewrite. — Evidence: User input; `plugins/pd/hooks/pd-yolo-guard.sh:11` shows today's check is YOLO-only
+- **FR10. Constitution.** pd ships a basic default. When a project has none, the first split creates one from the default and the project's docs and code. It's kept current as the project evolves, and each amendment is a dated entry with a reason. — Evidence: User input
+  - **Proposal:** start the default from the inert `docs/dev_artifacts/knowledge-bank/constitution.md`.
+- **FR11. Tree view.** `pd-status` shows the node tree, its open nodes and its push-backs, computed from the node files and log entries. — Evidence: `plugins/pd/scripts/pd-status:44` computes roadmap progress this way today
+- **FR12. Proposal: outcome records.** A defect found after merge gets a `defect` entry naming the decision it traces to.
+  - **Who writes it:** the conductor, whenever a later review, work item or the owner finds the defect.
+  - **The `defect` kind already exists** (`plugins/pd/references/log-entries.md:146-152`), but no log has used it.
 
 **Non-functional**
-- **NFR1. Cost scales with the problem:** a change that fits one session costs one node. — Evidence: assessment.md ("Cost on small work")
-- **NFR2. State is text in git, with no database.** — Evidence: thin pd retired the registry; "Without the database, its state is gone" (`docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:548`)
-- **NFR3. Tracking is computed, never kept by hand.** — Evidence: the retired tooling had "no caller" and its tracking went stale (`docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:509-512,551`)
-- **NFR4. A node's gates scale with its risk.** — Evidence: assessment.md ("Hypothesis about what 'rigid' means")
-- **NFR5. Termination is guaranteed:** a depth cap, a budget cap, and children strictly smaller than their parent. — Evidence: assessment.md ("Wrong size guess")
+- **NFR1. Cost scales with the problem:** a change that fits one session costs one node. — Evidence: assessment.md, "Cost on small work"
+- **NFR2. State is text in git, with no database.** — Evidence: "Without the database, its state is gone" (`docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:548`)
+- **NFR3. Tracking is computed, never kept by hand.** — Evidence: the retired tooling's tracking went stale (`docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:509-512,551`)
+- **NFR4. Checks follow the owner's appetite:** full review and QA at sign-off, a node's proof plus its parent's combine check in between. How a node's risk is judged is open (Q10); today, triage sets `risk:` tags. — Evidence: User input (decision@2026-12-01 23:20+08:00); `plugins/pd/commands/secretary.md:20-21`
+- **NFR5. Termination is guaranteed:** a depth cap, a budget cap, and children strictly smaller than their parent. — Evidence: assessment.md, "The size check is a guess"
+
+**Which requirements answer which rigidity** (this is a proposal, for the merit study to test):
+
+| Rigidity the owner named | Requirements that answer it |
+|---|---|
+| Fixed phase order | FR2 to FR5: each node runs clarify, split or do, then combine, in place of fixed stages |
+| Fixed depth | FR3 and FR4: depth comes from splitting |
+| Gate overhead | NFR1 and NFR4: checks scale with the problem and the owner's appetite |
+| Escalation friction | FR8 and FR9: questions climb the chain first, and reach the owner ready to decide |
 
 ## Non-Goals
 
 - **A database-backed tracker,** such as Beads on Dolt or the retired `entities.db`. — Evidence: https://github.com/steveyegge/beads ("powered by Dolt"); `CHANGELOG.md:233`
-- **Logging every small decision,** such as each calvin adjudication. This waits on the logging rule (Q2). — Evidence: `docs/dev_artifacts/workitems/2026-11-03-worktree-management-pd/log.md:192`
 - **Backward compatibility with the current phase sequence.** — Evidence: CLAUDE.md "Key Principles"
-- **Fewer questions as a goal in itself.** The owner didn't choose it. — Evidence: User input (decision@2026-12-01 21:15+08:00)
 
 ## Research Summary
 
@@ -154,7 +201,7 @@ One `research-fanout` run produced 27 findings (run@2026-12-01 21:42+08:00).
 
 **What pd has today**
 - **Splitting:** an executor can't report that a task is too big. The only exits are `wrong-test`, which sends the task back to Plan, and a hard stop after three fix cycles. — Evidence: `plugins/pd/workflows/implement-tasks.js:36-39,67`; `plugins/pd/skills/implementing/SKILL.md:32`
-- **Depth:** triage sets it once, and it didn't predict cost. The two small items cost 5.2M and 8.4M tokens; the two standard items cost 9.6M and 16.4M. — Evidence: the `metrics` entries at `docs/dev_artifacts/workitems/2026-11-03-codebase-explorer-uses-codegraph/log.md:269`, `2026-11-03-commit-guard-sees-wrapped-commits/log.md:501`, `2026-11-03-worktree-management-pd/log.md:504` and `2026-11-26-stage-yolo-decisions-secretary-entry/log.md:650`
+- **Depth:** triage sets it once. It ordered cost correctly: both small items cost less than both standard items (5.2M and 8.4M tokens against 9.6M and 16.4M). But "small" still meant millions of tokens, with 2 and 6 backward moves. — Evidence: the `metrics` entries at `docs/dev_artifacts/workitems/2026-11-03-codebase-explorer-uses-codegraph/log.md:269`, `2026-11-03-commit-guard-sees-wrapped-commits/log.md:501`, `2026-11-03-worktree-management-pd/log.md:504` and `2026-11-26-stage-yolo-decisions-secretary-entry/log.md:650`
 - **Tickets:** no work item has a parent. A roadmap plan is a one-level parent with `after:` dependencies, and its progress is computed. It can't nest, and at finish it never verifies its children's combined work. — Evidence: `plugins/pd/scripts/pd-new:4-8`; `plugins/pd/scripts/pd-status:43-64`; `plugins/pd/skills/finishing-branch/SKILL.md:23`
 - **Retired ticket tooling:** pd built parent/child, dependency and ready-task tooling before. The owner retired it on 2026-10-14 (ruling D9, "Retire all") because 22 of its 43 MCP tools had no caller and its tracking went stale. — Evidence: `docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:509-512,551,1099`; `CHANGELOG.md:378`
 - **Decision log:** `log.md` has 12 entry kinds, and none of them is split, re-split, escalation or combine. The six-label decision record applies only to decisions made on the owner's behalf, and none has been recorded yet: YOLO is unused. — Evidence: `plugins/pd/references/log-entries.md:7,28`; `plugins/pd/scripts/pd_common.py:24`; note@2026-12-01 21:42+08:00
@@ -184,8 +231,8 @@ One `research-fanout` run produced 27 findings (run@2026-12-01 21:42+08:00).
   — Evidence: https://arxiv.org/html/2503.13657v3; https://cognition.com/blog/dont-build-multi-agents; https://www.anthropic.com/engineering/multi-agent-research-system
 
 **Contradictions, stated rather than averaged**
-- **The owner's sketch checks size up front; ADaPT splits on failure.** pd's own triage estimates didn't predict cost (see Depth, above).
-- **The owner asked for "a total rethink" and a ticket per branch.** All three advisors advise testing cheap assumptions first. Thin pd itself is unmeasured: four work items exist, and its own comparison needs about twenty (`docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:1074`).
+- **The owner's sketch checks size up front; ADaPT splits on failure.** pd's own triage ordered cost correctly but didn't keep small items small (see Depth, above).
+- **The owner said "This probably require a total rethink" and asked for "a ticket or something" per branching.** All three advisors advise testing cheap assumptions first. Thin pd itself is unmeasured: four work items exist, and its own comparison needs about twenty (`docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:1074`).
 - **The owner asked for a recommendation in every question.** The weak evidence on automation bias suggests a prominent recommendation gets rubber-stamped.
 
 ## Strategic Analysis
@@ -223,7 +270,7 @@ The advisors returned findings without an `evidence_quality` field, so each grad
 ### First-principles
 - **Core finding:** the problem bundles delegated authority, which is measured, with work shape, which isn't. The recursion rests on four unvalidated assumptions:
   1. **Work is mis-sized,** but the logs record wrong contracts and late findings instead.
-  2. **A node can judge its size up front,** but ADaPT splits on failure and pd's triage didn't predict cost.
+  2. **A node can judge its size up front,** but ADaPT splits on failure, and pd's "small" items still ran to 5 to 8 million tokens.
   3. **A parent's check catches defects at the seams,** but MAST and pd's four late blockers say otherwise.
   4. **Tickets will stay current,** but the retired tooling went stale.
 - **Reframing:** mission command solves "decide in line with the owner's goals" with an intent document and a rule for who decides what, and doesn't need recursion.
@@ -236,25 +283,36 @@ The advisors returned findings without an `evidence_quality` field, so each grad
 
 ## Open Questions
 
-- **Q1. A total rethink, or staged?** The owner said "a total rethink", and all three advisors say test the cheap assumptions first. This is the owner's call, asked at promotion.
-- **Q2. What's the logging rule?** Which decisions count toward "every decision logged"? Logging every one would produce 30 to 50 records per plan.
-- **Q3. What triggers a split?** An up-front size estimate, as in the owner's sketch, or failure as a leaf, as in ADaPT?
-- **Q4. Do one-way doors always reach the owner?** That covers data loss, releases, merges to main, and anything outside the repo.
-- **Q5. Where do nodes live?**
+For the merit study, and then for Criteria:
+
+- **Q1. Where are the owner's goals written?** And what do they say beyond the risk appetite?
+- **Q2. What counts as "a decision" for "every decision logged"?** And how does the owner read a long log?
+- **Q3. What triggers a split?** The owner's sketch has each node judge up front whether the work fits "1 session"; ADaPT splits on failure. And what is "one session": one agent context without compaction?
+- **Q4. What counts as rework in a tree,** for SC3: re-splits, push-backs, backward moves?
+- **Q5. Which questions may the root settle without the owner?** For example, do one-way doors (data loss, a release, a merge to main, anything outside the repo) always reach the owner?
+- **Q6. What are the depth and budget caps?** And by what measure is a child "smaller" than its parent?
+- **Q7. Who writes constitution amendments** when several roots are in flight?
+- **Q8. Where do nodes live?**
   - **Route A, child work items:** durable, but heavy, and a child's branch must merge into its parent's branch.
-  - **Route B, a tree file inside one run:** light, but any owner question ends the run, and nesting stops at one level.
-- **Q6. What's different from the retired parent/child tooling this time?** The candidate answer is tickets computed from files and logs instead of stored state.
-- **Q7. How prominent should the recommendation be,** given the risk that it gets rubber-stamped?
-- **Q8. Does the default constitution start from the inert `docs/dev_artifacts/knowledge-bank/constitution.md`?**
+  - **Route B, one run with a tree file:** light, but a question to the owner ends the run, and `implement-tasks` and `verify-change` can't run as nested workflows below the first level.
+  - **Either way:** what happens to siblings still in flight when a run ends?
+- **Q9. Are leaves tickets too,** or only branching nodes?
+- **Q10. How is a node's risk judged?**
+- **Q11. Do pd's per-node invariants apply at every node?** These are tests before code, contracts pinned in one place, and verification by someone other than the doer. The owner didn't select this as a constraint.
+- **Q12. What's different from the retired parent/child tooling?** Computing tickets from files answers the staleness half. The "no caller" half needs the node steps themselves to write the tickets.
+- **Q13. What role does YOLO keep** when agents decide by default?
+- **Q14. When the owner disagrees with a logged decision afterwards,** what happens to work already built on it?
+- **Q15. How prominent should the recommendation be,** given the risk that it gets rubber-stamped?
 
 ## Next Steps
 
-- **The owner decides Q1 at promotion:** a roadmap plan of several work items (staged), one work item (the total rethink), or parking the brainstorm.
-- **On promotion,** Criteria runs calvin over this PRD and settles Q2 to Q8.
+1. **Merit study first,** per the owner's ruling (decision@2026-12-01 21:49+08:00): agents investigate the idea and its merit, against these open questions and the owner's risk appetite.
+2. **Then the owner chooses:** a staged roadmap, one work item, park, or drop.
+3. **On promotion,** Criteria writes `shape.md` from this PRD and runs calvin on it. That's a second calvin run: this cycle ran on the PRD.
 
 ## Now
 
-Next: calvin cycle 1 on this PRD (ledger: agent_sandbox/2026-12-01/recursive-problem-solving/calvin-cycle-1.md), then revise, then a merit study by agents. Promotion waits until after the merit study.
+Next: the merit study by agents (Next Steps, step 1). Promotion waits until after it.
 
 ## Links
 
@@ -298,3 +356,23 @@ Corrections from the research run, re-derived by the conductor:
 ## 2026-12-01 21:49+08:00 decision
 Q: how should the recursive, goal-aligned pd move forward: a staged roadmap, one work item, park, or drop?
 A (user, verbatim): "Firstly deploy calvin to review the doc and then revise and then deploy agents to help me to investigate the idea and study its merit first."
+
+## 2026-12-01 23:20+08:00 note
+The owner's first message of the session, which started this brainstorm. Request (verbatim):
+> brainstorming! I want to explore the idea that I got inspired by recurssion and expand that into problem solving that pedantic-drip is kind of doing, but I find it's currently still a bit too choreographed and rigid. I am not sure if this needs a new structure or we can already achieve this through ideas such as loop engineering, graph engineerin, and the existing tech stack. It feels like we hsould be able to but I don't have the full architecture yet. Here is what I have roughly and help me to assess its merit as a general problem solving steps and if it has merit and feasible then we will move onto the next stage.
+> - assess the prompr/input on: is the intent and success criteria clear and measurable?
+>     - If not, then clarify it either through pushing upwards (to human or the work issuing previous agent).
+>     - If so, is the problem scope small enough that I can complete in 1 session?
+>         - if not, then break it down. How to break it down? We will apply a principled approach. Firstly check exisiting documentations and code base for architecture, structure, and design conventions, to ensure we are consistent and maintainable. If none-exists, then firstly create a basic constitution for the project (needs to be maintained and updated as the project evolves), and then start breaking it down.
+>         - if so, then do it (i.e. equivalent to the base state of a recurrsion) and verify against the definition of done.
+
+## 2026-12-01 23:20+08:00 decision
+Q: when thoroughness and token cost pull in different directions, what should agents favor by default: thorough at sign-off (full review and QA where work is signed off or merged, light checks in between), thorough everywhere, or lean and fix after?
+A (user, verbatim): "Thorough at sign-off (Rec.)"
+
+## 2026-12-01 23:20+08:00 review calvin cycle 1 — calvin-runner
+Ledger: agent_sandbox/2026-12-01/recursive-problem-solving/calvin-cycle-1.md (113 rows, each answered in its Author's answer column).
+To the owner: 3 rows (65, 66, 105), answered by decision@2026-12-01 23:20+08:00.
+Resolved by revision: the PRD now quotes the owner's words, marks every conductor extension "Proposal", fixes the triage-cost claim (row 102), the Route B nesting claim (row 108), the citations (rows 48, 63, 75, 84, 86) and the Next Steps (rows 107, 110-113), and adds the trace from the four rigidities to the requirements (row 99).
+Answered from evidence: rows 16 and 34 (the owner's first message, note@2026-12-01 23:20+08:00), row 33 (`plugins/pd/hooks/pd-yolo-guard.sh:11`: the guard runs only with YOLO on), row 74 (`plugins/pd/scripts/phase-gate.sh:77`).
+Left open as Open Questions Q1-Q15, for the merit study and then Criteria: the rows on the logging scope, split trigger, caps, rework, escalation, node storage, tickets for leaves, risk, invariants, retired tooling, YOLO, after-the-fact disagreement and recommendation prominence.
