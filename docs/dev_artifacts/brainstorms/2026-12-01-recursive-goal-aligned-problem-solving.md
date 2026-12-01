@@ -281,6 +281,89 @@ The advisors returned findings without an `evidence_quality` field, so each grad
   - **Run the one-status `split` test** to learn whether splits are common.
 - **Evidence quality:** high for the repo claims; moderate for ADaPT, MAST and Cognition; low for mission command and automation bias (search summaries).
 
+## Merit Study
+
+The questions and criteria below were fixed before launch (note-2@2026-12-01 23:24+08:00). It's a desk study: nothing was run. The agents' full reports are in `agent_sandbox/2026-12-01/recursive-problem-solving/merit-study/`, and the conductor checked the code claims marked "verified" at the cited lines.
+
+**Overall verdict.** As a general way to solve problems, the owner's recursion holds up: pd already runs it, unrolled to a fixed three levels. As a redesign of pd, the evidence says recursion isn't what fixes the measured pain.
+
+- **Where the rework actually comes from:** contract and spec defects, plus gate overhead.
+- **What the goals need:** five of the six goals need no recursion, and the sixth is satisfied by its own premise.
+- **The strongest design is feasible and light,** but the evidence supports building it last, behind a test.
+
+| Question | Verdict against the fixed criteria | Key evidence |
+|---|---|---|
+| S1 Cost by stage | **Partly for** | Overhead is real but small, and recursion isn't needed to cut it (details below). |
+| S2 Backward moves | **Against** | Of 16 moves, the node flow avoids 2, both from one optional simplification review; moves 1 earlier, weakly; keeps 13. |
+| S3 Older history | **Against** | Sizing trouble is rare, and contract and spec trouble dominates. |
+| S4 Prior art | **Against: unproven** | No measured gain from recursive decomposition on software tasks. |
+| S5 Each goal | **Against** | No goal needs recursion except by its own premise. |
+| S6 Strongest version | **For, in its light form** | Fits Claude Code's limits without re-growing the retired tracker. Leaves the fixed phase order in place. |
+
+**S1, cost by stage.**
+- **What changed nothing:**
+  - 18 of 78 review rounds (23%);
+  - 7 of 18 QA runs (39%);
+  - at least 19 of 61 owner answers (31%), which ratified a recommendation and changed no artifact.
+- **Where the waste sits:** in scoped re-reviews that confirmed an earlier fix at create-plan, and in finish re-checks. The project CLAUDE.md already calls a zero-finding confirmatory rerun an anti-pattern.
+- **What it doesn't touch:** none of the 16 backward moves came from a round that changed nothing.
+- **Tokens can't be split by stage.** The gate files hold one total per item (verified: `~/.claude/pd/gate/35d90c4f9cf7bb47/2026-11-03-codebase-explorer-uses-codegraph.json`). Workflow runs account for 1.8% to 5.2% of each item's total, and every one of them fixed something.
+
+**S2, the 16 backward moves.**
+- **Avoided: 2.** codegraph:133 and worktree:178, both from one optional simplification review that approved with no blocker (verified: `2026-11-03-codebase-explorer-uses-codegraph/log.md:129-134`).
+- **Moved earlier: 1, weakly** (yolo:744).
+- **Kept: 13.** These are real defects that plan review, calvin, Verify, the security review and PR review caught, and the owner's "thorough at sign-off" keeps those same gates.
+- **What the node flow would add:** a Verify at each branching level re-signs a leaf's contract change at every ancestor.
+- **Seven of the 16 moves came before any code ran.** Six of those were caught by plan-stage reviews: three by the simplification review and three by calvin on the plan. The seventh came from a sibling item's plan review, which found the same baseline bug in commit-guard's C25.
+
+**S3, older history.**
+- **Sizing is a small minority.** Of about 26 retros with a keyword hit, 6 describe real sizing or decomposition trouble, and none led to a backward move or mode change.
+- **The biggest case was owner-driven.** Item 114, "Do them all in one go", was over-ambitious because of the owner's own request (verified: `docs/dev_artifacts/workitems/114-pd-data-model-hardening/retro.md:43`). Item 003's 31 tasks were merged into 18 inside one phase (verified: `003-workflow-orchestration/retro.md:11`).
+- **The rest is contract trouble.** Retros with no hit report spec-code mismatches, half-sweeps, restated literals and missed blast radius.
+
+**S4, prior art on software work.**
+- **RDD (arXiv 2505.02576)** is about reasoning tasks, not software.
+- **A manager/worker split on SWE-bench Lite** scored 62% against 60% for the strong model alone, and only with a strong manager. A weak manager scored 42% against 44%. — Evidence: https://arxiv.org/abs/2603.26458 (abstract)
+- **Agentless,** a fixed three-phase pipeline, is competitive with agent systems. — Evidence: https://arxiv.org/abs/2407.01489
+- **MAST** finds that multi-agent gains are "often minimal". — Evidence: https://arxiv.org/abs/2503.13657
+- **Scoped context per sub-task helps on non-coding tasks:** TDP used up to 82% fewer tokens. — Evidence: https://arxiv.org/abs/2601.07577
+
+**S5, each goal.**
+- **Goals 1, 5 and 6** (decisions in line with the owner's goals, a default constitution, the question format) are fixes to today's single-level flow.
+- **Goal 2** (every decision and branching logged) is blocked today because agents' result schemas have no decision field. That's not a recursion problem. Its branching half assumes branching exists.
+- **Goal 3** (depth fits the problem): today's express path already runs a change as a single node, and one level of discovered depth needs only a new executor status. Deeper recursion would matter only past three levels, which nothing records, since executors can't report "too big".
+- **Goal 4** (a ticket per branching, with combine) is satisfied by its own premise.
+- **Missing recorders:** four failure observations have none, namely too big, a question that needed more, a reversed decision, and outcomes (`defect` exists but has never been used).
+
+**S6, the strongest version.**
+- **Shape:** the conductor acts as the call stack, and the tree lives inside one work item.
+  - **Children:** they're task blocks in the same `plan.md`, with flat integer ids.
+  - **Parentage:** only a new `split` entry kind records it.
+  - **What it avoids:** no database, no child work items, no nested `workflow()`.
+  - **Rules that keep the retired tracker from growing back:** no stored node status, no new item type, no parent pointer between work items, every new line read by a script, and a line budget.
+- **A split can't reuse the `wrong-test` backward move:** a second backward move triggers a retro (verified: `plugins/pd/scripts/pd_common.py:483-485`). The implement gate also requires every plan task to be merged (verified: `plugins/pd/scripts/phase-gate.sh:120-123`).
+- **Size:** a desk estimate of a few hundred to about 1,000 lines, against base scripts of 1,000, 626, 294, 280 and 316 lines (verified). Deleting phases or modes is a thin-pd-scale rewrite and needs new owner rulings, since thin pd's D8 kept design and planning as separate stages (`docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md:1097`).
+- **The light check between levels has four candidate forms.** Thinning the plan-stage reviews would push their seven pre-code catches to sign-off.
+
+**What the study recommends, in order:**
+1. **Build the recorders and the delegated-authority pieces.** None of them changes the shape of work:
+   - a goals-and-appetite statement beside the constitution;
+   - a decision record for every decision, with Context and Recommendation;
+   - an always-on question-format check;
+   - `Supersedes:`;
+   - a decision trace on `defect`;
+   - a "needed more" marker;
+   - a too-big executor status.
+2. **Run one real work item with YOLO on.** No on-behalf decision has been recorded yet.
+3. **Add a `split` status** that re-plans into the same `plan.md` and is logged as a `split` entry, never as a backward move.
+4. **Build nested depth, per-node combine, and any phase or mode deletion** only after a split child is seen needing its own split on real work.
+
+**Not verified:**
+- **Anything run:** nothing was.
+- **The manager/worker and BOAD figures:** only the abstracts were read.
+- **Older retros:** the history agent's search listed only 100 of the 136 retros.
+- **Mid-implement edits:** whether `pd-lint` accepts a `plan.md` edit during implement without a backward move.
+
 ## Open Questions
 
 For the merit study, and then for Criteria:
@@ -306,14 +389,13 @@ For the merit study, and then for Criteria:
 
 ## Next Steps
 
-1. **Merit study first,** per the owner's ruling (decision@2026-12-01 21:49+08:00): agents investigate the idea and its merit, against these open questions and the owner's risk appetite.
-2. **Then the owner chooses:** a staged roadmap, one work item, park, or drop.
+1. **Merit study: done** (see Merit Study). The owner has asked for it (decision@2026-12-01 21:49+08:00).
+2. **The owner reads the findings, then chooses:** the study's staged order, a different scope, one work item, park, or drop.
 3. **On promotion,** Criteria writes `shape.md` from this PRD and runs calvin on it. That's a second calvin run: this cycle ran on the PRD.
 
 ## Now
 
-run in flight: research-fanout session 7532aef4-05ce-47f6-8491-9e326e1062f9
-Next: the merit study (note@2026-12-01 23:24+08:00): S1-S4 as four dispatches, S5-S6 as the research-fanout run. Then the findings go to the owner before any promotion question.
+Next: the owner reads the Merit Study, then chooses the next step (Next Steps, step 2).
 
 ## Links
 
@@ -390,3 +472,10 @@ Merit study plan, fixed before launch per the owner's ruling (decision@2026-12-0
 - S5 Each owner goal: for each of the PRD's six goals, does the owner's method deliver it, is recursion needed for it, and what observation would show it failing? For: at least one goal only recursion delivers. Against: every goal can be delivered without recursion.
 - S6 Strongest version: the best design of the owner's method inside Claude Code's limits and the owner's appetite, with what it would cost and break. For: it delivers the goals without re-growing the retired tracker or adding gates. Against: the limits force something heavier than today's pd.
 Dispatch: S1, S2 and S3 to investigation-agent, S4 to internet-researcher, S5 and S6 to one research-fanout run with the lenses feasibility and working-backwards.
+
+## 2026-12-01 23:42+08:00 run research-fanout — finished
+Session: 7532aef4-05ce-47f6-8491-9e326e1062f9  Agents: 6. Tokens: 218574. Journal: ~/.claude/projects/-Users-terry-projects-pedantic-drip/7532aef4-05ce-47f6-8491-9e326e1062f9/subagents/workflows/wf_af7773a4-142/journal.jsonl
+Reason: merit study questions S5 and S6 (note-2@2026-12-01 23:24+08:00). Lenses: feasibility, working-backwards. 19 findings, stopped: none.
+
+## 2026-12-01 23:42+08:00 note
+Merit study complete. S1, S2 and S3 ran as investigation-agent dispatches (subagent tokens 218374, 98848, 59024) and S4 as an internet-researcher dispatch (32969). Reports: agent_sandbox/2026-12-01/recursive-problem-solving/merit-study/. Verdicts against the fixed criteria: S1 partly for, S2 against, S3 against, S4 against (unproven), S5 against, S6 for in its light form; the PRD's Merit Study section gives the evidence.
