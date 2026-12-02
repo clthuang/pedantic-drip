@@ -216,3 +216,20 @@ Deferred:
 Follow-ups: none
 Decisions: none
 Assumptions: none
+
+## 2026-12-03 04:42+08:00 note
+**Assessment at calvin's cap,** per the capped-loop rule (decision@2026-12-03 00:55+08:00). It reviews the scope and the approach before any further breakdown.
+- **What the open rows share.** 28 of cycle 3's 32 rows ask how the probe harness observes a run:
+  - who counts as the executor;
+  - where a check's cases live;
+  - what a first edit is;
+  - what ends a run;
+  - what an attempt's diff is compared with.
+
+  The other 4 (C85, C107, C108, C109) ask about vocabulary the method and the probes share. No row questions what the method itself must say.
+- **Where the probes came from.** The roadmap's 1a list asks for the method and for calvin before the trial, and names no probes. The author added them in the first draft so that the method's criteria wouldn't only check that text exists. That kind of criterion got `agent-brief-carries-why-and-done` dropped. The owner approved the split with the probes in view, but not the harness the probes need.
+- **Why the first split didn't converge.** The criteria carry design: how a run is observed and attributed, and where it ends. Calvin keeps asking for those mechanics because Criteria is the wrong stage to pin them. This isn't a size problem, so splitting by proof kind again wouldn't help unless the mechanics move to a Design stage.
+- **Outcome to put to the owner:**
+  - **Option 1:** the method text in this item, with a separate probes item whose Criteria state what a probe run reports and whose Design fixes the mechanics. The harness can be proven on scripted stand-in runs, with no live agent.
+  - **Option 2:** the method text only, with the trial as the first behavioural test.
+- **The same class in 1a-i's draft.** Its edit-ownership, token-use and round-counting lines carry mechanics too. They move to its Design, and the shared labels, stage names and entry kinds move to 1a-i, as the task record's format.
