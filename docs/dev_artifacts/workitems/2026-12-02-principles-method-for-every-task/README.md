@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-The YOLO baseline is done (PR #51), with its blind audit in the roadmap's note@2026-12-02 22:29+08:00. Next, Criteria: write `shape.md` `## Requirements` from the roadmap's Order item 1a and its definition of done, then run calvin.
+Waiting for the owner's picker session to report `picked: <n> problems` (decision@2026-12-02 22:58+08:00). Next, Criteria: write `shape.md` `## Requirements` from the roadmap's Order item 1a, its definition of done, the blind audit's principles (the roadmap's note@2026-12-02 22:29+08:00) and the capped-loop rule (decision@2026-12-03 00:55+08:00), then run calvin.
 
 ## Links
 

@@ -44,3 +44,13 @@ Assumptions:
 Q: calvin capped on the trial-picker brief after 3 cycles (20, 15, 16 blockers): hand over, split it, or run a fourth cycle?
 A (user, verbatim): "Hand over; I settle cases live (Recommended)"
 answers: capped@2026-12-02 22:51+08:00
+
+## 2026-12-03 00:55+08:00 decision
+Q: (raised by the owner) what happens when calvin, a review agent or a QA agent hasn't passed after 3 rounds?
+A (user, verbatim): "Actually, adding this new criteria: - if Calvin doesn't pass after 3 rounds, trigger a holistic review of the scope and break down the task further - similarly any review agent or qa agent failed to pass after three rounds then trigger a holistic assessment of the scope, design, the approach."
+
+This is a criterion of 1a, beside the two principles from the YOLO baseline's blind audit (note@2026-12-02 22:29+08:00 in the roadmap's log). The conductor's reading:
+- **Calvin at its cap:** a holistic review of the task's scope, then a further breakdown into child tasks.
+- **A review or QA agent at its cap:** a holistic assessment of the scope, the design and the approach.
+- **In both cases:** the assessment replaces a fourth round, a sign-off past the cap, and patching the remaining findings one at a time.
+- **Left to 1a's Design:** who runs the assessment, whether the trigger is a mechanical bound like the token budget and the depth cap, and when the assessment reaches the owner. Today's pd scripts stay as they are; 1a's method carries the rule.
