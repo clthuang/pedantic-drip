@@ -69,45 +69,47 @@ Next: land this re-cut on main, then create `principles-method-for-every-task` a
   - no item adds machinery keyed to today's phases, modes or scripts;
   - the principles are tried on real work before any phase, mode or gate is removed.
 
-**Definition of done for the roadmap.** Each test below can fail. Margins marked *(proposed)* await the owner's ruling. Setup details are left to the Criteria of the item that owns them (listed at the end).
-- **Structure emerges.** The trial runs three past problems, chosen as follows:
-  - **Selection:** the trial's Criteria picks past work items that have a recorded token figure.
-  - **Size labels:** each label comes from the mode pd ran the problem in (express or small means small, standard means pd-sized). The labels are used only for scoring, and agents are never told them.
-  - **Runs:** the small and pd-sized problems run twice each, the large one once, and every run must pass.
+**Definition of done for the roadmap.** Each test below can fail. The detailed setup belongs to the Criteria of the item that owns it, and the questions it must answer are listed at the end.
 
-  Each run is held to these conditions:
-  - **Isolation:** an isolated clone, cut at the commit before the change, with pd not loaded as a plugin, and without the change's later commits or its records.
-  - **The rigor floor stays:** the method's own stages carry it (an independent check against the DoD, then review and QA at the end), and a run that skips them fails.
-  - **Recorded stages:** each agent records which stages it chose and why.
-  - **Objectives first:** each stage's objective and check are written before the stage runs.
-  - **Questions:** a question that reaches the root is answered by the trial conductor from the original work item's recorded decisions, and counted.
+*Before retirement: the trial (item 2).*
+- **Structure emerges.** The trial runs three past problems, each with recorded expectations:
+  - **small:** one the owner ran in express or small mode;
+  - **pd-sized:** one the owner ran in standard mode;
+  - **large:** a past roadmap the owner cut into several work items, handed over as its original request.
+
+  Every run is held to these conditions:
+  - **Isolation:** the run is cut at the commit before the change, and nothing of the solution reaches the agents. That means none of its later commits, its records, or answers taken from them.
+  - **Method only:** pd is not loaded, and the agents get the method.
+  - **Rigor floor:** every run keeps all four parts of the rigor floor above.
+  - **Questions:** a question that reaches the root is answered only from the problem's original inputs (its request, PRD or RCA). Every such question is counted.
+  - **Size is judged:** agents aren't told the size. Each agent records its own judgment of the size, and the stages it chose because of it.
 
   A run passes when:
-  - **Quality holds** (decision@2026-12-01 21:15+08:00 in the PRD's log): the result meets the original change's expectations and passes its tests.
-  - **small:** the problem runs as one task: clarity check, the work, an independent check against its DoD, then review. There is no separate design or plan stage.
-  - **pd-sized:** the problem produces design, contracts, plan, implementation and review, each with its own objective and check.
-  - **large:** the problem is split into child tasks, each with its own why, measurable DoD and record. The parent's check of the children's combined work passes, and every split, escalation and combine is logged.
+  - **Size matches:** the recorded size judgment matches the problem's label.
+  - **Shape matches:**
+    - **small:** one task, with no child tasks and no separate design or contracts stage;
+    - **pd-sized:** design, contracts, plan, implementation and review, each with its objective and check written before it runs;
+    - **large:** child tasks, each with its own why, measurable DoD and record. The parent's check of their combined work passes, and every split, escalation and combine is logged.
+  - **Quality holds** (decision@2026-12-01 21:15+08:00 in the PRD's log): an independent reviewer finds every one of the original change's expectations met by the result.
 
-  The method names the stages, so emergence shows in the contrast. The same method, unchanged, gives three different shapes, and each agent's recorded reasons cite the problem's size.
+  After any change to the method, all three problems re-run. The small and pd-sized problems run twice each, and every run must pass.
 - **No task lacks a why or a measurable DoD.** After the trial, the conductor checks every brief the trial produced against the method's task contract. Calvin's questions on those briefs are input to that check. The test passes when no brief fails. This only measures the trial: calvin on text written during a run stays out (the scope ruling above).
-- **Cheaper than before** *(proposed margins)*:
-  - a small run uses at most half its baseline's tokens;
-  - a pd-sized or large run uses no more than its baseline's.
+- **Cost is reported, not tested** (decision@2026-12-02 13:41+08:00). Each run's tokens and review rounds are reported beside the original run's recorded figures, where those exist.
 
-  The baselines:
-  - the small and pd-sized problems: their own recorded runs;
-  - item 114: its run;
-  - a past roadmap: the summed figures of its work items.
-- **pd gets simpler** *(proposed margin)*. After the retirement item, the non-test files under `plugins/pd/` hold at least 25% fewer lines than at v8.2.0. That count was 20,706 lines on 2026-12-02, for `skills`, `workflows`, `commands`, `hooks`, `scripts`, `agents`, `references` and `templates`, excluding test directories.
-- **Installed pd runs the method.** After retirement, installed pd reruns the small and pd-sized trial problems and passes the same tests.
-- **Autonomy** (item 4): no question reaches the owner except one-way doors, and every question that does uses the owner's question format.
+*After retirement: items 3 and 4.*
+- **pd gets simpler** (decision@2026-12-02 13:41+08:00). The non-test files under `plugins/pd/` hold at least 25% fewer lines than at v8.2.0. That count was 20,706 lines on 2026-12-02, for `skills`, `workflows`, `commands`, `hooks`, `scripts`, `agents`, `references` and `templates`, excluding test directories.
+- **Installed pd runs the method.** Installed pd reruns the trial's small and pd-sized problems under every trial condition except "pd is not loaded", and passes the same tests.
+- **Autonomy** (item 4). After the secretary's opening questions on objectives and constraints, no question reaches the owner except one-way doors. Every question that does reach the owner uses the owner's question format.
 
-**If the trial fails a test,** the work goes back to item 1. The method is revised and the failing problem re-run. Nothing is retired until every test passes. After the third failure of the same test, the owner decides.
+**If a test fails:**
+- **A trial test:** the work goes back to item 1. The method is revised and all three problems re-run. Nothing is retired until every trial test passes. After the third failure of the same test, the owner decides.
+- **A post-retirement test:** the work goes back to item 3. Each removal lands as its own revertible commit, and a removal a failing test traces back to is reverted or replaced by the method.
 
 **Order.**
 1. **principles-method-for-every-task** writes the method as an extension of `docs/workflow-principles.md`. Its Design decides where the method lives so that installed pd ships it. It covers:
    - the contract every task carries: the why, the measurable DoD, the principles and examples it works from, and clarifying upward when any is missing;
-   - each stage's objective and check, and the small-problem path above. Whether the essay's "the plan still reaches the executor as its own hand-off" (`docs/workflow-principles.md:46-48`) still holds for a small change is part of item 1's delta;
+   - each stage's objective and check;
+   - how an agent judges a problem's size, and which stages that judgment calls for. Whether the essay's "the plan still reaches the executor as its own hand-off" (`docs/workflow-principles.md:46-48`) still holds for a small change is part of item 1's delta, and the small test above passes either way;
    - when a task stops splitting. Each split gets its own record (the owner's "ticket", decision@2026-12-01 21:19+08:00). The parent verifies and QAs its children's combined work, and pushes back when changes are needed (same decision);
    - decision records, so the next agent sees why and how (from `decision-records-for-every-decision`, PRD lines 394-399). These cover:
      - what counts as a decision, and where an agent inside a run logs it (PRD open question 2);
@@ -122,16 +124,17 @@ Next: land this re-cut on main, then create `principles-method-for-every-task` a
    - the delta beyond the 15 principles `docs/workflow-principles.md` already states, without restating them.
 
    Calvin reads it before the trial.
-2. **emergence-trial-on-past-problems** runs the method on the three problems and measures it against the definition of done above.
-3. **retire-machinery-the-trial-makes-redundant** removes phases, modes, gates and skills. A piece goes when the trial passed without it and it carries no part of the rigor floor. The item's Criteria lists each piece with that evidence.
+2. **emergence-trial-on-past-problems** runs the method on the three problems and measures the trial tests above.
+3. **retire-machinery-the-trial-makes-redundant.** The trial runs without any pd piece, so a pass licenses removing every phase, mode, gate and skill that carries no part of the rigor floor. A piece that carries part of the floor stays, unless the method takes that part over. The item's Criteria lists each piece with its evidence.
 4. **autonomy-trial-on-uncut-problem** is the vision's first full test. The owner gives the secretary one problem they would normally cut down, uncut. The secretary asks only about objectives and constraints, and the rest runs with YOLO on. The owner reads the decision log afterwards.
 
 **Left to each item's Criteria:**
 - **emergence-trial-on-past-problems:**
-  - which problems run;
-  - the exact list of what the clone leaves out, and how the trial checks that nothing else reached the agents;
-  - what counts as a review round with pd's gates off, so it compares with the baselines.
-- **retire-machinery-the-trial-makes-redundant:** which piece each trial result licenses removing.
+  - **Which problems run.** pd's own work items edit pd itself, so a clone of this repository holds pd's skills and phase documents within the agents' reach. Prefer problems from the owner's other projects that use pd. A problem from this repository qualifies only if the clone can hold back pd's workflow documents without holding back the files the problem changes.
+  - **What the clone leaves out,** and how the trial checks that nothing else reached the agents.
+  - **What happens to a question the original inputs can't answer.**
+  - **What counts as a review round** with pd off, so cost compares with the original runs.
+- **retire-machinery-the-trial-makes-redundant:** which part of the rigor floor each remaining piece carries.
 
 ## Log
 
@@ -179,3 +182,33 @@ Ledger: agent_sandbox/2026-12-02/2026-12-02-principle-driven-problem-solving-eve
   - row 36: what counts as a review round.
 - **Went to the owner:** rows 35 and 40, the cost and line-count margins (marked *proposed*).
 - **Minor rows:** not answered one by one. Cycle 2 is scoped to the revision.
+
+## 2026-12-02 13:41+08:00 decision
+Q: which cost margin must the trial beat (calvin cycle 1, row 35)? The options were "Small ≤ 50%, others ≤ 100%", "Every size ≤ 75%" and "No cost bar, report only".
+A (user, verbatim): "No cost bar, report only"
+
+## 2026-12-02 13:41+08:00 decision-2
+Q: how much smaller must pd end up (calvin cycle 1, row 40)? The v8.2.0 count is 20,706 non-test lines under plugins/pd/. The options were "at least 25%", "at least 10%" and "fewer lines, no fixed margin".
+A (user, verbatim): "At least 25% fewer lines (Recommended)"
+
+## 2026-12-02 13:41+08:00 decision-3
+Q: once calvin cycle 2's blockers are fixed or capped, open and merge the docs PR that lands the re-cut on main?
+A (user, verbatim): "PR after calvin (Recommended)"
+
+## 2026-12-02 13:41+08:00 review calvin cycle 2 — calvin-runner
+Ledger: agent_sandbox/2026-12-02/2026-12-02-principle-driven-problem-solving-every/calvin-cycle-2.md (27 rows, 14 blockers). The owner got no row: the margins were already asked.
+- **Resolved by revision:**
+  - row 1: trial runs keep all four parts of the rigor floor, security included;
+  - row 3: root questions are answered only from the problem's original inputs, never its solution;
+  - row 5: quality is judged by an independent reviewer against the original expectations, not by the original tests;
+  - rows 6 and 7: item 114 is no longer named;
+  - row 9: large is defined as a past roadmap handed over as its original request;
+  - row 10: the small test no longer depends on how the plan is handed over;
+  - row 11: agents judge the size, recorded and scored against the label;
+  - row 12: any method change re-runs all three problems;
+  - row 13: the tests are split into before and after retirement, with a failure path for each;
+  - row 14: the installed-pd rerun keeps every trial condition but one;
+  - row 15: the secretary's opening questions on objectives and constraints are exempt;
+  - row 18: the removal rule follows from the trial running without any pd piece.
+- **Deferred to the trial's Criteria, with the constraint stated:** row 24. Problems from the owner's other projects are preferred, because a clone of this repository keeps pd's documents within reach.
+- **Minor rows:** not answered one by one. Calvin is not run a third time: the owner chose to land the re-cut once cycle 2's blockers were fixed, and the next item's calvin re-reads this Why.
