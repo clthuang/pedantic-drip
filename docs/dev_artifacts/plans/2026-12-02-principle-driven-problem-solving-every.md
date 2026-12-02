@@ -33,7 +33,7 @@ roadmap:
 
 ## Now
 
-Next: the owner's blind audit of the YOLO baseline's six on-behalf decisions (note 2026-12-02 below), then `principles-method-for-every-task` (1a) Criteria.
+Next: `principles-method-for-every-task` (1a) Criteria. Its inputs include the two principles the owner stated in the YOLO baseline's blind audit (note@2026-12-02 22:29+08:00).
 
 ## Links
 
@@ -139,7 +139,7 @@ Next: the owner's blind audit of the YOLO baseline's six on-behalf decisions (no
 - **Autonomy** (`autonomy-trial-on-uncut-problem`):
   - after the secretary's opening questions on objectives and constraints, no question reaches the owner except one-way doors and the agents' flags;
   - every question that does reach the owner uses the owner's question format;
-  - the owner's blind audit of sampled decisions finds no more wrong than in the YOLO baseline. The question count is reported, not targeted.
+  - the owner's blind audit: at least 7 of 10 sampled decisions match the owner's blind answer (decision@2026-12-02 22:29+08:00). The YOLO baseline matched 0 of 10. The question count is reported, not targeted.
 
 **Failure results, fixed before the trial runs:**
 - **Rethink the direction** if the control arm passes every test the method arm passes, or if the held-out problem fails. This result takes precedence over "a trial test fails". The owner then decides. One live option is to keep the floor checks, drop the ceremony, and drop the method.
@@ -378,3 +378,21 @@ YOLO baseline recorded: workitems/2026-12-02-yolo-baseline-on-a-real-item (backl
 - Questions that reached the owner (7): turn YOLO on (15:57); the Criteria calvin cap (18:02); the Stop gate's "no progress" during a background Codex review (not logged as a decision; the owner said continue); the verify gate failing on the owner's untracked files (20:11; the owner said such a case should be handled without a hard stop); the YOLO guard's refused `git worktree remove` (20:11); a second no-progress stop while the QA battery re-ran (20:15); ready to merge (at the PR).
 - On-behalf decisions for the blind audit (all 6, in the item's log.md): 15:58 depth and risk; 16:10 what makes the fix observable; 16:16 which shell defines a proving command; 18:02 decision-2 the criteria sign-off; 18:06 the pd-lint backtick rule; 20:08 QA's notes deferred to backlog.
 - Friction seen: the YOLO guard refused parsable compound commands and every `git worktree remove`, so the mergers left four proof worktrees; the Stop gate's no-progress check fired while a background agent ran; the verify gate counts untracked files because pedantic-drip sets no source_paths (backlog 2026-12-02-verify-gate-pd-lint-isolation); the item's own bug recurred live in Execute (the installed merger's zsh variable, then stale reports).
+
+## 2026-12-02 22:29+08:00 note
+YOLO baseline, final figures and the blind audit. This corrects note@2026-12-02 20:14+08:00, which the baseline session wrote before its PR stage.
+- End: PR #51 merged at 21:25 (Commit: 903cc386), so the run took 15:55 to 21:25, with about 98 minutes waiting on the owner at the calvin cap.
+- Tokens: 7077678 by the Stop gate (~/.claude/pd/gate/35d90c4f9cf7bb47/2026-12-02-yolo-baseline-on-a-real-item.json). The 20:14 metrics entry read 4922857, so the 3 PR fix cycles and their QA re-runs cost about 2.15M.
+- Review rounds: the 14 in the item's log, plus 4 automated PR reviews: 3 had a finding, each fixed in a PR fix cycle, and the 4th was clean.
+- Owner involvement: 7 questions, as the 20:14 note lists. Twice the owner said yes and still had to run the command by hand, because the YOLO guard refuses the agent even after a yes: the 4 proof worktrees, which the conductor session removed on the owner's yes, and the merge, which the owner ran with `!`.
+- On-behalf decisions: 9, not 6. The 3 PR fix cycles (20:49, 21:00, 21:16) were also decided on the owner's behalf.
+- Blind audit: every on-behalf decision, plus the Verify fixer's unlogged removal of `pd-proof first|head` (commit 94331b2a), was put to the owner as a neutral question with no recommendation and shuffled options. 0 of 10 matched. The owner chose: (1) small, where YOLO chose standard; (2) a rule in merger.md, where YOLO chose a new proving-step script; (3) the login shell, where YOLO chose /bin/bash; (5) change pd-lint, where YOLO amended the signed-off definition; for (4), (6) and (7)-(10), the principles below.
+- Caveats: the owner's questions carried a paragraph of context each, while the conductor had the calvin rows, transcripts and code. The question author knew YOLO's choices.
+- Principle 1, non-convergence is a split signal. At the calvin cap the owner said: "This is actually where a task breakdown should happen. The ask is too long to specify and it cannot be well referenced within three Calvin runs." On QA's leftover notes: "no pass after three QA run likely means the initial task is too big, not well specified, then we should revisit the see if it can broken down post-hoc and fix the review separately."
+- Principle 2, root cause before instance. On each PR finding: "How can we prevent this in the future rather than just fixing it for this run. If we can fix from the root cause, then fix it now. Else , create a backlog." The owner gave (8) to (10) as "See previous question".
+- For 1a: a hit cap is the measurable split trigger its sizing rules need, and "class before instance" is the fix stage's objective. Full audit table: agent_sandbox/2026-12-02/yolo-baseline-blind-audit/audit.md (gitignored).
+
+## 2026-12-02 22:29+08:00 decision
+Q: the YOLO baseline's blind audit matched 0 of 10, so item 4's bar ("finds no more wrong than in the YOLO baseline") can't fail; what should item 4 have to beat?
+A (user, verbatim): "At least 7 of 10 match (Recommended)"
+Supersedes: the Why's autonomy line "finds no more wrong than in the YOLO baseline" (decision-3@2026-12-02 15:00+08:00).

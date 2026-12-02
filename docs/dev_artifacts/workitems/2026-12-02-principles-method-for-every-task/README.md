@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-Waits for `yolo-baseline-on-a-real-item` (decision-3@2026-12-02 15:00+08:00 in the roadmap). Then Criteria: write `shape.md` `## Requirements` from the roadmap's Order item 1a and its definition of done, then run calvin.
+The YOLO baseline is done (PR #51), with its blind audit in the roadmap's note@2026-12-02 22:29+08:00. Next, Criteria: write `shape.md` `## Requirements` from the roadmap's Order item 1a and its definition of done, then run calvin.
 
 ## Links
 
