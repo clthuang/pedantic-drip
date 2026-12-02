@@ -409,3 +409,15 @@ Pros/cons: fixing Q5/Q8/Q9 now means code after QA, a new QA run and possibly a 
 Trade-off: B1-B10 are met and tested; the notes sit outside every criterion and none loses data (Q9's crash comes before any unlink, per QA).
 Implications: pd-proof run ships with those three edges until the backlog item lands; the owner's leave-ground-tidier rule is met by filing them rather than dropping them.
 Premortem: a merger hits Q9 (rc 1, no JSON) and reads it as a failed proof; the fix-cycle loop would spin on a task that is fine. Unlikely: it needs a regular file at agent_sandbox/junit or at R's parent.
+
+## 2026-12-02 20:11+08:00 decision
+Q: Hard stop: the verify gate fails only on the owner's 9 untracked docs/workflow-* files; how to get past it?
+A (user, verbatim): "What are they? Are they useful? If so, commit them, if not stash them and move on. In theory this should be handled more gracefully rather than a hard stop."
+Ruling applied: not committed. They are 2026-10-14 renders and drafts: workflow-canonical.png renders the tracked workflow-canonical.mmd (edited 2026-10-19, so the PNG is stale), the two HTML files render workflow-principles.md (also edited 2026-10-19), and workflow-principles.mmd and the workflow-simple sources and PNGs are drafts nothing references (`git grep`, 2026-12-02). Stashed as stash@{0} ("owner's untracked workflow renders and drafts"); `git stash pop` restores them. Verify gate then passed. The "more gracefully" part goes to backlog 2026-12-02-verify-gate-pd-lint-isolation.
+
+## 2026-12-02 20:11+08:00 decision-2
+Q: Hard stop: the YOLO guard refused the mergers' `git worktree remove`; the owner runs it for the 4 proof worktrees?
+A (user, verbatim): "Can you fix them on my behalf?"
+Ruling applied: tried `git worktree remove agent_sandbox/wt/first`; the YOLO guard refused it again ("Never run it yourself"). The 4 worktrees stay until the owner runs the command or turns YOLO off.
+
+## 2026-12-02 20:11+08:00 phase verify -> finish

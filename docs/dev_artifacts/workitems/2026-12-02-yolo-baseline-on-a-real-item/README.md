@@ -3,7 +3,7 @@ id: 2026-12-02-yolo-baseline-on-a-real-item
 type: workitem
 title: pd-proof empty JUnit on the first post-merge run
 status: active
-phase: verify
+phase: finish
 mode: standard
 stage: production
 origin: backlog#2026-11-27-pd-proof-empty-junit-first
@@ -16,9 +16,8 @@ branch: workitem/2026-12-02-yolo-baseline-on-a-real-item
 ## Now
 
 goal: 2026-12-02-yolo-baseline-on-a-real-item target finish session 9f1ff135-1b72-46be-8b73-3b9bfc3013b6
-run in flight: verify-change session 9f1ff135-1b72-46be-8b73-3b9bfc3013b6
 
-Verify: verify-change running over 7e049da2..HEAD. Next: record its run, review and qa entries. Four detached proof worktrees under agent_sandbox/wt and agent_sandbox/wt2 wait for the owner.
+Verify done (R1-R5 fixed in 2 cycles, QA pass at 94331b2a). Next: Finish, `/pd:finish-workitem --workitem=2026-12-02-yolo-baseline-on-a-real-item`; its docs step fixes api-reference.md:63's heading (Q10). Four proof worktrees under agent_sandbox/wt and wt2 wait for the owner.
 
 ## Links
 
