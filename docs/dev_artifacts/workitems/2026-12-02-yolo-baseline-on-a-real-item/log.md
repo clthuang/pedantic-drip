@@ -113,3 +113,39 @@ Closes: review@2026-12-02 16:11+08:00#C1, review@2026-12-02 16:11+08:00#C2, revi
 - C45 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Source now claims only what the copy's name shows (`$2`, the commit, was empty); the wrong-commit pass is stated as a risk.
 - C46 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: the user story names the post-merge reasons.
 - C47 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — owner's behalf (decision@2026-12-02 16:16+08:00).
+
+## 2026-12-02 16:23+08:00 note
+The post-7 loop's lines after the run, from agent-a20a4f1d41b3ccf8e.jsonl (note@2026-12-02 16:04+08:00): `uv run --project plugins/pd pytest $a --junitxml=agent_sandbox/junit/task-$n-post7.xml >/dev/null 2>&1`, then `echo task$n; $P/pd-proof head agent_sandbox/junit/task-$n-post7.xml | cut -c1-200; echo; done`. Nothing reads `$?` between them. Probes (2026-12-02): `$ git rev-parse --verify '^{commit}'` → `fatal: Needed a single revision`, exit 128, and the same for `nosuchref^{commit}`; the test battery runs on `macos-latest` (.github/workflows/ci.yml:11, :26).
+
+## 2026-12-02 16:24+08:00 review C3 — calvin-runner (fallback: no)
+Verdict: changes requested (3 blocker, 15 minor); cycle 2's rows 33-48 resolved. Commit: a1c3fc72. Ledger: agent_sandbox/2026-12-02/2026-12-02-yolo-baseline-on-a-real-item/calvin-cycle-3.md.
+Closes: review@2026-12-02 16:16+08:00#C33, review@2026-12-02 16:16+08:00#C34, review@2026-12-02 16:16+08:00#C35, review@2026-12-02 16:16+08:00#C36, review@2026-12-02 16:16+08:00#C37, review@2026-12-02 16:16+08:00#C38, review@2026-12-02 16:16+08:00#C48
+- C49 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B10, an empty or unresolvable commit exits 2 and runs nothing (probe: rev-parse exits 128 on both); a valid but wrong commit is an edge case, shown by `commit`, not checked.
+- C50 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Definitions, R is the task block's `- junit:` value, resolved in the run's checkout.
+- C51 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: expectations hold on macOS, the owner's hosts and CI's test host (ci.yml:11, :26), with /bin/bash and /bin/zsh.
+- C52 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Definitions, post-merge runs take `head` with no `--first`.
+- C53 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Definitions, this checkout's plan.md, the one the Plan review approved.
+- C54 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B9 covers the express mini-spec's value.
+- C55 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Definitions, the value is the CommonMark code span's content; a backtick needs a double-backtick span.
+- C56 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B1's zsh start sets SHELL=/bin/zsh, so a step reading the command with `$SHELL` fails it too.
+- C57 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B1 expects `"ok": true` in head mode.
+- C58 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: b.py's test is `test_three`.
+- C59 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B7 is a post-merge run in this checkout.
+- C60 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: note@2026-12-02 16:23+08:00 quotes the next lines.
+- C61 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Result says pd-proof's `reason` is the result's; Goal 2 names the merger's own result `reason`.
+- C62 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B8 checks merger.md's Result section says `reason` quotes `exit`.
+- C63 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B8 counts the example too; merger.md is not the prompt Scope lets keep the text.
+- C64 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: edge case, the fix cycles can't rewrite the command, so the cap sends it to the user for a plan change.
+- C65 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Definitions, the step exits 0, 1 or 2 as pd-proof does; the merger reads the printed result.
+- C66 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: deferred to backlog 2026-12-02-merger-bash-guard-refuse-merger (capped entry).
+
+## 2026-12-02 16:24+08:00 capped specify
+Deferred:
+- C66: a mechanical check that the merger types no proving command; B8 checks only merger.md's prose.
+Follow-ups:
+- 2026-12-02-merger-bash-guard-refuse-merger
+Decisions:
+- decision@2026-12-02 16:10+08:00 (one proving step) and decision@2026-12-02 16:16+08:00 (/bin/bash), both on the owner's behalf.
+Assumptions:
+- A1: the cycle 3 revision answers C49-C51 with no new blocker; no fourth calvin cycle checks it.
+- A2: the merger follows merger.md's proving step; the next implement-tasks run's merger transcripts show whether it typed a runner line.
