@@ -438,3 +438,8 @@ Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — still holds
 ## 2026-12-02 20:15+08:00 decision
 Q: Hard stop: no progress since the last check: continue or stop? (the Stop gate, while the QA battery re-ran in the background)
 A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-02 20:18+08:00 qa
+Commit: 871018cacb27a9f85ce892ecd1e4ae06e73e2c35
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: none beyond qa@2026-12-02 20:08+08:00's; this run re-proves the battery after Finish's docs edit (api-reference.md:63's heading, Q10), the conductor running it unchanged (462 passed in 266.26s, test-all: every suite passed).
