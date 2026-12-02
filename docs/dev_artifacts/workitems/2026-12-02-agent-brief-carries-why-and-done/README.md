@@ -2,7 +2,7 @@
 id: 2026-12-02-agent-brief-carries-why-and-done
 type: workitem
 title: Every delegated agent gets the why and the definition of done
-status: active
+status: abandoned
 phase: specify
 mode: standard
 stage: production
@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-agent-brief-carries-why-and-done
 
 ## Now
 
-Next: the owner signs off ## Requirements (calvin capped at three cycles; the cycle 3 blocker is fixed by revision).
+Abandoned (decision-2@2026-12-02 12:34+08:00). The criteria checked only that brief lines exist in today's scripts and branches. The owner wants a method built on principles, in which the stage structure emerges at each size. The roadmap is re-cut around `principles-method-for-every-task`.
 
 
 ## Links

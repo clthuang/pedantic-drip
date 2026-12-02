@@ -5,15 +5,23 @@ title: Principle-driven problem solving at every size
 status: active
 origin: brainstorms/2026-12-01-recursive-goal-aligned-problem-solving.md
 roadmap:
-  - workitem: workitems/2026-12-02-agent-brief-carries-why-and-done
-  - planned: decision-records-for-every-decision
-  - planned: default-constitution-and-goals-statement
-  - planned: small-problems-run-as-one-node
-    after: [agent-brief-carries-why-and-done]
-  - planned: split-status-for-oversized-tasks
-    after: [agent-brief-carries-why-and-done]
+  - dropped: agent-brief-carries-why-and-done
+    reason: its criteria checked only that brief lines exist in today's scripts and branches; superseded by principles-method-for-every-task (decision-2@2026-12-02 12:34+08:00)
+  - dropped: decision-records-for-every-decision
+    reason: folded into principles-method-for-every-task (decision@2026-12-02 12:36+08:00)
+  - dropped: default-constitution-and-goals-statement
+    reason: folded into principles-method-for-every-task (decision@2026-12-02 12:36+08:00)
+  - dropped: small-problems-run-as-one-node
+    reason: emergence-trial-on-past-problems tests it and retire-machinery-the-trial-makes-redundant delivers it (decision@2026-12-02 12:36+08:00)
+  - dropped: split-status-for-oversized-tasks
+    reason: the method's recursion covers splitting, and emergence-trial-on-past-problems tests it (decision@2026-12-02 12:36+08:00)
+  - planned: principles-method-for-every-task
+  - planned: emergence-trial-on-past-problems
+    after: [principles-method-for-every-task]
+  - planned: retire-machinery-the-trial-makes-redundant
+    after: [emergence-trial-on-past-problems]
   - planned: autonomy-trial-on-uncut-problem
-    after: [decision-records-for-every-decision, small-problems-run-as-one-node, split-status-for-oversized-tasks]
+    after: [retire-machinery-the-trial-makes-redundant]
 ---
 # Principle-driven problem solving at every size
 
@@ -21,7 +29,7 @@ roadmap:
 
 ## Now
 
-Next: Criteria for the first work item, agent-brief-carries-why-and-done. decision-records-for-every-decision has no dependency and can start beside it.
+Next: land this re-cut on main, then create `principles-method-for-every-task` and run its Criteria.
 
 ## Links
 
@@ -31,7 +39,7 @@ Next: Criteria for the first work item, agent-brief-carries-why-and-done. decisi
 
 ## Why
 
-**The long-term vision** (decision@2026-12-02 00:59+08:00): "The long term vision is that I can just speak to the secretary and the secretary will ask me some clarification questions on the objectives and constraints and then just figure out the rest". Each item below moves toward it. The owner answers questions about objectives and constraints once, at the root, and agents work out everything else against the principles, logging every decision.
+**The long-term vision** (decision@2026-12-02 00:59+08:00): "The long term vision is that I can just speak to the secretary and the secretary will ask me some clarification questions on the objectives and constraints and then just figure out the rest". Each item below moves toward it. The owner answers questions about objectives and constraints once, at the root. Agents work out everything else against the principles, logging every decision.
 
 **What the owner wants.** The owner asked for four things (decision@2026-12-02 00:28+08:00 in the PRD's log):
 1. **Small problems shouldn't run the whole workflow.**
@@ -39,29 +47,48 @@ Next: Criteria for the first work item, agent-brief-carries-why-and-done. decisi
 3. **Principles and metrics specified well enough** that decisions can be delegated.
 4. **More and more autonomy.**
 
-**What the merit study found.** The study, re-scored after the owner pointed out that pd's logs only hold work already cut to fit pd, supports the following:
-- **Small items run the full chain.** The two small items ran 12 and 21 review rounds on 5.2M and 8.4M tokens.
-- **An executor in plan mode is never pointed at the why** (`plugins/pd/workflows/implement-tasks.js:45-47`).
+**The owner's principles** (decision@2026-12-02 12:34+08:00 in `workitems/2026-12-02-agent-brief-carries-why-and-done/log.md`, verbatim there). The aim is to "simplify the current rigid workflow into something principle based so that agents will automatically discover the same workflow structure when the problem size is right and then scale the workflow appropriate when the problem sizes change":
+1. **Every task has a clear why and measurable DoDs.** The DoDs are observable and quantifiable, and qualitative properties are approximated by metrics. A delegated task that lacks either is clarified before work starts.
+2. **The breakdown is fractal.** Design, contracts, plan, implementation, then review and validate. Each stage starts with its own objective and DoD, aligned to the high-level goal (for design: separation of concerns, a clear responsibility for each module). The agent is then free to find the solution.
+3. **Principles and examples come first.** Agents work from existing principles, from existing code, or from principles they write down before executing. The next agent can then see both why and how.
+
+**What the merit study found.** The study was re-scored after the owner pointed out that pd's logs hold only work already cut to fit pd. These figures are the trial's baselines:
+- **Small items run the full chain.** The two small items ran 12 and 21 review rounds, on 5.2M and 8.4M tokens.
 - **Recursion's depth is unproven.** Usage logs can't show it, and prior art shows no measured gain on software work.
 
 **The owner's rulings.**
-- **Rigor floor** (decision@2026-12-02 00:34+08:00). Every node, at any size, keeps:
+- **Rigor floor** (decision@2026-12-02 00:34+08:00). Every task, at any size, keeps:
   - a clear why and a measurable definition of done, checked before work starts;
   - an independent check against that definition;
   - every decision logged;
   - full review, QA and security at merge.
 - **Calvin** runs on every cross-context handoff. It sits apart from the workflow's ceremony.
-- **The roadmap** is the five work items below (decision-2@2026-12-02 00:34+08:00).
+- **Re-cut around principles** (decision@2026-12-02 12:36+08:00):
+  - the first roadmap is replaced by the four items below;
+  - no item adds machinery keyed to today's phases, modes or scripts;
+  - the principles are tried on real work before any phase, mode or gate is removed.
+
+**Definition of done for the roadmap.**
+- **Structure emerges.** Agents given only the method get it right on three past problems, each run in a clean checkout from before its change:
+  - the small one is done with implement and verify alone, with no separate design or plan document;
+  - the pd-sized one produces design, contracts, plan, implementation and review, each stage with its own objective and check;
+  - the one the owner would normally have cut is split into child tasks, each with its own why and measurable DoD.
+- **No task lacks a why or a measurable DoD.** Calvin, on every brief the trial hands over, finds none.
+- **Cheaper than before.** Each trial run costs less, in tokens and review rounds, than the historical run of the same problem.
+- **pd gets simpler.** After the retirement item, pd's skills, workflows and gate scripts hold fewer lines than at v8.2.0.
 
 **Order.**
-- **First, in parallel:**
-  - agent-brief-carries-why-and-done (problem 2): every delegated agent's brief points to the why (the work item's goals and its roadmaps' Why) and its definition of done (the expectations it serves). The principles come from default-constitution-and-goals-statement;
-  - decision-records-for-every-decision (problem 3);
-  - default-constitution-and-goals-statement: the default constitution the owner asked for (PRD goal 5), plus the goals-and-appetite statement agents decide against (problem 3).
-- **Then, both after the brief:**
-  - small-problems-run-as-one-node (problem 1);
-  - split-status-for-oversized-tasks.
-- **Last,** autonomy-trial-on-uncut-problem (problem 4, and the vision's first full test): the owner gives the secretary one problem they would normally cut down, uncut. The secretary asks only about objectives and constraints, then the rest runs with YOLO on. Success means no further question reaches the owner except one-way doors, and the owner reads the decision log afterwards. Nested depth and a combine check at each node get built only if this trial needs them.
+1. **principles-method-for-every-task** writes the method as an extension of `docs/workflow-principles.md`. Its Design decides where the method lives so that installed pd ships it. It covers:
+   - the contract every task carries: the why, the measurable DoD, the principles and examples it works from, and clarifying upward when any is missing;
+   - each stage's objective and check;
+   - when a task stops splitting;
+   - decision records;
+   - the default constitution.
+
+   Calvin reads it before the trial.
+2. **emergence-trial-on-past-problems** runs the method on the three problems and measures it against the definition of done above.
+3. **retire-machinery-the-trial-makes-redundant** removes the phases, modes and gates the trial shows the method reproduces without them.
+4. **autonomy-trial-on-uncut-problem** is the vision's first full test. The owner gives the secretary one problem they would normally cut down, uncut. The secretary asks only about objectives and constraints, and the rest runs with YOLO on. Success means no further question reaches the owner except one-way doors, and the owner reads the decision log afterwards.
 
 ## Log
 
@@ -71,3 +98,7 @@ Added `planned: default-constitution-and-goals-statement`, with no dependency. T
 ## 2026-12-02 00:59+08:00 decision
 Q: (unprompted, during the first work item's Criteria) what is the long-term aim?
 A (user, verbatim): "The long term vision is that I can just speak to the secretary and the secretary will ask me some clarification questions on the objectives and constraints and then just figure out the rest"
+
+## 2026-12-02 12:36+08:00 decision
+Q: what should happen to work item 2026-12-02-agent-brief-carries-why-and-done and this six-item roadmap, given the owner's principles (decision@2026-12-02 12:34+08:00 in that work item's log)? The options were "Re-cut around principles", which drops the five unstarted or abandoned items, then writes the method, runs the emergence trial on three past problems and retires the machinery the trial makes redundant; "Reframe work item 1 only"; and "Reopen the brainstorm".
+A (user, verbatim): "Re-cut around principles (Recommended)"

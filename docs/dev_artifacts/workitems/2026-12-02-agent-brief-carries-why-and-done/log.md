@@ -87,3 +87,15 @@ Decisions:
 - The cycle 3 blocker (row 1) was fixed by revision, but no fourth calvin cycle confirms the fix. Calvin's cap is three cycles, so the owner decides at sign-off.
 Assumptions: none
 
+
+## 2026-12-02 12:34+08:00 decision
+Q: criteria signed off?
+A (user, verbatim): "no, not quite. Don't get stuck with the current structure. I am trying to simplify the current rigid workflow into something principle based so that agents will automatically discover the same workflow structure when the problem size is right and then scale the workflow appropriate when the problem sizes change. Here are the principles:
+- each task should have a clear why and set of measureable, observable and quantifiable DoDs. Qualitative properties should be approximated by some metrics. If the delegated task doesn't have them, then clarify. This is to ensure every task is aligned towards the same goal and at the same is clear of what needs to be delivered at its locality.
+- Once there is a clear why and measurables, then the agents needs way to breakdown the problem systematically. Going through design, forming contracts, plan for implementation, impelmentation and then review and validate. Here is where the fractal-like work starts. At each stage, for example, the design stage we need to have an objective such as separation of concerns and still align to the high level goal, clear responsibility of each module, etc., then we execute the design. And so on, the idea that at each stage, we still need to have a clear objective and a way to verify the execution is done as expected. And so on, so that each stage of the probem solving always starts with clearly define the objectives and DoDs and then let agent freely to find the solution. The added constraint is the agents should always operate with principles and example based on either existing principles, existing code or start with the principles before executing. Then this allows the next agent working on the same code base to understand both why and how it was done.
+
+Does this make sense?"
+
+## 2026-12-02 12:34+08:00 decision-2
+Q: abandon 2026-12-02-agent-brief-carries-why-and-done? Asked as: what should happen to this work item and the six-item roadmap, given that B1 to B13 check only that `Why:` and `Done when:` lines exist in today's four workflow scripts, plus a dispatch check keyed to `workitem/<id>` branches, which hardens the fixed structure? The options were "Re-cut around principles", "Reframe work item 1 only" and "Reopen the brainstorm".
+A (user, verbatim): "Re-cut around principles (Recommended)"
