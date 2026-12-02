@@ -402,7 +402,7 @@ Closes: review@2026-12-02 20:08+08:00#R1, review@2026-12-02 20:08+08:00#R2, revi
 
 ## 2026-12-02 20:08+08:00 decision
 Q: QA's notes Q2, Q5, Q8, Q9, Q10, Q11 (qa@2026-12-02 20:08+08:00): fix now or follow up?
-A (conductor, on the user's behalf): Q11 now (plan.md C15 names the re-run rule's exception); Q10 at Finish's docs step (a doc edit now fails the verify gate's changed-files check); Q5, Q8, Q9 to backlog 2026-12-02-pd-proof-run-refuse-file 2026-12-02-yolo-baseline-on-a-real-item 2026-12-02-verify-gate-pd-lint-isolation 2026-12-02-yolo-baseline-on-a-real-item ; Q2 to backlog . Q6 (the four proof worktrees) goes to the owner as a hard stop.
+A (conductor, on the user's behalf): Q11 now (plan.md C15 names the re-run rule's exception); Q10 at Finish's docs step (a doc edit now fails the verify gate's changed-files check); Q5, Q8, Q9 to backlog 2026-12-02-pd-proof-run-refuse-file; Q2 to backlog 2026-12-02-verify-gate-pd-lint-isolation. Q6 (the four proof worktrees) goes to the owner as a hard stop.
 Session: 9f1ff135-1b72-46be-8b73-3b9bfc3013b6
 Stage: production
 Pros/cons: fixing Q5/Q8/Q9 now means code after QA, a new QA run and possibly a new review (the last one cost 392k subagent tokens); deferring leaves two edge crashes (a file where a directory should be) and one stderr-order slip in the double-failure case.
