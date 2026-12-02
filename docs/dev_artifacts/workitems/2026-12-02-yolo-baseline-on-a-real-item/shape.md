@@ -104,27 +104,34 @@ ProvingStepCLI
       comparison), or naming no file;
     - a work item id with no README.md; task n absent; a command value that isn't one backticked span;
     - a junit value that is empty, absolute or holds `..`;
-    - R or the copy is a file git tracks (`git --literal-pathspecs ls-files --error-unmatch -- <path>`
-      exits 0 in the run's checkout or this one);
-    - a commit argument that isn't `HEAD` or 7 to 40 lowercase hex digits, or that git can't resolve;
-      `git worktree add` failing.
+    - R or the copy may be tracked: `git --literal-pathspecs ls-files --error-unmatch -- <path>` exits
+      anything but 1 in the run's checkout or this one (0 is tracked; any other code is a failed
+      lookup, which never counts as untracked);
+    - a commit argument that isn't `HEAD` or 7 to 40 lowercase hex digits, or a hex prefix matching
+      no commit or more than one; `git worktree add` failing.
 TaskBlock (read, never written)
   The item dir is artifacts_dir(root, load_config(root)) / TYPE_DIRS[WORKITEM] / <id>.
   Its README frontmatter `mode: express` selects sections(shape.md)["Requirements"], else plan.md,
   both in this checkout. parse_tasks(text) gives the block with n == <task n>.
   command = fields["command"] with its one backtick pair stripped; R = fields["junit"].
 ProofCheckout
-  commit = the one line `git rev-parse --verify <commit>^{commit}` prints. Probed with git 2.54.0
+  commit = for `HEAD`, the one line `git rev-parse --verify HEAD^{commit}` prints; for hex, the one
+  line of `git rev-parse --disambiguate=<hex>` whose `git cat-file -t` is `commit`. --disambiguate
+  lists objects only, never refs: with a branch named `42456a5` pointing at another commit,
+  `git rev-parse --verify '42456a5^{commit}'` warns "refname '42456a5' is ambiguous" and prints the
+  branch's commit, while `git rev-parse --disambiguate=42456a5` prints only the object 42456a5…;
+  an unmatched prefix (deadbeef) prints nothing and exits 0. Probed with git 2.54.0
   (Apple Git-157), 2026-12-02: HEAD, a short hash (56c84b57), HEAD~1, a branch holding `/`
   (workitem/2026-12-02-yolo-baseline-on-a-real-item) and a lightweight tag (v8.2.0) each print one
   40-hex line; an empty argument and an unknown name exit 128 with `fatal: Needed a single revision`.
   A name shared by a tag and a branch (`release`) prints `warning: refname 'release' is ambiguous.`
   on stderr, exits 0 and resolves to the tag; a symbolic ref chain (alias2 -> alias -> release)
-  resolves to its last branch's commit. So the step takes only `HEAD` or a hex hash, and no
-  name reaches rev-parse.
+  resolves to its last branch's commit. So the step takes only `HEAD` or a hex prefix, and no
+  name reaches git's ref lookup.
   The tracked check reads its path literally: `git ls-files --error-unmatch -- 'README.m?'` exits 0
   (the pathspec matches README.md), `git --literal-pathspecs ls-files --error-unmatch -- 'README.m?'`
-  exits 1, and the literal form exits 0 for README.md itself (git 2.54.0, 2026-12-02).
+  exits 1, and the literal form exits 0 for README.md itself; with `GIT_GLOB_PATHSPECS=1` set,
+  the literal form exits 128 (git 2.54.0, 2026-12-02).
   When commit equals this checkout's `git rev-parse HEAD`, the command runs here (a post-merge run).
   Otherwise `git worktree add --detach agent_sandbox/proof-<n>-<pid> <commit>` creates the checkout,
   and `git worktree remove --force` takes it away in a finally, so the worktree list after a run
