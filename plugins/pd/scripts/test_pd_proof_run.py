@@ -303,6 +303,58 @@ def test_c12_a_selection_of_nothing_fails_with_exit_5(pd_repo):
     assert p.result["ok"] is False and "no tests in the report" in p.result["reason"] and p.result["exit"] == 5
 
 
+def test_r2_a_symlinked_parent_of_the_report_is_refused_and_nothing_is_removed(pd_repo):
+    fx = Fx(pd_repo)
+    fx.item()
+    fx.write("data/r.xml", "<testsuites/>")
+    fx.commit("data", "data/r.xml")
+    (fx.root / "out").symlink_to(fx.root / "data")
+    refused(fx.step(), "junit")
+    assert (fx.root / "data/r.xml").read_text() == "<testsuites/>"
+
+
+def test_r2_a_symlinked_parent_of_the_copy_is_refused_and_nothing_is_removed(pd_repo):
+    fx = Fx(pd_repo)
+    fx.item()
+    fx.write("data/c.xml", "<testsuites/>")
+    fx.commit("data", "data/c.xml")
+    (fx.root / "agent_sandbox").mkdir(exist_ok=True)
+    (fx.root / "agent_sandbox/junit").symlink_to(fx.root / "data")
+    refused(fx.step(), "copy")
+    assert (fx.root / "data/c.xml").read_text() == "<testsuites/>"
+
+
+def test_r3_a_failed_worktree_removal_is_reported_on_stderr(pd_repo):
+    fx = Fx(pd_repo)
+    fx.item(command="git worktree lock . && " + CMD_A)
+    first = fx.git("rev-parse", "HEAD")
+    fx.write("a.py", A_DEFAULT + "\n")
+    fx.commit("commit 2", "a.py")
+    p = fx.step(commit=fx.short(first))
+    for line in fx.git("worktree", "list", "--porcelain").splitlines():
+        if line.startswith("worktree ") and "proof-" in line:
+            fx.git("worktree", "remove", "--force", "--force", line.split(" ", 1)[1])
+    assert "pd-proof run: cleanup:" in p.stderr, (p.returncode, p.stderr)
+
+
+def test_r4_an_unusable_copy_is_refused_before_the_old_report_is_removed(pd_repo):
+    fx = Fx(pd_repo)
+    fx.item()
+    fx.write("out/r.xml", "old report")
+    (fx.root / "agent_sandbox/junit/c.xml").mkdir(parents=True)
+    refused(fx.step(), "copy")
+    assert (fx.root / "out/r.xml").read_text() == "old report"
+
+
+def test_r4_a_directory_as_the_report_is_refused(pd_repo):
+    fx = Fx(pd_repo)
+    fx.item()
+    (fx.root / "out/r.xml").mkdir(parents=True)
+    fx.write("agent_sandbox/junit/c.xml", "old copy")
+    refused(fx.step(), "junit")
+    assert (fx.root / "agent_sandbox/junit/c.xml").read_text() == "old copy"
+
+
 def test_c18_the_two_forms_are_in_the_docstring_and_the_api_reference():
     forms = ["pd-proof run first <workitem id> <task n> <commit> <copy>",
              "pd-proof run head <workitem id> <task n> <commit> <copy> [--first <first copy>]"]
