@@ -287,3 +287,33 @@ Stage: production
 - Q52 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C19: f.xml bytes unchanged.
 - Q53 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C4: worktree list unchanged after a failing run.
 - Q54 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: no change: B1-B10 are signed off (decision-2@2026-12-02 18:02+08:00); B8 covers the false-flake cause.
+
+## 2026-12-02 19:17+08:00 note
+shape.md pd-proof errors: stderr's first line pinned as `pd-proof run: <argument>: <cause>`, for the plan's refusal cases (calvin plan cycle 2, Q55). A sharpening of the reviewed contract, no new behavior; design gate re-run: GATE PASS.
+
+## 2026-12-02 19:17+08:00 review plan-calvin-2 — calvin-runner (fallback: no)
+Verdict: changes requested (6 blocker, 21 minor). Commit: 87e5315f. Ledger: agent_sandbox/2026-12-02/2026-12-02-yolo-baseline-on-a-real-item/calvin-plan-2.md. Cycle 1 rows settled: 47 of 54; open: Q15 (answered with Q60), Q30 (with Q61), Q27 and Q39 (accepted gaps, notes), Q45 (default command), Q50 (C16's test), Q53 (C4's failing worktree run).
+Stage: production
+Closes: review@2026-12-02 19:08+08:00#Q1, review@2026-12-02 19:08+08:00#Q2, review@2026-12-02 19:08+08:00#Q3, review@2026-12-02 19:08+08:00#Q4, review@2026-12-02 19:08+08:00#Q5, review@2026-12-02 19:08+08:00#Q6, review@2026-12-02 19:08+08:00#Q7, review@2026-12-02 19:08+08:00#Q8, review@2026-12-02 19:08+08:00#Q9, review@2026-12-02 19:08+08:00#Q10, review@2026-12-02 19:08+08:00#Q11, review@2026-12-02 19:08+08:00#Q12, review@2026-12-02 19:08+08:00#Q13, review@2026-12-02 19:08+08:00#Q14, review@2026-12-02 19:08+08:00#Q16, review@2026-12-02 19:08+08:00#Q17
+- Q55 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shape.md's pd-proof errors now pin stderr's first line as `pd-proof run: <argument>: <cause>`; the plan asserts that prefix.
+- Q56 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: sub-cases parametrized, a fresh repo each.
+- Q57 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: only C10 (e) sets GIT_GLOB_PATHSPECS.
+- Q58 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: the task-2 sentence removed; C13's plan holds only task 1.
+- Q59 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: `- junit:` with nothing after the colon.
+- Q60 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C15: a paragraph ends before the next blank line, list item or heading.
+- Q61 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C8: both runs ok and rc 0.
+- Q62 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: the default command.
+- Q63 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: commit 1 sits on pd_repo's own commit (conftest.py:88) and keeps b.py.
+- Q64 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: GIT_* removed, why given.
+- Q65 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shape.md's errors name each argument, worktree add under commit.
+- Q66 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C10 (e): either prefix is the failed tracked lookup.
+- Q67 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C13: the exact short argument list.
+- Q68 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C13: no-such-item, no directory.
+- Q69 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C15: at least one, every such line.
+- Q70 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: no change: the regex stands as written.
+- Q71 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C14: two forbidden phrases added.
+- Q72 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C15: heading matched by its `## The check` prefix.
+- Q73 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C9: the repo root; refusals precede any checkout.
+- Q74 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: agents load from the installed plugin (~/.claude/plugins/cache/pedantic-drip-marketplace/pd/8.2.0/agents/merger.md); this session runs it.
+- Q75 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C8: a block holding that command.
+- Q76 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: rc 2, empty stdout and unchanged files hold for every refusal, so only the prefix tells causes apart.

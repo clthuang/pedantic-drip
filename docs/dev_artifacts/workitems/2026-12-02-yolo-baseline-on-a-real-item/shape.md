@@ -97,8 +97,10 @@ ProvingStepCLI
     exit: int     the command's return code (a negative number for a signal), shown, never judged
     commit: str   the full hash the command ran at
     command: str  the proving command it ran, byte for byte
-  exit: 0 when ok, 1 when not ok, 2 when the run can't start. On 2, stderr names the cause and
-    nothing is run, removed or written:
+  exit: 0 when ok, 1 when not ok, 2 when the run can't start. On 2, nothing is run, removed or
+    written, and stderr's first line is `pd-proof run: <argument>: <cause>`, <argument> being the
+    one at fault: usage (count or mode), workitem, task, command, junit, copy, --first or commit
+    (a failed `git worktree add` included); a tracked R is junit, a tracked copy is copy:
     - a wrong argument count or mode; a copy name that doesn't match the pattern;
     - <first copy> resolving to the same path as <copy> or as R (it would be removed before the
       comparison), or naming no file;
