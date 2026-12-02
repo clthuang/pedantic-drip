@@ -83,3 +83,33 @@ Verdict: changes requested (14 blocker, 18 minor). Commit: 77e56921. Ledger: age
 - C30 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: note@2026-12-02 16:08+08:00 records it.
 - C31 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: edge dropped; B3 and B6 cover the stale copy and the commit.
 - C32 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Source ends with why now: a wrong-commit proof can pass, and the proof is pd's floor.
+
+## 2026-12-02 16:16+08:00 decision
+Q: (calvin cycle 2, rows 36, 37, 47) the plan names no shell for its commands: which shell defines what a proving command means, and whose run stands when the implementer's shell disagrees?
+A (conductor, on the user's behalf): `/bin/bash`; a proving command means what `/bin/bash -c '<command>'` makes of it, and the proving step's result stands, showing the command and exit status it ran.
+Session: 9f1ff135-1b72-46be-8b73-3b9bfc3013b6
+Stage: production
+Pros/cons: `/bin/bash` is on every macOS host and is the repo's portability floor (CLAUDE.md, bash 3.2); the user's login shell varies by machine (zsh here) and would make the proof depend on it; a POSIX `sh` would reject bash forms plans may already use.
+Trade-off: a command written with zsh-only forms (`$=U`) fails its proof even though the implementer's run passed.
+Implications: the merger's runs no longer depend on the Bash tool's shell; a disagreement shows up as a failed proof with `command` and `exit`, not as a flake.
+Premortem: a plan command that leans on zsh forms fails every proof; the result's `exit` and `command` show it at the first run, and the Plan review can catch it in the command text.
+
+## 2026-12-02 16:16+08:00 review C2 — calvin-runner (fallback: no)
+Verdict: changes requested (7 blocker, 9 minor); cycle 1's 32 rows resolved. Commit: d32bc032. Ledger: agent_sandbox/2026-12-02/2026-12-02-yolo-baseline-on-a-real-item/calvin-cycle-2.md.
+Closes: review@2026-12-02 16:11+08:00#C1, review@2026-12-02 16:11+08:00#C2, review@2026-12-02 16:11+08:00#C3, review@2026-12-02 16:11+08:00#C4, review@2026-12-02 16:11+08:00#C5, review@2026-12-02 16:11+08:00#C6, review@2026-12-02 16:11+08:00#C7, review@2026-12-02 16:11+08:00#C8, review@2026-12-02 16:11+08:00#C9, review@2026-12-02 16:11+08:00#C10, review@2026-12-02 16:11+08:00#C11, review@2026-12-02 16:11+08:00#C12, review@2026-12-02 16:11+08:00#C13, review@2026-12-02 16:11+08:00#C14
+- C33 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Definitions, the proving command is plan.md's backticked `- command:` value (shape.md's mini-spec for express), the source implementing derives `command` from (skills/implementing/SKILL.md:16); B9 checks the result's `command` against it.
+- C34 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: the proving step takes pd-proof's mode and its `--first` copy.
+- C35 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: the fixture command is now `F="a.py b.py"; ... pytest $F`, the defect's construct; probe `zsh -c` → `[a b]`, `/bin/bash -c` → `[a]`, `[b]`; B1 names the zsh outcome that would show it false.
+- C36 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — owner's behalf (decision@2026-12-02 16:16+08:00): the proving step's result stands; edge case added.
+- C37 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — owner's behalf (decision@2026-12-02 16:16+08:00): Definitions, bash is `/bin/bash`.
+- C38 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B3 is a post-merge run in this checkout, where step 5's reports persist between merges.
+- C48 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: the goal now says the merger's `reason` quotes `exit` for the reader, never judged; the false flake is stopped by the first goal.
+- C39 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B1-B9 hold with /bin/bash 3.2.57.
+- C40 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B6 compares `git status --porcelain --untracked-files=no`, so an unignored agent_sandbox/ doesn't matter (here it is ignored, .gitignore:42).
+- C41 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Scope, the merger prompt is In only as far as the step needs.
+- C42 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B8 names the runner invocations a test greps for.
+- C43 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B7 names `unreadable report` and the earlier report rule.
+- C44 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Source says the console went to /dev/null and the exit status was never read.
+- C45 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Source now claims only what the copy's name shows (`$2`, the commit, was empty); the wrong-commit pass is stated as a risk.
+- C46 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: the user story names the post-merge reasons.
+- C47 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — owner's behalf (decision@2026-12-02 16:16+08:00).
