@@ -76,8 +76,9 @@ const phasesOk = (meta, calls) => calls.every(c => meta.phases.some(p => p.title
   const s4 = stubs(answer), g = { ...t(1, false), green_only: 'refactor' }
   await run({ ...a, waves: [[g]] }, ...s4.args)
   const [imp, mrg] = ['implement:1', 'merge:1'].map(l => s4.calls.find(c => c.label === l).prompt)
-  check(!imp.includes('Commit the tests first') && imp.includes('green-only (refactor)') && mrg.includes('without --first'),
-    'implement-tasks: a green-only task gets no tests-first rule, and its merge runs pd-proof head without --first')
+  check(!imp.includes('Commit the tests first') && imp.includes('green-only (refactor)') && mrg.includes('without --first')
+    && mrg.replace(/`/g, '').includes('pd-proof run head') && !mrg.includes('run pd-proof head'),
+    'implement-tasks: a green-only task gets no tests-first rule, and its merge runs pd-proof run head without --first')
 }
 // verify-change: codex fails twice, the Claude reviewer finds R1; QA fails; one fixer cycle fixes R1; QA passes.
 {
