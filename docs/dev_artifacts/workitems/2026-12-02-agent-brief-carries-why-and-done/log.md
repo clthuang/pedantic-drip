@@ -62,3 +62,28 @@ Ledger: agent_sandbox/2026-12-02/2026-12-02-agent-brief-carries-why-and-done/cal
   - Row 22: spawn depth 1 (`plugins/pd/scripts/pd-init:47`).
   - Row 24: the citation is now `pd-lint:323-327` and `:361-362`.
 
+## 2026-12-02 09:53+08:00 review calvin cycle 3 — calvin-runner
+Ledger: agent_sandbox/2026-12-02/2026-12-02-agent-brief-carries-why-and-done/calvin-cycle-3.md (16 rows, 1 blocker). No row went to the owner.
+- **The blocker, resolved by revision:** row 1. B12 now keys on the branch name alone. B13 covers git failing to report the branch, a README that exists but can't be read, and the check itself erroring: all fail open, with a warning.
+- **Minor rows resolved by revision:**
+  - Row 2: B7 and B8 cover open items, meaning any status but done or abandoned.
+  - Row 3: the brainstorming and root-cause-analysis skills gain a calvin pass before their fanout.
+  - Row 4: calvin's scope names the briefs' own fixed wording.
+  - Rows 5 to 7: "points to" is defined for a whole file, a section, a labelled line, or a section and label together.
+  - Row 8: "brief template" is defined.
+  - Row 9: a conductor dispatch that serves no work item states its own why.
+  - Row 10: the owner story is narrowed to what B1 to B13 cover.
+  - Row 11: the plan paths are an addition to the workflow arguments.
+  - Row 12: the spawn-depth gap is stated.
+  - Row 13: the probe line is dropped.
+  - Row 14: "it" is now `<shape>`.
+  - Row 15: the defect wording is fixed.
+  - Row 16: the item's effect can't be separated from the rest without a baseline, and the shape now says so.
+
+## 2026-12-02 09:53+08:00 capped specify
+Deferred: none
+Follow-ups: none
+Decisions:
+- The cycle 3 blocker (row 1) was fixed by revision, but no fourth calvin cycle confirms the fix. Calvin's cap is three cycles, so the owner decides at sign-off.
+Assumptions: none
+

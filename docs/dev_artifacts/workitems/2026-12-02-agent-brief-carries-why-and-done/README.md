@@ -14,7 +14,8 @@ branch: workitem/2026-12-02-agent-brief-carries-why-and-done
 
 ## Now
 
-Next: Criteria — draft shape.md ## Requirements from the roadmap's Why and the PRD (goal 7, the rigor floor), then calvin.
+Next: the owner signs off ## Requirements (calvin capped at three cycles; the cycle 3 blocker is fixed by revision).
+
 
 ## Links
 
