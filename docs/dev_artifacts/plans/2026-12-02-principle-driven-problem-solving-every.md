@@ -63,18 +63,30 @@ Next: land this re-cut on main, then create `principles-method-for-every-task` a
   - every decision logged;
   - full review, QA and security at merge.
 - **Calvin** runs on every cross-context handoff. It sits apart from the workflow's ceremony.
+- **Calvin's scope** (decision@2026-12-02 09:38+08:00 in `workitems/2026-12-02-agent-brief-carries-why-and-done/log.md`): "Every handed-over doc (Rec.)". Calvin runs on every document a brief points to, and on the briefs' fixed wording. It doesn't run on text written during a run.
 - **Re-cut around principles** (decision@2026-12-02 12:36+08:00):
   - the first roadmap is replaced by the four items below;
   - no item adds machinery keyed to today's phases, modes or scripts;
   - the principles are tried on real work before any phase, mode or gate is removed.
 
 **Definition of done for the roadmap.**
-- **Structure emerges.** Agents given only the method get it right on three past problems, each run in a clean checkout from before its change:
-  - the small one is done with implement and verify alone, with no separate design or plan document;
-  - the pd-sized one produces design, contracts, plan, implementation and review, each stage with its own objective and check;
-  - the one the owner would normally have cut is split into child tasks, each with its own why and measurable DoD.
-- **No task lacks a why or a measurable DoD.** Calvin, on every brief the trial hands over, finds none.
-- **Cheaper than before.** Each trial run costs less, in tokens and review rounds, than the historical run of the same problem.
+- **Structure emerges.** The trial runs three past problems, each with a recorded run, under these conditions:
+  - each runs in an isolated clone cut at the commit before its change;
+  - pd's phase skills, gates and hooks are off, and agents get only the method;
+  - each agent records which stages it chose and why;
+  - each stage's objective and check are written before the stage runs.
+
+  Pass means:
+  - **small:** the small problem is done with implement and verify alone, with no separate design or plan document;
+  - **pd-sized:** the pd-sized problem produces design, contracts, plan, implementation and review, each stage with its own objective and check;
+  - **large:** the large problem is split into child tasks, each with its own why and measurable DoD.
+
+  The large problem is either item 114 ("Do them all in one go", the one large request handed over uncut, `docs/dev_artifacts/workitems/114-pd-data-model-hardening/retro.md:43`), or a past roadmap the owner cut into work items, handed over as its original request. The trial's Criteria picks one.
+- **No task lacks a why or a measurable DoD.** After the trial, calvin is run once over the briefs it produced and finds none. This only measures the trial. Calvin on text written during a run stays out (the scope ruling above).
+- **Cheaper than before.** Each trial run costs less, in tokens and review rounds, than the recorded baseline:
+  - the small and pd-sized problems: their own historical runs;
+  - item 114: its run;
+  - a past roadmap: the summed cost of its work items.
 - **pd gets simpler.** After the retirement item, pd's skills, workflows and gate scripts hold fewer lines than at v8.2.0.
 
 **Order.**
@@ -82,8 +94,9 @@ Next: land this re-cut on main, then create `principles-method-for-every-task` a
    - the contract every task carries: the why, the measurable DoD, the principles and examples it works from, and clarifying upward when any is missing;
    - each stage's objective and check;
    - when a task stops splitting;
-   - decision records;
-   - the default constitution.
+   - decision records, so the next agent sees why and how (from `decision-records-for-every-decision`);
+   - the default constitution, and the goals-and-appetite statement agents decide against (from `default-constitution-and-goals-statement`). This statement narrows the secretary's root questions to objectives and constraints;
+   - the delta beyond the 15 principles `docs/workflow-principles.md` already states, without restating them.
 
    Calvin reads it before the trial.
 2. **emergence-trial-on-past-problems** runs the method on the three problems and measures it against the definition of done above.
