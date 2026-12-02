@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-Next: Criteria. Write `shape.md` `## Requirements` from the roadmap's `## Why` (its Order item 1 and the definition of done), then run calvin.
+Waits for `yolo-baseline-on-a-real-item` (decision-3@2026-12-02 15:00+08:00 in the roadmap). Then Criteria: write `shape.md` `## Requirements` from the roadmap's Order item 1a and its definition of done, then run calvin.
 
 ## Links
 
