@@ -30,3 +30,56 @@ Probes (zsh 5.9, 2026-12-02):
 - `$ uv run --project plugins/pd pytest plugins/pd/scripts/test_does_not_exist.py --junitxml=nf.xml` → exit 4, nf.xml `tests="0" errors="0" time="0.001"` (the 251B shape)
 - `$ a="plugins/pd/scripts/test_pd_yolo.py plugins/pd/scripts/test_severity_note.py"; uv run --project plugins/pd pytest $a --junitxml=zsh.xml` → exit 4, tests="0"; the same line under `bash -c` → exit 0, tests="13"
 Scope check: the logs' only "no tests in" hits are the origin item's three flake notes (log.md:338, 341, 344). The implementer reads its own console (agents/implementer.md:34); QA reports each qa_battery command verbatim, and verify-change matches it (workflows/verify-change.js:59, 76). The merger alone reads only the JUnit (agents/merger.md:22).
+
+## 2026-12-02 16:08+08:00 note
+The origin item's three flake notes, each traced to its merger line (transcripts in the same directory as note@2026-12-02 16:04+08:00); none was a flake.
+- log.md:338 (post-4), agent-af6f014a70be5183d.jsonl: `a="<3 paths>"` ... `uv run --project plugins/pd pytest $a --junitxml=agent_sandbox/junit/task-$t-post4.xml >/dev/null 2>&1`
+- log.md:341 (post-7), agent-a20a4f1d41b3ccf8e.jsonl: the same `pytest $a` loop.
+- log.md:344 (post-8), agent-abd05fcd03e69d0b9.jsonl: `T="<paths>"` ... `pytest $T`.
+- Task 9's merger (agent-aae6cece196167087.jsonl) wrote `$=U`, zsh's forced split, and its runs were whole.
+Probes (2026-12-02): `$ bash -c 'echo "unclosed'; echo $?` → `2`; `$ /bin/bash --version` → `GNU bash, version 3.2.57(1)-release`; `$ uv run --project plugins/pd pytest plugins/pd/scripts/test_pd_yolo.py -k "nothing_matches or neither" --junitxml=k.xml` → exit 5, `tests="0"`.
+
+## 2026-12-02 16:10+08:00 decision
+Q: (calvin cycle 1, rows 3, 6, 19, 32) the merger is an agent typing its own shell lines, so what makes the fix observable: a rule in merger.md only, or one runnable proving step the merger calls for every proving run?
+A (conductor, on the user's behalf): one runnable proving step, taking the task and the commit, never the command's text, and printing pd-proof's result plus the exit status and the commit; merger.md sends every proving run through it.
+Session: 9f1ff135-1b72-46be-8b73-3b9bfc3013b6
+Stage: production
+Pros/cons: a merger.md rule alone costs a few lines but is checked only by reading prose, and the merger broke a written habit three times in one run; a step costs a script and its tests but B1-B7 can run it under zsh and bash.
+Trade-off: gives up the smallest diff; the merger loses the freedom to batch proving runs in one shell loop.
+Implications: the owner's floor ruling (task-keyed mechanical checks) holds for proofs; Design names the step and where it reads the command from; the merger's re-runs reuse the same command bytes, so a false flake can't come from retyping.
+Premortem: the merger keeps typing its own lines beside the step; B8 checks merger.md, and the next implement-tasks run's transcript would show any typed `pytest` line.
+
+## 2026-12-02 16:11+08:00 review C1 — calvin-runner (fallback: no)
+Verdict: changes requested (14 blocker, 18 minor). Commit: 77e56921. Ledger: agent_sandbox/2026-12-02/2026-12-02-yolo-baseline-on-a-real-item/calvin-cycle-1.md.
+- C1 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Source traces the discarded exit status, the retyped re-run and merger.md:34's flake rule.
+- C2 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: the exit status shows the cause; the Flake definition and B8 (one step, same bytes) prevent the false flake.
+- C3 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — owner's behalf (decision@2026-12-02 16:10+08:00): "zsh or bash", and B1 runs both.
+- C4 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: "names a test file" removed; B1 uses a fixture with known counts.
+- C5 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: the fixture fixes the count (3); B5 compares with `bash -c` on the same command.
+- C6 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — owner's behalf (decision@2026-12-02 16:10+08:00): B1-B7 run the proving step; B8 checks merger.md.
+- C7 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Result adds `exit` and `commit`, printed by the proving step.
+- C8 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B3 pins a stale report at R as never judged.
+- C9 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Definitions, proving command byte for byte.
+- C10 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Definitions, a flake differs in `ok`.
+- C11 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — probe: `bash -c 'echo "unclosed'` exits 2 (note@2026-12-02 16:08+08:00); every form bash accepts is In, B7.
+- C12 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — probe: a `-k` selecting nothing exits 5 with `tests="0"`; the edge case now says exit 5.
+- C13 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — probe: `/bin/bash` is 3.2.57; the edge case binds the proving step to it.
+- C14 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Definitions, rewrite.
+- C15 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Source says `$SHELL` here is zsh 5.9; Goals make the result independent of it.
+- C16 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: note@2026-12-02 16:08+08:00 traces each flake note to its merger line.
+- C17 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Scope "In, runners".
+- C18 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: "first run" wording removed; Definitions name the proving runs.
+- C19 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — owner's behalf (decision@2026-12-02 16:10+08:00).
+- C20 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Non-goals cite the `file or directory not found` line the implementer sees.
+- C21 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: the user story names each stage's own failure reasons.
+- C22 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Flake is two runs of one command at one commit; merger.md:34's third run stays.
+- C23 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: B1 covers zsh and bash.
+- C24 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: a proving run ends in a judged copy in this checkout (Definitions).
+- C25 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: post-merge run and the repeat of an unexpected result are named apart (Scope).
+- C26 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: edge case, judged by the report as B4.
+- C27 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: moot; the proving step takes the task, never the command's text.
+- C28 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: the old B6 dropped; the must-not cites B2 and B3.
+- C29 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — probe: bash exits 2 (B7).
+- C30 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: note@2026-12-02 16:08+08:00 records it.
+- C31 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: edge dropped; B3 and B6 cover the stale copy and the commit.
+- C32 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md — conductor: Source ends with why now: a wrong-commit proof can pass, and the proof is pd's floor.
