@@ -206,3 +206,10 @@ Stage: production
 Closes: review@2026-12-02 18:29+08:00#R7, review@2026-12-02 18:38+08:00#R7, review@2026-12-02 18:38+08:00#N1, review@2026-12-02 18:38+08:00#N2, review@2026-12-02 18:38+08:00#N3
 - N4 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:123 — a 7-40 hex argument can be a ref name, and git prefers the ref; probe: a branch named 42456a5 makes `git rev-parse --verify '42456a5^{commit}'` print the branch's commit, while `git rev-parse --disambiguate=42456a5` lists only the object.
 - N5 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:107 — with GIT_GLOB_PATHSPECS=1 the literal ls-files exits 128, which the exit-0 rule reads as untracked; probe confirmed rc 128.
+
+## 2026-12-02 18:52+08:00 review contracts-4 — codex (fallback: no)
+Verdict: scoped re-review of 6e7a572f..def9998a: N4 and N5 resolved, no new finding; no open blocker, the Contracts loop ends. Commit: def9998a.
+Stage: production
+Closes: review@2026-12-02 18:45+08:00#N4, review@2026-12-02 18:45+08:00#N5
+
+## 2026-12-02 18:52+08:00 phase design -> create-plan
