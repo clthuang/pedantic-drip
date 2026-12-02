@@ -443,3 +443,6 @@ A (user, verbatim): "Continue (Recommended)"
 Commit: 871018cacb27a9f85ce892ecd1e4ae06e73e2c35
 Ran: `bash scripts/test-all.sh` -> pass
 Criteria gaps: none beyond qa@2026-12-02 20:08+08:00's; this run re-proves the battery after Finish's docs edit (api-reference.md:63's heading, Q10), the conductor running it unchanged (462 passed in 266.26s, test-all: every suite passed).
+
+## 2026-12-02 20:28+08:00 note
+qa@2026-12-02 20:08+08:00's gap and issue lines end mid-word because the conductor's log-writing script cut each gap at 420 characters and each issue line at 360; the full text is the verify-change result in ~/.claude/projects/-Users-terry-projects-pedantic-drip/9f1ff135-1b72-46be-8b73-3b9bfc3013b6/subagents/workflows/wf_c4baa895-d27/journal.jsonl.
