@@ -190,3 +190,12 @@ Stage: production
 - R7 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:103 — the rev-parse contract lacks its versioned probe record.
 - R8 note docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:48 — A1 confirmed: C49-C51 are answered (B10, the R definition, the macOS boundary).
 - R9 note docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/log.md:151 — A2 stays open until the next implement-tasks run's merger transcripts.
+
+## 2026-12-02 18:38+08:00 review contracts-2 — codex (fallback: no)
+Verdict: scoped re-review of 56c84b57..45484669: R1-R6 resolved, R7 open; 2 new blockers, 1 note (pd-review-filter kept N1-N3, all in the diff). Commit: 45484669.
+Stage: production
+Closes: review@2026-12-02 18:29+08:00#R1, review@2026-12-02 18:29+08:00#R2, review@2026-12-02 18:29+08:00#R3, review@2026-12-02 18:29+08:00#R4, review@2026-12-02 18:29+08:00#R5, review@2026-12-02 18:29+08:00#R6
+- R7 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:116 — still open: same-named tag and branch and symbolic-ref chains not probed, and implement-tasks.js:24, :38 don't force full hashes; probe: `git rev-parse --verify 'release^{commit}'` warns "refname 'release' is ambiguous", exits 0 and resolves to the tag (git 2.54.0).
+- N1 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:107 — `git ls-files --error-unmatch 'README.m?'` reads the path as a pathspec and exits 0; probe: with --literal-pathspecs it exits 1.
+- N2 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:192 — the cross-file check dropped "four arguments", so a bare `pd-proof run head` would pass.
+- N3 note docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:201 — at HEAD the fixture command names a missing b.py, so it gives exit 4, not 2 tests.

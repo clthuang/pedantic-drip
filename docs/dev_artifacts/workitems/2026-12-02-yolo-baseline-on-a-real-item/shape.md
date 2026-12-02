@@ -104,9 +104,10 @@ ProvingStepCLI
       comparison), or naming no file;
     - a work item id with no README.md; task n absent; a command value that isn't one backticked span;
     - a junit value that is empty, absolute or holds `..`;
-    - R or the copy is a file git tracks (`git ls-files --error-unmatch <path>` exits 0 in the run's
-      checkout or this one);
-    - a commit git can't resolve; `git worktree add` failing.
+    - R or the copy is a file git tracks (`git --literal-pathspecs ls-files --error-unmatch -- <path>`
+      exits 0 in the run's checkout or this one);
+    - a commit argument that isn't `HEAD` or 7 to 40 lowercase hex digits, or that git can't resolve;
+      `git worktree add` failing.
 TaskBlock (read, never written)
   The item dir is artifacts_dir(root, load_config(root)) / TYPE_DIRS[WORKITEM] / <id>.
   Its README frontmatter `mode: express` selects sections(shape.md)["Requirements"], else plan.md,
@@ -117,8 +118,13 @@ ProofCheckout
   (Apple Git-157), 2026-12-02: HEAD, a short hash (56c84b57), HEAD~1, a branch holding `/`
   (workitem/2026-12-02-yolo-baseline-on-a-real-item) and a lightweight tag (v8.2.0) each print one
   40-hex line; an empty argument and an unknown name exit 128 with `fatal: Needed a single revision`.
-  The merger passes full hashes from the implementer's result (implement-tasks.js:59), so a name
-  shared by a tag and a branch doesn't reach it.
+  A name shared by a tag and a branch (`release`) prints `warning: refname 'release' is ambiguous.`
+  on stderr, exits 0 and resolves to the tag; a symbolic ref chain (alias2 -> alias -> release)
+  resolves to its last branch's commit. So the step takes only `HEAD` or a hex hash, and no
+  name reaches rev-parse.
+  The tracked check reads its path literally: `git ls-files --error-unmatch -- 'README.m?'` exits 0
+  (the pathspec matches README.md), `git --literal-pathspecs ls-files --error-unmatch -- 'README.m?'`
+  exits 1, and the literal form exits 0 for README.md itself (git 2.54.0, 2026-12-02).
   When commit equals this checkout's `git rev-parse HEAD`, the command runs here (a post-merge run).
   Otherwise `git worktree add --detach agent_sandbox/proof-<n>-<pid> <commit>` creates the checkout,
   and `git worktree remove --force` takes it away in a finally, so the worktree list after a run
@@ -189,7 +195,7 @@ Note, without evidence: a killed step leaves `agent_sandbox/proof-<n>-<pid>` as 
 Note, without evidence: a post-merge run in this checkout sees uncommitted files the conductor left; implement-tasks runs while the conductor waits, so none are expected.
 
 Cross-file invariants:
-- **merger.md names `pd-proof run` in ProvingStepCLI's argument order:** the B8 test checks that each `pd-proof run` line in merger.md is followed by `first` or `head`.
+- **merger.md names `pd-proof run` in ProvingStepCLI's argument order:** the B8 test checks that each `pd-proof run` in merger.md is followed by `first` or `head` and four arguments (work item id, task number, commit, copy).
 - **implement-tasks.js's green-only sentence names `pd-proof run head`:** `node plugins/pd/workflows/tests/test-workflows.mjs` asserts it.
 - **docs/technical/api-reference.md's pd-proof usage matches pd-proof's docstring:** `grep -n "pd-proof run" plugins/pd/scripts/pd-proof docs/technical/api-reference.md` shows the same two forms.
 
@@ -198,7 +204,7 @@ Cross-file invariants:
 - **Runner and JUnit option:** pytest with `--junitxml=PATH`, run as `uv run --project plugins/pd pytest plugins/pd/scripts/test_pd_proof_run.py --junitxml=agent_sandbox/junit/<task>.xml`; the workflow prompt check runs in `plugins/pd/workflows/tests/test-workflows.mjs`, which `test_workflows_node.py` runs under pytest.
 - **New test file:** `plugins/pd/scripts/test_pd_proof_run.py`. No pytest file covers pd-proof today; `test_pd_common_stage.py:119` only lists it among scripts, and its subject is stage.
 - **Fixtures live in:** `plugins/pd/scripts/conftest.py` (`pd_repo`, :72-90). The test file writes the item's `plan.md` (or an express README and `shape.md`) and the files `a.py` (`test_one`, `test_two`) and `b.py` (`test_three`), and commits them.
-- **The non-HEAD path:** an older commit holds a.py and b.py (3 tests); HEAD then deletes b.py. The step at the older commit must report `"tests": 3`; run here it would report 2. After the run, `git worktree list --porcelain` equals the list before it.
+- **The non-HEAD path:** an older commit holds a.py and b.py (3 tests); HEAD then deletes b.py. The step at the older commit must report `"tests": 3`; run here, the missing b.py would leave no tests and exit 4. After the run, `git worktree list --porcelain` equals the list before it.
 - **Fakes:** none. The fixture command runs the venv's own interpreter, `<sys.executable> -m pytest`, standing in for `uv run --project plugins/pd pytest`; the temp repo has no `plugins/pd` project. Each command still carries the shapes the expectations name (`F="a.py b.py"; … $F`, `-k "one or two"`, a missing path, `true`, `echo "unclosed`).
 - **Refusal cases:** a `--first` naming the copy (the first copy's bytes unchanged afterwards), and a tracked R (`git status --porcelain --untracked-files=no` unchanged).
 - **Real resources tests may touch:** git, `/bin/bash`, `/bin/zsh` (B1; CI's test host is macOS, `.github/workflows/ci.yml:11`), and pytest subprocesses inside `tmp_path`.
