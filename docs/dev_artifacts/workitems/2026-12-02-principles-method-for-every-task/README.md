@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-The trial's picks are made and sealed; the author was partly exposed to them (the latest `note` in log.md). Next, Criteria: write `shape.md` `## Requirements` from the roadmap's Order item 1a, its definition of done, the blind audit's principles (the roadmap's note@2026-12-02 22:29+08:00) and the capped-loop rule (decision@2026-12-03 00:55+08:00), then run calvin.
+1a is split in two (decision@2026-12-03 04:15+08:00). This item is 1a-ii, the method: `shape.md` `## Requirements` holds its draft (B1-B11), and calvin runs next. Its Execute waits for `floor-checks-and-bounds-on-every-task` (1a-i), whose draft criteria are B1-B16 of commit 2bd1a4a9. The roadmap's split reaches main by PR before 1a-i is created.
 
 ## Links
 

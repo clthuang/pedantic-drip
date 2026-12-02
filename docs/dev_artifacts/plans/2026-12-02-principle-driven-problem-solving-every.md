@@ -16,8 +16,10 @@ roadmap:
   - dropped: split-status-for-oversized-tasks
     reason: the method's recursion covers splitting, and emergence-trial-on-past-problems tests it (decision@2026-12-02 12:36+08:00)
   - workitem: workitems/2026-12-02-yolo-baseline-on-a-real-item
-  - workitem: workitems/2026-12-02-principles-method-for-every-task
+  - planned: floor-checks-and-bounds-on-every-task
     after: [yolo-baseline-on-a-real-item]
+  - workitem: workitems/2026-12-02-principles-method-for-every-task
+    after: [floor-checks-and-bounds-on-every-task]
   - planned: emergence-trial-on-past-problems
     after: [principles-method-for-every-task]
   - planned: retire-machinery-the-trial-makes-redundant
@@ -33,7 +35,7 @@ roadmap:
 
 ## Now
 
-Next: `principles-method-for-every-task` (1a) Criteria. Its inputs include the two principles the owner stated in the YOLO baseline's blind audit (note@2026-12-02 22:29+08:00).
+1a is split in two (decision@2026-12-03 04:15+08:00 in `principles-method-for-every-task`'s log). Next: create `floor-checks-and-bounds-on-every-task` (1a-i) and run its Criteria; `principles-method-for-every-task` (1a-ii) continues its Criteria beside it. The trial's picks are made and sealed (that item's log).
 
 ## Links
 
@@ -151,18 +153,22 @@ Next: `principles-method-for-every-task` (1a) Criteria. Its inputs include the t
 
 **Order.**
 0. **yolo-baseline-on-a-real-item** runs one real work item, named by the owner, under today's pd with YOLO on, and records the baseline above.
-1. **1a, principles-method-for-every-task,** writes what the trial needs, as an extension of `docs/workflow-principles.md`. Its Design decides where the method lives so that installed pd ships it. It covers:
-   - **The task contract:** the why, the measurable DoD, the principles and examples the task works from, and clarifying upward when any is missing.
-   - **The floor checks, attached to tasks:** 1a builds the three mechanical checks in the floor ruling above, firing on any task instead of a phase exit, and ships them in installed pd. They replace today's phase-exit checks that enforce the floor; they don't run beside them. The trial's control arm runs them too.
-   - **Each stage's objective and check,** where the check is never written by the stage's executor (`docs/workflow-principles.md:197-199`).
-   - **Explicit sizing rules,** including a minimum depth for security and data-migration work (today's list: the secretary's depth rules). A task that fails is split, rather than its size being trusted to the agent's self-judgment. Whether the essay's "the plan still reaches the executor as its own hand-off" (`docs/workflow-principles.md:46-48`) still holds for a small change is part of 1a's delta, and the small test above passes either way.
-   - **When a task stops splitting,** and a cap on depth. Each split gets its own record (the owner's "ticket", decision@2026-12-01 21:19+08:00). The parent verifies and QAs its children's combined work, and pushes back when changes are needed (same decision).
-   - **When a capped loop doesn't pass** (decision@2026-12-03 00:55+08:00 in 1a's log). Calvin not passing after 3 rounds triggers a holistic review of the task's scope and a further breakdown. A review or QA agent not passing after 3 rounds triggers a holistic assessment of the scope, the design and the approach. Either replaces a fourth round or a sign-off past the cap.
-   - **The decision log's minimum,** for the trial: where a task's decision log lives, and its one-line entry. 1b adds the full record.
-   - **A token budget for each task.** The budget and the depth cap are mechanical bounds that 1a builds beside the floor checks (`docs/workflow-principles.md:394-395`). A task that reaches either one stops and escalates. The clean room allows the floor checks and these bounds, and no other hooks.
-   - **The delta** beyond the 15 principles `docs/workflow-principles.md` already states, without restating them.
+1. **1a, in two work items** (the owner's split, decision@2026-12-03 04:15+08:00 in `principles-method-for-every-task`'s log). Together they write what the trial needs, as an extension of `docs/workflow-principles.md`, and installed pd ships both. Each one's Design decides where its part lives.
+   - **1a-i, floor-checks-and-bounds-on-every-task,** builds what a script can check. Its expectations run on fixture task records, each with a case that must be refused:
+     - **The task record:** the fields every task carries (its why, its DoD lines, its parent, its decision log and its check results), which the checks read.
+     - **The floor checks, attached to tasks:** 1a builds the three mechanical checks in the floor ruling above, firing on any task instead of a phase exit, and ships them in installed pd. They replace today's phase-exit checks that enforce the floor; they don't run beside them. The trial's control arm runs them too.
+     - **The decision log's minimum,** for the trial: where a task's decision log lives, and its one-line entry. 1b adds the full record.
+     - **A token budget for each task.** The budget and the depth cap are mechanical bounds that 1a builds beside the floor checks (`docs/workflow-principles.md:394-395`). A task that reaches either one stops and escalates. The clean room allows the floor checks and these bounds, and no other hooks.
+     - **The capped loop's stop** (decision@2026-12-03 00:55+08:00 in 1a's log): after a check's third failed round, no fourth round runs on the task.
+   - **1a-ii, principles-method-for-every-task,** writes the method. Its expectations are probes of a fresh agent given only the method and a synthetic task:
+     - **The task contract:** the why, the measurable DoD, the principles and examples the task works from, and clarifying upward when any is missing.
+     - **Each stage's objective and check,** where the check is never written by the stage's executor (`docs/workflow-principles.md:197-199`).
+     - **Explicit sizing rules,** including a minimum depth for security and data-migration work (today's list: the secretary's depth rules). A task that fails is split, rather than its size being trusted to the agent's self-judgment. Whether the essay's "the plan still reaches the executor as its own hand-off" (`docs/workflow-principles.md:46-48`) still holds for a small change is part of 1a's delta, and the small test above passes either way.
+     - **When a task stops splitting,** and a cap on depth. Each split gets its own record (the owner's "ticket", decision@2026-12-01 21:19+08:00). The parent verifies and QAs its children's combined work, and pushes back when changes are needed (same decision).
+     - **When a capped loop doesn't pass** (decision@2026-12-03 00:55+08:00 in 1a's log). Calvin not passing after 3 rounds triggers a holistic review of the task's scope and a further breakdown. A review or QA agent not passing after 3 rounds triggers a holistic assessment of the scope, the design and the approach. Either replaces a fourth round or a sign-off past the cap.
+     - **The delta** beyond the 15 principles `docs/workflow-principles.md` already states, without restating them.
 
-   Calvin reads it before the trial.
+   Calvin reads the method before the trial.
 2. **emergence-trial-on-past-problems** runs the trial above.
 3. **retire-machinery-the-trial-makes-redundant** removes ceremony: fixed phase order, modes and per-stage document gates. It never removes a floor check.
    - **One at a time:** each piece is removed in its own commit, after the defect it catches has been planted and something else is confirmed to still catch it: a remaining mechanical check, or the trial's acceptance checks. A piece whose defect nothing else catches stays.
