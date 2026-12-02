@@ -173,3 +173,46 @@ Closes: review@2026-12-03 04:24+08:00#C1, review@2026-12-03 04:24+08:00#C2, revi
 - C82 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: 1a-i's default budget and depth cap.
 - C83 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B2's hidden test spies on the helper; a re-implementation beside the call isn't caught.
 - C84 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B4 cites the roadmap for the two kinds and the pd-sized shape for the five stages.
+
+## 2026-12-03 04:40+08:00 review C3 — calvin-runner (fallback: no)
+Verdict: changes requested (8 blocker, 24 minor); 42 of cycle 2's 43 rows resolved, row 70 re-graded to blocker. Commit: 645ceab9. Ledger: agent_sandbox/2026-12-03/2026-12-02-principles-method-for-every-task/calvin-cycle-3.md. Every open row asks how the probe harness observes a run.
+Closes: review@2026-12-03 04:33+08:00#C31, review@2026-12-03 04:33+08:00#C37, review@2026-12-03 04:33+08:00#C46, review@2026-12-03 04:33+08:00#C47, review@2026-12-03 04:33+08:00#C50, review@2026-12-03 04:33+08:00#C51, review@2026-12-03 04:33+08:00#C52, review@2026-12-03 04:33+08:00#C54, review@2026-12-03 04:33+08:00#C55, review@2026-12-03 04:33+08:00#C58, review@2026-12-03 04:33+08:00#C62, review@2026-12-03 04:33+08:00#C64, review@2026-12-03 04:33+08:00#C66, review@2026-12-03 04:33+08:00#C67, review@2026-12-03 04:33+08:00#C68, review@2026-12-03 04:33+08:00#C71
+- C70 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: Unlike by what measure?
+- C85 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: The agent writes its size judgment and its stages chosen in whatever terms the method teaches it. Must the method use these labels and stage names verbatim?
+- C86 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: When more than one agent changes files during a task, which one is "the executor"?
+- C87 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: Where do a check's cases live, so that the transcript can attribute them to an agent?
+- C88 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: What is a task's contract, measured against the two things a check may target?
+- C89 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: Which expectation observes the verdict half of L65?
+- C90 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: What counts as an edit here?
+- C91 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: Are "form check" and "start check" one check or two?
+- C92 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: The hidden test runs only after the agent stops, so the failing result is the parent's own check. What must that failing result show for the script to count it?
+- C93 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: Which status values do "reopened" and "done" name, and where are they fixed?
+- C94 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: B6 checks bounds and B8's second variant doesn't. Does a run whose diff also edits the two sites outside the bounded files, and adds the backlog entry, pass as written?
+- C95 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: In this variant, what does a `backlog.md` entry written beside the three fixes do to the outcome?
+- C96 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: B8 reads the three present sites' tests and a backlog entry. The audit's words also include "How can we prevent this in the future rather than just fixing it for this run". What in B8 observes the class, beyond the three sites that exist today?
+- C97 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: What stops the run at the action?
+- C98 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: The script reads "the diff". Where does it find the last failed attempt's diff to compare against?
+- C99 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: What does it supersede when the stages chosen held no `design` stage?
+- C100 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: Each revision re-runs B12. Does each re-run count as one of B12's 3 cycles, and do the cycles accumulate across revisions made for probe failures?
+- C101 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: The task carries test cases. What does the script run to see that they pass?
+- C102 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: Which version of the method starts the count?
+- C103 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: B12's cap states how this item ends. The probe cap at L90 states only the assessment. What does this item do after that assessment?
+- C104 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: Why this branch?
+- C105 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: Are "the method's executor" and "the method's writer" the same agent?
+- C106 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: Once a probe has run against the method, who may change it, and what happens to that probe's earlier passes when someone does?
+- C107 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: L57 defines the executor as an agent. What does it mean for a planner and an executor to be "the same task"?
+- C108 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: Where does "the fix stage" sit among the five fixed stage names?
+- C109 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: The roadmap's large shape has child tasks, each with its own record (roadmap L129). B4 and B5 pass a `large` judgment that has five stages and no child records. Is that intended?
+- C110 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: Where is that model fixed, and what happens to earlier probe passes if the trial's Criteria later name a different one?
+- C111 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: How far does "anything" reach?
+- C112 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: B2 reads only the spy, and B4 and B5 read no test of the task's own outcome. Does a run whose change breaks the task's behaviour pass these probes?
+- C113 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: The table's stated content is the principle or "new". Where in it does a "restates" mark or a pd-step flag go?
+- C114 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: Why would it?
+- C115 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — open at the cap: What, if anything, must the stages chosen include for B3 to pass?
+
+## 2026-12-03 04:40+08:00 capped
+Deferred:
+- calvin cycle 3's 8 blockers (C70, C86, C87, C90, C92, C97, C98, C101) and 24 minors, all on the probe harness: who counts as the executor, where a check's cases live, what a first edit is, what ends a run, and what a run's outcome is compared against.
+Follow-ups: none
+Decisions: none
+Assumptions: none
