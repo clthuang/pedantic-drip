@@ -224,3 +224,8 @@ Stage: production
 - R5 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md:31 — C8's express case doesn't tell shape.md apart from plan.md.
 - R6 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md:36 — C12 omits B2's reason and rc.
 - R7 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md:38 — C13's "holding .." would refuse task..xml, which the copy pattern allows.
+
+## 2026-12-02 19:03+08:00 review plan-2 — codex (fallback: no)
+Verdict: scoped re-review of fad08b07..9b473f73: R1-R7 resolved, no new finding; no open blocker, the Plan review ends. Commit: 9b473f73.
+Stage: production
+Closes: review@2026-12-02 19:00+08:00#R1, review@2026-12-02 19:00+08:00#R2, review@2026-12-02 19:00+08:00#R3, review@2026-12-02 19:00+08:00#R4, review@2026-12-02 19:00+08:00#R5, review@2026-12-02 19:00+08:00#R6, review@2026-12-02 19:00+08:00#R7
