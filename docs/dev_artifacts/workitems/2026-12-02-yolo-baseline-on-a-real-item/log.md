@@ -229,3 +229,61 @@ Stage: production
 Verdict: scoped re-review of fad08b07..9b473f73: R1-R7 resolved, no new finding; no open blocker, the Plan review ends. Commit: 9b473f73.
 Stage: production
 Closes: review@2026-12-02 19:00+08:00#R1, review@2026-12-02 19:00+08:00#R2, review@2026-12-02 19:00+08:00#R3, review@2026-12-02 19:00+08:00#R4, review@2026-12-02 19:00+08:00#R5, review@2026-12-02 19:00+08:00#R6, review@2026-12-02 19:00+08:00#R7
+
+## 2026-12-02 19:08+08:00 review plan-calvin-1 — calvin-runner (fallback: no)
+Verdict: changes requested (17 blocker, 37 minor). Commit: 9b473f73. Ledger: agent_sandbox/2026-12-02/2026-12-02-yolo-baseline-on-a-real-item/calvin-plan-1.md.
+Stage: production
+- Q1 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: one function-scoped pd_repo per case.
+- Q2 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: `# Plan`, `#### Task 1: case`, command and junit lines (pd_common.py:385).
+- Q3 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: the step creates agent_sandbox/junit/.
+- Q4 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C3: neither file exists afterwards.
+- Q5 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C4, C20: commits named, HEAD stated.
+- Q6 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C19: run order, copies and checkouts named.
+- Q7 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: probe: pytest writes classname="a" name="test_two" for a root a.py (2026-12-02); shared terms.
+- Q8 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms and C9: stderr contains `commit`.
+- Q9 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C17: commit 1 and commit 2 defined.
+- Q10 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C10: each file written beforehand.
+- Q11 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C10: each sub-case names its stderr word.
+- Q12 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C10: command and expected result given.
+- Q13 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C13: each refusal names its stderr word.
+- Q14 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C14: case-insensitive substring.
+- Q15 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C15: five paragraphs by their opening.
+- Q16 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C15: a regex, a placeholder counts as one.
+- Q17 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C15: the `## Result` line with `reason` holds `exit`.
+- Q18 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: `git hash-object shape.md` = 07c24e1e (2026-12-02 19:08).
+- Q19 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: first commit.
+- Q20 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: shlex.quote(sys.executable).
+- Q21 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: literal HEAD.
+- Q22 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: sys.executable and the absolute script path.
+- Q23 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: the test's environment minus unset GIT_*.
+- Q24 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: c.xml.
+- Q25 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: head.
+- Q26 note docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: open: SHELL left as the test's; B1 is about splitting.
+- Q27 note docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: open: a bash-only marker isn't in B1; D2 records the choice.
+- Q28 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C3: from a passing 3-test run.
+- Q29 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: no change: C3 tests both removals, C7 the unreadable report.
+- Q30 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms and C5, C6, C17: ok stated.
+- Q31 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C19 now cites B4 only.
+- Q32 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C19: after, with copy h2.xml.
+- Q33 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C20: run first at HEAD with f.xml.
+- Q34 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C5: 2, from the -k.
+- Q35 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C6: the parenthesis removed.
+- Q36 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms' defaults.
+- Q37 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C8: README edited and committed.
+- Q38 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C8: `## Requirements` then the task block.
+- Q39 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C13 adds argument count, mode, README, empty and `..` junit, missing --first; a two-commit hex prefix and a failing `git worktree add` stay untested.
+- Q40 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C10 tests B6's removal and tracked-file rules.
+- Q41 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C10 and C13: rc 0 and the result named.
+- Q42 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C18: verbatim, runs of spaces as one.
+- Q43 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C18: the first string literal.
+- Q44 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C13: agent_sandbox/task.xml checked too.
+- Q45 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C10: the command given.
+- Q46 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C14: re.search, case-sensitive.
+- Q47 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C14: every line.
+- Q48 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C15: `information only`.
+- Q49 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C16: substrings, backticks ignored.
+- Q50 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C16: test-workflows.mjs through test_workflows_node.py.
+- Q51 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: why parallel-safe.
+- Q52 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C19: f.xml bytes unchanged.
+- Q53 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C4: worktree list unchanged after a failing run.
+- Q54 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: no change: B1-B10 are signed off (decision-2@2026-12-02 18:02+08:00); B8 covers the false-flake cause.
