@@ -55,7 +55,7 @@ Next: Criteria for the first work item, agent-brief-carries-why-and-done. decisi
 
 **Order.**
 - **First, in parallel:**
-  - agent-brief-carries-why-and-done (problem 2): every delegated agent gets the why, its definition of done, the principles, and its ancestors' definitions of done as written, calvin'd at the handoff;
+  - agent-brief-carries-why-and-done (problem 2): every delegated agent's brief points to the why (the work item's goals and its roadmaps' Why) and its definition of done (the expectations it serves). The principles come from default-constitution-and-goals-statement;
   - decision-records-for-every-decision (problem 3);
   - default-constitution-and-goals-statement: the default constitution the owner asked for (PRD goal 5), plus the goals-and-appetite statement agents decide against (problem 3).
 - **Then, both after the brief:**
