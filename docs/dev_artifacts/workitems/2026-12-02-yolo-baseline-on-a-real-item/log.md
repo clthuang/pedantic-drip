@@ -348,7 +348,64 @@ Budget: workitem_token_budget=unset
 ## 2026-12-02 19:33+08:00 note
 The bug this item fixes, seen live in its own Execute run: task 1's merger (the installed pd 8.2.0 merger.md) first ran its proving command through an unsplit zsh variable (exit 127), and `pd-proof` then judged stale agent_sandbox/junit/task-1-first.xml and task-1-head.xml left by earlier runs (43 tests, not 39). The merger noticed the count, discarded the result and re-ran into fresh -2 copies. Source: the workflow result's task 1 `reason` (journal above).
 
-## 2026-12-02 19:33+08:00 note
+## 2026-12-02 19:33+08:00 note-2
 The YOLO guard refused both mergers' `git worktree remove`, so four detached proof worktrees remain: agent_sandbox/wt/first, agent_sandbox/wt/head, agent_sandbox/wt2/first, agent_sandbox/wt2/head (git worktree list). They go to the owner as a hard stop.
 
 ## 2026-12-02 19:34+08:00 phase implement -> verify
+
+## 2026-12-02 20:08+08:00 run verify-change — finished
+Session: 9f1ff135-1b72-46be-8b73-3b9bfc3013b6  Agents: 6. Tokens: 106609. Cycles: 2. Journal: ~/.claude/projects/-Users-terry-projects-pedantic-drip/9f1ff135-1b72-46be-8b73-3b9bfc3013b6/subagents/workflows/wf_c4baa895-d27/journal.jsonl
+
+## 2026-12-02 20:08+08:00 review verify — codex (fallback: no)
+Verdict: changes requested (5 blocker). Commit: 92d08841.
+Stage: production
+- R1 blocker plugins/pd/agents/merger.md:34 — The repeat rule changes the proof's meaning by forcing head mode and dropping --first.
+- R2 blocker plugins/pd/scripts/pd-proof:167 — The tracked-file checks do not protect deletion targets reached through directory symlinks.
+- R3 blocker plugins/pd/scripts/pd-proof:179 — A failed worktree removal is silently reported as a successful proof.
+- R4 blocker plugins/pd/scripts/pd-proof:171 — An unusable copy destination can delete the previous report before the command starts, then crash without the promised result.
+- R5 blocker plugins/pd/scripts/pd-proof:254 — The branch retains superseded judgement-only CLI paths with no remaining consumer in evidence.
+
+## 2026-12-02 20:08+08:00 qa
+Commit: 94331b2aee050a9ebe99c18f52937c884bc1e699
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps:
+  - No new commit since the last QA pass: HEAD is still 94331b2a, both before and after the battery. Every finding below was re-checked at that commit.
+  - B1: C1 passes because the step itself runs /bin/bash. Nothing makes the LLM merger call the step rather than typing a runner line beside it. No live merger has been driven against the new merger.md, re-run rule included. Every drive in this QA pass was QA typing the `pd-proof run` calls.
+  - B2: tested only with pytest exit 4 (C2) and exit 5 (C12). A runner that writes an empty report under another exit code, such as jest, is untested through `run`.
+  - B3: stale-report removal is tested only in this checkout (the post-merge path). A worktree run starts from a fresh checkout, so a run that skipped the removal there would still pass.
+  - B4: the re-run rule at merger.md:34 is prose. Its test, test_rerun_repeats_the_same_call_with_only_the_copy_renamed, checks only for the substrings `same mode`, `--first` and `-2.xml`, and for the absence of a typed `pd-proof run first|head`. It cannot tell whether a merger repeats the call faithfully. merger.md also does not say which first copy step 3 uses after step 2 has itself been re-run (`task-<n>-first.xml` o
+  - B5: only one quoting form is tested (`-k "one or two"`). Heredocs, `$'...'`, and the empty-array and globbing differences between bash 3.2 and zsh are not exercised beyond the $F split.
+  - B6: covered with a short hash (C6, C17). A hex prefix equal to HEAD, which reaches the `here` path through a hash, is untested. A step killed mid-run leaves agent_sandbox/proof-<n>-<pid> behind and prints nothing. pd-status does not list it: this pass's `pd-status` output has no agent_sandbox line.
+  - B7: tested only for a bash syntax error (exit 2). A command killed by a signal, which gives a negative `exit`, is untested.
+  - B8: test_c15_every_call_names_four_arguments also accepts any `pd-proof run` call` wording without checking its arguments (Q11). Its regex accepts arguments in the wrong order. This pass's grep of merger.md for \b(pytest|uv run|npm|jest)\b found no match (rc 1).
+  - B9: C8 compares command bytes. A plan whose command value has leading or trailing spaces inside the backticks is untested.
+  - B10: C9 and C13 refuse before any checkout, but every case runs at HEAD. At a non-HEAD commit, refusals come after `git worktree add` (Q5), and no test covers them. Nor does any test cover a refusal whose cleanup also fails (Q8). Seen in this pass at HEAD: an empty commit and `deadbeef` each exit 2 with a `pd-proof run: commit:` line, and no copy is written.
+  - Fix checks, each red on its test commit and green after. Method: plugins/pd extracted with git archive into the scratchpad as qa3/x-696d490a, qa3/x-816c82c6, qa3/x-c91e23fc and qa3/x-5e347813. R1: test_rerun_repeats_the_same_call_with_only_the_copy_renamed fails at 696d490a (1 failed, 4 passed) and passes at 816c82c6 (5 passed). 816c82c6 also changed the test's assertion from "`-2`" to "-2.xml", so 816c82c6's test fi
+  - Driven end to end from /bin/zsh with SHELL=/bin/zsh in scratch repo qa3/e2e-repo, using the defect's `F="a.py b.py"; ... $F` command. Step 2 and its same-mode re-run each gave ok:true, tests 3, exit 1. Step 3 and its re-run per the new rule (head, --first kept, copy task-1-head-2.xml) each gave ok:false with missing ["a::test_two"], so there was no false flake. Step 5 and its re-run, and the green-only form, each gav
+  - Real item, run from zsh. Task 2 post-merge `run head` at HEAD gave ok:true with 6 tests. Task 1 `run first` at cf439ff9 gave ok:true with 39 tests, 39 failures and exit 1. Task 1 `run head` at 6e5ae18e with --first gave ok:true with 39 tests. Task 1 post-merge at HEAD gave ok:true with 44 tests. `git worktree list` showed 5 lines before and after, no `cleanup:` line was printed, and `git status` was unchanged.
+  - The edge probes (probe.sh, re-run into qa3/probes p1, p2, p4 and p5) are listed under Q5, Q8 and Q9. `pd-proof --self-test` exits 0.
+  - The test battery passed with 462 tests (re-derived from this pass's log, qa3/battery.log: `462 passed in 266.18s`, `test-all: every suite passed`, exit 0). The real-item drives ran in the same checkout while the battery ran, and the battery stayed green. No test was re-run, so flakes is empty by construction, not by observation.
+- Q2 note plugins/pd/scripts/pd-lint:1 — Still open (was qa pass 2's Q2). `pd-lint --isolation 7e049da2..HEAD` checks nothing: it skips because the project config has no source_paths or test_paths and the repo has no src/ or tests/. `pd-lint --risk 7e049da2..HEAD` prints nothing and exits 0.
+- Q5 note plugins/pd/scripts/pd-proof:173 — Still open (was qa pass 2's Q5). At a non-HEAD commit, several refusals come after `git worktree add` (line 167). They are the --first-resolves-to-report check (line 172-173), the tracked junit and copy checks (174-176) and the two `_usable` checks (177-178). The finally block removes the worktree, so nothing persists. But ProvingStepCLI says 'On 2, nothing 
+- Q6 note plugins/pd/agents/merger.md:36 — Still open (was qa pass 2's Q6). Four detached worktrees from this item's implement run are still registered: agent_sandbox/wt/first (cf439ff9), wt/head (6e5ae18e), wt2/first (d4f66807) and wt2/head (03400ca3). pd-status does not list them. This QA pass added the gitignored copies agent_sandbox/junit/qa3-task-2-post.xml, qa3-task-1-first.xml, qa3-task-1-head
+- Q7 warning docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/log.md:351 — Still open (was qa pass 2's Q7), with its origin corrected. Plain `pd-lint` exits 1 at HEAD because log.md has two `## 2026-12-02 19:33+08:00 note` entries and the second needs a `-2` suffix. pd-stop-gate.sh:172-174 runs pd-lint on the work item and, on rc 1, adds `pd-lint fails:` to the gate's reasons. The second heading came in with 22229dd0, not 51341fba 
+- Q8 note plugins/pd/scripts/pd-proof:190 — Still open (was qa pass 2's Q8). R3's fix prints the cleanup line in the finally block, before main() prints the refusal. So when a non-HEAD run is refused and its worktree removal also fails, stderr's first line is `pd-proof run: cleanup: …`. ProvingStepCLI pins the first line to `pd-proof run: <argument>: <cause>`, where <argument> is the one at fault, and
+- Q9 note plugins/pd/scripts/pd-proof:181 — Still open (was qa pass 2's Q9). R4's cases pass: a directory as R or as the copy is refused. Two sibling cases are not handled: a regular file where R's parent directory should be, or where agent_sandbox/junit should be. Either one crashes the step with a traceback (rc 1, no JSON) instead of refusing with rc 2, and a merger would read rc 1 as a failed proof
+- Q10 note docs/technical/api-reference.md:63 — Still open (was qa pass 2's Q10). After R5, the pd-proof section's heading still says 'judge a task's JUnit XML', though the tool now runs and judges, and pd-proof's docstring says so.
+- Q11 note plugins/pd/scripts/test_merger_proving_step.py:49 — Still open (was qa pass 2's Q11). 816c82c6 relaxed C15's every-call check: any `pd-proof run` call` wording now passes without the four-argument match. plan.md:56 (C15) still states only the strict regex, so the test and its case disagree.
+Fixed: R1 by 816c82c6 — plugins/pd/scripts/test_merger_proving_step.py::test_rerun_repeats_the_same_call_with_only_the_copy_renamed (red at 696d490a)
+Fixed: R2 by 5e347813 — plugins/pd/scripts/test_pd_proof_run.py::test_r2_a_symlinked_parent_of_the_report_is_refused_and_nothing_is_removed, test_r2_a_symlinked_parent_of_the_copy_is_refused_and_nothing_is_removed (red at c91e23fc)
+Fixed: R3 by 5e347813 — plugins/pd/scripts/test_pd_proof_run.py::test_r3_a_failed_worktree_removal_is_reported_on_stderr (red at c91e23fc)
+Fixed: R4 by 5e347813 — plugins/pd/scripts/test_pd_proof_run.py::test_r4_an_unusable_copy_is_refused_before_the_old_report_is_removed, test_r4_a_directory_as_the_report_is_refused (red at c91e23fc)
+Fixed: R5 by 94331b2a — removal (`git grep -E 'pd-proof (first|head)\b'` outside docs/dev_artifacts and CHANGELOG.md: no hit, 2026-12-02)
+Closes: review@2026-12-02 20:08+08:00#R1, review@2026-12-02 20:08+08:00#R2, review@2026-12-02 20:08+08:00#R3, review@2026-12-02 20:08+08:00#R4, review@2026-12-02 20:08+08:00#R5
+
+## 2026-12-02 20:08+08:00 decision
+Q: QA's notes Q2, Q5, Q8, Q9, Q10, Q11 (qa@2026-12-02 20:08+08:00): fix now or follow up?
+A (conductor, on the user's behalf): Q11 now (plan.md C15 names the re-run rule's exception); Q10 at Finish's docs step (a doc edit now fails the verify gate's changed-files check); Q5, Q8, Q9 to backlog 2026-12-02-pd-proof-run-refuse-file 2026-12-02-yolo-baseline-on-a-real-item 2026-12-02-verify-gate-pd-lint-isolation 2026-12-02-yolo-baseline-on-a-real-item ; Q2 to backlog . Q6 (the four proof worktrees) goes to the owner as a hard stop.
+Session: 9f1ff135-1b72-46be-8b73-3b9bfc3013b6
+Stage: production
+Pros/cons: fixing Q5/Q8/Q9 now means code after QA, a new QA run and possibly a new review (the last one cost 392k subagent tokens); deferring leaves two edge crashes (a file where a directory should be) and one stderr-order slip in the double-failure case.
+Trade-off: B1-B10 are met and tested; the notes sit outside every criterion and none loses data (Q9's crash comes before any unlink, per QA).
+Implications: pd-proof run ships with those three edges until the backlog item lands; the owner's leave-ground-tidier rule is met by filing them rather than dropping them.
+Premortem: a merger hits Q9 (rc 1, no JSON) and reads it as a failed proof; the fix-cycle loop would spin on a task that is fine. Unlikely: it needs a regular file at agent_sandbox/junit or at R's parent.
