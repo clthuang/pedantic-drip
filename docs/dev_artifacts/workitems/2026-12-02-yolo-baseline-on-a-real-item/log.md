@@ -451,3 +451,18 @@ qa@2026-12-02 20:08+08:00's gap and issue lines end mid-word because the conduct
 Commit: bd69ba27e3597e1ea6729149024b05932eb57181
 Ran: `bash scripts/test-all.sh` -> pass
 Criteria gaps: none beyond qa@2026-12-02 20:08+08:00's; this run re-proves the battery after the retro's CLAUDE.md line, the conductor running it unchanged (462 passed in 257.71s (0:04:17), test-all: every suite passed).
+
+## 2026-12-02 20:49+08:00 decision
+Q: PR #51's review warns that merger.md:26's `<HEAD>` reads as the literal `HEAD`, which pd-proof takes as this checkout's HEAD: fix it in a PR fix cycle?
+A (conductor, on the user's behalf): yes, fix cycle 1 of 3. Steps 3 and the green-only paragraph now name `<task head>`, the hash on the prompt's `HEAD:` line (implement-tasks.js:59), and say never the literal `HEAD`. Commit bc7c19e7.
+Session: 9f1ff135-1b72-46be-8b73-3b9bfc3013b6
+Stage: production
+Pros/cons: two prose lines; leaving it lets a merger prove a green-only task on the work item's branch, a false pass that step 5 catches only after the merge.
+Trade-off: no new test pins the wording; the existing C14-C16 checks pass (6 passed) and the battery passes.
+Implications: the merger's pre-merge gate means what it says for green-only tasks.
+Premortem: a merger still types HEAD; pd-proof cannot tell, since `HEAD` is valid input. The C66 guard (backlog 2026-12-02-merger-bash-guard-refuse-merger) is the mechanical answer.
+
+## 2026-12-02 20:49+08:00 qa
+Commit: bc7c19e7b8c90e6eba5fbacc5c065a5500d2ed7d
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: none beyond qa@2026-12-02 20:08+08:00's; the conductor ran the battery unchanged on the PR fix (462 passed in 256.02s, test-all: every suite passed).
