@@ -65,7 +65,11 @@ Lists by default and changes nothing. `--remove` runs `git worktree remove` (nev
 ```
 pd-proof first <junit.xml>                         # the task's first (tests-only) commit
 pd-proof head <junit.xml> [--first <junit.xml>]    # the task's HEAD
+pd-proof run first <workitem id> <task n> <commit> <copy>
+pd-proof run head <workitem id> <task n> <commit> <copy> [--first <first copy>]
 ```
+
+`run` is the proving step: it reads task n's command and report path from the work item's plan (the express mini-spec in `shape.md`), runs the command with `/bin/bash -c` at `<commit>` (`HEAD` or a hex prefix; another commit runs in a temporary worktree), copies the report to `agent_sandbox/junit/<copy>` and judges the copy. The result gains `exit` (the command's return code, shown, never judged), `commit` (the full hash) and `command`. A refusal exits 2 with `pd-proof run: <argument>: <cause>` on stderr.
 
 Prints one JSON result; exits 0 when ok, 1 when not, 2 on a usage error. Reads only the XML, never the console output. The `merger` agent is its caller.
 
