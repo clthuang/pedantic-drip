@@ -15,7 +15,7 @@ roadmap:
     reason: the small-problem path (one task: clarity check, the work, an independent check, review at merge) moves into principles-method-for-every-task, emergence-trial-on-past-problems tests it, and retire-machinery-the-trial-makes-redundant removes the stages it skips (decision@2026-12-02 12:36+08:00)
   - dropped: split-status-for-oversized-tasks
     reason: the method's recursion covers splitting, and emergence-trial-on-past-problems tests it (decision@2026-12-02 12:36+08:00)
-  - planned: principles-method-for-every-task
+  - workitem: workitems/2026-12-02-principles-method-for-every-task
   - planned: emergence-trial-on-past-problems
     after: [principles-method-for-every-task]
   - planned: retire-machinery-the-trial-makes-redundant
@@ -29,7 +29,7 @@ roadmap:
 
 ## Now
 
-Next: land this re-cut on main, then create `principles-method-for-every-task` and run its Criteria.
+Next: Criteria for `principles-method-for-every-task`.
 
 ## Links
 
