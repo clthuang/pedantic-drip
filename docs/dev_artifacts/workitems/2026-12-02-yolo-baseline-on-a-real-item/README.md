@@ -16,8 +16,9 @@ branch: workitem/2026-12-02-yolo-baseline-on-a-real-item
 ## Now
 
 goal: 2026-12-02-yolo-baseline-on-a-real-item target finish session 9f1ff135-1b72-46be-8b73-3b9bfc3013b6
+run in flight: implement-tasks session 9f1ff135-1b72-46be-8b73-3b9bfc3013b6
 
-Plan done (2 parallel tasks, C1-C20; test-case review 2 calls, calvin 3 cycles). Next: Execute, `/pd:implement --workitem=2026-12-02-yolo-baseline-on-a-real-item`.
+Execute: implement-tasks running wave 1 (tasks 1 and 2, parallel). Next: record its run entry, then Verify.
 
 ## Links
 
