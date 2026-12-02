@@ -213,3 +213,14 @@ Stage: production
 Closes: review@2026-12-02 18:45+08:00#N4, review@2026-12-02 18:45+08:00#N5
 
 ## 2026-12-02 18:52+08:00 phase design -> create-plan
+
+## 2026-12-02 19:00+08:00 review plan — codex (fallback: no)
+Verdict: changes requested (7 blocker). Commit: fad08b07.
+Stage: production
+- R1 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md:34 — no case runs head with a valid --first or a failing HEAD report, so a step that drops the baseline or judges in first mode passes.
+- R2 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md:34 — C10 lacks the first copy equal to R and a tracked copy.
+- R3 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md:48 — C14-C15 let merger.md:22 "Run each proving command yourself" stay; checked at merger.md:22.
+- R4 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md:32 — C9 doesn't prove no command ran on a refused commit.
+- R5 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md:31 — C8's express case doesn't tell shape.md apart from plan.md.
+- R6 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md:36 — C12 omits B2's reason and rc.
+- R7 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md:38 — C13's "holding .." would refuse task..xml, which the copy pattern allows.
