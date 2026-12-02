@@ -421,3 +421,9 @@ A (user, verbatim): "Can you fix them on my behalf?"
 Ruling applied: tried `git worktree remove agent_sandbox/wt/first`; the YOLO guard refused it again ("Never run it yourself"). The 4 worktrees stay until the owner runs the command or turns YOLO off.
 
 ## 2026-12-02 20:11+08:00 phase verify -> finish
+
+## 2026-12-02 20:13+08:00 review security — security-reviewer (fallback: no)
+Verdict: approved, no blocker (2 note). Commit: 0c0ac106.
+Stage: production
+- N1 note plugins/pd/scripts/pd-proof:159 — the junit value can name any untracked or ignored file (.env, .git/index), which the step removes before the run at :181; no privilege crosses (the plan author also writes the command), but a typo loses data. Backlog 2026-12-02-pd-proof-run-require-junit.
+- N2 note plugins/pd/scripts/pd-proof:111 — the work item id isn't validated; an absolute id or one holding .. reads a plan from outside the artifacts dir. The caller is the merger with the conductor's id. Backlog 2026-12-02-pd-proof-run-require-junit.
