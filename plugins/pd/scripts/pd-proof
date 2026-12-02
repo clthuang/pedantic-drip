@@ -1,21 +1,30 @@
 #!/usr/bin/env python3
-"""pd-proof: judge a proving command's JUnit XML for the merger's check (plan §A4, Part B §12).
+"""pd-proof: run and judge a proving command's JUnit XML for the merger's check (plan §A4, Part B §12).
 
-  pd-proof first <junit.xml>                         # the task's first (tests-only) commit
-  pd-proof head <junit.xml> [--first <junit.xml>]    # the task's HEAD
+  pd-proof run first <workitem id> <task n> <commit> <copy>
+  pd-proof run head <workitem id> <task n> <commit> <copy> [--first <first copy>]
   pd-proof --self-test
+
+`run` is the proving step: it reads task n's proving command and report path from the work item's
+plan, runs the command with /bin/bash -c at <commit> (`HEAD` or a hex prefix), copies the report to
+agent_sandbox/junit/<copy> and judges the copy. It adds `exit`, `commit` and `command` to the result.
 
 Prints one JSON result; exits 0 when ok, 1 when not, 2 on a usage error.
 Reads only the XML, never the test run's console output.
 """
 import json
+import os
+import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pd_common import Checks  # noqa: E402
+from pd_common import (TYPE_DIRS, WORKITEM, Checks, artifacts_dir, load_config, parse_tasks,  # noqa: E402
+                       repo_root, sections, split_frontmatter)
 
 
 def read_report(path):
@@ -71,6 +80,117 @@ def judge(mode, path, first_path=None):
     out["ok"] = not reasons
     out["reason"] = "; ".join(reasons) or "ok"
     return out
+
+
+# --- the proving step ---------------------------------------------------------
+
+class Refused(Exception):
+    def __init__(self, argument, cause):
+        super().__init__(f"pd-proof run: {argument}: {cause}")
+
+
+def _git(args, cwd):
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+
+
+def _resolve_commit(root, commit):
+    if commit == "HEAD":
+        r = _git(["rev-parse", "--verify", "HEAD^{commit}"], root)
+        hashes = r.stdout.split() if r.returncode == 0 else []
+    elif re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        r = _git(["rev-parse", f"--disambiguate={commit}"], root)
+        hashes = [h for h in r.stdout.split() if _git(["cat-file", "-t", h], root).stdout.strip() == "commit"]
+    else:
+        raise Refused("commit", f"{commit!r} is not HEAD or a 7 to 40 digit lowercase hex prefix")
+    if len(hashes) != 1:
+        raise Refused("commit", f"{commit!r} names {len(hashes)} commits")
+    return hashes[0]
+
+
+def _task_block(root, wid, task):
+    item = artifacts_dir(root, load_config(root)) / TYPE_DIRS[WORKITEM] / wid
+    if not (item / "README.md").is_file():
+        raise Refused("workitem", f"{wid!r} has no README.md")
+    fm, _, _ = split_frontmatter((item / "README.md").read_text())
+    try:
+        if (fm or {}).get("mode") == "express":
+            text = sections((item / "shape.md").read_text())["Requirements"]
+        else:
+            text = (item / "plan.md").read_text()
+    except (OSError, KeyError):
+        raise Refused("task", f"{wid!r} has no task blocks to read") from None
+    blocks = [t for t in parse_tasks(text) if str(t["n"]) == task]
+    if not blocks:
+        raise Refused("task", f"task {task!r} is not in the plan")
+    return blocks[0]["fields"]
+
+
+def _tracked(cwd, rel, argument):
+    if _git(["--literal-pathspecs", "ls-files", "--error-unmatch", "--", rel], cwd).returncode != 1:
+        raise Refused(argument, f"{rel} is tracked, or git could not look it up")
+
+
+def _usable(path, argument):
+    """A file we may delete and rewrite: no symlinked parent (git's literal lookup doesn't follow one,
+    so a tracked file behind it would pass the tracked check) and not a directory."""
+    if path.parent.resolve() != Path(os.path.abspath(path.parent)):
+        raise Refused(argument, f"{path} has a symlinked parent directory")
+    if path.is_dir() and not path.is_symlink():
+        raise Refused(argument, f"{path} is a directory")
+
+
+def run_step(argv):
+    if not (len(argv) == 5 and argv[0] in ("first", "head")
+            or len(argv) == 7 and argv[0] == "head" and argv[5] == "--first"):
+        raise Refused("usage", "expected `first|head <workitem id> <task n> <commit> <copy> [--first <first copy>]`")
+    mode, wid, task, commit, copy = argv[:5]
+    first = argv[6] if len(argv) == 7 else None
+    root = repo_root(".").resolve()
+    junit_dir = root / "agent_sandbox" / "junit"
+    for argument, name in (("copy", copy), ("--first", first)):
+        if name is not None and not re.fullmatch(r"[\w.-]+\.xml", name):
+            raise Refused(argument, f"{name!r} is not a bare file name ending in .xml")
+    fields = _task_block(root, wid, task)
+    command = fields.get("command", "")
+    if not re.fullmatch(r"`[^`]+`", command):
+        raise Refused("command", "the command value is not one backticked span")
+    command = command[1:-1]
+    junit = fields.get("junit", "")
+    if not junit or junit.startswith("/") or ".." in Path(junit).parts:
+        raise Refused("junit", f"{junit!r} is empty, absolute or holds ..")
+    if first is not None and (not (junit_dir / first).is_file() or first == copy):
+        raise Refused("--first", f"{first!r} names no file, or is the copy")
+    full = _resolve_commit(root, commit)
+    here = full == _git(["rev-parse", "HEAD"], root).stdout.strip()
+    checkout = root if here else root / "agent_sandbox" / f"proof-{task}-{os.getpid()}"
+    if not here:
+        added = _git(["worktree", "add", "--detach", str(checkout), full], root)
+        if added.returncode != 0:
+            raise Refused("commit", f"git worktree add failed: {added.stderr.strip()}")
+    try:
+        report = checkout / junit
+        if first is not None and (junit_dir / first).resolve() in (report.resolve(), (junit_dir / copy).resolve()):
+            raise Refused("--first", f"{first!r} is the report or the copy")
+        _tracked(checkout, junit, "junit")
+        _tracked(root, junit, "junit")
+        _tracked(root, f"agent_sandbox/junit/{copy}", "copy")
+        _usable(report, "junit")
+        _usable(junit_dir / copy, "copy")
+        junit_dir.mkdir(parents=True, exist_ok=True)
+        for stale in (report, junit_dir / copy):
+            stale.unlink(missing_ok=True)
+        code = subprocess.run(["/bin/bash", "-c", command], cwd=checkout, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+        if report.is_file() and report.resolve() != (junit_dir / copy).resolve():
+            shutil.copyfile(report, junit_dir / copy)
+    finally:
+        if not here:
+            removed = _git(["worktree", "remove", "--force", str(checkout)], root)
+            if removed.returncode != 0:
+                print(f"pd-proof run: cleanup: {checkout} was not removed: {removed.stderr.strip()}", file=sys.stderr)
+    result = judge(mode, str(junit_dir / copy), str(junit_dir / first) if first else None)
+    result.update(exit=code, commit=full, command=command)
+    return result
 
 
 # --- self-test ----------------------------------------------------------------
@@ -136,10 +256,12 @@ def _self_test():
 def main(argv):
     if argv == ["--self-test"]:
         return _self_test()
-    if len(argv) == 2 and argv[0] == "first":
-        result = judge("first", argv[1])
-    elif len(argv) in (2, 4) and argv[0] == "head" and (len(argv) == 2 or argv[2] == "--first"):
-        result = judge("head", argv[1], argv[3] if len(argv) == 4 else None)
+    if argv and argv[0] == "run":
+        try:
+            result = run_step(argv[1:])
+        except Refused as exc:
+            print(exc, file=sys.stderr)
+            return 2
     else:
         print(__doc__.strip(), file=sys.stderr)
         return 2

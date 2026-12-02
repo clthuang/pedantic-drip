@@ -60,12 +60,14 @@ pd-worktrees --strays [--remove]               # only the stray branches; needs 
 
 Lists by default and changes nothing. `--remove` runs `git worktree remove` (never forced) on each `clean` and `gone` task worktree, and deletes each stray branch that loses no commit; it never unlocks a worktree or deletes a task branch. Exits 0 when everything asked was removed, 1 when a worktree was kept or a run is in flight, 2 on a usage error, an unknown id or a git failure. Callers: `implementing` steps 5 and 6, `finishing-branch` step 9, `abandon-workitem` step 3.
 
-## pd-proof — judge a task's JUnit XML
+## pd-proof — run a task's proving command and judge its JUnit XML
 
 ```
-pd-proof first <junit.xml>                         # the task's first (tests-only) commit
-pd-proof head <junit.xml> [--first <junit.xml>]    # the task's HEAD
+pd-proof run first <workitem id> <task n> <commit> <copy>
+pd-proof run head <workitem id> <task n> <commit> <copy> [--first <first copy>]
 ```
+
+`run` is the proving step: it reads task n's command and report path from the work item's plan (the express mini-spec in `shape.md`), runs the command with `/bin/bash -c` at `<commit>` (`HEAD` or a hex prefix; another commit runs in a temporary worktree), copies the report to `agent_sandbox/junit/<copy>` and judges the copy. The result gains `exit` (the command's return code, shown, never judged), `commit` (the full hash) and `command`. A refusal exits 2 with `pd-proof run: <argument>: <cause>` on stderr.
 
 Prints one JSON result; exits 0 when ok, 1 when not, 2 on a usage error. Reads only the XML, never the console output. The `merger` agent is its caller.
 
