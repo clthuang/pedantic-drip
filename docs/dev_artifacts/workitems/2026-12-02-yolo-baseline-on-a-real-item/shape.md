@@ -8,7 +8,7 @@ Source: the evidence in `note@2026-12-02 16:04+08:00` and `note@2026-12-02 16:08
 
 ### Definitions
 
-- **Proving command:** the backticked `- command:` value of task n's block in the work item's `plan.md` in this checkout, the plan the Plan review approved (the mini-spec's block in `shape.md` for an express item), byte for byte. The value is the code span's content as CommonMark reads it, so a command holding a backtick sits in a double-backtick span.
+- **Proving command:** the backticked `- command:` value of task n's block in the work item's `plan.md` in this checkout, the plan the Plan review approved (the mini-spec's block in `shape.md` for an express item), byte for byte. pd-lint already requires the value to be one single-backtick span with no backtick inside (`plugins/pd/scripts/pd-lint:329`), so the command is that span's content.
 - **Report path (R):** the same block's `- junit:` value, resolved in the checkout the command runs in. The implementing skill derives the `command` it passes implement-tasks from the same value (`plugins/pd/skills/implementing/SKILL.md:16`).
 - **Proving run:** one run of a proving command at one commit, ending in a judged copy of its report in this checkout: the task's first commit, its HEAD, or the work item's branch after a merge (a post-merge run).
 - **Proving step:** the one runnable step the merger calls for every proving run. It takes the work item, the task number, the commit, pd-proof's mode and the copy's name. The mode is `first` at the first commit, `head --first <first copy>` at HEAD, and `head` with no `--first` for a post-merge run. It reads the proving command and R itself, never takes their text, prints the run's result, and exits 0 when `ok`, 1 when not, and 2 on a usage error, as pd-proof does.
@@ -65,3 +65,128 @@ B10: the proving step with an empty commit argument, or one that names no commit
 - **Must not rewrite a proving command:** the proof must be the command the Plan review approved, whose case map names its tests.
 - **Must not judge by the console or the exit status:** pd-proof reads only the report, and `exit` is shown, never judged, so the report stays the one source of truth.
 - **Must not let the merger type a proving command:** that typed line is the defect (B8).
+
+## Design
+
+### Architecture
+
+The proving step is a new `run` mode of `pd-proof`. The merger calls it once per proving run, and it reads the command from the plan itself. The implement-tasks prompt already carries everything the step needs (work item id, task number, HEAD, first commit; `plugins/pd/workflows/implement-tasks.js:58-60`), so it doesn't change.
+
+```mermaid
+flowchart LR
+    W[implement-tasks.js MERGE prompt] -->|contract: MergePrompt| M[merger agent]
+    M -->|contract: ProvingStepCLI| R[pd-proof run]
+    R -->|contract: TaskBlock| P["pd_common.parse_tasks over plan.md or the express mini-spec"]
+    R -->|contract: ProofCheckout| G["git worktree add / remove under agent_sandbox"]
+    R -->|contract: ProvingCommand| B["/bin/bash -c"]
+    R -->|contract: Judgement| J[pd-proof judge]
+    M -->|contract: MergerResult| W
+```
+
+### Contracts
+
+```text
+modules: plugins/pd/scripts/pd-proof
+ProvingStepCLI
+  pd-proof run first <workitem id> <task n> <commit> <copy>
+  pd-proof run head  <workitem id> <task n> <commit> <copy> [--first <first copy>]
+  <copy>, <first copy>: bare file names matching [\w.-]+\.xml, under <repo root>/agent_sandbox/junit/.
+  stdout: one JSON object, judge()'s keys (mode, ok, tests, failures, errors, skipped, greens,
+    missing, newly_skipped, reason) plus
+    exit: int     the command's return code (a negative number for a signal), shown, never judged
+    commit: str   the full hash the command ran at
+    command: str  the proving command it ran, byte for byte
+  exit: 0 when ok, 1 when not ok, 2 when the run can't start (stderr names the cause; no JSON,
+    no command run, no copy written): a wrong argument count or mode, a copy name that doesn't match,
+    a work item id with no README.md, task n absent, a command value that isn't one backticked span,
+    a junit value that is empty, absolute or holds `..`, a commit that git can't resolve
+    (`git rev-parse --verify <commit>^{commit}` fails, an empty one included), `git worktree add` failing.
+TaskBlock (read, never written)
+  The item dir is artifacts_dir(root, load_config(root)) / TYPE_DIRS[WORKITEM] / <id>.
+  Its README frontmatter `mode: express` selects sections(shape.md)["Requirements"], else plan.md,
+  both in this checkout. parse_tasks(text) gives the block with n == <task n>.
+  command = fields["command"] with its one backtick pair stripped; R = fields["junit"].
+ProofCheckout
+  When <commit> resolves to this checkout's HEAD, the command runs here (a post-merge run).
+  Otherwise `git worktree add --detach agent_sandbox/proof-<n>-<pid> <commit>` creates the checkout,
+  and `git worktree remove --force` takes it away in a finally, so the worktree list after a run
+  equals the list before it.
+ProvingCommand
+  subprocess.run(["/bin/bash", "-c", command], cwd=<checkout>, stdin, stdout and stderr all DEVNULL).
+  Environment inherited; nothing passes through the caller's shell or $SHELL.
+Judgement
+  Before the command: R (in the run's checkout) and the copy are removed if present.
+  After: R is copied to the copy when it exists and isn't the copy itself (same resolved path:
+  no copy). Then judge(mode, copy, first copy or None), as `pd-proof first|head` does today.
+Invariants
+  - The step never judges a report the run didn't write (B3, B7).
+  - The command bytes come only from the task block; no argument carries command text (B9).
+  - This checkout's HEAD and tracked files are unchanged by the step itself (B6).
+```
+
+```text
+modules: plugins/pd/agents/merger.md
+MergePrompt (its input, unchanged: plugins/pd/workflows/implement-tasks.js:58-60)
+  work item id, task n, branch, HEAD, first commit, the proving command (information only), JUnit,
+  green-only reason, and the landed tasks as [{task, command, junit}].
+MergerInstructions
+  Check steps 2 (first commit), 3 (HEAD), 5 (after the merge) and the re-run rule each call
+  `pd-proof run` with the work item id, task number, commit and copy name; the step makes and removes
+  the worktree, so the merger no longer does.
+  Copies keep today's names: task-<n>-first.xml, task-<n>-head.xml, a post-merge copy per merge,
+  a re-run as -2, -3.
+  The prompt's proving command is information only; the merger never types it.
+  The example (merger.md:14) names no runner invocation.
+MergerResult
+  The JSON shape at merger.md:40 is unchanged; `reason` names each proving run's commit, copy,
+  pass or fail, first failure message, and its `exit`.
+Invariant
+  No line of merger.md matches \b(pytest|uv run|npm|jest)\b (B8).
+```
+
+```text
+modules: plugins/pd/scripts/test_pd_proof_run.py
+Tests B1-B10 through the CLI as a subprocess in a pd_repo (scripts/conftest.py:72), plus B8 over
+plugins/pd/agents/merger.md. A new file: no pytest file covers pd-proof today; test_pd_common_stage.py:119
+only lists it among scripts, and its subject is stage.
+```
+
+```text
+modules: docs/technical/api-reference.md, CHANGELOG.md
+api-reference.md's pd-proof section (:63-70) lists the two run forms and the three added keys.
+CHANGELOG.md [Unreleased] gains one Fixed line.
+```
+
+### Decisions
+
+- **D1, a `run` mode of pd-proof:** pd-proof already owns judging and the merger is its only caller (`docs/technical/api-reference.md:70`), so `run` calls `judge()` in-process. Rejected: a new script, which would import or copy judge (DRY). Also rejected: a merger.md rule alone (decision@2026-12-02 16:10+08:00). Principle: single responsibility, the proof in one tool.
+- **D2, `/bin/bash -c`:** decision@2026-12-02 16:16+08:00. Rejected: `$SHELL`, which is zsh here and is the defect (note@2026-12-02 16:04+08:00); and `sh`, which is POSIX and would reject bash forms a plan may use.
+- **D3, a post-merge run happens in this checkout:** merger.md step 5 already runs there (`plugins/pd/agents/merger.md:28`). A fresh worktree would build a fresh `.venv` for every `uv run --project plugins/pd` command, since `.venv/` is untracked (`.gitignore:31`). Rejected: always a worktree. That would also make B3's stale report impossible, but it costs one venv build per task per merge. Principle: KISS, keep today's locations.
+- **D4, the command from `parse_tasks` with one backtick pair stripped:** reuses `plugins/pd/scripts/pd_common.py:385`, and pd-lint already refuses a value with a backtick inside (`plugins/pd/scripts/pd-lint:329`). Rejected: CommonMark span parsing via `code_spans` (`plugins/pd/scripts/pd-html.py:93`). It lives in a non-importable file and covers a case pd-lint forbids (YAGNI). The Requirements Definition was aligned to pd-lint (decision@2026-12-02 18:06+08:00).
+- **D5, copy names are bare file names under `agent_sandbox/junit/`:** the merger types them, so a `/` or `..` could write anywhere. A pattern check at the boundary costs one regex. Rejected: free paths, which is how merger.md works today (`:25`).
+- **D6, remove R and the copy before the run:** that is the only way B3 and B7 can't judge an old report. Rejected: comparing modification times, which needs a clock and a finer filesystem timestamp than "same second" (first principles).
+- **D7, the command's console goes to DEVNULL:** the merger reads only the report (`plugins/pd/agents/merger.md:22`), and `exit` now explains an empty report. Rejected: passing the console to stderr, which would put a test run's console into the merger's context, the cost the merger avoided with `>/dev/null 2>&1`.
+- **D8, implement-tasks.js is unchanged:** its MERGE prompt already names the work item id, `t.n`, `s.head` and `s.first_commit` (`plugins/pd/workflows/implement-tasks.js:58-60`), and `test-workflows.mjs:80`'s green-only check still holds ("without --first"). Rejected: dropping the command text from the prompt, which the merger's `reason` and the conductor's log quote (Scope keeps it as information).
+
+### Risks
+
+| Risk | Blast radius | Mitigation |
+|---|---|---|
+| The merger keeps typing runner lines beside the step (MergerInstructions). Evidence: three typed `pytest $a`/`$T` loops in one run (note@2026-12-02 16:08+08:00). | False flakes again, and a proof at a wrong commit. | B8 removes every runner line from merger.md; backlog 2026-12-02-merger-bash-guard-refuse-merger for a hook. |
+| The MERGE prompt still shows the command (`implement-tasks.js:59`), inviting a retype (D8). | Same as above. | merger.md says the prompt's command is information only (MergerInstructions); B8. |
+| The copy is the report itself. A plan's junit is `agent_sandbox/junit/task-<n>.xml` (`plugins/pd/scripts/pd-lint:770-771`), and a post-merge copy named `task-<n>.xml` is the same file, so `shutil.copyfile` raises `SameFileError` (Judgement). | The step crashes on a post-merge run. | Judgement's same-path rule, with a test case for a copy named like R. |
+| B8's grep collides with merger.md text. merger.md:14 has `uv run pytest`, and a sentence explaining exit 4 would say "pytest" (MergerInstructions invariant). | The B8 test fails on the merger.md edit. | Run B8's regex over the edited merger.md before its commit; the test is that check. |
+| A crashed run leaves `agent_sandbox/proof-<n>-<pid>` behind (ProofCheckout). The pid makes the next path unique, but the old worktree stays listed. | Clutter; `git worktree list` grows. | The finally clause removes it on any Python exception; a killed process leaves it, which pd-status already lists as a leftover. |
+
+Note, without evidence: a post-merge run in this checkout sees uncommitted files the conductor left; implement-tasks runs while the conductor waits, so none are expected.
+
+Cross-file invariants:
+- **merger.md names `pd-proof run` in ProvingStepCLI's argument order:** the B8 test checks each `pd-proof run` line in merger.md for `first|head` followed by four arguments.
+- **docs/technical/api-reference.md's pd-proof usage matches pd-proof's docstring:** `grep -n "pd-proof run" plugins/pd/scripts/pd-proof docs/technical/api-reference.md` shows the same two forms.
+
+### Test strategy
+
+- **Runner and JUnit option:** pytest with `--junitxml=PATH`, run as `uv run --project plugins/pd pytest plugins/pd/scripts/test_pd_proof_run.py --junitxml=agent_sandbox/junit/<task>.xml`.
+- **Fixtures live in:** `plugins/pd/scripts/conftest.py` (`pd_repo`, :72-90). The test file writes the item's `plan.md` (or an express README and `shape.md`), the files `a.py` (`test_one`, `test_two`) and `b.py` (`test_three`), and commits them.
+- **Fakes:** none. The fixture command runs the venv's own interpreter, `<sys.executable> -m pytest`, standing in for `uv run --project plugins/pd pytest`; the temp repo has no `plugins/pd` project. Each command still carries the shapes the expectations name (`F="a.py b.py"; … $F`, `-k "one or two"`, a missing path, `true`, `echo "unclosed`).
+- **Real resources tests may touch:** git, `/bin/bash`, `/bin/zsh` (B1; CI's test host is macOS, `.github/workflows/ci.yml:11`), and pytest subprocesses inside `tmp_path`.

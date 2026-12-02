@@ -167,3 +167,13 @@ Implications: Contracts designs the proving step and the merger.md change agains
 Premortem: an expectation proves untestable in Plan (e.g. B1's zsh start in pytest), which a backward move to specify would show; Plan's test-case review checks each B line maps to a case.
 
 ## 2026-12-02 18:03+08:00 phase specify -> design
+
+## 2026-12-02 18:06+08:00 decision
+Q: the signed-off Proving command definition let a command hold a backtick inside a double-backtick span, but pd-lint refuses any `- command:` value that isn't one single-backtick span (plugins/pd/scripts/pd-lint:329); which rule holds?
+A (conductor, on the user's behalf): pd-lint's; the Definition now says the command is that one span's content.
+Session: 9f1ff135-1b72-46be-8b73-3b9bfc3013b6
+Stage: production
+Pros/cons: following pd-lint costs one Definition sentence and no code; keeping the double-backtick form would need a CommonMark span parser and a pd-lint change for a command shape no plan uses.
+Trade-off: a proving command can't contain a backtick.
+Implications: the proving step strips one backtick pair and refuses any other value with exit 2 (design D4).
+Premortem: a plan needs a backtick in its command; pd-lint refuses it at Plan, before any proof runs.
