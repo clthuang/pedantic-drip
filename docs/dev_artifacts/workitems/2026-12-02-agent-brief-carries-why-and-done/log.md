@@ -37,3 +37,28 @@ Ledger: agent_sandbox/2026-12-02/2026-12-02-agent-brief-carries-why-and-done/cal
   - Row 41: the conductor writes plan.md; split-status-for-oversized-tasks covers executor-proposed breakdowns.
 - **Answered by the Why now line:** rows 3, 15 and 16. There is no recorded failure; the reasons are the owner's principle and the gap at `implement-tasks.js:45-47`.
 
+## 2026-12-02 09:47+08:00 review calvin cycle 2 — calvin-runner
+Ledger: agent_sandbox/2026-12-02/2026-12-02-agent-brief-carries-why-and-done/calvin-cycle-2.md (26 rows, 4 blockers). No row went to the owner. Each one is wording or consistency, or is answered from code.
+- **Blockers resolved by revision:**
+  - Row 1: B2 now covers the express merger.
+  - Row 2: a labelled line is defined as the label first on its line.
+  - Row 3: B4 adds both lines to the research-fanout and rca-fanout prompts. Every workflow agent then carries them, so B10 can't refuse one even if workflow agents pass through Agent tool hooks.
+  - Row 4: `pd-lint` re-runs earlier gates on every item it lints (`plugins/pd/scripts/pd-lint:366-386`). B7 and B8 now apply to active items only, and B9 exempts done and abandoned items, as the verify gate already is (`:371-372`). Every existing `shape.md` has a real `### Goals` item, and no express item exists (checked 2026-12-02).
+- **Minor rows resolved by revision:**
+  - Row 6: workflow wording comes from the template.
+  - Rows 7 and 8: "points to" is defined, including for a labelled line.
+  - Row 9: the fixer story names the verify-change fixer.
+  - Rows 10 to 13: calvin's scope moved from Non-goals to Scope. The templates get calvin on their wording pinned in `## Design`. A roadmap plan's `## Why` gets calvin at promotion.
+  - Row 14: the Non-goal now says the conductor's lines are checked only for presence.
+  - Rows 15 and 16: calvin on the express mini-spec is Out until small-problems-run-as-one-node, and the gap is stated.
+  - Row 17: the shape check is told apart from observability.
+  - Row 18: B10 starts with the first release that includes it.
+  - Row 19: the count is scoped to this repository, and other projects are covered.
+  - Row 20: the conductor derives the plan paths into the arguments.
+  - Rows 21 and 23: the fanouts are covered, and a conductor dispatch points to the file in the agent's checkout.
+  - Rows 25 and 26: the Why now line is rewritten, with where success shows.
+- **Answered from evidence:**
+  - Row 5: a conductor dispatch's `Why:` line points to the same why, and B10 checks presence only.
+  - Row 22: spawn depth 1 (`plugins/pd/scripts/pd-init:47`).
+  - Row 24: the citation is now `pd-lint:323-327` and `:361-362`.
+
