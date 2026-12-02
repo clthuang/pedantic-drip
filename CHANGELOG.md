@@ -7,9 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+### Fixed
 
-- **The merger proves only through `pd-proof run`.** It no longer types a proving command or reads the prompt's as an instruction; the step reads the command from the plan, runs it in its own detached checkout and judges the JUnit, so an empty report fails the proof.
+- **The merger proves only through `pd-proof run`.** It no longer types a proving command or reads the prompt's as an instruction; the step reads the command from the plan, runs it at the commit (in a detached checkout it makes and removes, or here for HEAD) and judges the JUnit, so an empty report fails the proof.
 
 ## [8.2.0] - 2026-11-29
 

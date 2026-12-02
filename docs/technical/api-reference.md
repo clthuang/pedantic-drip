@@ -63,8 +63,6 @@ Lists by default and changes nothing. `--remove` runs `git worktree remove` (nev
 ## pd-proof — judge a task's JUnit XML
 
 ```
-pd-proof first <junit.xml>                         # the task's first (tests-only) commit
-pd-proof head <junit.xml> [--first <junit.xml>]    # the task's HEAD
 pd-proof run first <workitem id> <task n> <commit> <copy>
 pd-proof run head <workitem id> <task n> <commit> <copy> [--first <first copy>]
 ```

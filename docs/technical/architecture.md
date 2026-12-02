@@ -42,8 +42,8 @@ Stage names map to `phase:` values: Criteria = `specify`, Contracts = `design`, 
 2. Each task runs as one `implementer` in a Claude Code worktree (base: the work item's branch HEAD, via `worktree.baseRef: "head"`), committing its tests first on `pd/<id>/task-<n>`.
 3. The `merger` lands each task ([merger.md](../../plugins/pd/agents/merger.md)):
    - **First commit:** holds only test files, plus source additions; `pd-lint --isolation` passes over it.
-   - **At the first commit:** `pd-proof first` rejects load or collection errors; each test should fail as a test, and one already green is reported (`greens`) for Verify's review rather than rejected.
-   - **At HEAD:** `pd-proof head` sees them pass, and no later commit touches the test files the first commit added or changed.
+   - **At the first commit:** `pd-proof run first` rejects load or collection errors; each test should fail as a test, and one already green is reported (`greens`) for Verify's review rather than rejected.
+   - **At HEAD:** `pd-proof run head` sees them pass, and no later commit touches the test files the first commit added or changed.
    - **Merge:** `git merge --no-ff` onto the work item's branch; per wave, the parallel-safe tasks land first in plan order, then each sequential task, started from HEAD once the one before it landed. A conflict aborts the merge and stops the run for the user.
    - **After the merge:** every merged task's proving command and `pd-lint` re-run; a break fails the task just merged.
    - **`proof: green-only` tasks** (refactor, infra, fixture): skip the first-commit checks and the test-file check; the rest stays.
