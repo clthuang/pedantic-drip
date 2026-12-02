@@ -427,3 +427,14 @@ Verdict: approved, no blocker (2 note). Commit: 0c0ac106.
 Stage: production
 - N1 note plugins/pd/scripts/pd-proof:159 — the junit value can name any untracked or ignored file (.env, .git/index), which the step removes before the run at :181; no privilege crosses (the plan author also writes the command), but a typo loses data. Backlog 2026-12-02-pd-proof-run-require-junit.
 - N2 note plugins/pd/scripts/pd-proof:111 — the work item id isn't validated; an absolute id or one holding .. reads a plan from outside the artifacts dir. The caller is the merger with the conductor's id. Backlog 2026-12-02-pd-proof-run-require-junit.
+
+## 2026-12-02 20:14+08:00 metrics
+Mode: standard. Tokens: 4922857 (source: ~/.claude/pd/gate/35d90c4f9cf7bb47/2026-12-02-yolo-baseline-on-a-real-item.json).
+Budget: workitem_token_budget=unset
+
+## 2026-12-02 20:14+08:00 replan
+Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — still holds. The baseline it asked for is recorded in its log (note 2026-12-02 20:14+08:00); its Now moves to the owner's blind audit, then 1a.
+
+## 2026-12-02 20:15+08:00 decision
+Q: Hard stop: no progress since the last check: continue or stop? (the Stop gate, while the QA battery re-ran in the background)
+A (user, verbatim): "Continue (Recommended)"

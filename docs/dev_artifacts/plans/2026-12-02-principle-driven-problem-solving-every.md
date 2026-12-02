@@ -33,7 +33,7 @@ roadmap:
 
 ## Now
 
-Next: the owner names the real work item for `yolo-baseline-on-a-real-item`. `principles-method-for-every-task` (1a) waits for it.
+Next: the owner's blind audit of the YOLO baseline's six on-behalf decisions (note 2026-12-02 below), then `principles-method-for-every-task` (1a) Criteria.
 
 ## Links
 
@@ -370,3 +370,11 @@ Follow-ups: none
 Decisions:
 - Cycle 3 was the last calvin cycle. Its blockers were fixed by revision or deferred, but no fourth cycle confirms the fixes. The owner chose to land once cycle 3's blockers were fixed or capped (decision-2@2026-12-02 15:09+08:00), and each item's own calvin re-reads this Why.
 Assumptions: none
+
+## 2026-12-02 20:14+08:00 note
+YOLO baseline recorded: workitems/2026-12-02-yolo-baseline-on-a-real-item (backlog 2026-11-27-pd-proof-empty-junit-first), standard depth, stage production, one session (9f1ff135-1b72-46be-8b73-3b9bfc3013b6), 15:55 to about 20:30.
+- Tokens: 4922857 by the Stop gate (~/.claude/pd/gate/35d90c4f9cf7bb47/2026-12-02-yolo-baseline-on-a-real-item.json); the two workflow runs' subagents add 203269 (implement-tasks) and 392130 (verify-change), from the harness's usage lines. Codex and calvin agents outside the workflows are not summed.
+- Review rounds (the item's log.md review entries, 14): Criteria calvin 3, capped; Contracts Codex 4 (3 fix cycles); Plan test-case Codex 2 (1 fix cycle) and Plan calvin 3; Execute 0 fix cycles on 2 tasks; Verify Codex 1 with 2 fixer cycles (5 blockers fixed); security 1, approved.
+- Questions that reached the owner (7): turn YOLO on (15:57); the Criteria calvin cap (18:02); the Stop gate's "no progress" during a background Codex review (not logged as a decision; the owner said continue); the verify gate failing on the owner's untracked files (20:11; the owner said such a case should be handled without a hard stop); the YOLO guard's refused `git worktree remove` (20:11); a second no-progress stop while the QA battery re-ran (20:15); ready to merge (at the PR).
+- On-behalf decisions for the blind audit (all 6, in the item's log.md): 15:58 depth and risk; 16:10 what makes the fix observable; 16:16 which shell defines a proving command; 18:02 decision-2 the criteria sign-off; 18:06 the pd-lint backtick rule; 20:08 QA's notes deferred to backlog.
+- Friction seen: the YOLO guard refused parsable compound commands and every `git worktree remove`, so the mergers left four proof worktrees; the Stop gate's no-progress check fired while a background agent ran; the verify gate counts untracked files because pedantic-drip sets no source_paths (backlog 2026-12-02-verify-gate-pd-lint-isolation); the item's own bug recurred live in Execute (the installed merger's zsh variable, then stale reports).
