@@ -68,8 +68,10 @@ Next: the owner names the real work item for `yolo-baseline-on-a-real-item`. `pr
   - full review, QA and security at merge.
 - **The floor stays mechanical** (decision@2026-12-02 15:00+08:00). Each part of the floor stays a script or hook check that blocks the work. Each check is attached to a task, at any size, not to a phase exit:
   - no start without a why and a done;
-  - no "done" without an independent check result;
+  - no "done" without an independent check result, or without the task's decision log, where every split, escalation and combine has an entry;
   - no merge without review, QA and security.
+
+  A script can see splits, escalations and combines, but not every other decision. The owner's blind audit samples for decisions that went unlogged.
 
   Only the ceremony moves into the method as prose: which stages run, in what order, and which documents get written. This rests on the essay's best evidence: one defect class turned up seven times, "the gates caught all seven, and the written rule against it stopped none of them" (`docs/workflow-principles.md:416-421`).
 - **Decision log** (decision-4@2026-12-02 15:00+08:00): every decision gets a one-line entry. A decision that changes structure, interfaces or dependencies gets a full record, with context, recommendation and what it supersedes.
@@ -84,73 +86,88 @@ Next: the owner names the real work item for `yolo-baseline-on-a-real-item`. `pr
 
 **Definition of done for the roadmap.** Each test below can fail, and the failure results are fixed before anything runs. The detailed setup belongs to the Criteria of the item that owns it, and the questions it must answer are listed at the end.
 
-*First: the YOLO baseline (item 0).*
+*First: `yolo-baseline-on-a-real-item`.*
 - **Baseline recorded.** The owner names one real work item, which runs under today's pd with YOLO on. Reported:
   - tokens and review rounds;
   - every question that reached the owner;
   - the owner's blind audit of a sample of the decisions YOLO made on their behalf.
 
-  It passes or fails nothing. It gives items 2 and 4 something to beat.
+  It passes or fails nothing. It gives the trial and the autonomy trial something to beat.
 
-*Before retirement: the trial (item 2).*
-- **Problems.** Three past problems, each with recorded expectations:
+*Before retirement: `emergence-trial-on-past-problems`.*
+- **Problems.** Three past problems, each with recorded expectations and a recorded token figure. The owner or a separate agent picks them before 1a starts, and they are kept from 1a's author:
   - **small:** one the owner ran in express or small mode;
   - **pd-sized:** one the owner ran in standard mode;
   - **large:** a past roadmap the owner cut into several work items, handed over as its original request.
 
-  A held-out problem is added: the next real work item after item 1a, run on the method alone. The method is never revised on the held-out problem's result.
-- **Arms.** Each problem runs twice:
+  A held-out problem is added. It is the next real work item the owner starts after the last method revision that also meets the clean-room rule. The method is never revised on its result. If the method changes after it ran, a new held-out problem replaces it. Because it is new work, it differs from the past problems:
+  - **Acceptance checks:** written from its signed-off expectations before any run.
+  - **Size label:** given by today's triage rules and kept from the agents.
+  - **Questions:** the owner answers root questions live. There is no solution yet to leak, and every question is counted.
+  - **Cost:** reported only.
+
+  Whoever revises the method after a failure sees that run's output. That is why only the held-out problem licenses retirement.
+- **Arms.** Each problem runs in both arms, the held-out problem included:
   - **the method arm:** agents get the method;
   - **the control arm:** the same agents get no method, only the floor checks.
 - **Clean room, for every run.** Nothing of the solution reaches the agents:
   - **No solution history:** a history-free export of the commit before the change, with no git remote, no later commits and none of the change's records.
-  - **A clean profile:** no user-level CLAUDE.md, no hooks other than the floor checks, and no cross-session memory.
+  - **A clean profile:** no user-level CLAUDE.md, no hooks other than the floor checks and the bounds, and no cross-session memory.
   - **An unbiased author:** whoever writes the method hasn't read the trial problems' solutions.
   - **Root questions:** a question that reaches the root is answered only from the problem's original inputs (its request, PRD or RCA). Every such question is counted.
-- **Agents judge size.** Agents aren't told the size. Each agent records its judgment of the size and the stages it chose.
+- **Agents judge size by the method's sizing rules.** Agents aren't told the size. Each agent applies the rules, and records its size judgment and the stages it chose. A split after a failed independent check is allowed, and it is recorded and reported.
 - **Every run is held to the floor:** its floor checks must pass.
-- **Quality holds** (decision@2026-12-01 21:15+08:00 in the PRD's log). Acceptance checks are written from the original change's expectations before any run and hidden from the agents. The test passes when every check runs and passes. The owner also does a blind merge review of each method-arm result.
-- **The method beats the control.** It must win on at least one of quality, small-problem cost or shape-for-size, and lose on none.
-- **Shape matches size** in the method arm:
+- **Quality holds** (decision@2026-12-01 21:15+08:00 in the PRD's log). Acceptance checks are written from the original change's expectations before any run and hidden from the agents. The test passes when every check runs and passes. The owner also does a merge review of each result without knowing which arm produced it, and a result the owner wouldn't merge fails.
+- **The method beats the control.** The shape, quality and small-cost tests are scored in both arms. The method passes this test when two things hold:
+  - on at least one problem, the control fails a test the method passes;
+  - the method fails no test the control passes.
+- **Shape matches size,** scored in both arms:
   - **small:** one task, with no child tasks and no separate design or contracts stage;
   - **pd-sized:** design, contracts, plan, implementation and review, each with an objective and a check, and the check written by someone other than the stage's executor;
   - **large:** child tasks, each with its own why, measurable DoD and record. The parent's check of their combined work passes, and every split, escalation and combine is logged.
 - **Small problems cost less** (decision-2@2026-12-02 15:00+08:00). A small method-arm run uses at most 50% of its original run's recorded tokens. The other sizes are reported only (decision@2026-12-02 13:41+08:00).
-- **No task lacks a why or a measurable DoD.** The floor's start check covers every brief. After the trial, calvin is run once over the briefs as a measurement only. Calvin on text written during a run stays out (the scope ruling above).
+- **No task lacks a why or a measurable DoD.**
+  - **What the script checks:** the floor's start check can only check form: a why, and each DoD line naming an observable outcome.
+  - **What decides measurability:** after the trial, calvin is run once over the briefs as a measurement only. A brief whose DoD calvin questions as not measurable, and the conductor confirms, fails the test.
+  - **The scope ruling still holds:** calvin on text written during a run stays out.
 - **The held-out problem passes** every test above. Only its result licenses retirement.
 
-*After retirement: items 3 and 4.*
-- **pd gets simpler** (decision-2@2026-12-02 13:41+08:00). pd's workflow files hold at least 25% fewer lines than at v8.2.0, which means at most 10,553. The count covers the non-test files under `plugins/pd/` `skills`, `workflows`, `commands`, `hooks`, `scripts`, `agents`, `references` and `templates`. It excludes test files wherever they sit and the data-science components. That count was 130 files and 14,071 lines at v8.2.0, on 2026-12-02.
-- **Installed pd runs the method.** Installed pd reruns all three trial problems and the held-out problem under every clean-room condition except "pd is not loaded", and passes the same tests.
-- **Real work is watched.** The next five real work items after retirement are reviewed for defects the retired pieces would have caught. Each such defect is logged as a `defect` entry and traced to its removal.
-- **Autonomy** (item 4):
+*After retirement: `retire-machinery-the-trial-makes-redundant` and `autonomy-trial-on-uncut-problem`.*
+- **pd gets simpler** (decision-2@2026-12-02 13:41+08:00; the base was re-scoped by decision@2026-12-02 15:14+08:00). pd's workflow files hold at least 25% fewer lines than at v8.2.0, which means at most 10,553. The count covers the non-test files under `plugins/pd/` `skills`, `workflows`, `commands`, `hooks`, `scripts`, `agents`, `references` and `templates`. It excludes test files wherever they sit and the data-science components. That count was 130 files and 14,071 lines at v8.2.0, on 2026-12-02.
+- **Installed pd runs the method.** Installed pd reruns all three trial problems and the held-out problem in the method arm. The rerun keeps every clean-room condition, except that pd is installed, with its own hooks. It must pass the same tests except "beats the control", the small-cost test included.
+- **Real work is watched.** The next five real work items after retirement each get a review aimed at the defects the retired pieces were planted with (see retirement in Order). The test fails on any such defect. Each one is logged as a `defect` entry and traced to its removal.
+- **Autonomy** (`autonomy-trial-on-uncut-problem`):
   - after the secretary's opening questions on objectives and constraints, no question reaches the owner except one-way doors and the agents' flags;
   - every question that does reach the owner uses the owner's question format;
   - the owner's blind audit of sampled decisions finds no more wrong than in the YOLO baseline. The question count is reported, not targeted.
 
 **Failure results, fixed before the trial runs:**
-- **Rethink the direction** if the control arm matches the method arm on quality, small-problem cost and shape, or if the held-out problem fails after the method was tuned. The owner then decides. One live option is to keep the floor checks, drop the ceremony, and drop the method.
+- **Rethink the direction** if the control arm passes every test the method arm passes, or if the held-out problem fails. This result takes precedence over "a trial test fails". The owner then decides. One live option is to keep the floor checks, drop the ceremony, and drop the method.
 - **A trial test fails:** the work goes back to item 1a. The method is revised and all problems except the held-out one re-run. Nothing is retired until every trial test passes. After three failed revisions in total, whichever tests failed, the owner decides.
-- **A post-retirement test fails:** the work goes back to item 3. Each removal lands as its own revertible commit. A removal a failing test traces back to is reverted.
+- **A post-retirement test fails:**
+  - **Line count:** the work goes back to the retirement item to remove more ceremony.
+  - **Installed pd or real work:** each removal lands as its own revertible commit, and a removal a failing test traces back to is reverted.
+  - **Autonomy:** the work goes back to 1b.
 
 **Order.**
 0. **yolo-baseline-on-a-real-item** runs one real work item, named by the owner, under today's pd with YOLO on, and records the baseline above.
 1. **1a, principles-method-for-every-task,** writes what the trial needs, as an extension of `docs/workflow-principles.md`. Its Design decides where the method lives so that installed pd ships it. It covers:
    - **The task contract:** the why, the measurable DoD, the principles and examples the task works from, and clarifying upward when any is missing.
-   - **The floor checks, attached to tasks:** the three mechanical checks in the floor ruling above, designed to fire on any task instead of a phase exit.
+   - **The floor checks, attached to tasks:** 1a builds the three mechanical checks in the floor ruling above, firing on any task instead of a phase exit, and ships them in installed pd. They replace today's phase-exit checks that enforce the floor; they don't run beside them. The trial's control arm runs them too.
    - **Each stage's objective and check,** where the check is never written by the stage's executor (`docs/workflow-principles.md:197-199`).
    - **Explicit sizing rules,** including a minimum depth for security and data-migration work (today's list: the secretary's depth rules). A task that fails is split, rather than its size being trusted to the agent's self-judgment. Whether the essay's "the plan still reaches the executor as its own hand-off" (`docs/workflow-principles.md:46-48`) still holds for a small change is part of 1a's delta, and the small test above passes either way.
    - **When a task stops splitting,** and a cap on depth. Each split gets its own record (the owner's "ticket", decision@2026-12-01 21:19+08:00). The parent verifies and QAs its children's combined work, and pushes back when changes are needed (same decision).
-   - **A token budget for each task.**
+   - **The decision log's minimum,** for the trial: where a task's decision log lives, and its one-line entry. 1b adds the full record.
+   - **A token budget for each task.** The budget and the depth cap are mechanical bounds that 1a builds beside the floor checks (`docs/workflow-principles.md:394-395`). A task that reaches either one stops and escalates. The clean room allows the floor checks and these bounds, and no other hooks.
    - **The delta** beyond the 15 principles `docs/workflow-principles.md` already states, without restating them.
 
    Calvin reads it before the trial.
 2. **emergence-trial-on-past-problems** runs the trial above.
 3. **retire-machinery-the-trial-makes-redundant** removes ceremony: fixed phase order, modes and per-stage document gates. It never removes a floor check.
-   - **One at a time:** each piece is removed in its own commit, after the defect it catches has been planted and something else is confirmed to still catch it.
+   - **One at a time:** each piece is removed in its own commit, after the defect it catches has been planted and something else is confirmed to still catch it: a remaining mechanical check, or the trial's acceptance checks. A piece whose defect nothing else catches stays.
    - **Unexercised pieces:** the trial never exercises Clarify, retros, resume, budget caps or the tests-first proof, so each of those needs its own evidence before it goes.
    - **Criteria:** the item's Criteria lists each piece with its evidence.
-4. **1b, decisions-questions-and-constitution,** writes what the autonomy trial needs, from `decision-records-for-every-decision` and `default-constitution-and-goals-statement`. It covers:
+4. **1b, decisions-questions-and-constitution,** runs beside items 2 and 3, after 1a, as the roadmap's `after:` says. It writes what the autonomy trial needs, from `decision-records-for-every-decision` and `default-constitution-and-goals-statement`. It covers:
    - **Decision records,** per the decision-log ruling (PRD lines 394-399). These cover:
      - what counts as structural, interface or dependency;
      - where an agent inside a run logs its decisions (PRD open question 2);
@@ -170,8 +187,10 @@ Next: the owner names the real work item for `yolo-baseline-on-a-real-item`. `pr
   - **How the trial checks that nothing else reached the agents.**
   - **What happens to a question the original inputs can't answer.**
   - **What counts as a review round** with pd off, so cost compares with the original runs.
-- **retire-machinery-the-trial-makes-redundant:** the seeded defect for each piece.
-- **autonomy-trial-on-uncut-problem:** the audit sample's size.
+- **emergence-trial-on-past-problems,** continued: how acceptance checks test behaviour, so that a solution naming its interfaces differently can still be checked.
+- **retire-machinery-the-trial-makes-redundant:** which of today's gates are floor checks and which are ceremony, and the seeded defect for each piece.
+- **decisions-questions-and-constitution:** how a flag is told apart from a question (each flag names the one-way door or goal conflict it hits).
+- **autonomy-trial-on-uncut-problem:** the audit sample's size, and what counts as a wrong decision, compared as a rate with the YOLO baseline.
 
 ## Log
 
@@ -301,3 +320,53 @@ That is backlog item 2026-11-27-pd-proof-empty-junit-first.
 ## 2026-12-02 15:09+08:00 decision-2
 Q: once calvin cycle 3 returns and its blockers are fixed or capped, open and merge the docs PR that lands this revision on main?
 A (user, verbatim): "PR after calvin (Recommended)"
+
+## 2026-12-02 15:14+08:00 decision
+Q: which count should the 25% size bar apply to (calvin cycle 3, row 30)? The original ruling was 25% of 20,706 lines. The review found that bar could be met by deleting test files and data-science components, so it was re-scoped to 14,071 workflow-only lines.
+A (user, verbatim): "25% of workflow-only (Recommended)"
+
+## 2026-12-02 15:14+08:00 review calvin cycle 3 — calvin-runner
+Ledger: agent_sandbox/2026-12-02/2026-12-02-principle-driven-problem-solving-every/calvin-cycle-3.md (46 rows, 31 blockers), on lines 1–175.
+- **To the owner:** row 30, the base for the size bar (answered above).
+- **Resolved by revision:**
+  - Order and numbering:
+    - row 1: 1b runs beside items 2 and 3, after 1a, matching the frontmatter;
+    - row 8: the definition of done names items by slug.
+  - Decision logging:
+    - row 3: the done check covers the decision log and every split, escalation and combine, and the blind audit samples for the rest;
+    - row 20: 1a writes the decision log's minimum for the trial.
+  - Trial setup:
+    - rows 9 and 16: problems carry a token figure and are picked before 1a, then kept from its author;
+    - rows 11 to 15: the held-out problem is defined (when it runs, both arms, its checks, size label, live questions, cost reported only, replaced if the method changes);
+    - row 17: the reviser's bias is why only the held-out problem licenses retirement;
+    - rows 18 and 19: agents apply the method's sizing rules, and a split after a failed check is recorded;
+    - row 22: the merge review is blind to the arm, and an unmergeable result fails.
+  - Tests:
+    - row 23: "beats the control" is defined by test outcomes in both arms;
+    - rows 27 and 28: the script checks form, and calvin plus the conductor decide measurability, a confirmed flag failing the test;
+    - row 33: the installed rerun's conditions are listed;
+    - row 34: the five-item watch reviews for the planted defects.
+  - Failure results:
+    - row 38: rethink takes precedence;
+    - row 39: each post-retirement failure has its own path.
+  - Build and retirement:
+    - row 40: 1a builds and ships the floor checks, replacing the phase-exit ones (row 45);
+    - row 42: the budget and depth cap are mechanical bounds;
+    - row 43: "something else" is defined, and a piece whose defect nothing else catches stays.
+- **Deferred to the owning item's Criteria, and listed in the plan:**
+  - row 21: behaviour-level acceptance checks;
+  - row 35: flags versus questions;
+  - row 36: what counts as a wrong decision, compared as a rate;
+  - row 44: classifying gates as floor or ceremony.
+- **Minor rows:** not answered one by one.
+
+## 2026-12-02 15:14+08:00 capped calvin
+Deferred:
+- row 21 (behaviour-level acceptance checks), to emergence-trial-on-past-problems' Criteria
+- row 35 (flags versus questions), to decisions-questions-and-constitution's Criteria
+- row 36 (what counts as a wrong decision), to autonomy-trial-on-uncut-problem's Criteria
+- row 44 (classifying gates as floor or ceremony), to retire-machinery-the-trial-makes-redundant's Criteria
+Follow-ups: none
+Decisions:
+- Cycle 3 was the last calvin cycle. Its blockers were fixed by revision or deferred, but no fourth cycle confirms the fixes. The owner chose to land once cycle 3's blockers were fixed or capped (decision-2@2026-12-02 15:09+08:00), and each item's own calvin re-reads this Why.
+Assumptions: none
