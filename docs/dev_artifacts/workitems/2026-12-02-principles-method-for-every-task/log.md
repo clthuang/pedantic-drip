@@ -54,3 +54,19 @@ This is a criterion of 1a, beside the two principles from the YOLO baseline's bl
 - **A review or QA agent at its cap:** a holistic assessment of the scope, the design and the approach.
 - **In both cases:** the assessment replaces a fourth round, a sign-off past the cap, and patching the remaining findings one at a time.
 - **Left to 1a's Design:** who runs the assessment, whether the trigger is a mechanical bound like the token budget and the depth cap, and when the assessment reaches the owner. Today's pd scripts stay as they are; 1a's method carries the rule.
+
+## 2026-12-03 04:09+08:00 note
+The owner's picker session reported `picked: 3 problems`, one per size.
+
+**Author exposure.** The owner pasted a screenshot of the picker's closing report into this author session (7532aef4-05ce-47f6-8491-9e326e1062f9). It names no item id and no solution, so the id grep in item 2 can't see it and voids nothing. It shows four kinds of fact about the picks:
+- the project they come from;
+- how the three picks relate to one another;
+- the shape of one pick's request;
+- which projects the picker ruled out, and why.
+
+The values stay in that transcript. No file, memory, brief or commit message restates them. Every author session counts as exposed from now on, because memory observations may carry them forward. Before calvin, every expectation in 1a's `## Requirements` is traced to the roadmap, the audit principles or decision@2026-12-03 00:55+08:00, and none may rest on the screenshot. Whether the picks stand despite the exposure is the owner's ruling, asked before sign-off.
+
+## 2026-12-03 04:09+08:00 decision
+Q: the author now knows which project the picks come from; how is that project kept out of reach?
+A (conductor): the seal also refuses any path under the home `projects/` folder except pedantic-drip, and any other project's transcript or memory folder under `~/.claude/projects/`. Before, it refused only other projects' pd records, which left their source and git history readable. Tested both ways with a made-up project name: 5 refused, 4 passed, as expected.
+Supersedes: the first part of decision-3@2026-12-02 22:51+08:00.
