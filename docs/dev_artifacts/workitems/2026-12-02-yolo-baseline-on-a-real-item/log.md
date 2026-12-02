@@ -481,3 +481,18 @@ Premortem: a merger reading an old cached merger.md still types HEAD; this lands
 Commit: c240d92da310a7cbc4b5baeb150339bb58255d02
 Ran: `bash scripts/test-all.sh` -> pass
 Criteria gaps: none beyond qa@2026-12-02 20:08+08:00's; the conductor ran the battery unchanged on PR fix cycle 2 (462 passed in 257.27s, test-all: every suite passed).
+
+## 2026-12-02 21:16+08:00 decision
+Q: PR #51's third review (a note): architecture.md:80 says pd-proof imports pd_common only for `Checks`, but `run` imports its config, item and task-block readers (pd-proof:26-27): fix it?
+A (conductor, on the user's behalf): yes, fix cycle 3 of 3, the last: the line names them. Commit 659c74c0.
+Session: 9f1ff135-1b72-46be-8b73-3b9bfc3013b6
+Stage: production
+Pros/cons: one doc span; leaving it hides pd-proof run from anyone changing parse_tasks or sections.
+Trade-off: none beyond the cycle spent; this was the last of three.
+Implications: a further actionable comment becomes "Hard stop: checks still failing".
+Premortem: the reviewer finds another stale doc line; the owner then decides.
+
+## 2026-12-02 21:16+08:00 qa
+Commit: 659c74c08eae0be60c8e25799dec88eea4c65265
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: none beyond qa@2026-12-02 20:08+08:00's; the conductor ran the battery unchanged on PR fix cycle 3 (462 passed in 256.61s, test-all: every suite passed).
