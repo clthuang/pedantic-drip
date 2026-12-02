@@ -350,3 +350,5 @@ The bug this item fixes, seen live in its own Execute run: task 1's merger (the 
 
 ## 2026-12-02 19:33+08:00 note
 The YOLO guard refused both mergers' `git worktree remove`, so four detached proof worktrees remain: agent_sandbox/wt/first, agent_sandbox/wt/head, agent_sandbox/wt2/first, agent_sandbox/wt2/head (git worktree list). They go to the owner as a hard stop.
+
+## 2026-12-02 19:34+08:00 phase implement -> verify
