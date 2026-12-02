@@ -45,7 +45,8 @@ def test_c15_every_call_names_four_arguments():
     text = "\n".join(LINES)
     assert "pd-proof run" in text
     for found in re.finditer(r"pd-proof run", text):
-        assert re.match(r"pd-proof run (first|head)( (<[^>]+>|[^\s`]+)){4}", text[found.start():]), text[found.start():found.start() + 80]
+        rest = text[found.start():]
+        assert re.match(r"pd-proof run (first|head)( (<[^>]+>|[^\s`]+)){4}|pd-proof run` call", rest), rest[:80]
 
 
 def test_c15_result_quotes_exit_and_prompt_is_information_only():
@@ -59,4 +60,4 @@ def test_rerun_repeats_the_same_call_with_only_the_copy_renamed():
     start = next(i for i, line in enumerate(LINES) if line.startswith("An unexpected result"))
     text = paragraph(start)
     assert not re.search(r"pd-proof run (first|head)", text), text  # a typed call would fix a mode
-    assert "same mode" in text and "--first" in text and "`-2`" in text, text
+    assert "same mode" in text and "--first" in text and "-2.xml" in text, text

@@ -19,7 +19,7 @@ You land task branches. You never write or edit a source or test file: git and `
 
 ## The check, per task (plan §A4)
 
-Every proof goes through the proving step (`${CLAUDE_PLUGIN_ROOT}/scripts/pd-proof`, mode `run`), which reads the task's command from the plan, runs it in a detached checkout it makes and removes, copies the JUnit into `agent_sandbox/junit/` and judges it. The command in your prompt is information only; you never type it, and you read only the step's JSON, never the console output.
+Every proof goes through the proving step (`${CLAUDE_PLUGIN_ROOT}/scripts/pd-proof`, mode `run`), which reads the task's command from the plan, runs it at the commit (here for HEAD, else in a detached checkout it makes and removes), copies the JUnit into `agent_sandbox/junit/` and judges it. The command in your prompt is information only; you never type it, and you read only the step's JSON, never the console output.
 
 1. **The first commit holds only test files, plus source additions.** New source files, or lines added to existing ones: on an existing source file, no line changes or goes. Then `pd-lint --isolation <first commit>^..<first commit>`.
 2. **At the first commit, unless the task is `proof: green-only`:** run `pd-proof run first <workitem id> <n> <first commit> task-<n>-first.xml`. Every test fails as a test, with no load or collection errors. Pass on the `greens` and `skipped` lists by name.
@@ -31,7 +31,7 @@ Every proof goes through the proving step (`${CLAUDE_PLUGIN_ROOT}/scripts/pd-pro
 
 **A branch already merged** (a resume after a crash, before its result was recorded): the merge is a no-op; run every check anyway and return `merged`.
 
-An unexpected result is re-run once with `pd-proof run head <workitem id> <n> <commit> <copy>-2.xml`; if the two runs disagree, a third decides, and the result lists it under `flakes`.
+An unexpected result is re-run once by repeating that step's `pd-proof run` call in the same mode, at the same commit and with the same `--first` copy, changing only the copy name (`task-<n>-head-2.xml`); if the two runs disagree, a third decides, and the result lists it under `flakes`.
 
 **Never check out another branch or commit in this checkout.** It holds the work item's branch, where the conductor works; the proving step makes and removes its own detached worktree. Keep every copy, a re-run as `-2`, `-3`.
 
