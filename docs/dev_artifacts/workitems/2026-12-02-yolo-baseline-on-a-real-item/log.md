@@ -317,3 +317,20 @@ Closes: review@2026-12-02 19:08+08:00#Q1, review@2026-12-02 19:08+08:00#Q2, revi
 - Q74 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: agents load from the installed plugin (~/.claude/plugins/cache/pedantic-drip-marketplace/pd/8.2.0/agents/merger.md); this session runs it.
 - Q75 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C8: a block holding that command.
 - Q76 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: rc 2, empty stdout and unchanged files hold for every refusal, so only the prefix tells causes apart.
+
+## 2026-12-02 19:25+08:00 review plan-calvin-3 — calvin-runner (fallback: no)
+Verdict: no blocker (10 minor open); the calvin loop ends. Commit: 8e0c5e29. Ledger: agent_sandbox/2026-12-02/2026-12-02-yolo-baseline-on-a-real-item/calvin-plan-3.md. Scoped rows settled: 24 of 27; Q70 dismissed.
+Stage: production
+Closes: review@2026-12-02 19:08+08:00#Q15, review@2026-12-02 19:17+08:00#Q55, review@2026-12-02 19:17+08:00#Q56, review@2026-12-02 19:17+08:00#Q57, review@2026-12-02 19:17+08:00#Q58, review@2026-12-02 19:17+08:00#Q59, review@2026-12-02 19:17+08:00#Q60
+- Q53 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: no change: C4 shows the worktree list unchanged after a failing run; an erroring worktree run stays untested.
+- Q77 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: the test writes them by running pytest directly.
+- Q78 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C10 (f): its own sub-case and repo, without GIT_GLOB_PATHSPECS.
+- Q79 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C16: the existing check at test-workflows.mjs:79-80 gains the assertion (D8).
+- Q80 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C15: opening named by merger.md:30.
+- Q81 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C8: the sentence moved after both runs.
+- Q82 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C8: the same two lines, junit out/r.xml.
+- Q83 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: C14: every match case-insensitive.
+- Q84 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: shared terms: the case's git commands share the step's environment.
+- Q85 minor docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/plan.md — conductor: conductor: the contract said only "stderr names the cause"; pinning its first line adds no path or state, and verify-change's review reads the implementation against it.
+
+## 2026-12-02 19:25+08:00 phase create-plan -> implement
