@@ -149,3 +149,21 @@ Decisions:
 Assumptions:
 - A1: the cycle 3 revision answers C49-C51 with no new blocker; no fourth calvin cycle checks it.
 - A2: the merger follows merger.md's proving step; the next implement-tasks run's merger transcripts show whether it typed a runner line.
+
+## 2026-12-02 18:02+08:00 decision
+Q: Hard stop: calvin is capped after 3 cycles; accept the cycle 3 revision and go to sign-off, run a fourth cycle, or stop the goal run?
+A (user, verbatim): "Accept, go to sign-off (Recommended)"
+answers: capped@2026-12-02 16:24+08:00
+Closes: review@2026-12-02 16:24+08:00#C49, review@2026-12-02 16:24+08:00#C50, review@2026-12-02 16:24+08:00#C51
+
+## 2026-12-02 18:02+08:00 decision-2
+Q: criteria signed off?
+A (conductor, on the user's behalf): yes, B1-B10 as written in shape.md at 193466b7.
+Session: 9f1ff135-1b72-46be-8b73-3b9bfc3013b6
+Stage: production
+Pros/cons: signing off now takes the owner's cap ruling at its word and moves to Contracts; holding it would mean a fourth calvin cycle the owner declined.
+Trade-off: gives up a fourth check on the cycle 3 revision (capped A1).
+Implications: Contracts designs the proving step and the merger.md change against B1-B10; C66's mechanical merger check stays in the backlog.
+Premortem: an expectation proves untestable in Plan (e.g. B1's zsh start in pytest), which a backward move to specify would show; Plan's test-case review checks each B line maps to a case.
+
+## 2026-12-02 18:03+08:00 phase specify -> design
