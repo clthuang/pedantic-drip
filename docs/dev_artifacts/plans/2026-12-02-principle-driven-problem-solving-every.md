@@ -164,7 +164,7 @@ Next: the owner names the real work item for `yolo-baseline-on-a-real-item`. `pr
 5. **autonomy-trial-on-uncut-problem** is the vision's first full test. The owner gives the secretary one problem they would normally cut down, uncut. The secretary asks only about objectives and constraints, and the rest runs with YOLO on. The owner reads the decision log afterwards.
 
 **Left to each item's Criteria:**
-- **yolo-baseline-on-a-real-item:** which item runs, and the audit sample's size.
+- **yolo-baseline-on-a-real-item:** the audit sample's size. The item is backlog 2026-11-27-pd-proof-empty-junit-first (decision@2026-12-02 15:09+08:00).
 - **emergence-trial-on-past-problems:**
   - **Which problems run.** pd's own work items edit pd itself, so a clone of this repository holds pd's documents within the agents' reach. Prefer problems from the owner's other projects that use pd. A problem from this repository qualifies only if the clone can hold back pd's workflow documents without holding back the files the problem changes.
   - **How the trial checks that nothing else reached the agents.**
@@ -292,3 +292,12 @@ Its cited research was not re-fetched by the conductor.
   - five real items watched afterwards;
   - a blind autonomy audit with a flag channel.
 - **To the owner:** the floor stays mechanical, the small-problem cost test, the order (YOLO baseline, split item 1), and the decision log. All four answers are above.
+
+## 2026-12-02 15:09+08:00 decision
+Q: which real work item should yolo-baseline-on-a-real-item run under today's pd with YOLO on?
+A (user, verbatim): "pd-proof empty JUnit (Recommended)"
+That is backlog item 2026-11-27-pd-proof-empty-junit-first.
+
+## 2026-12-02 15:09+08:00 decision-2
+Q: once calvin cycle 3 returns and its blockers are fixed or capped, open and merge the docs PR that lands this revision on main?
+A (user, verbatim): "PR after calvin (Recommended)"
