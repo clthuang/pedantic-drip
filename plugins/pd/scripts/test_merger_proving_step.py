@@ -53,3 +53,10 @@ def test_c15_result_quotes_exit_and_prompt_is_information_only():
     reasons = [line for line in LINES[begin:end] if "`reason`" in line]
     assert reasons and all("`exit`" in line for line in reasons)
     assert any("information only" in line for line in LINES)
+
+
+def test_rerun_repeats_the_same_call_with_only_the_copy_renamed():
+    start = next(i for i, line in enumerate(LINES) if line.startswith("An unexpected result"))
+    text = paragraph(start)
+    assert not re.search(r"pd-proof run (first|head)", text), text  # a typed call would fix a mode
+    assert "same mode" in text and "--first" in text and "`-2`" in text, text
