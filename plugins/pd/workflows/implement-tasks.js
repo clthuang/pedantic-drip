@@ -56,7 +56,7 @@ Why it failed: ${J(failure)}
 ${s.error === 'transcription' ? 'It is a transcription error: rebuild the branch from its base with a corrected tests-first commit, then implement again.' : 'Fix the code only: the tests stay as the first commit left them.'} If the failure shows a test case itself is wrong, stop and report error "wrong-test".
 Report as the first attempt did: branch, HEAD, first commit, worktree path, case_map and error.`
 const MERGE = (t, s, landed) => `Merge task ${t.n} of work item ${args.workitem_id} onto the work item's branch checked out in this checkout.
-Branch: ${s.branch}. HEAD: ${s.head}. First commit: ${s.first_commit}. Proving command: \`${t.command}\`. JUnit: ${t.junit}.${t.green_only ? ` proof: green-only (${t.green_only}): skip steps 1 and 2 and step 3's test-file check; run pd-proof head without --first.` : ''}
+Branch: ${s.branch}. HEAD: ${s.head}. First commit: ${s.first_commit}. Proving command (information only): \`${t.command}\`. JUnit: ${t.junit}.${t.green_only ? ` proof: green-only (${t.green_only}): skip steps 1 and 2 and step 3's test-file check; run \`pd-proof run head\` without --first.` : ''}
 Already merged, whose proofs you re-run after this merge: ${J(landed.map(m => ({ task: m.n, command: m.command, junit: m.junit })))}.
 Report proof.first and proof.head as pd-proof's verdicts ("fail" at the first commit, "pass" at HEAD, or what it said).`
 
