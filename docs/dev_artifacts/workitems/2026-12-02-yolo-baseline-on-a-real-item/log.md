@@ -177,3 +177,16 @@ Pros/cons: following pd-lint costs one Definition sentence and no code; keeping 
 Trade-off: a proving command can't contain a backtick.
 Implications: the proving step strips one backtick pair and refuses any other value with exit 2 (design D4).
 Premortem: a plan needs a backtick in its command; pd-lint refuses it at Plan, before any proof runs.
+
+## 2026-12-02 18:29+08:00 review contracts — codex (fallback: no)
+Verdict: changes requested (7 blocker, 2 note). Commit: 56c84b57.
+Stage: production
+- R1 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:118 — Judgement removes the copy before the run, so `--first` naming the copy is judged against itself and a missing test passes; checked: the contract accepted any --first name.
+- R2 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:169 — D8 keeps implement-tasks.js:59's "run pd-proof head without --first", which bypasses the proving step; checked at implement-tasks.js:59.
+- R3 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:118 — removing a tracked R or copy changes tracked files, breaking B6; checked: no tracked-path rule in the contract or pd-lint:328-332.
+- R4 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:179 — the leftover-worktree mitigation is false: pd-status lists only task-branch worktrees; checked at pd-status:102-105, pd_common.py:315.
+- R5 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:190 — no test proves the run happened at a non-HEAD commit; a step running here and reporting the requested hash would pass B6.
+- R6 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:132 — MergerInstructions sits on no edge, and the test and docs blocks are change lists, not contracts.
+- R7 blocker docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:103 — the rev-parse contract lacks its versioned probe record.
+- R8 note docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/shape.md:48 — A1 confirmed: C49-C51 are answered (B10, the R definition, the macOS boundary).
+- R9 note docs/dev_artifacts/workitems/2026-12-02-yolo-baseline-on-a-real-item/log.md:151 — A2 stays open until the next implement-tasks run's merger transcripts.
