@@ -70,3 +70,11 @@ The values stay in that transcript. No file, memory, brief or commit message res
 Q: the author now knows which project the picks come from; how is that project kept out of reach?
 A (conductor): the seal also refuses any path under the home `projects/` folder except pedantic-drip, and any other project's transcript or memory folder under `~/.claude/projects/`. Before, it refused only other projects' pd records, which left their source and git history readable. Tested both ways with a made-up project name: 5 refused, 4 passed, as expected.
 Supersedes: the first part of decision-3@2026-12-02 22:51+08:00.
+
+## 2026-12-03 04:15+08:00 decision
+Q: 1a's draft criteria (shape.md, commit 2bd1a4a9) carry two kinds of proof: B1-B16 are runnable checks on fixture task records, and B17-B27 are probes of an agent following the method, plus calvin. Split 1a into two work items before calvin runs?
+A (user, verbatim): "Split in two (Recommended)"
+
+## 2026-12-03 04:15+08:00 decision-2
+Q: the owner's screenshot showed the author which project the trial picks come from and how they relate, but no item ids or solutions. Do the three picks stand?
+A (user, verbatim): "Keep the picks (Recommended)"
