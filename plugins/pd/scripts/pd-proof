@@ -132,6 +132,15 @@ def _tracked(cwd, rel, argument):
         raise Refused(argument, f"{rel} is tracked, or git could not look it up")
 
 
+def _usable(path, argument):
+    """A file we may delete and rewrite: no symlinked parent (git's literal lookup doesn't follow one,
+    so a tracked file behind it would pass the tracked check) and not a directory."""
+    if path.parent.resolve() != Path(os.path.abspath(path.parent)):
+        raise Refused(argument, f"{path} has a symlinked parent directory")
+    if path.is_dir() and not path.is_symlink():
+        raise Refused(argument, f"{path} is a directory")
+
+
 def run_step(argv):
     if not (len(argv) == 5 and argv[0] in ("first", "head")
             or len(argv) == 7 and argv[0] == "head" and argv[5] == "--first"):
@@ -167,6 +176,8 @@ def run_step(argv):
         _tracked(checkout, junit, "junit")
         _tracked(root, junit, "junit")
         _tracked(root, f"agent_sandbox/junit/{copy}", "copy")
+        _usable(report, "junit")
+        _usable(junit_dir / copy, "copy")
         junit_dir.mkdir(parents=True, exist_ok=True)
         for stale in (report, junit_dir / copy):
             stale.unlink(missing_ok=True)
@@ -176,7 +187,9 @@ def run_step(argv):
             shutil.copyfile(report, junit_dir / copy)
     finally:
         if not here:
-            _git(["worktree", "remove", "--force", str(checkout)], root)
+            removed = _git(["worktree", "remove", "--force", str(checkout)], root)
+            if removed.returncode != 0:
+                print(f"pd-proof run: cleanup: {checkout} was not removed: {removed.stderr.strip()}", file=sys.stderr)
     result = judge(mode, str(junit_dir / copy), str(junit_dir / first) if first else None)
     result.update(exit=code, commit=full, command=command)
     return result
