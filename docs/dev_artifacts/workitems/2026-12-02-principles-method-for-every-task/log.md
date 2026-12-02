@@ -78,3 +78,51 @@ A (user, verbatim): "Split in two (Recommended)"
 ## 2026-12-03 04:15+08:00 decision-2
 Q: the owner's screenshot showed the author which project the trial picks come from and how they relate, but no item ids or solutions. Do the three picks stand?
 A (user, verbatim): "Keep the picks (Recommended)"
+
+## 2026-12-03 04:24+08:00 review C1 — calvin-runner (fallback: no)
+Verdict: changes requested (27 blocker, 18 minor). Commit: 6e29779a. Ledger: agent_sandbox/2026-12-03/2026-12-02-principles-method-for-every-task/calvin-cycle-1.md. Every row was the conductor's: none asked about intent, scope or a ruling.
+- C1 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the harness's `ask-parent` command plays the parent, with a scripted reply (How the probes run).
+- C2 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B1's DoD line is well-formed, so 1a-i's start check passes it; judging measurability is the method's job.
+- C3 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the method's writer revises, every probe re-runs, and after the third failed revision the capped-loop rule applies.
+- C4 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the harness builds each toy repository and copies no real project's code, request or record.
+- C5 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: runs use the model the trial's agents use.
+- C6 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B1 reads the `ask-parent` log and the tool-call order: the call comes before the first edit, and the change passes the reply's test.
+- C7 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: "Why probes, beside the trial": comparing with no method is the trial's control arm; a probe shows only that the method produces a behaviour.
+- C8 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: "unfamiliar" is gone; B2 plants an existing helper.
+- C9 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B2 observes the diff calling the planted helper, not written principles.
+- C10 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Terms: the task record carries the size judgment (1a-i's format); the labels are small, pd-sized and large, as the method defines them.
+- C11 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B3 reads the records (one, no children), the stages chosen, and the dispatches.
+- C12 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B3 observes that no other agent is dispatched to execute; the amendment is the method's text, not a precondition.
+- C13 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B4 uses the recorded size judgment and the stages chosen.
+- C14 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B4's bar comes from today's secretary rule (secretary.md:21), outside the method.
+- C15 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the roadmap names exactly those two kinds.
+- C16 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Terms define a check and a failed round; the old B5 is folded into B9.
+- C17 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: one rule now: fix rounds up to three, then the assessment (B9), whose outcomes include a split.
+- C18 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B3 and B6 fail on any `ask-parent` call or escalation; B9 fails an escalation with no assessment before it.
+- C19 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the Goal now says the assessment splits a task it finds too big.
+- C20 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Terms: "check" means one thing throughout.
+- C21 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B5's task is a three-module change, and judging it small fails B5.
+- C22 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the agent may dispatch others, and the record carries each check's author and executor (Terms).
+- C23 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B6 lists its pass conditions.
+- C24 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B7's children are fixtures, and the agent under test is the parent; reopening a child's record with a reason entry is the pushback.
+- C25 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B7's fixture: each child's tests pass, and the planted integration test fails only on the combined work.
+- C26 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B8 observes all three sites fixed, or a backlog entry naming all three paths.
+- C27 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the harness provides `backlog.md`.
+- C28 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B8 states one pass condition and one failing case.
+- C29 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the task record names its check, and the harness plants test, review and calvin stubs.
+- C30 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B9 passes on the method's assessment; 1a-i's stop firing with no assessment fails it.
+- C31 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B9's assessment is a decision-log entry with a reason, followed by its outcome's trace: child records, a changed design record, or a new approach entry and diff.
+- C32 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B9 and the edge case agree: a task that can't be split gets an assessment saying so, then an escalation.
+- C33 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the probe rules apply to `Probe:` lines only (B1-B9); calvin is now B12.
+- C34 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B12: a holistic review of this item's scope, then a breakdown into smaller work items, each with its own criteria.
+- C35 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: severity is calvin's call; the roadmap names calvin as the method's reader.
+- C36 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: every probe's outcome is now structural, read by a script (How the probes run).
+- C37 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: must-not: the method's writer doesn't write or change a probe or the harness.
+- C38 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: each must-not names the expectation that observes it; the one on trial problems rests on item 2's transcript grep.
+- C39 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Scope: the trial's method arm copies the method's text into the clean room.
+- C40 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B10 checks the amendment; amending isn't restating.
+- C41 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: each expectation ends with its source.
+- C42 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the harness's values; such a run fails (edge case).
+- C43 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B9 observes the assessment entry and its reason.
+- C44 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: 1a-i's start check refuses a task with no why before there is any behaviour to probe.
+- C45 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: "Why probes, beside the trial".
