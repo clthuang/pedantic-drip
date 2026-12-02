@@ -466,3 +466,18 @@ Premortem: a merger still types HEAD; pd-proof cannot tell, since `HEAD` is vali
 Commit: bc7c19e7b8c90e6eba5fbacc5c065a5500d2ed7d
 Ran: `bash scripts/test-all.sh` -> pass
 Criteria gaps: none beyond qa@2026-12-02 20:08+08:00's; the conductor ran the battery unchanged on the PR fix (462 passed in 256.02s, test-all: every suite passed).
+
+## 2026-12-02 21:00+08:00 decision
+Q: PR #51's second review: merger.md:26's test-file check still diffs `<first>..HEAD`, which before the merge is the work item's branch: fix it?
+A (conductor, on the user's behalf): yes, fix cycle 2 of 3: the check is now `git diff --name-only <first commit>..<task head>`. Commit c240d92d.
+Session: 9f1ff135-1b72-46be-8b73-3b9bfc3013b6
+Stage: production
+Pros/cons: one prose span; leaving it fails a correct task whose first commit adds a test file the branch lacks, or misses a later edit to a test file.
+Trade-off: the wording predates this item; fixing it here widens the diff by one span, which fix cycle 1 made contradictory.
+Implications: step 3 now names one commit throughout.
+Premortem: a merger reading an old cached merger.md still types HEAD; this lands only with the next release.
+
+## 2026-12-02 21:00+08:00 qa
+Commit: c240d92da310a7cbc4b5baeb150339bb58255d02
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: none beyond qa@2026-12-02 20:08+08:00's; the conductor ran the battery unchanged on PR fix cycle 2 (462 passed in 257.27s, test-all: every suite passed).
