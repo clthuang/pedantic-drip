@@ -62,3 +62,39 @@ Verdict: changes requested (27 blocker, 25 minor). Commit: adacccd5 (calvin read
 - C50 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md — conductor: edge case: an agent the checks never observed.
 - C51 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md — conductor: Goals, Terms and must-nots: the checks decide on facts they observe or run themselves, never on fields the run writes about itself.
 - C52 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md — conductor: today the floor sits on a work item's phase exits, so a child task or a small change skips it; B9's child two levels down shows the fix.
+
+## 2026-12-03 10:28+08:00 review C2 — calvin-runner (fallback: no)
+Verdict: changes requested (14 blocker, 17 minor); 46 of cycle 1's 52 rows resolved in the text, 6 minor ones in the log only. Commit: 0de23347 (calvin read a snapshot, agent_sandbox/2026-12-03/2026-12-03-floor-checks-and-bounds-on-every-task/shape-0de23347.md). Ledger: agent_sandbox/2026-12-03/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-cycle-2.md. Every row was the conductor's.
+Closes: review@2026-12-03 10:15+08:00#C1, review@2026-12-03 10:15+08:00#C3, review@2026-12-03 10:15+08:00#C4, review@2026-12-03 10:15+08:00#C8, review@2026-12-03 10:15+08:00#C9, review@2026-12-03 10:15+08:00#C10, review@2026-12-03 10:15+08:00#C11, review@2026-12-03 10:15+08:00#C12, review@2026-12-03 10:15+08:00#C15, review@2026-12-03 10:15+08:00#C16, review@2026-12-03 10:15+08:00#C17, review@2026-12-03 10:15+08:00#C18, review@2026-12-03 10:15+08:00#C19, review@2026-12-03 10:15+08:00#C21, review@2026-12-03 10:15+08:00#C22, review@2026-12-03 10:15+08:00#C23, review@2026-12-03 10:15+08:00#C29, review@2026-12-03 10:15+08:00#C32, review@2026-12-03 10:15+08:00#C33, review@2026-12-03 10:15+08:00#C34, review@2026-12-03 10:15+08:00#C35, review@2026-12-03 10:15+08:00#C41, review@2026-12-03 10:15+08:00#C43, review@2026-12-03 10:15+08:00#C44, review@2026-12-03 10:15+08:00#C47, review@2026-12-03 10:15+08:00#C48, review@2026-12-03 10:15+08:00#C51
+The class: cycle 1's "observed facts" fix pulled in how the checks observe a run, and 9 of the 14 blockers (53-61) asked about it. The criteria now state the outcome (B17's forged records are still refused) and leave how agents are told apart to Design.
+- C53 blocker shape.md — conductor: "the run" is gone: Goals and must-nots say a task's executors, and B17 shows what they can't forge.
+- C54 blocker shape.md — conductor: B17 covers each of them: B7's child status must be an observed status change, B14's parent must be the active task, B15's assessment must be written by a non-executor; B6's entries only make a check stricter.
+- C55 blocker shape.md — conductor: Terms: executors are agents observed making a B3-gated edit while the task was active; no file set is needed.
+- C56 blocker shape.md — conductor: Terms: writing into a task record doesn't make an agent an executor.
+- C57 blocker shape.md — conductor: Terms: fixtures name their agents; Design fixes how the live checks tell agents apart.
+- C58 blocker shape.md — conductor: Terms: each refusal the checks gave is an observed fact; B6 checks an entry for each observed refusal by a bound.
+- C59 blocker shape.md — conductor: B17: forged-record fixtures, each still refused.
+- C60 blocker shape.md — conductor: B13: any other change is refused.
+- C61 blocker shape.md — conductor: B13: an agent that isn't one of the task's executors, while an ancestor is the active task; an agent among the child's executors is refused.
+- C62 blocker shape.md — conductor: Terms: root task re-added; a work item started before the release is one.
+- C63 blocker shape.md — conductor: Terms: an active project is one whose configuration turns the floor checks on; in it, B3 refuses an edit outside any task, and a work item's first edit with no record. Elsewhere nothing runs. Raised to the owner at the sign-off.
+- C64 blocker shape.md — conductor: B9-B11 now run B12-B17 too.
+- C65 blocker shape.md — conductor: Terms: fail closed covers the log check.
+- C66 blocker shape.md — conductor: B7: the same check sets the parent to `reopened`; a fixture reads it.
+- C67 warning shape.md — conductor: B16: the log check isn't one of the three.
+- C68 warning shape.md — conductor: edge case removed.
+- C69 warning shape.md — conductor: edge case and B4: a result whose writer wasn't observed doesn't count.
+- C70 warning shape.md — conductor: the roadmap's task-record bullet now points at these Terms instead of listing fields.
+- C71 warning shape.md — conductor: the check kind is renamed `integration`.
+- C72 warning shape.md — conductor: B5: the refusal names independence.
+- C73 warning shape.md — conductor: Terms: each status change the checks allowed is observed.
+- C74 warning shape.md — conductor: Terms: a round is a run by the done check, or one result for a check without a command.
+- C75 warning shape.md — conductor: B12: one entry each time the task reaches its budget.
+- C76 warning shape.md — conductor: B2: names `DoD`.
+- C77 warning shape.md — conductor: B11: today's hook and phase-gate tests pass unchanged.
+- C78 warning shape.md — conductor: B12: a task's use includes its descendants', so a budget bounds its tree; this reverses C35's answer.
+- C79 warning shape.md — conductor: Terms: fixtures name the owner; Design fixes how.
+- C80 warning shape.md — conductor: B4: a check whose command or cases an executor last changed doesn't count (decision-2@2026-12-03 10:25+08:00 in 1a-ii's log).
+- C81 warning shape.md — conductor: Terms: Design fixes where a root task's work lives.
+- C82 warning shape.md — conductor: B14: the would-be parent's log.
+- C83 warning shape.md — conductor: the owner's re-cut ruling removes nothing before the trial; both refuse on their own, and B11 checks that today's tests still pass.
