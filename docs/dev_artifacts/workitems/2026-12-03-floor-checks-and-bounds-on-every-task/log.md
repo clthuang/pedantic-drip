@@ -352,3 +352,15 @@ Verdict: changes requested (18 blocker). Commit: 3c57a566.
 - R16 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:202 — D3, D5 and D7-D10 name no principle.
 - R17 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:355 — `gh pr view` output is unprobed, and the ref probe lacks a symbolic-ref chain.
 - R18 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:478 — no test runs the B-fixtures through pd's installed hook registration (B9).
+
+## 2026-12-03 14:16+08:00 review — codex-rescue, gpt-6-astra at xhigh, scoped (fallback: no)
+Stage: production
+Verdict: changes requested (7 blocker). Commit: 2e4451b4 (scoped to review@2026-12-03 14:02+08:00 and the edit since 3c57a566). Resolved: R1, R5-R9, R11, R13-R18.
+Closes: review@2026-12-03 14:02+08:00#R1, review@2026-12-03 14:02+08:00#R5, review@2026-12-03 14:02+08:00#R6, review@2026-12-03 14:02+08:00#R7, review@2026-12-03 14:02+08:00#R8, review@2026-12-03 14:02+08:00#R9, review@2026-12-03 14:02+08:00#R11, review@2026-12-03 14:02+08:00#R13, review@2026-12-03 14:02+08:00#R14, review@2026-12-03 14:02+08:00#R15, review@2026-12-03 14:02+08:00#R16, review@2026-12-03 14:02+08:00#R17, review@2026-12-03 14:02+08:00#R18
+- R2 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:400 — open: `git diff --output=out HEAD` passes read_only with no task.
+- R3 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:398 — open: `bash -c 'git switch workitem/<B> && python3 edit.py'` hides the switch from changes_task.
+- R4 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:483 — open: a Bash write to another task's record makes no reopen fact and no log report.
+- R10 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:371 — open: a subagent's usage before its first point is charged to the task it then sees, though the main agent switched the shared tree meanwhile.
+- R12 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:381 — regressed: refusing every matched call while the store is unwritable reads as measurement refusing calls.
+- N1 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:476 — the fast path reads cwd's config, so a Write into an active project from an inactive cwd skips B3.
+- N2 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:467 — with the config unreadable, no point and no gap are written, so a whole session's usage can vanish.

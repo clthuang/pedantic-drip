@@ -218,9 +218,10 @@ flowchart LR
     - every path whose entry or stamp differs;
     - every path in `git diff --name-only -z <HEAD before> <HEAD after>` when HEAD moved, so an edit committed in the same call is seen.
   - **A change between two calls in one tree** (a background command, an editor, a Bash call made from another tree) is an unattributed edit, found when the tree is next snapshotted.
+  - **A task's record is the copy on its own branch:** in the tree where that branch is checked out. Copies on other branches are other files.
   - **Task records produce no edit facts.**
     - **Through Write, Edit or the owner's CLI:** a change to a record becomes write and status facts.
-    - **Through Bash:**
+    - **Through Bash:** this covers any task's record that a snapshot diff or a tree's drift finds changed:
       - status leaving `done` is a reopen;
       - new Results lines and log entries count as unobserved writes and never count;
       - a malformed log line is reported at PostToolUse.
@@ -237,10 +238,11 @@ flowchart LR
     - `git check-ignore -q` exits 0 for an ignored path, 1 for a tracked one, and 128 for a path outside the repository (not an edit).
 - **D6. With no valid task, Bash runs only read-only and branch commands; and one Bash call runs under one task.**
   - **No valid task:** `shell.read_only` must hold, otherwise the call is refused (fail closed).
-  - **A task-changing command** (`cd`, `pushd`, `popd`, `git switch`, `git checkout`) can share a call only with read-only commands, so the next call's PreToolUse checks the task it lands on.
+  - **A task-changing command** (`cd`, `pushd`, `popd`, `git switch`, `git checkout`, a writing `git symbolic-ref`) can share a call only with read-only commands, so the next call's PreToolUse checks the task it lands on. This includes a command inside a `bash -c`, `sh -c` or `zsh -c` script or an `eval`, which `shell.py` reads recursively.
   - **Rejected:**
     - **Refusing at PostToolUse:** the edit has already happened by then.
     - **Re-deriving the task between a command's parts:** the hook sees the call once, before it runs.
+    - **Refusing every `bash -c`:** it would refuse ordinary calls to catch a rare one, when reading the script recursively catches it.
   - **Principle:** fail closed, the Terms' rule; KISS.
 - **D7. The merge check reads two top-level forms,** `gh pr merge` and `git merge` into the base branch, and needs no network.
   - **`gh pr merge` names its head:**
@@ -273,7 +275,10 @@ flowchart LR
     - **A file in the repository:** branch switches would fork it, and merges would conflict.
     - **One file per task:** an unattributed fact has no task.
   - **Principle:** KISS (one file, one lock).
-- **D11. A project is active when `.claude/pd.local.md` has `floor_checks: on`,** written by hand by the owner or the trial's conductor. A bash fast path exits before starting python only when the line is surely absent.
+- **D11. A project is active when `.claude/pd.local.md` has `floor_checks: on`,** written by hand by the owner or the trial's conductor.
+  - **The fast path:** a bash fast path exits before starting python only when the line is surely absent from the config of the tree the call acts on.
+    - **For Bash and the session and stop events,** that tree is cwd's.
+    - **Write, Edit and NotebookEdit always start python,** which reads the config of the target file's tree. Reading the target path in bash would need a JSON parser.
   - **Rejected:**
     - **A separate config file:** `pd.local.md` is already the project's config (`pd_common.py:152-158`).
     - **`/pd:init` proposing the key:** YAGNI until the owner decides where to activate.
@@ -342,7 +347,7 @@ FactsStore: ~/.claude/pd/floor/<repo_key>/facts.jsonl; repo_key = first 16 hex o
     installed {tasks: [id]}                                         written first, by the first append to an empty
                                                                     store; tasks = the ids of `git for-each-ref
                                                                     --format=%(refname) refs/heads/workitem refs/heads/pd`
-    point     {session, agent, event, task_now|null, file, from_byte, to_byte, last_key,
+    point     {session, agent, event, root, task_now|null, file, from_byte, to_byte, last_key,
                counted: {<task id or "unattributed">: {input, output, cache_creation, cache_read}}}
     gap       {session|null, agent|null, file|null, from_byte|null, task|null, from|"unknown", to|null, reason}
     edit      {session, agent|"unattributed", task, path}           path is_observed; never a task record
@@ -368,19 +373,23 @@ Measurement: measure(hook_input, task_now) appends one point, inside one FactsSt
   1. Cursor: from_byte = this agent file's last point's to_byte, else 0; only complete lines are read.
   2. Repeats: a usage line whose (message.id, requestId) equals the previous usage line's in that file is skipped;
      last_key carries across points.
-  3. Attribution: prev = this agent's previous point's task_now. With no previous point, prev = task_now: the
-     main agent's first point is its SessionStart point, and before any agent's first point it made no matched tool
-     call, and only a Bash call (a point) can change its task. A line timestamped before `installed` counts as
-     unattributed. Otherwise prev == task_now -> that task; prev != task_now -> unattributed, plus a gap on each
-     non-null of prev and task_now from the previous point's ts to now. task_now null -> unattributed.
+  3. Attribution: the interval runs from this agent's previous point, else from the timestamp of the first usage
+     line read, to now. Its usage goes to task_now when task_now isn't null and every point recorded for the same
+     root within the interval, by any agent, names task_now (a task changes only through a Bash call, and every
+     Bash call is two points). Otherwise it's unattributed, plus a gap on each task those points name, for the
+     interval. A line timestamped before `installed` counts as unattributed.
   4. A file that can't be read -> a gap (that file, from_byte, the bracketing task or null, reason "unreadable");
      the cursor stays, so the next readable point fills it. A complete line that isn't JSON -> a gap for that line
      (reason "unparsable line"); the cursor passes it, and the gap stays open.
   5. Each task in `installed.tasks` has the gap (task, from "unknown", to installed, reason "before installation");
      nothing fills it.
-  6. Store unreadable or unwritable -> no point; the hook prints {"systemMessage": "floor: token measurement
-     paused since <ts>: facts store unreadable"}, and guard.py refuses every matched call meanwhile (D6's fail
-     closed), so no agent changes task until the store reads again and the next point's cursor covers the pause.
+  6. Store unreadable or unwritable -> no point. The hook prints {"systemMessage": "floor: token measurement
+     paused since <ts>: facts store unreadable"} and appends {session, transcript, from} to
+     $TMPDIR/pd-floor-gaps.jsonl, which the readout also reads as gaps. Measurement refuses nothing. The floor
+     checks, which can't read or record observed facts then, refuse every matched call (Fail closed, Terms), so no
+     agent changes task until the store reads again, and the next point's cursor covers the pause.
+  7. An unreadable config doesn't stop measurement: attribution needs only the branch, so points are written as
+     usual while the checks refuse.
 Readout: token_use(task | "unattributed", now) -> {total, cache_read, gaps[{from, to, reason}]}
   total = sum of input + output + cache_creation over the points' counted[task]; incomplete while any gap is open.
   A gap is open unless a later point of the same file has the gap's from_byte. For each session with a point, its
@@ -396,16 +405,19 @@ Invariants: never refuses a tool call; never raises into the hook; counts each u
 modules: plugins/pd/floor/shell.py
 CommandReading:
 simple_commands(command) -> [[word]] | None   stdlib shlex (posix, punctuation_chars); splits on ; && || | & and
-  newline. None when shlex fails, or the text holds $( ` <( >( outside single quotes.
+  newline. None when shlex fails, or the text holds $( ` <( >( outside single quotes. The script of
+  `bash|sh|zsh -c <script>` and the words after `eval` are read as commands too, recursively.
 read_only(command) -> bool                    D6, B3: every simple command's first word is in READ_ONLY and passes
   its argument rule, and every redirection's target is /dev/null. None -> False.
-  READ_ONLY (no member has an option that writes a file): cd pushd popd ls cat head tail wc grep rg diff cut tr pwd
-    echo printf test [ true false which stat jq pd-floor
-    find (no -delete -exec -execdir -ok -okdir -fprint -fprint0 -fprintf -fls)
-    git status | log | diff | show | rev-parse | ls-files | remote | fetch | symbolic-ref | worktree list | worktree add
-        | config --get | config --list | switch | checkout -b | checkout -B
-        | branch (without -d -D -m -M -c -C --delete --move --copy)
-changes_task(command) -> bool                 D6: some simple command is cd, pushd, popd, git switch or git checkout.
+  READ_ONLY, with the options that write a file or run a command excluded:
+    cd pushd popd ls cat head tail wc grep diff cut tr pwd echo printf test [ true false which stat jq pd-floor
+    rg (no --pre)   find (no -delete -exec -execdir -ok -okdir -fprint -fprint0 -fprintf -fls)
+    git status | rev-parse | ls-files | remote | fetch | worktree list | worktree add | config --get | config --list
+        | log, diff, show (no --output) | symbolic-ref (one ref argument: the reading form)
+        | switch | checkout -b | checkout -B | branch (without -d -D -m -M -c -C --delete --move --copy)
+  (git switch, checkout -b and worktree add write committed content, which isn't an observed edit's change.)
+changes_task(command) -> bool                 D6: some simple command, at any depth simple_commands reads, is cd,
+  pushd, popd, git switch, git checkout, or git symbolic-ref with two ref arguments.
 merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
   gh pr merge [<branch>] [flags]: the head is <branch>, or with none the branch checked out in cwd.
     A number or URL -> Refused("merge: name the branch: gh pr merge <branch>"); -R or --repo -> Refused("merge:
@@ -416,6 +428,8 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
     form is found -> Refused("merge: unreadable form").
   Left out: git push <remote> <x>:<base> (pd merges through PRs); merges inside a script the command runs;
     GitHub web merges (the owner's own action, no hook runs); git pull (merges the branch's own upstream).
+  Left out of every reading: commands that an interpreter or script runs (python3 x.py), other than the -c
+  scripts above; a Bash call's writes outside cwd's tree reach the facts as that tree's drift.
 ```
 
 ```text
@@ -456,15 +470,17 @@ Registration: SessionStart; PreToolUse and PostToolUse, matcher Write|Edit|Noteb
   Standalone: the same five entries in the project's .claude/settings.json, from `pd-floor settings`.
 HookInput (read): hook_event_name, session_id, transcript_path, cwd, agent_id (subagents only), tool_name,
   tool_input, tool_use_id; SubagentStop: agent_transcript_path.
-floor-guard.sh: set -uo pipefail; trap '' PIPE. It exits 0 without starting python only when
-  <toplevel of cwd>/.claude/pd.local.md doesn't exist, or `grep -q '^floor_checks:'` reads it and exits 1;
-  grep's exit 2 (an unreadable file) runs guard.py, which fails closed. Probed: no match -> 1; unreadable -> 2.
+floor-guard.sh: set -uo pipefail; trap '' PIPE. For Write, Edit and NotebookEdit it always runs guard.py (D11).
+  For the other events it exits 0 without starting python only when <toplevel of cwd>/.claude/pd.local.md
+  doesn't exist, or `grep -q '^floor_checks:'` reads it and exits 1; grep's exit 2 (an unreadable file) runs
+  guard.py, which fails closed. Probed: no match -> 1; unreadable -> 2.
 GuardDecision: PreToolUse exit 0 allows; exit 2 with the Verdict message on stderr refuses, and appends a refusal
   fact. PostToolUse exits 2 only to report a malformed decision-log line a Bash call wrote (the call has run).
   SessionStart, Stop and SubagentStop always exit 0.
 guard.py, per event; each step in its own try. A failing check step refuses (fail closed); a failing measurement
   step never refuses (B10):
-  facts.active: inactive -> exit 0; Unreadable -> refuse every PreToolUse call; other events exit 0
+  facts.active, for the target file's tree (Write, Edit, NotebookEdit) or cwd's: inactive -> exit 0;
+    Unreadable -> tokens.measure still runs (tokens step 7), and every PreToolUse call is refused
   store unreadable or unwritable -> refuse every PreToolUse call (tokens step 6)
   writer = agent_id, else "main:<session_id>"
   SessionStart: tokens.measure.
@@ -480,9 +496,9 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
           a status fact when status leaves done; an observed path -> an edit fact
     Bash: observed paths that differ from pending/<tool_use_id>, or that the moved HEAD's diff lists -> edit facts
           (writer); differences between the tree's previous snapshot and pending/<tool_use_id> -> "unattributed"
-          edit facts; the active task's record changed -> new result lines and entries as non-counting write facts,
-          a status fact when status left done, and log_problems reported (exit 2); then the after-state becomes
-          trees/<sha256 of root>.json
+          edit facts; each task record among the changed paths or the drift -> new result lines and entries as
+          non-counting write facts, a status fact when status left done, and log_problems reported (exit 2); then
+          the after-state becomes trees/<sha256 of root>.json
   Stop: tokens.measure; tokens.write_record for the active task.   SubagentStop: tokens.measure.
 ```
 
@@ -537,11 +553,19 @@ Notes without evidence yet, so no mechanism:
 - **Real resources tests may touch:** temporary git repositories through the git binary, and a temporary HOME. No network and no real transcripts.
 - **Only-on-this-path assertions:**
   - **Every refusal** asserts the part its message names, not only a non-zero exit. That covers:
-    - `sort -o`, a switch-and-write call, a malformed Checks line;
+    - `sort -o`, `git diff --output=x`, a switch-and-write call, the same inside `bash -c`, a malformed Checks line;
+    - a Write into an active project from an inactive cwd;
     - `gh pr merge 42`, `gh -R o/r pr merge b`;
     - an unreadable `pd.local.md`;
     - an unreadable store.
-  - **B10's negative cases** assert the gap line in the record's `## Token use`: an unreadable transcript, an unparsable line, an unmeasured tail after a crash, a task in `installed.tasks`, and a switch with usage in flight.
+  - **B10's negative cases** assert the gap line in the record's `## Token use`:
+    - an unreadable transcript, an unparsable line, an unmeasured tail after a crash;
+    - a task in `installed.tasks`;
+    - a switch with usage in flight;
+    - another agent switching the shared tree inside a subagent's interval, before and after its first point;
+    - a session run with the config unreadable;
+    - a store outage (the `$TMPDIR` gap).
+  - **A Bash reopen of a task's record** from another tree is recorded at that tree's next snapshot.
   - **B7:** every B-fixture runs on a record with and without `phase:` and `mode:`.
   - **B8:** the whole suite runs again against a copy of `plugins/pd/floor/` alone in a temporary directory, with `CLAUDE_PLUGIN_ROOT` unset and the hook registered from `pd-floor settings`. Any import outside the directory fails it.
   - **B9:**
