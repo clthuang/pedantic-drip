@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: verify
+phase: design
 mode: standard
 stage: production
 risk: [security]
@@ -17,7 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Design (back) from Verify (`phase: design`), per the owner's ruling decision-2@2026-12-04 00:05: D9 states the cross-tree attribution limit, B9's unchanged check excludes plugins/pd/README.md, and the contract text syncs with the Verify fixes (Q24, Q25). No code changes. Then forward to verify, where the floor is replayed over real transcripts and real Bash commands and dogfooded live in a scratch repo before Finish.
+Design (back) again from Verify (`phase: design`): the replay and live dogfood found three blockers (log.md qa@2026-12-04 00:58: double- and under-counted repeats, `git merge-base` refused as a merge, merge from a single checkout refused with no remedy). Next: amend the contracts, add Task 12, a scoped review call, then implement-tasks and verify-change, then Finish.
 
 ## Links
 
