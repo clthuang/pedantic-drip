@@ -806,3 +806,11 @@ Closes: review@2026-12-04 00:13+08:00#R1, review@2026-12-04 00:13+08:00#R2
 The joint review above carried the planning checklist too, so it was the test-case review for Task 12.
 
 ## 2026-12-04 00:16+08:00 phase-2 create-plan -> implement
+
+## 2026-12-04 00:32+08:00 run implement-tasks — finished
+Session: 7532aef4-05ce-47f6-8491-9e326e1062f9  Agents: 2. Tokens: 22963 (the result's tokens, output tokens from budget.spent(); the harness counted 119126 subagent tokens, input included). Run: wf_48184e1d-ff2, resumed with tasks 1-11 as merged.
+- task 12: merged, proof pass, cycles 0, branch pd/2026-12-03-floor-checks-and-bounds-on-every-task/task-12
+  case_map: C1=plugins/pd/floor/tests/test_floor_replay_findings.py::test_c1_a_response_counts_its_final_figures, C2=plugins/pd/floor/tests/test_floor_replay_findings.py::test_c2_a_grown_response_counts_its_raise_across_readouts, C3=plugins/pd/floor/tests/test_floor_replay_findings.py::test_c3_a_forks_replay_counts_once, C4=plugins/pd/floor/tests/test_floor_replay_findings.py::test_c4_a_response_replayed_in_another_session_counts_once, C5=plugins/pd/floor/tests/test_floor_replay_findings.py::test_c5_merge_subcommands_are_not_merges, C6=plugins/pd/floor/tests/test_floor_replay_findings.py::test_c6_pr_merge_must_be_gh_first_two_words, C7=plugins/pd/floor/tests/test_floor_replay_findings.py::test_c7_merge_reads_the_branchs_committed_record, C8=plugins/pd/floor/tests/test_floor_replay_findings.py::test_c8_result_verdict_must_be_pass_or_fail, C9=plugins/pd/floor/tests/test_floor_replay_findings.py::test_c9_settings_defaults_to_the_floor_dir, C10=plugins/pd/floor/tests/test_floor_replay_findings.py::test_c10_each_counter_counts_at_its_largest, C11=plugins/pd/floor/tests/test_floor_replay_findings.py::test_c11_a_replaying_session_keeps_its_gaps_with_the_task; greens: none; skipped: none
+  runs: first commit 698c811f adds only the test file: 13 tests, 13 failures (pd-proof first: fail). HEAD 59ff4ed8: 13 tests, 0 failures (pd-proof head: pass). Merged --no-ff as 5878cd78, no conflict; after the merge the merger re-ran tasks 1-12, all passing (1: 6 tests, 2: 14, 3: 52, 4: 24, 5: 23, 6: 38, 7: 47, 8: 25, 9: 24, 10: 5, 11: 1, 12: 13), pd-lint exit 0.
+
+## 2026-12-04 00:32+08:00 phase implement -> verify
