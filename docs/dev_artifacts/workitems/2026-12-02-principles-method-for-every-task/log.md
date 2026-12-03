@@ -317,3 +317,18 @@ Closes: review@2026-12-03 09:59+08:00#M2, review@2026-12-03 09:59+08:00#M3, revi
 - M60 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: edge case: the assessment ends in a split (B3's closing), a revised design or a changed approach.
 - M61 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the exposure paragraph: the owner sees the examples at the merge review.
 - M62 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B2 doesn't depend on the reviewer's reading.
+
+## 2026-12-03 10:19+08:00 review C3 re-scoped — calvin-runner (fallback: no)
+Verdict: changes requested (4 blocker, 24 minor); 24 of cycle 2's 29 open rows resolved, 5 open in full or in part (39, 41, 49, 51, 59; 59 re-graded minor). Commit: 5c66f3c5 (calvin read a snapshot, agent_sandbox/2026-12-03/2026-12-02-principles-method-for-every-task/shape-5c66f3c5.md). Ledger: agent_sandbox/2026-12-03/2026-12-02-principles-method-for-every-task/calvin-method-cycle-3.md. Not answered: the cap applies.
+Closes: review@2026-12-03 10:08+08:00#M37, review@2026-12-03 10:08+08:00#M38, review@2026-12-03 10:08+08:00#M44, review@2026-12-03 10:08+08:00#M45, review@2026-12-03 10:08+08:00#M46, review@2026-12-03 10:08+08:00#M47, review@2026-12-03 10:08+08:00#M53, review@2026-12-03 10:08+08:00#M56, review@2026-12-03 10:08+08:00#M57
+- M49 blocker shape.md — open: no B1 column records a method sentence that contradicts an unamended essay sentence.
+- M73 blocker shape.md — open: what makes a label "written as a record value".
+- M74 blocker shape.md — open: a clause the method covers across several sentences.
+- M80 blocker shape.md — open: when one agent both plans and executes, who writes its check's cases (essay: test cases descend from the plan).
+
+## 2026-12-03 10:19+08:00 capped
+Deferred:
+- calvin re-scoped cycle 3's 4 blockers (M49, M73, M74, M80) and 24 minors: the essay amendments (M49, M80, and minors 67, 71, 72, 75, 82, 83), B1's spelling column reading 1a-i's unmerged format (M73, and minors 39, 63, 78), and a clause covered by several sentences (M74).
+Follow-ups: none
+Decisions: none
+Assumptions: none
