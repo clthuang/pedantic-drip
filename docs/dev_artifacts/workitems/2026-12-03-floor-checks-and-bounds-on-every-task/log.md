@@ -765,3 +765,5 @@ Q: does plan.md stand after the design (back) move?
 A (conductor): yes, under the owner's ruling (decision-2@2026-12-04 00:05+08:00). plan.md:71 now names the README exclusion. No test case changes: Task 5 C3 and Task 9 C7 test attribution by gitBranch, which D9's stated limit keeps; the other edits sync contract text with code the Verify fixes already landed and tested (747d3fce, d07bcd43). from_shape: 5004fbf443a360168b405cd0c483b1b113a8de48.
 
 ## 2026-12-04 00:22+08:00 phase create-plan -> implement
+
+## 2026-12-04 00:23+08:00 phase implement -> verify
