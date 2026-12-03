@@ -332,3 +332,15 @@ Deferred:
 Follow-ups: none
 Decisions: none
 Assumptions: none
+
+## 2026-12-03 10:22+08:00 note
+**Assessment at calvin's second cap on this item,** per the capped-loop rule (decision@2026-12-03 00:55+08:00). It reviews the scope and the approach before any further breakdown.
+- **Trend.** The blockers fell from 14 to 11 to 4, and cycle 3 resolved 24 of cycle 2's 29 open rows. The text is converging, but the residue has two classes that another cycle wouldn't remove.
+- **Class 1: B1's review tables carry the review's mechanics.** In every cycle, blockers asked for a definition inside B1's tables. Cycle 1 asked about M12, M13, M20 and M33 (what adds to a principle, what maps to a row, who decides a label, what restates). Cycle 2 asked about M44, M45, M46 and M53 (what repeats, where a clause ends, whether a quote alone passes, a plain word or a stage name). Cycle 3 asked about M73 and M74 (a record value, a clause covered by several sentences). Each fix defined one term and exposed the next. This is the first cap's lesson again (note@2026-12-03 04:42+08:00): Criteria is the wrong stage to pin how a review observes the text. The outcome belongs in Criteria; the tables' columns and their tests belong in Design.
+- **Class 2: the essay amendments are a separate kind of work.** M49 and M80, and minors 67, 71, 72, 75, 82 and 83, are all on the amendments. The principle 1 amendment answers a question the roadmap asks (roadmap L168), and no owner ruling has settled its content. The principle 11 and 13 amendments came in as cycle 2's fix for M49, which is the CLAUDE.md scope pull-in class: cycle 3's new rows landed on them. Amending the essay changes the ground the method extends, so the method's criteria can't settle while it moves. M80 is a question of intent for the owner: when one agent both plans and executes, who writes its check's cases? The essay (L198-L203) says the executor never chooses its own proof.
+- **Not a split by topic.** None of the four blockers is specific to sizing, splitting or the capped loop. Each topic item would inherit B1's tables and the amendments.
+- **Sequencing, not a split.** Rows 39, 63 and 78 exist only because 1a-i's format isn't merged. The roadmap's frontmatter already puts this item after 1a-i, so its Criteria can wait for 1a-i's sign-off.
+- **Outcome to put to the owner:**
+  - **Option 1:** move the essay amendments to their own item, before this one, and B1's table mechanics to this item's Design. This item's Criteria wait for 1a-i's sign-off, and its calvin count starts afresh.
+  - **Option 2:** move only the amendments, and keep B1's tables in Criteria.
+  - **Option 3:** split the method by topic.
