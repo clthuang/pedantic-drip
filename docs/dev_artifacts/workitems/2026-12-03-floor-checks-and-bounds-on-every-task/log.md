@@ -728,3 +728,8 @@ Deferred:
 Follow-ups: none
 Decisions: none
 Assumptions: none
+
+## 2026-12-03 22:40+08:00 decision
+Q: do review@2026-12-03 14:02+08:00's R2, R3, R4, R10 and R12 stay open?
+A (conductor): no, a bookkeeping slip. The scoped re-review at 14:16 carried each forward under the same id in its own entry (review@2026-12-03 14:16+08:00#R2, #R3, #R4, #R10, #R12), and the scoped review at 14:24 resolved all seven ("All 7 resolved") and closed those copies; the 14:16 entry's Closes line named only the ids it resolved, so the originals stayed open. The pd stop gate listed them at 22:3x.
+Closes: review@2026-12-03 14:02+08:00#R2, review@2026-12-03 14:02+08:00#R3, review@2026-12-03 14:02+08:00#R4, review@2026-12-03 14:02+08:00#R10, review@2026-12-03 14:02+08:00#R12
