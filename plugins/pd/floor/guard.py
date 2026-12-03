@@ -161,7 +161,7 @@ def _context(data):
 def _mixes_task_change(command):
     parsed = shell._parse(command)
     if parsed is None:  # unreadable: a call that may change the task can't be told apart, so it is refused
-        return bool(shell.TASK_CHANGE_TEXT.search(command))
+        return bool(shell.TASK_CHANGE_TEXT.search(shell.joined(command)))
     wrappers = lambda w: (os.path.basename(w[0]) in shell.SHELLS and "-c" in w[1:]) or w[0] == "eval"
     others = [(w, t) for w, t in parsed if not wrappers(w) and not shell._words_change_task(w)]
     return any(shell._words_change_task(w) for w, _ in parsed) and not all(

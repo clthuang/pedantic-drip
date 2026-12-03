@@ -22,6 +22,11 @@ TASK_CHANGE_TEXT = re.compile(r"\b(cd|pushd|popd)\b|\bgit\b.*\b(switch|checkout|
 GIT_MERGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?merge(?![\w-])")
 
 
+def joined(command):
+    """For the text matches: line continuations (backslash-newline) removed, so a split word still matches."""
+    return command.replace("\\\n", "")
+
+
 def _prepare(command):
     """Newlines outside quotes become `;`; None when a substitution can run outside single quotes."""
     out, quote, i = [], None, 0
@@ -30,6 +35,9 @@ def _prepare(command):
         if quote == "'":
             if c == "'":
                 quote = None
+        elif command.startswith("\\\n", i):  # a line continuation: bash joins the lines
+            i += 2
+            continue
         elif c == "\\" and i + 1 < len(command):
             out.append(c)
             i += 1
@@ -264,7 +272,7 @@ def merges(command, cwd, base):
             read_git += 1
             heads += found
     # every merge-looking occurrence must be one that was read, or a nested one hides behind a read one
-    if (len(list(GH_MERGE_TEXT.finditer(command))) > read_gh
-            or len(list(GIT_MERGE_TEXT.finditer(command))) > read_git):
+    if (len(list(GH_MERGE_TEXT.finditer(joined(command)))) > read_gh
+            or len(list(GIT_MERGE_TEXT.finditer(joined(command)))) > read_git):
         return Refused("merge: unreadable form")
     return heads
