@@ -57,7 +57,7 @@ def active(root):
     return Active(fm.get("floor_checks") == "on", fm.get("artifacts_root", "docs/dev_artifacts"), base)
 
 
-def _task_id(branch):
+def branch_task_id(branch):
     m = BRANCH_ID.fullmatch(branch)
     return m and (m.group(1) or m.group(2))
 
@@ -68,7 +68,7 @@ def active_task(dir, artifacts_root):
         raise Unreadable(f"not a git work tree: {dir}")
     root = top.strip()
     code, ref = _git(root, "symbolic-ref", "-q", "HEAD")
-    task_id = code == 0 and _task_id(ref.strip().removeprefix("refs/heads/"))
+    task_id = code == 0 and branch_task_id(ref.strip().removeprefix("refs/heads/"))
     if not task_id:
         return None
     return TaskRef(task_id, Path(root) / artifacts_root / "workitems" / task_id / "task.md", root)
@@ -111,7 +111,7 @@ def _store_dir():
 
 
 @contextlib.contextmanager
-def _locked():
+def locked():
     """Yields the store's facts.jsonl path with the store's flock held."""
     try:
         d = _store_dir()
@@ -123,7 +123,7 @@ def _locked():
         raise Unreadable(str(e))
 
 
-def _read(path):
+def read_file(path):
     try:
         lines = path.read_text().splitlines()
     except FileNotFoundError:
@@ -135,20 +135,25 @@ def _read(path):
 
 
 def read():
-    with _locked() as path:
-        return _read(path)
+    with locked() as path:
+        return read_file(path)
 
 
 def _branch_ids():
     code, out = _git(Path.cwd(), "for-each-ref", "--format=%(refname)", "refs/heads/workitem", "refs/heads/pd")
-    ids = (_task_id(r.removeprefix("refs/heads/")) for r in out.split())
+    ids = (branch_task_id(r.removeprefix("refs/heads/")) for r in out.split())
     return sorted({i for i in ids if i})
 
 
+def append_to(path, fact):
+    """Appends one fact to the store file at `path`, inside locked()."""
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    new = [{"ts": stamp, "kind": "installed", "tasks": _branch_ids()}] if not read_file(path) else []
+    new.append({"ts": stamp, **fact})
+    with open(path, "a") as f:
+        f.write("".join(json.dumps(x) + "\n" for x in new))
+
+
 def append(fact):
-    with _locked() as path:
-        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        new = [{"ts": stamp, "kind": "installed", "tasks": _branch_ids()}] if not _read(path) else []
-        new.append({"ts": stamp, **fact})
-        with open(path, "a") as f:
-            f.write("".join(json.dumps(x) + "\n" for x in new))
+    with locked() as path:
+        append_to(path, fact)
