@@ -123,10 +123,10 @@ Assumptions: none
   - **The threat model:** agents honest but fallible, with the done check running each check's command itself and independence judged by who wrote a result; forgery resistance out of 1a.
 
 ## 2026-12-03 10:37+08:00 decision
-answers: capped@2026-12-03 10:28+08:00
-Q: 1a-i capped at calvin's 3 cycles (blockers 27, 14, 14). Five blockers are the task tree, and five are bounds that depend on it (note@2026-12-03 10:28+08:00). Under the capped-loop rule, how should 1a-i break down?
+answers: capped@2026-12-03 10:35+08:00
+Q: 1a-i capped at calvin's 3 cycles (blockers 27, 14, 14). Five blockers are the task tree, and five are bounds that depend on it (note@2026-12-03 10:35+08:00). Under the capped-loop rule, how should 1a-i break down?
 A (user, verbatim): "One task, then the tree (Recommended)"
-Closes: review@2026-12-03 10:28+08:00#C84, review@2026-12-03 10:28+08:00#C85, review@2026-12-03 10:28+08:00#C86, review@2026-12-03 10:28+08:00#C87, review@2026-12-03 10:28+08:00#C88, review@2026-12-03 10:28+08:00#C89, review@2026-12-03 10:28+08:00#C90, review@2026-12-03 10:28+08:00#C91, review@2026-12-03 10:28+08:00#C92, review@2026-12-03 10:28+08:00#C93, review@2026-12-03 10:28+08:00#C94, review@2026-12-03 10:28+08:00#C95, review@2026-12-03 10:28+08:00#C96, review@2026-12-03 10:28+08:00#C97, review@2026-12-03 10:15+08:00#C54
+Closes: review@2026-12-03 10:35+08:00#C84, review@2026-12-03 10:35+08:00#C85, review@2026-12-03 10:35+08:00#C86, review@2026-12-03 10:35+08:00#C87, review@2026-12-03 10:35+08:00#C88, review@2026-12-03 10:35+08:00#C89, review@2026-12-03 10:35+08:00#C90, review@2026-12-03 10:35+08:00#C91, review@2026-12-03 10:35+08:00#C92, review@2026-12-03 10:35+08:00#C93, review@2026-12-03 10:35+08:00#C94, review@2026-12-03 10:35+08:00#C95, review@2026-12-03 10:35+08:00#C96, review@2026-12-03 10:35+08:00#C97, review@2026-12-03 10:28+08:00#C54, review@2026-12-03 10:35+08:00#C54
 This is the breakdown:
 - **This item keeps one task's floor:** the record, the start, done and merge checks, the decision log's minimum, the task's own budget and the loop stop.
 - **A new item, `floor-checks-across-the-task-tree`, runs after this one.** It takes the task tree: child records and their parent, `split` and `combine` entries, the parent's `integration` check, reopening up the tree, the depth cap, and a tree's budget. Rows 87, 88, 92, 95, 105 and 109 move to it, with C54.
@@ -137,3 +137,49 @@ This is the breakdown:
 Q: how much should the floor checks trust a task's agents? Cycle 1's answer to row 51 widened the goal so that no check may pass on record content a task's executors wrote, and each cycle since has found another forgery (84, 85, 86, 97).
 A (user, verbatim): "Honest but fallible (Recommended)"
 The checks catch omissions, and they run each check's command themselves at done. Independence is judged by who wrote a result. Forging records is out of 1a, and a later item hardens it if the trial or a review shows the need. B17 and the forged-record must-not are removed.
+
+## 2026-12-03 10:47+08:00 review C1 narrowed — calvin-runner (fallback: no)
+Verdict: changes requested (10 blocker, 33 minor). Commit: c54719d7 (calvin read snapshots of shape.md, log.md and the roadmap). Ledger: agent_sandbox/2026-12-03/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-narrowed-cycle-1.md. Every row was the conductor's. Each answer narrows or states; none adds a mechanism. The old B6 is removed, and B7-B14 renumber to B6-B13.
+- N1 warning shape.md — conductor: Terms: the last observed edit is to a file that isn't a task record; Design may narrow it to configured paths, as today's rule does.
+- N2 warning shape.md — conductor: the citation is note@2026-12-03 10:35+08:00 (corrected).
+- N3 warning shape.md — conductor: Terms: Design fixes who writes the configuration; every task in an active project is held to the floor.
+- N4 warning shape.md — conductor: the roadmap asks for a task record; Design may make a work item's own files that record.
+- N5 warning shape.md — conductor: only `done` is refused (B4); a status may go to `reopened` freely.
+- N6 warning shape.md — conductor: Terms: a stage's check is one of the record's checks.
+- N7 warning shape.md — conductor: Terms: until 1a-tree, every task is a root task.
+- N8 warning shape.md — conductor: meant: a reviewer keeps its notes in a task record or outside the project.
+- N9 blocker shape.md — conductor: Terms: the owner is independent.
+- N10 warning shape.md — conductor: Start is removed; B3 checks every edit.
+- N11 warning shape.md — conductor: the owner repairs an unreadable configuration outside a session; fail closed holds.
+- N12 warning shape.md — conductor: edge case: the bound refuses every call except reading or writing a task record.
+- N13 warning shape.md — conductor: meant: such a record passes the start check, and B4 then refuses its done until a listed check passes.
+- N14 blocker shape.md — conductor: B2: nothing but whitespace counts as nothing.
+- N15 blocker shape.md — conductor: B2: nothing but whitespace before the `->` is refused too.
+- N16 warning shape.md — conductor: Design.
+- N17 warning shape.md — conductor: edge case: an edit after `done`.
+- N18 warning shape.md — conductor: B4 has two conditions; the ignored results are a note; B5's case names independence.
+- N19 blocker shape.md — conductor: Terms: the last observed edit is to a file that isn't a task record.
+- N20 warning shape.md — conductor: Terms: fail closed covers a part that doesn't finish.
+- N21 blocker shape.md — conductor: Terms: the done check's own passing run is independent.
+- N22 blocker shape.md — conductor: B4 and B6: only results for listed checks count; B6 requires the record to list all three.
+- N23 warning shape.md — conductor: B4: no listed check's latest result may fail.
+- N24 warning shape.md — conductor: the author-fields sentence is removed.
+- N25 warning shape.md — conductor: B6's escalation-entry check is removed: the bound writes the entry, and agents are honest.
+- N26 warning shape.md — conductor: no stop owes an entry now.
+- N27 blocker shape.md — conductor: B6: after the last reopen.
+- N28 warning shape.md — conductor: B6: the latest result must pass.
+- N29 warning shape.md — conductor: Design: how the merge check sees a merge, the owner's included.
+- N30 blocker shape.md — conductor: B7-B9 run B1 to B6.
+- N31 warning shape.md — conductor: B7 includes the merge check.
+- N32 warning shape.md — conductor: B8: the active project's configuration.
+- N33 warning shape.md — conductor: B9: observations start at the release; review at merge covers work done before it.
+- N34 warning shape.md — conductor: Design.
+- N35 blocker shape.md — conductor: B9: a work item's existing `log.md` isn't its decision log.
+- N36 blocker shape.md — conductor: B10: while the task is active, every call except reading or writing a task record.
+- N37 warning shape.md — conductor: a budget change by the owner or a non-executor (B11).
+- N38 warning shape.md — conductor: whoever creates the record writes it; agents are honest but fallible (decision-2@2026-12-03 10:37+08:00).
+- N39 warning shape.md — conductor: meant, under decision-2.
+- N40 warning shape.md — conductor: B12: every check on the task.
+- N41 warning shape.md — conductor: the budget bounds the loop overall; the breakdown is the method's (1a-ii).
+- N42 warning shape.md — conductor: from a write made before the release, or while the log check wasn't installed.
+- N43 warning shape.md — conductor: the owner, at the sign-off and the merge review.

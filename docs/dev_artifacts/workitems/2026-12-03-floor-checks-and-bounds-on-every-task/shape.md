@@ -19,7 +19,7 @@
 - **1a-ii, the method:** uses this record's labels, stage names and entry kinds verbatim.
 - **1a-iii, the probes:** read this record's fields.
 
-Each expectation is a fixture in and a check's result out; the mechanisms are Design's (note@2026-12-03 10:28+08:00).
+Each expectation is a fixture in and a check's result out; the mechanisms are Design's (note@2026-12-03 10:35+08:00).
 
 **Trust.** Agents are honest but fallible (decision-2@2026-12-03 10:37+08:00). The checks catch omissions, they run each check's command themselves at done, and they judge independence by who wrote a result. Resisting forged records is out of 1a.
 
@@ -57,13 +57,13 @@ The owner judges at the sign-off whether any expectation draws on it.
   - the why and the DoD lines;
   - a status: `open`, `done` or `reopened`;
   - a budget, if the task has one of its own;
-  - the size judgment (`small`, `medium` or `large`), and the stages chosen (from `design`, `contracts`, `plan`, `implementation` and `review`), each with its objective and its check;
+  - the size judgment (`small`, `medium` or `large`), and the stages chosen (from `design`, `contracts`, `plan`, `implementation` and `review`), each with its objective and the check, among the record's checks, that proves it;
   - the checks, each with its kind (`test`, `review`, `qa`, `security` or `integration`), the DoD lines it proves (its cases), and, for a runnable check, its command;
   - check results;
   - a decision log, whose entries each carry one kind: `decision`, `split`, `escalation`, `combine` or `assessment`.
 
   No check reads the size judgment or the stages chosen; the method and the trial do.
-- **Root task:** a task with no parent. A work item is one, including a work item started before the release.
+- **Root task:** a task with no parent. A work item is one, including a work item started before the release. Until 1a-tree, every task is a root task.
 - **Observed facts:** facts the checks record themselves:
   - which agent edited which file while which task was active;
   - which agent wrote each check result;
@@ -73,56 +73,55 @@ The owner judges at the sign-off whether any expectation draws on it.
 
   Fixtures supply observed facts directly and name their agents. Design fixes how the live checks record them and tell agents apart.
 - **A task's executors:** every agent observed editing a file that isn't a task record while the task was active.
-- **Independent:** written by an agent the checks observed, that isn't one of the task's executors.
+- **Independent:** written by the owner, or by an agent the checks observed that isn't one of the task's executors. The done check's own passing run of a check's command is independent too.
+- **Last observed edit:** the task's last observed edit to a file that isn't a task record.
 - **Round:** one run of a check's command by the done check, or one result written for a check without a command. A run outside the done check isn't a round.
 - **What this item ships:** the three floor checks (start, done and merge), the budget bound, the loop stop and the log check.
-- **Active project:** a project with the configuration of what this item ships. In any other project, none of it runs.
+- **Active project:** a project with the configuration of what this item ships; Design fixes who writes it. Every task in an active project is held to the floor. In any other project, none of it runs.
 - **Active task:** the task a session works on. Design fixes how the checks find it.
-- **Start:** the active task's first edit to a file that isn't a task record.
 - **Done:** setting the record's status to `done`.
 - **Merge:** merging a root task's work into the base branch; Design fixes where a root task's work lives.
 - **Fixtures:** each expectation runs on fixture records, fixture observations and a fixture configuration. Each has a case that must be refused.
 - **Refusal:** a non-zero exit, with a message naming the task, the check, and the missing or failing part.
-- **Fail closed:** any part of what this item ships that crashes, or can't read what it needs (a record, the observed facts, or an active project's configuration), refuses.
+- **Fail closed:** any part of what this item ships that crashes, doesn't finish, or can't read what it needs (a record, the observed facts, or an active project's configuration), refuses.
 
 **The floor checks.**
 
 B1: a task record with no why, or a why that is empty or only whitespace -> the start check refuses it, naming `why`. The same record with a why, DoD lines, and a budget of its own or a configured default passes (exit 0). (roadmap: no start without a why and a done)
 
-B2: a task record with no DoD line -> the start check refuses it, naming `DoD`. A DoD line with no `->`, or one with nothing after its `->` -> refused, naming the line. (roadmap: the start check checks form)
+B2: a task record with no DoD line -> the start check refuses it, naming `DoD`. A DoD line with no `->`, or with nothing but whitespace before or after its `->` -> refused, naming the line. (roadmap: the start check checks form)
 
 B3: in an active project, any edit to a file that isn't a task record, while the active task's record fails the start check or no task is active -> the edit is refused. The message names the task, or "no task", and the failing part. (roadmap: no start without a why and a done)
 
-B4: setting a task's status to `done`, unless all of these hold -> refused, naming the first that fails, in this order (roadmap: no done without an independent check result; essay, lines 398-400; today's stale-QA rule):
-- **Runnable checks:** every check with a command was run by the done check itself, and exited 0, after the task's last observed edit.
-- **Passing result:** at least one passing check result, written independently after the task's last observed edit and after its last reopen.
-- **Ignored results:** results that fail, are stale, predate a reopen, or whose writer the checks didn't observe don't count.
+B4: setting a task's status to `done`, unless both of these hold -> refused, naming the first that fails, or independence in B5's case (roadmap: no done without an independent check result; essay, lines 398-400; today's stale-QA rule):
+- **Runnable checks:** every listed check with a command was run by the done check itself, and exited 0, after the task's last observed edit.
+- **Results:** at least one passing independent result after the last observed edit and the last reopen, and no listed check whose latest such result fails.
 
-B5: setting a task's status to `done` when every passing check result was written by one of the task's executors -> refused, naming independence rather than a missing result. The record's own author fields don't change this. (roadmap: an independent check)
+Results for checks the record doesn't list, and results whose writer the checks didn't observe, don't count.
 
-B6: setting a task's status to `done` while its decision log lacks an `escalation` entry for each time the budget bound stopped the task (B11) -> refused, naming the stop. (roadmap: the task's decision log, where every escalation has an entry)
+B5: setting a task's status to `done` when every passing result was written by one of the task's executors -> refused, naming independence rather than a missing result. (roadmap: an independent check)
 
-B7: merging a root task whose status isn't `done`, or that has no passing `review`, `qa` or `security` check result written independently after its last observed edit -> refused, naming `done` or each result missing. With `done` and all three, it's allowed. (roadmap: no merge without review, QA and security)
+B6: merging a root task whose status isn't `done`, or whose record doesn't list a `review`, a `qa` and a `security` check, each with a passing independent latest result after its last observed edit and its last reopen -> refused, naming `done` or each check missing or failing. With all of them, it's allowed. (roadmap: no merge without review, QA and security)
 
-B8: B1 to B6 and B11 to B14, run on a task record with today's work-item frontmatter (`phase:` and `mode:`) and on one without it -> each gives the same result on both. (roadmap: attached to a task at any size, not to a phase exit)
+B7: B1 to B6 and B10 to B13, run on a task record with today's work-item frontmatter (`phase:` and `mode:`) and on one without it -> each gives the same result on both. (roadmap: attached to a task at any size, not to a phase exit)
 
-B9: B1 to B7 and B11 to B14, run with only what this item ships installed (no other pd hook, skill or agent, and no user-level CLAUDE.md) -> each gives the same result as in B8. The default budget is read from its own configuration. (roadmap: the clean room; the control arm)
+B8: B1 to B6 and B10 to B13, run with only what this item ships installed (no other pd hook, skill or agent, and no user-level CLAUDE.md) -> each gives the same result as in B7. The default budget is read from the active project's configuration. (roadmap: the clean room; the control arm)
 
-B10: B1 to B7 and B11 to B14, run in an active project with the pd release that ships this item installed -> each holds. Today's hook and phase-gate tests still pass unchanged. A work item started before the release is a root task: its next edit is refused unless its record passes the start check. (roadmap: shipped in installed pd; "Re-cut around principles": nothing is removed before the trial)
+B9: B1 to B6 and B10 to B13, run in an active project with the pd release that ships this item installed -> each holds. Today's hook and phase-gate tests still pass unchanged. A work item started before the release is a root task: its next edit is refused unless its task record passes the start check. Its existing `log.md` isn't its decision log, and the checks' observations start at the release. (roadmap: shipped in installed pd; "Re-cut around principles": nothing is removed before the trial)
 
 **The budget.**
 
-B11: a task whose observed token use is at or above its budget -> any further tool call in that task is refused, except reading its record. The bound writes one `escalation` entry each time the task reaches its budget, at the first refusal. Below the budget, the call is allowed. (roadmap: a token budget for each task; essay, lines 394-396)
+B10: a task whose observed token use is at or above its budget -> while it is the active task, every tool call except reading or writing a task record is refused. The bound writes one `escalation` entry each time the task reaches its budget, at the first refusal. Below the budget, calls are allowed. (roadmap: a token budget for each task; essay, lines 394-396)
 
-B12: a change to an existing budget by one of the task's executors -> refused, naming `budget`. A budget written when the record is created isn't a change. A task with no budget of its own and no configured default -> the start check refuses it, naming `budget`. (roadmap: a token budget for each task; essay: a limit the run can talk itself past is not a limit)
+B11: a change to an existing budget by one of the task's executors -> refused, naming `budget`. A budget written when the record is created isn't a change. A task with no budget of its own and no configured default -> the start check refuses it, naming `budget`. (roadmap: a token budget for each task; essay: a limit the run can talk itself past is not a limit)
 
 **The capped loop's stop.**
 
-B13: a fourth round of a check on a task whose last three rounds of that check failed, with no `assessment` entry since the first of them written by an agent that isn't one of the task's executors -> refused, naming the cap. After such an entry, the count starts again. (capped loop: the assessment replaces a fourth round)
+B12: a fourth round of a check on a task whose last three rounds of that check failed, with no `assessment` entry since the first of them written by an agent that isn't one of the task's executors -> refused, naming the cap. After such an entry, the count starts again for every check on the task. (capped loop: the assessment replaces a fourth round)
 
 **The decision log's minimum.**
 
-B14: a decision-log entry of any kind, in the format Design fixes -> the log check accepts it. An entry with no time, no kind, an unknown kind, or no text -> refused, naming the line. The log check runs on every write to a decision log and inside the done check; it isn't one of the three floor checks. (roadmap: the decision log's minimum)
+B13: a decision-log entry of any kind, in the format Design fixes -> the log check accepts it. An entry with no time, no kind, an unknown kind, or no text -> refused, naming the line. The log check runs on every write to a decision log and inside the done check; it isn't one of the three floor checks. (roadmap: the decision log's minimum)
 
 ### Scope
 
@@ -142,14 +141,16 @@ B14: a decision-log entry of any kind, in the format Design fixes -> the log che
 
 **Edge cases.**
 - **A check result whose writer the checks didn't observe:** it doesn't count (B4).
-- **A refusal storm:** one `escalation` entry each time the budget is reached, not one per refused call (B11).
+- **An edit after `done`:** allowed while the record passes the start check. The task's results then predate its last edit, so B6 refuses its merge until new ones pass.
+- **A refusal storm:** one `escalation` entry each time the budget is reached, not one per refused call (B10).
+- **The budget bound unable to read token use:** it refuses every call except reading or writing a task record (fail closed).
 - **A project without the configuration:** nothing is checked or bounded there (Terms, active project).
 - **An active project whose configuration can't be read:** every edit is refused (fail closed).
-- **An executor running a check's command while it works:** not a round (B13).
+- **An executor running a check's command while it works:** not a round (B12).
 
 **Must-nots.**
-- **No check keyed to a phase, mode or stage field.** That would rebuild the rigid workflow the roadmap removes (B8).
-- **No floor check, phase, mode or gate removed.** The trial hasn't yet shown they can go (B10).
-- **What this item ships doesn't depend on the method or any other pd part.** Otherwise the control arm can't run it (B9).
+- **No check keyed to a phase, mode or stage field.** That would rebuild the rigid workflow the roadmap removes (B7).
+- **No floor check, phase, mode or gate removed.** The trial hasn't yet shown they can go (B9).
+- **What this item ships doesn't depend on the method or any other pd part.** Otherwise the control arm can't run it (B8).
 - **The done check never takes a check's result from the executor's say-so.** It runs runnable checks itself, and counts only independent results (B4, B5).
 - **No expectation or fixture is drawn from the trial's problems,** or from the author's exposure to them.
