@@ -464,7 +464,7 @@ Verdict: changes requested (6 blocker). Commit: 0c8da469. Scoped to P1-P15 and t
 
 ## 2026-12-03 16:04+08:00 decision
 Q: how does the plan answer the scoped re-review's six blockers (review@2026-12-03 16:03+08:00)?
-A (conductor):
+A (conductor): each by narrowing a rule or adding a case, as follows.
 - **P7:** the Test strategy now says what the B9 replay covers: the hook-driven suites, with every B<n> holding a hook-driven case there. Task 9 C11 adds the outcomes only units held (no check listed, a malformed Checks line, a failed result, a merge without a security check), and C12 adds the unfinished-line gap through `pd-floor tokens` run by the hook.
 - **P8:** the unchanged check is now everything under `plugins/pd`, `scripts` and `validate.sh`, except the floor's directory, `hooks.json` and the wrapper. That's one `git diff --quiet` in Task 10 C4, and the same line in shape.md's cross-file invariants.
 - **P14:** the second `frontmatter` parameter no longer changes size, a Record field. It adds `phase`, `mode` and `stage` and replaces `## Stages`, which parse doesn't return. Task 1 C2 states exactly that.
