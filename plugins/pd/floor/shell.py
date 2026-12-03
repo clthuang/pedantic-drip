@@ -269,8 +269,9 @@ def merges(command, cwd, base):
             heads.append(found)
         found = _git_merge(words, cwd, base) if words[0] == "git" else None
         if found is not None:
-            read_git += 1
             heads += found
+            # a form the text doesn't match (`git --no-pager merge`) can't offset a match elsewhere
+            read_git += bool(GIT_MERGE_TEXT.search(" ".join(words)))
     # every merge-looking occurrence must be one that was read, or a nested one hides behind a read one
     if (len(list(GH_MERGE_TEXT.finditer(joined(command)))) > read_gh
             or len(list(GIT_MERGE_TEXT.finditer(joined(command)))) > read_git):
