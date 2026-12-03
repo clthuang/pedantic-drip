@@ -63,11 +63,21 @@ def _session_files(transcript):
     return files
 
 
+def _seen_so_far(store):
+    """Each response key's largest counters, over every earlier point of every file."""
+    seen = {}
+    for f in store:
+        if f["kind"] == "point":
+            for key, counters in f["seen"].items():
+                seen[key] = [max(a, b) for a, b in zip(seen.get(key, counters), counters)]
+    return seen
+
+
 def _read_file(path, store, session, file, known_gaps):
     """Catches one transcript file up from its cursor: one point, plus any gaps."""
     pts = [f for f in store if f["kind"] == "point" and f["file"] == str(file)]
     cursor = pts[-1]["to_byte"] if pts else 0
-    last_key = pts[-1]["last_key"] if pts else None
+    seen, raised, tasks = _seen_so_far(store), {}, []
     last_ts = max((c["to"] for p in pts for c in p["counted"].values() if c["to"]), default=None)
 
     def add_gap(from_byte, frm, to, reason):
@@ -107,31 +117,32 @@ def _read_file(path, store, session, file, known_gaps):
                 and all(isinstance(usage.get(k), int) for k in USAGE_COUNTERS)):
             new_gaps.append((start, last_ts, last_ts, "unparsable line"))  # required fields missing
             continue
-        key = [message.get("id"), obj.get("requestId")]
-        repeat = key == last_key
-        last_key = key
+        key = f'{message["id"]} {obj["requestId"]}'
         last_ts = ts or last_ts
-        if repeat:
-            continue
         branch = obj.get("gitBranch")
-        task = facts.branch_task_id(branch) if branch else None
+        task = (facts.branch_task_id(branch) if branch else None) or UNATTRIBUTED
+        if task not in tasks:
+            tasks.append(task)
+        now = [usage[k] for k in USAGE_COUNTERS]
+        before = seen.get(key, [0, 0, 0, 0])
+        largest = [max(a, b) for a, b in zip(before, now)]
+        if largest == before:  # a repeat: it raises no counter
+            continue
+        seen[key] = raised[key] = largest
         if not branch:
             new_gaps.append((start, ts, ts, "no gitBranch"))
-        total = counted.setdefault(task or UNATTRIBUTED, {"input": 0, "output": 0, "cache_creation": 0,
-                                                          "cache_read": 0, "from": ts, "to": ts})
-        total["input"] += usage.get("input_tokens", 0)
-        total["output"] += usage.get("output_tokens", 0)
-        total["cache_creation"] += usage.get("cache_creation_input_tokens", 0)
-        total["cache_read"] += usage.get("cache_read_input_tokens", 0)
-        if ts:
-            total["from"] = min(total["from"] or ts, ts)
-            total["to"] = max(total["to"] or ts, ts)
+        total = counted.setdefault(task, {"input": 0, "output": 0, "cache_creation": 0,
+                                          "cache_read": 0, "from": ts, "to": ts})
+        for field, a, b in zip(("input", "output", "cache_creation", "cache_read"), largest, before):
+            total[field] += a - b
+        total["from"] = min(total["from"], ts)
+        total["to"] = max(total["to"], ts)
     for gap in new_gaps:  # gaps first: an interruption must not leave the cursor past an unrecorded gap
         add_gap(*gap)
     if data[end:]:
         add_gap(pos, last_ts, None, "unfinished line")
     facts.append_to(path, {"kind": "point", "session": session, "file": str(file), "from_byte": cursor,
-                           "to_byte": pos, "last_key": last_key, "counted": counted})
+                           "to_byte": pos, "seen": raised, "tasks": tasks, "counted": counted})
 
 
 def _catch_up(path):
@@ -147,7 +158,7 @@ def _catch_up(path):
 
 def _open_gaps(task, store):
     points = [(i, f) for i, f in enumerate(store) if f["kind"] == "point"]
-    with_usage = {p["session"] for _, p in points if task in p["counted"]}
+    with_usage = {p["session"] for _, p in points if task in p["tasks"]}
     belongs = lambda g: g["task"] == task if g.get("task") else task == UNATTRIBUTED or g["session"] in with_usage
     out = []
     for i, g in enumerate(store):
