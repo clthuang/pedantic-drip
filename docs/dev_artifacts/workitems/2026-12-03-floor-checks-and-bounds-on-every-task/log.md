@@ -497,3 +497,57 @@ answers: capped@2026-12-03 16:09+08:00
 Q: which operation settles the test-case review's cap?
 A (conductor): applied as the independent assessor proposed (note@2026-12-03 16:20+08:00): revise, with its exact wording for shape.md's record.py errors line, RecordUnreadable, the `pd-floor tokens` row and the Test strategy line, and plan.md's Task 5 C14, Task 9 C12 and wave summary. The shape blob it computed (5749e94c) matches the applied edit. No signed-off Requirements text changed.
 Closes: review@2026-12-03 16:09+08:00#PN5, review@2026-12-03 16:09+08:00#PN6
+
+## 2026-12-03 16:48+08:00 review C1 plan — calvin skill via a general-purpose agent (fallback: yes)
+Verdict: changes requested (15 blocker, 36 minor). Scope: plan.md before execution (the owner's calvin rule). Commit: 4ac0bed9. Ledger: agent_sandbox/2026-12-03/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-plan-cycle-1.md (returned as text; the gate-state write that lets calvin-runner save it was refused by the session's permission check). Every row was the conductor's; program-behaviour rows were answered by probe or doc: Claude Code's hooks reference (exit 2 blocks, other exits don't; SessionStart matches `source`), pd-session-start.sh:19, pd-commit-lint.sh:31-33, ci.yml's checkout, `git diff --quiet $(git merge-base HEAD no-such-ref) -- plugins/pd` exits 0, implement-tasks.js:50 and merger.md:25. Answers are shared terms in `## Plan`, not longer cases.
+- PQ1 blocker plan.md — conductor: `frontmatter` is autouse for every test requesting make_record; Task 6 C10 deleted.
+- PQ2 blocker plan.md — conductor: hook JSON defaults: transcript_path is the path `transcript(session_id)` writes; cwd the call's, <repo> for SessionStart.
+- PQ3 blocker plan.md — conductor: exit 2 blocks; any other exit doesn't (hooks reference); `hook` returns the first exit-2 command's result.
+- PQ4 blocker plan.md — conductor: SessionStart matchers match the payload's `source`, default startup.
+- PQ5 blocker plan.md — conductor: add_facts stamps each fact one second after the store's latest; order is add_facts order.
+- PQ6 blocker plan.md — conductor: a supplied fact stands alone; checks read results and entries from write facts only.
+- PQ7 blocker plan.md — conductor: store_down()/store_up() set the store's directory to 000 and back; both words mean it.
+- PQ8 blocker plan.md — conductor: a case whose first append would run with the store down first runs SessionStart for s0 with it up.
+- PQ9 blocker plan.md — conductor: creating fresh or other gives it a worktree and its record there; alpha's readouts write its record; readouts expect exit 0.
+- PQ10 blocker plan.md — conductor: repo.record_path(id, tree).
+- PQ11 blocker shape.md — conductor: a tree's first snapshot finds no drift (guard.py line); Task 7 C12 primes beta's tree.
+- PQ12 blocker plan.md — conductor: appending to a section inserts the line as its last line.
+- PQ13 blocker plan.md — conductor: Task 9 C10 ends after the review, qa and security passes.
+- PQ14 blocker plan.md — conductor: "On C<n>'s record" runs C<n>'s steps first in the same test.
+- PQ15 blocker plan.md — conductor: fake gh writes <home>/gh-ran, outside the repository.
+- PQ16 warning plan.md — conductor: no local main on CI's PR checkout; the diff passed vacuously. Moved to Verify.
+- PQ17 warning plan.md — conductor: the release bump commits plugins/pd/.claude-plugin/plugin.json; Task 10 C4 deleted, B9's unchanged half proved once at Verify (shape.md cross-file invariant).
+- PQ18 warning plan.md — conductor: Registration is Task 10's.
+- PQ19 warning plan.md — conductor: <floor dir> defined; bare pd-floor in a bash_call is <floor dir>/pd-floor.
+- PQ20 warning plan.md — conductor: Task 8 C3 spells its lines out.
+- PQ21 warning plan.md — conductor: fact kinds and fields are FactsStore's; braces list set fields, the rest default.
+- PQ22 warning plan.md — conductor: Task 10 C1 checks CHANGELOG's Unreleased line.
+- PQ23 warning plan.md — conductor: Tasks 9 and 11 are green-only (infra), tests-only over landed code.
+- PQ24 warning plan.md — conductor: R9 is Task 5 C9's.
+- PQ25 warning plan.md — conductor: Task 9 C7 now moves between trees, N3's case.
+- PQ26 warning plan.md — conductor: Task 7 C18 sends a NotebookEdit call.
+- PQ27 warning plan.md — conductor: unnamed ids are m<k>/r<k>, an unnamed ts 10:00.
+- PQ28 warning plan.md — conductor: .usage(partial=True) and .complete().
+- PQ29 warning plan.md — conductor: <now> is ISO-8601 to the second, between the clock reads around the call.
+- PQ30 warning shape.md — conductor: from and to print as none when no usage is counted.
+- PQ31 warning plan.md — conductor: home sets HOME and TMPDIR in os.environ.
+- PQ32 warning plan.md — conductor: repo.store_path, computed by the fixture itself.
+- PQ33 warning plan.md — conductor: None leaves a section out; "" keeps an empty heading.
+- PQ34 warning shape.md — conductor: blank lines are ignored in every section.
+- PQ35 warning shape.md — conductor: apply_edit raises Unreadable for a non-unique old_string without replace_all; Task 2 C7 follows.
+- PQ36 warning plan.md — conductor: repo.worktree checks out an existing branch, else creates it from the main tree's HEAD.
+- PQ37 warning plan.md — conductor: a case using rev's results lists a rev check.
+- PQ38 warning shape.md — conductor: pd-floor result and log name CLAUDECODE when refused; Task 8 C2 asserts it.
+- PQ39 warning plan.md — conductor: as PQ19.
+- PQ40 warning plan.md — conductor: floor_cli's cwd defaults to a temporary directory without repo; the two cases name floor_cli.
+- PQ41 warning shape.md — conductor: pd-floor settings prints {"hooks": {...}}.
+- PQ42 warning plan.md — conductor: Task 6 C9's security sub-case has alpha done; security is the only part.
+- PQ43 warning shape.md — conductor: a target outside any git repository exits 0 (guard.py line); Task 7 C18.
+- PQ44 warning plan.md — conductor: relative paths are made absolute against cwd.
+- PQ45 warning plan.md — conductor: Task 7 C8's bash -c text spelled out.
+- PQ46 warning plan.md — conductor: Task 9 C7 sums fresh and other only; every line names one of them.
+- PQ47 warning plan.md — conductor: Task 10 C3's files and checkout spelled out.
+- PQ48 warning plan.md — conductor: hook.commands(event, tool_name, source).
+- PQ49 warning plan.md — conductor: make_record(workflow_fields=...); Task 1 C2 compares both explicitly.
+- PQ50 warning plan.md — conductor: the simulation follows the hooks reference; Verify's live probe checks it.
+- PQ51 warning plan.md — conductor: as PQ17.

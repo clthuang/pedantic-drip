@@ -322,6 +322,7 @@ TaskRecord: <artifacts_root>/workitems/<id>/task.md, UTF-8 markdown.
                     a line indented under an entry continues it
   ## Token use      written only by tokens.write_record
   Other frontmatter keys (phase:, mode:, ...) and other sections are ignored (B7).
+  Blank lines are ignored in every section.
   Frontmatter is "key: value" lines between two "---" lines; a line of any other shape makes the file Unreadable.
 parse(text) -> Record{status, size, why, dod[str], checks[Check{name, kind, cases[int], command|None}],
                       results[Result{check, verdict, note, line}], log[Entry{time, kind, text, line}],
@@ -332,7 +333,8 @@ log_problems(record) -> [str]            B12: "decision log line <n>" for each l
                                          is neither an entry nor a continuation: no time, no kind, an unknown kind, no text
 check_problems(record) -> [str]          B4: "checks line <n>" for each malformed line under ## Checks
 apply_edit(current, tool_name, tool_input) -> str    the file as it would be after a Write (content) or an
-                                         Edit (old_string -> new_string, replace_all honored); old_string absent -> Unreadable
+                                         Edit (old_string -> new_string, replace_all honored); old_string absent, or found more than once
+                                         without replace_all -> Unreadable (Claude Code's Edit fails on both)
 set_status(text, status) -> str
 Errors: Unreadable (missing, not UTF-8, frontmatter malformed); check callers fail closed. Token readout handles
   record errors under tokens.write_record's RecordUnreadable contract.
@@ -423,6 +425,7 @@ Readout: token_use(task | "unattributed") -> {total, cache_read, from, to, gaps[
     - the other reasons stay open.
 write_record(task_ref) runs token_use, then rewrites only the record's ## Token use section:
   - total: <n> tokens (input + output + cache creation); cache reads: <n>; from <from> to <to>
+    (from and to print as none when no usage is counted)
   - complete              or one line per open gap:  - gap: <from> to <to|now>: <reason>
   StoreUnreadable -> the section is "- total: unknown" and "- gap: <now> to now: facts store unreadable", and a
   readout fallback gap {task, from: now, to: null, reason "store unreadable"} is appended to
@@ -516,7 +519,7 @@ GuardDecision: PreToolUse exit 0 allows; exit 2 with the Verdict message on stde
   SessionStart always exits 0.
 guard.py, per event; each step in its own try. A failing check step refuses (fail closed); a failing register
   step never refuses (B10):
-  facts.active, for the target file's tree (Write, Edit, NotebookEdit) or cwd's: inactive -> exit 0;
+  facts.active, for the target file's tree (Write, Edit, NotebookEdit) or cwd's: a target outside any git repository, or inactive -> exit 0;
     Unreadable -> SessionStart still registers the session, and every PreToolUse call is refused
   store unreadable or unwritable -> refuse every PreToolUse call: the checks can't read or record facts
   writer = agent_id, else "main:<session_id>"
@@ -533,7 +536,7 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
           a status fact when status leaves done; an observed path -> an edit fact
     Bash: observed paths that differ from pending/<tool_use_id>, or that the moved HEAD's diff lists -> edit facts
           (writer); differences between the tree's previous snapshot and pending/<tool_use_id> -> "unattributed"
-          edit facts; each task record among the changed paths or the drift -> new result lines and entries as
+          edit facts (none at a tree's first snapshot); each task record among the changed paths or the drift -> new result lines and entries as
           non-counting write facts, a status fact when status left done, and log_problems reported (exit 2); then
           the after-state becomes trees/<sha256 of root>.json
 ```
@@ -542,14 +545,14 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
 modules: plugins/pd/floor/pd-floor
 CommandLine:
 pd-floor done [<id>]                       checks.done for <id>, else the active task; exit 0 done, 1 refused
-pd-floor result <id> <check> pass|fail [<note>]   the owner's result: exit 1 when CLAUDECODE is set; else
+pd-floor result <id> <check> pass|fail [<note>]   the owner's result: exit 1, naming CLAUDECODE, when CLAUDECODE is set; else
                                            checks.record_write, then the Results line and a counting write fact,
                                            writer "owner"
 pd-floor log <id> <kind> <text>            the owner's decision-log entry, same rule
 pd-floor tokens [<id>]                     tokens.write_record for <id>, else the active task, then prints the
                                            section; exit 0 after a successful record update; on StoreUnreadable or
                                            RecordUnreadable, print the section and exit 1 with the reason on stderr
-pd-floor settings <floor dir>              prints the .claude/settings.json "hooks" object of Registration (B8)
+pd-floor settings <floor dir>              prints {"hooks": {...}}, Registration as a .claude/settings.json fragment (B8)
 ```
 
 ### Risks
@@ -613,6 +616,6 @@ Notes without evidence yet, so no mechanism:
   - **B8:** the floor's suite, except `test_floor_installed_pd.py` (which needs pd), runs again against a copy of `plugins/pd/floor/` alone in a temporary directory, with `CLAUDE_PLUGIN_ROOT` unset and the hook registered from `pd-floor settings`. Any import outside the directory fails it.
   - **B9:**
     - **`test_floor_installed_pd.py`:** runs the hook-driven suites, `test_floor_guard.py` and `test_floor_scenarios.py`, through each command pd's `hooks.json` registers for that event and matcher, pd's own hooks included, in order, with `CLAUDE_PLUGIN_ROOT=plugins/pd` in an active project. Every B<n> has a hook-driven case in those files, so each holds beside today's hooks.
-    - **Today's checks and tests pass unchanged:** their suites pass, and `git diff --quiet $(git merge-base HEAD main) -- plugins/pd scripts validate.sh ':(exclude)plugins/pd/floor' ':(exclude)plugins/pd/hooks/hooks.json' ':(exclude)plugins/pd/hooks/floor-guard.sh'` exits 0.
+    - **Today's checks and tests pass unchanged, proved once at Verify:** their suites pass, and `git diff --quiet $(git merge-base HEAD main) -- plugins/pd scripts validate.sh ':(exclude)plugins/pd/floor' ':(exclude)plugins/pd/hooks/hooks.json' ':(exclude)plugins/pd/hooks/floor-guard.sh'` exits 0.
     - **The fast path:** in a project without `floor_checks`, the hook exits 0 and no `~/.claude/pd/floor/` directory appears, a fact true only on the fast path.
   - **The done-then-merge sequence:** `pd-floor done` run through the Bash hooks leaves no edit fact after the done status fact, and `gh pr merge <branch>` is then allowed.
