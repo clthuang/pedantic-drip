@@ -271,7 +271,7 @@ flowchart LR
 - **D9. Tokens are measured at readout, from every known session's transcripts, with repeats removed; each usage line counts for the task its own `gitBranch` names.**
   - **Known sessions:** SessionStart records each session's transcript. A readout (`pd-floor tokens`, and `pd-floor done` at its step 5, once every check has passed) first catches every file of every known session up from its cursor.
   - **Rejected:** reusing `pd-stop-gate.sh`'s `usage()`, which breaks B10 twice:
-    - **It counts repeats:** Claude Code repeats one response's usage on each of its content-block lines. Over this session's 48 transcripts, the gate's formula gives 26,598,128 tokens counting every line and 8,681,401 counting each (`message.id`, `requestId`) once. Every repeat carried identical usage, repeats were always consecutive among usage lines, and no key appeared in two files.
+    - **It counts repeats:** Claude Code repeats one response's usage on each of its content-block lines. Over this session's 48 transcripts, the gate's formula gives 26,598,128 tokens counting every line and 8,681,401 counting each (`message.id`, `requestId`) once. Every repeat carried identical usage, repeats were always consecutive among usage lines, and no key appeared in two files. **Corrected at Verify** (qa@2026-12-04 00:58+08:00#Q1, note@2026-12-04 01:20+08:00): over this project's 23 sessions and 415 files, 802 of 6,736 multi-line responses carry usage that grows across their lines (Claude Code 2.1.301 and 2.1.302; the last line holds the final figure), and a fork subagent's file replays its parent's responses under the same keys (25 keys). So one response is one (`message.id`, `requestId`) across every known session (B10: count usage once across all sessions), counted at each counter's largest value across its lines, in whatever file they are (Measurement step 2).
     - **It skips unreadable lines silently** (`:58-67`).
   - **Rejected:** attributing a span of lines to the task observed at hook points around it. `pd-stop-gate.sh:95-97` charges a whole turn to the branch checked out at stop time, and each design review cycle found an interleaving that bracketing misattributed: R10 (a subagent's interval) and N3 (a move between trees).
   - **Rejected:** measuring at each hook point. With per-line attribution a point's timing decides nothing, and a session's last reply after its last tool call would wait for an end-of-turn hook pd can't register (D1, `validate.sh:770`).
@@ -367,7 +367,7 @@ FactsStore: ~/.claude/pd/floor/<repo_key>/facts.jsonl; repo_key = first 16 hex o
                                                                     store; tasks = the ids of `git for-each-ref
                                                                     --format=%(refname) refs/heads/workitem refs/heads/pd`
     session   {session, transcript}                                  written at SessionStart
-    point     {session, file, from_byte, to_byte, last_key,
+    point     {session, file, from_byte, to_byte, seen: {"<message.id> <requestId>": [input, output, cache_creation, cache_read]},
                counted: {<task id or "unattributed">: {input, output, cache_creation, cache_read, from, to}}}
                                                                     from, to: the first and last counted line's timestamp
     gap       {session|null, file|null, from_byte|null, task|null, from|"unknown", to|null, reason}
@@ -396,8 +396,10 @@ register(hook_input) at SessionStart: appends session {session, transcript: tran
 Measurement: catch_up() runs inside one FactsStore.locked(), for every file of every known session (from session
   facts and fallback gaps), so a line is counted once even when two readouts run at once (B10). Per file:
   1. Cursor: from_byte = this file's last point's to_byte, else 0; only complete lines are read; one point appended.
-  2. Repeats: a usage line whose (message.id, requestId) equals the previous usage line's in that file is skipped;
-     last_key carries across points.
+  2. Repeats: one response is one (message.id, requestId) across every known session. A usage line counts only what
+     it raises its key's counters by, above the largest values earlier lines carried, in any file of any known
+     session (earlier points' seen included), for its own task (step 3); a line raising none is a repeat, skipped, and doesn't move from or to. A point's seen holds
+     each key it raised, at its largest values so far.
   3. Attribution: a usage line counts for the task its own gitBranch names (active_task's id rule). A branch naming
      no task -> unattributed, no gap. No gitBranch -> unattributed, plus a gap (reason "no gitBranch").
      gitBranch is the starting checkout's branch, whatever the line's cwd (D9's known limit).
@@ -452,7 +454,7 @@ read_only(command) -> bool                    D6, B3: every simple command's fir
     : cd pushd popd ls cat head tail wc grep diff cut tr pwd echo printf test [ true false which stat jq
     pd-floor (matched by basename, at any path)
     rg (no --pre)   find (no -delete -exec -execdir -ok -okdir -fprint -fprint0 -fprintf -fls)
-    git status | rev-parse | ls-files | remote | fetch | worktree list | worktree add | config --get | config --list
+    git status | rev-parse | ls-files | merge-base | remote | fetch | worktree list | worktree add | config --get | config --list
         | log, diff, show (no --output) | symbolic-ref (one ref argument: the reading form)
         | switch | checkout -b | checkout -B | branch (without -d -D -m -M -c -C --delete --move --copy)
         | branch -m or -M with one argument (renames the tree's own branch, as implement-tasks.js:49 does)
@@ -460,13 +462,16 @@ read_only(command) -> bool                    D6, B3: every simple command's fir
 changes_task(command) -> bool                 D6: some simple command, at any depth simple_commands reads, is cd,
   pushd, popd, git switch, git checkout, git symbolic-ref with two ref arguments, or git branch -m or -M with one argument.
 merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
-  gh pr merge [<branch>] [flags]: the head is <branch>, or with none the branch checked out in cwd.
+  gh pr merge [<branch>] [flags], `pr merge` being gh's first two words once -R or --repo and its value are set
+    aside (`gh pr comment 5 --body pr merge` is no merge form): the head is <branch>, or with none the branch
+    checked out in cwd.
     A number or URL -> Refused("merge: name the branch: gh pr merge <branch>"); -R or --repo -> Refused("merge:
     another repository").
   git [-C dir] merge [opts] <ref>...: only when the branch checked out in that directory is base; each ref other
     than base and <remote>/<base> is a head.
-  The text matches \bgh\s+(.*\s)?pr\s+merge\b or \bgit\s+(-C\s+\S+\s+)?merge\b but no top-level command of either
-    form is found -> Refused("merge: unreadable form").
+  The text matches \bgh\s+(.*\s)?pr\s+merge\b or \bgit\s+(-C\s+\S+\s+)?merge(?![\w-]) but no top-level command of
+    either form is found -> Refused("merge: unreadable form"). git merge-base, merge-tree, merge-file and merge-index
+    are other subcommands, not merges (qa@2026-12-04 00:58+08:00#Q2).
 merges_only(command) -> bool                  B6: every simple command is a merge form merges reads, or read-only,
   and every redirection's target is /dev/null: a merge merges approved may then run without a task.
   Left out: git push <remote> <x>:<base> (pd merges through PRs); merges inside a script the command runs;
@@ -498,7 +503,10 @@ done(task_ref) -> Verdict              B4, B5, B11, B12, in this order:
      without: the latest counting result for it written after max(last_edit, last_reopen):
        none -> "<check>: no result since the last edit"; fail -> "<check>: fail"; not independent -> "<check>: independence"
   5. all pass -> record status set to done, a status fact {to: done, by: done-check}, tokens.write_record
-merge(head branch) -> Verdict          B6: the branch's task (none -> refused, "no task"); not is_done -> "done";
+merge(head branch) -> Verdict          B6: the branch's task (none -> refused, "no task"); its record is the copy in
+  the tree holding the branch, else the branch's committed copy, `git show refs/heads/<branch>:<artifacts_root>/
+  workitems/<id>/task.md` (refs/heads/ because a same-named tag wins the short form: probed on git 2.54.0, exit 128
+  for a missing path or branch); none -> refused, "unreadable: record: <branch> has no task.md"; not is_done -> "done";
   an edit fact after the done status fact -> "edit since done"; each of review, qa, security not listed -> named
 record_write(task_ref, before, after, writer) -> Verdict    a Write or Edit of a task record (PreToolUse), and the
   owner's pd-floor result and log: log_problems(after) -> refused (B12); status set to done -> refused, "status:
@@ -557,14 +565,16 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
 modules: plugins/pd/floor/pd-floor
 CommandLine:
 pd-floor done [<id>]                       checks.done for <id>, else the active task; exit 0 done, 1 refused
-pd-floor result <id> <check> pass|fail [<note>]   the owner's result: exit 1, naming CLAUDECODE, when CLAUDECODE is set; else
+pd-floor result <id> <check> pass|fail [<note>]   the owner's result: exit 1, naming CLAUDECODE, when CLAUDECODE is set; a
+                                           verdict other than pass or fail -> exit 1, naming pass|fail, nothing written; else
                                            checks.record_write, then the Results line and a counting write fact,
                                            writer "owner"
 pd-floor log <id> <kind> <text>            the owner's decision-log entry, same rule
 pd-floor tokens [<id>]                     tokens.write_record for <id>, else the active task, then prints the
                                            section; exit 0 after a successful record update; on StoreUnreadable or
                                            RecordUnreadable, print the section and exit 1 with the reason on stderr
-pd-floor settings <floor dir>              prints {"hooks": {...}}, Registration as a .claude/settings.json fragment (B8)
+pd-floor settings [<floor dir>]            prints {"hooks": {...}}, Registration as a .claude/settings.json fragment (B8);
+                                           the floor dir defaults to pd-floor's own directory
 An <id> must be the task of cwd's tree (facts.active_task); another id -> exit 1, naming "not this tree's task"
   (a task's record is the copy on its own branch; another tree's copy is another file).
 ```

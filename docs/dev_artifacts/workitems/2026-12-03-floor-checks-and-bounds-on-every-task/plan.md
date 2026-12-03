@@ -1,5 +1,5 @@
 ---
-from_shape: 5004fbf443a360168b405cd0c483b1b113a8de48
+from_shape: b1d26c01f8ad4a976a1337e8b3d08bf2bcde562c
 ---
 # Plan: floor checks and bounds on every task
 
@@ -7,7 +7,7 @@ from_shape: 5004fbf443a360168b405cd0c483b1b113a8de48
 
 ## Plan
 
-Seven waves, in import order: shared fixtures; the three leaf modules; `tokens.py`; `checks.py`; the hook and the CLI; end-to-end scenarios; then pd's registration and the standalone copy. Every task's tests live in `plugins/pd/floor/tests/`.
+Eight waves, in import order: shared fixtures; the three leaf modules; `tokens.py`; `checks.py`; the hook and the CLI; end-to-end scenarios; then pd's registration and the standalone copy; then, added at Verify, the replay and dogfood findings. Every task's tests live in `plugins/pd/floor/tests/`.
 
 Shared terms for every task:
 - **Test files:** each is named `test_floor_*.py`, since pytest collects all of `plugins/pd` in one run and needs unique basenames. `conftest.py` puts `plugins/pd/floor/` first on `sys.path`, so tests `import record, facts, tokens, shell, checks`.
@@ -277,3 +277,22 @@ Shared terms for every task:
 - proof: green-only (infra)
 - test cases:
   - C1 [B8] (fixture: none): copy `plugins/pd/floor/` alone into a temporary directory. Run `<python> -m pytest <copy>/tests -q -p no:cacheprovider --ignore=<copy>/tests/test_floor_installed_pd.py --ignore=<copy>/tests/test_floor_standalone.py --junitxml=<tmp>/r.xml` with: cwd the temporary directory; `FLOOR_REGISTRATION=settings:<copy>`, so every hook case runs through the block `pd-floor settings` prints; `CLAUDE_PLUGIN_ROOT` and `PYTHONPATH` removed from its environment. Expect exit 0, the report's errors and skipped both 0, and its test count equal to the number of items `pytest --collect-only -q` lists for the same files in place. An import from outside the copy fails collection.
+### Wave 8
+
+#### Task 12: the replay and dogfood findings
+Added at Verify (phase verify -> design (back) @2026-12-04 01:21+08:00); tasks 1-11 stay merged, so these cases sit in their own file.
+- contract: shape.md ## Design, plugins/pd/floor/tokens.py (FactsStore's point, Measurement step 2), plugins/pd/floor/shell.py (READ_ONLY, merges, merges_only), plugins/pd/floor/checks.py (merge), CommandLine (result, settings)
+- files: plugins/pd/floor/tokens.py, plugins/pd/floor/shell.py, plugins/pd/floor/checks.py, plugins/pd/floor/pd-floor, plugins/pd/floor/tests/test_floor_replay_findings.py
+- uses: plugins/pd/floor/tests/conftest.py, plugins/pd/floor/facts.py, plugins/pd/floor/record.py
+- command: `uv run --project plugins/pd pytest plugins/pd/floor/tests/test_floor_replay_findings.py --junitxml=agent_sandbox/junit/task-12.xml`
+- junit: agent_sandbox/junit/task-12.xml
+- test cases:
+  - C1 [B10] (fixture: repo, home, transcript): (qa@2026-12-04 00:58+08:00#Q1) given one session's main transcript on fresh with `(2, 6, 30, 17)` m1 r1 at 10:00, then `(2, 533, 30, 17)` m1 r1 at 10:00 (the same response, its output grown), then `(1, 1, 1, 1)` m2 r2 at 10:05, expect `token_use("2026-01-02-fresh")` total 568, cache 18, from 10:00 to 10:05 and no gaps. Counting a response's first line would give 41.
+  - C2 [B10] (fixture: repo, home, transcript): given `(1, 5, 0, 0)` m1 r1 at 10:00 on fresh, expect total 6. Append `(1, 9, 0, 0)` m1 r1 at 10:00 and read again: expect total 10, neither 6 nor 16. Append that line once more and read again: expect total 10.
+  - C3 [B10] (fixture: repo, home, transcript): (a fork's replay) given a main transcript with `(10, 5, 3, 7)` m1 r1 at 10:00 on fresh, an agent file `.agent("p")` holding `(4, 4, 0, 0)` m2 r2 at 10:01 on fresh, and an agent file `.agent("f")` holding `(4, 4, 0, 0)` m2 r2 at 10:01 on fresh followed by `(1, 0, 0, 0)` m3 r3 at 10:02 on fresh, expect total 27, and 27 again on a second `token_use`. Counting each file's lines on their own would give 35. `agent-f` sorts before `agent-p`, so the copy is read before its original.
+  - C4 [B10] (fixture: repo, home, transcript): `register` sessions `s1`, holding `(3, 0, 0, 0)` m1 r1 at 10:00 on fresh, and `s2`, holding the same `(3, 0, 0, 0)` m1 r1 at 10:00 on fresh and then `(1, 0, 0, 0)` m2 r2 at 10:01 on fresh. Expect fresh total 4.
+  - C5 [B3, B6] (fixture: repo): with the repository on `main`, expect `merges(cmd, <repo>, "main")` to return `[]`, not a Refused, for each command taken from the replay corpus or its subcommand family: `git merge-base HEAD main`; `git fetch -q 2>/dev/null; git merge-base --is-ancestor HEAD main && echo ok`; `B=$(git merge-base HEAD main); git diff $B`; `git -C . merge-base HEAD main`; `git merge-tree main HEAD`; `git merge-file a b c`; `git merge-index cat -a`. Expect `read_only("git merge-base HEAD main")` true. Expect `merges` still to return Refused("merge: unreadable form") for `bash -c "git merge workitem/2026-01-01-alpha"` and for `bash -c "gh pr merge workitem/2026-01-01-alpha"`.
+  - C6 [B6] (fixture: repo): expect `merges("gh pr comment 5 --body pr merge", <repo>, "main")` to return Refused("merge: unreadable form"), and `merges_only("gh pr merge workitem/2026-01-01-alpha && gh pr comment 5 --body pr merge")` false, the rider being neither a merge form nor read-only. Expect `merges("gh pr merge workitem/2026-01-01-alpha --squash", <repo>, "main")` to return `["workitem/2026-01-01-alpha"]`, and `merges_only` of that command true.
+  - C7 [B6] (fixture: repo, home, make_record, add_facts): (qa@2026-12-04 00:58+08:00#Q3) commit on alpha's branch a done record listing review, qa and security checks, with a done-check status fact and no edit since (Task 6 C9's allowed setup), then `git switch main`, so no tree holds alpha's branch, and add a tag named `workitem/2026-01-01-alpha` on main. Expect `checks.merge("workitem/2026-01-01-alpha")` allowed: the record is the branch's committed copy, not the tag's tree or main's missing file. Then create branch `workitem/2026-01-04-bare` from main, holding no task.md and checked out nowhere: expect `checks.merge("workitem/2026-01-04-bare")` refused with a reason containing `unreadable: record: workitem/2026-01-04-bare has no task.md`.
+  - C8 [B5, B11] (fixture: repo, home, make_record, floor_cli): (qa@2026-12-03 22:24+08:00#Q5) with alpha's record listing `- rev (review): cases 1`, expect `floor_cli("result", "2026-01-01-alpha", "rev", "maybe")` to exit 1 with stderr naming `pass|fail`, the record byte-for-byte unchanged, and no write fact added to the store.
+  - C9 [B8] (fixture: floor_cli): expect `floor_cli("settings")` to exit 0 and print exactly what `floor_cli("settings", "<floor dir>")` prints.
