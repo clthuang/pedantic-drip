@@ -207,3 +207,32 @@ Closes: review@2026-12-03 10:47+08:00#N9, review@2026-12-03 10:47+08:00#N14, rev
 - N61 warning shape.md — conductor: the task stays `done`; B6 refuses its merge until new results pass.
 - N62 warning shape.md — conductor: resolved by B4's restatement.
 - N63 warning shape.md — conductor: B10: the bound writes the entry itself, so the roadmap's escalation part holds by construction.
+
+## 2026-12-03 11:02+08:00 review C3 narrowed — calvin-runner (fallback: no)
+Verdict: changes requested (1 blocker, 10 minor); cycle 2's 20 rows resolved, 13 in the text and 7 minor ones in the log. Commit: 412b8432 (calvin read snapshots). Ledger: agent_sandbox/2026-12-03/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-narrowed-cycle-3.md. Every row was the conductor's; each answer is a wording change, and the revision is uncalvinned.
+Closes: review@2026-12-03 10:55+08:00#N44, review@2026-12-03 10:55+08:00#N45, review@2026-12-03 10:55+08:00#N53, review@2026-12-03 10:55+08:00#N58
+- N64 blocker shape.md — conductor: B11: the budget the record carries; adding one on top of the default is a change.
+- N65 warning shape.md — conductor: Terms: the observed facts record the owner's writes too.
+- N66 warning shape.md — conductor: B5: per listed check without a command.
+- N67 warning shape.md — conductor: the record's order of checks; B12 is a separate refusal on rounds, not at done.
+- N68 warning shape.md — conductor: no check reads the difference; `reopened` tells readers the task was done once.
+- N69 warning shape.md — conductor: Terms: a result carries a verdict, `pass` or `fail`.
+- N70 warning shape.md — conductor: B6 no longer re-judges results: it needs `done` with no edit since, and B4 judged each check at done.
+- N71 warning shape.md — conductor: edge case: every part refuses what it checks.
+- N72 warning shape.md — conductor: edge case: unreadable token use refuses as at the budget, sparing the done check's runs.
+- N73 warning shape.md — conductor: a merge is a tool call, so B10 refuses it at the budget.
+- N74 warning shape.md — conductor: it stops a review or QA loop's fourth round, which the capped-loop rule sends to an assessment instead.
+
+## 2026-12-03 11:02+08:00 capped
+Deferred:
+- calvin narrowed cycle 3's 1 blocker (N64, what "an existing budget" covers in B11), answered by a wording change that no calvin cycle has read.
+Follow-ups: none
+Decisions: none
+Assumptions: none
+
+## 2026-12-03 11:02+08:00 note
+**Assessment at calvin's cap on the narrowed criteria,** per the capped-loop rule (decision@2026-12-03 00:55+08:00 in 1a-ii's log).
+- **Trend.** The blockers went 10, 4, 1, and every answer narrowed or clarified the criteria; none added a mechanism. The one residue (N64) is the scope of one word in B11, and the revision answers it.
+- **Scope.** The rows no longer question what the item covers. Cycle 3's 10 minors are wording, or Design's.
+- **Breakdown.** A further split would cut 13 criteria over one word, and the owner's sign-off is a hard stop that reads the revised text anyway.
+- **Outcome to put to the owner:** accept the revision and decide on the sign-off now (recommended), or run one more calvin cycle on the revision first, or break down further.

@@ -59,14 +59,14 @@ The owner judges at the sign-off whether any expectation draws on it.
   - a budget, if the task has one of its own;
   - the size judgment (`small`, `medium` or `large`), and the stages chosen (from `design`, `contracts`, `plan`, `implementation` and `review`), each with its objective and the check, among the record's checks, that proves it;
   - the checks, each with its kind (`test`, `review`, `qa`, `security` or `integration`), the DoD lines it proves (its cases), and, for a runnable check, its command;
-  - check results;
+  - check results, each with its check and a verdict, `pass` or `fail`;
   - a decision log, whose entries each carry one kind: `decision`, `split`, `escalation`, `combine` or `assessment`.
 
   No check reads the size judgment or the stages chosen; the method and the trial do.
 - **Root task:** a task with no parent. A work item is one, including a work item started before the release. Until 1a-tree, every task is a root task.
 - **Observed facts:** facts the checks record themselves:
   - which agent edited which file while which task was active;
-  - which agent wrote each check result;
+  - which agent, or the owner, wrote each check result;
   - each run of a check's command by the done check, with its exit;
   - each task's token use;
   - each status change the checks allowed, and each refusal they gave.
@@ -101,9 +101,9 @@ B4: setting a task's status to `done`, unless the record lists at least one chec
 
 Results for checks the record doesn't list, and results whose writer the checks didn't observe, don't count. A malformed decision-log entry refuses too, naming the line (B13).
 
-B5: setting a task's status to `done` when every passing result was written by one of the task's executors -> refused, naming independence rather than a missing result. (roadmap: an independent check)
+B5: setting a task's status to `done` when a listed check without a command has passing results only from the task's executors -> refused, naming independence for that check rather than a missing result. (roadmap: an independent check)
 
-B6: merging a root task whose status isn't `done`, or whose record doesn't list a `review`, a `qa` and a `security` check, each with a passing independent latest result after its last observed edit and its last reopen -> refused, naming `done` or each check missing or failing. With all of them, it's allowed. (roadmap: no merge without review, QA and security)
+B6: merging a root task unless its status is `done`, it has no observed edit since it was set `done`, and its record lists a `review`, a `qa` and a `security` check -> refused, naming `done`, the edit, or each check missing. With all three, it's allowed; B4 has already judged each check at done. (roadmap: no merge without review, QA and security)
 
 B7: B1 to B6 and B10 to B13, run on a task record with today's work-item frontmatter (`phase:` and `mode:`) and on one without it -> each gives the same result on both. (roadmap: attached to a task at any size, not to a phase exit)
 
@@ -115,7 +115,7 @@ B9: B1 to B6 and B10 to B13, run in an active project with the pd release that s
 
 B10: a task whose observed token use is at or above its budget -> while it is the active task, every tool call except reading or writing a task record is refused. The bound writes one `escalation` entry each time the task reaches its budget, at the first refusal. Below the budget, calls are allowed. The done check's own runs aren't refused. (roadmap: a token budget for each task; essay, lines 394-396)
 
-B11: a change to an existing budget by one of the task's executors, removing it included -> refused, naming `budget`. A budget written when the record is created isn't a change. A task with no budget of its own and no configured default -> the start check refuses it, naming `budget`. (roadmap: a token budget for each task; essay: a limit the run can talk itself past is not a limit)
+B11: a change to the budget the task's record carries (adding, raising, lowering or removing it) by one of the task's executors -> refused, naming `budget`. Writing it when the record is created isn't a change. A task with no budget of its own and no configured default -> the start check refuses it, naming `budget`. (roadmap: a token budget for each task; essay: a limit the run can talk itself past is not a limit)
 
 **The capped loop's stop.**
 
@@ -143,11 +143,11 @@ B13: a decision-log entry of any kind, in the format Design fixes -> the log che
 
 **Edge cases.**
 - **A check result whose writer the checks didn't observe:** it doesn't count (B4).
-- **An edit after `done`:** allowed while the record passes the start check. The task's results then predate its last edit, so B6 refuses its merge until new ones pass.
+- **An edit after `done`:** allowed while the record passes the start check. B6 then refuses the merge until the task is set `done` again, which runs B4 again.
 - **A refusal storm:** one `escalation` entry each time the budget is reached, not one per refused call (B10).
-- **The budget bound unable to read token use:** it refuses every call except reading or writing a task record (fail closed).
+- **The budget bound unable to read token use:** it refuses as at the budget (B10), sparing task-record reads and writes and the done check's own runs (fail closed).
 - **A project without the configuration:** nothing is checked or bounded there (Terms, active project).
-- **An active project whose configuration can't be read:** every edit B3 checks is refused (fail closed).
+- **An active project whose configuration can't be read:** every part of what this item ships refuses what it checks (fail closed).
 - **An executor running a check's command while it works:** not a round (B12).
 
 **Must-nots.**
