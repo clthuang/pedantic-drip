@@ -422,7 +422,7 @@ Readout: token_use(task | "unattributed") -> {total, cache_read, from, to, gaps[
   Closing:
     - an "unreadable" or "unfinished line" gap closes when a later point of its file reads past its from_byte;
     - a register fallback gap closes when a point of its transcript exists;
-    - a readout fallback gap closes when the store holds a point appended after its from;
+    - a readout fallback gap closes when the store holds a point whose ts is at or after its from, at whole seconds;
     - the other reasons stay open.
 write_record(task_ref) runs token_use, then rewrites only the record's ## Token use section:
   - total: <n> tokens (input + output + cache creation); cache reads: <n>; from <from> to <to>
@@ -555,7 +555,8 @@ pd-floor tokens [<id>]                     tokens.write_record for <id>, else th
                                            section; exit 0 after a successful record update; on StoreUnreadable or
                                            RecordUnreadable, print the section and exit 1 with the reason on stderr
 pd-floor settings <floor dir>              prints {"hooks": {...}}, Registration as a .claude/settings.json fragment (B8)
-An <id> must be the task of cwd's tree (facts.active_task); another id -> exit 1, naming record.
+An <id> must be the task of cwd's tree (facts.active_task); another id -> exit 1, naming "not this tree's task"
+  (a task's record is the copy on its own branch; another tree's copy is another file).
 ```
 
 ### Risks

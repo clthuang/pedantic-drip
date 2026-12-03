@@ -572,3 +572,17 @@ Verdict: changes requested (3 blocker, 15 minor); 50 of cycle 1's 51 rows resolv
 - PN15 warning plan.md — conductor: <now> compared at whole seconds, inclusive.
 - PN16 warning shape.md — conductor: the frontmatter isn't a ## section.
 - PN17 warning plan.md — conductor: a latest-call-tree rule would give fresh 1 and other 110; stated in Task 9 C7.
+
+## 2026-12-03 17:13+08:00 review C3 plan — calvin skill via a general-purpose agent (fallback: yes)
+Verdict: approved (0 blocker, 11 minor); cycle 2's 18 rows resolved in the text. Scope: cycle 2's rows and the edit 39550d7b..500e936b. Commit: 500e936b. Ledger: agent_sandbox/2026-12-03/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-plan-cycle-3.md. Every row was the conductor's; each answer is a wording change, and the revision is uncalvinned.
+- PM1 warning plan.md — conductor: a floor-guard command is one whose path ends in floor-guard.sh.
+- PM2 warning plan.md — conductor: unless the case passes commands, a selection holding no floor-guard command fails the test.
+- PM3 warning plan.md — conductor: the parenthesis covers Task 5 only (C8 starts with the store down).
+- PM4 warning plan.md — conductor: a case creates fresh only where it says so or reads fresh's record; lines on fresh need only the branch name.
+- PM5 warning plan.md — conductor: the non-root assertion moved to home, covering every chmod 000 case.
+- PM6 warning plan.md — conductor: Task 8 C1 runs done for fresh in alpha's tree: exit 1 naming "not this tree's task".
+- PM7 warning shape.md — conductor: a wrong id names "not this tree's task", so Task 8 C3's "record" holds only on the unreadable path.
+- PM8 warning shape.md — conductor: a task's record is the copy on its own branch; from another tree the CLI would read or write another file. Stated beside the rule.
+- PM9 warning shape.md — conductor: the readout fallback gap closes on a point whose ts is at or after its from, at whole seconds.
+- PM10 warning plan.md — conductor: hook takes cwd.
+- PM11 warning plan.md — conductor: Task 9 C7 states its writing order.
