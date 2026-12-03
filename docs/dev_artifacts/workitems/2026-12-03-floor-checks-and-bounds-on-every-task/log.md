@@ -472,3 +472,16 @@ A (conductor): each by narrowing a rule or adding a case, as follows.
 - **PN3:** only "unreadable", "unfinished line" and fallback gaps keep `to` null while open; the others carry both endpoints from the start.
 - **PN4:** an unreadable record isn't a measurement gap. The Test strategy lists it apart: the printed section carries the total, and the points stand.
 Closes: review@2026-12-03 16:03+08:00#P7, review@2026-12-03 16:03+08:00#P8, review@2026-12-03 16:03+08:00#P14, review@2026-12-03 16:03+08:00#PN2, review@2026-12-03 16:03+08:00#PN3, review@2026-12-03 16:03+08:00#PN4
+
+## 2026-12-03 16:09+08:00 review — codex-rescue, gpt-6-astra at xhigh, scoped (fallback: no)
+Stage: production
+Verdict: changes requested (2 blocker). Commit: 01e68112. Scoped to P7, P8, P14 and PN2-PN4 and the edit 0c8da469..01e68112; all six resolved.
+- PN5 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:607 — the Test strategy's "an unreadable record is no gap" contradicts record.py's errors line (shape.md:337), which says tokens.py records a gap on Unreadable.
+- PN6 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:239 — Task 9 C12 neither writes fresh's record nor asserts its `## Token use` and exit 0, so the RecordUnreadable print path passes it too (B10: the readable record shows the result).
+
+## 2026-12-03 16:09+08:00 capped
+Deferred:
+- the test-case review's 2 blockers (PN5, PN6) after three review cycles (15, then 6, then 2 blockers); each cycle's answers raised the next cycle's findings, all in restated token-measurement wording or its cases. Frozen in this commit before any reaction; an independent assessor proposes one operation, applied without the owner (decision@2026-12-03 12:07+08:00 in the roadmap).
+Follow-ups: none
+Decisions: none
+Assumptions: none
