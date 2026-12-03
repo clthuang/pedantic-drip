@@ -284,3 +284,36 @@ Verdict: changes requested (14 blocker, 22 minor). Commit: 992a0d2c. Ledger: age
 - M34 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the must-not points to B1's coverage of the roadmap's stage bullet.
 - M35 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B1's sections table flags examples that name another project.
 - M36 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: "This item's place": whether the method works is for 1a-iii and the trial.
+
+## 2026-12-03 10:08+08:00 review C2 re-scoped — calvin-runner (fallback: no)
+Verdict: changes requested (11 blocker, 18 minor); 31 of cycle 1's 36 rows resolved. Commit: e122576b. Ledger: agent_sandbox/2026-12-03/2026-12-02-principles-method-for-every-task/calvin-method-cycle-2.md. Every row was the conductor's.
+Closes: review@2026-12-03 09:59+08:00#M2, review@2026-12-03 09:59+08:00#M3, review@2026-12-03 09:59+08:00#M5, review@2026-12-03 09:59+08:00#M6, review@2026-12-03 09:59+08:00#M8, review@2026-12-03 09:59+08:00#M12, review@2026-12-03 09:59+08:00#M13, review@2026-12-03 09:59+08:00#M15, review@2026-12-03 09:59+08:00#M20, review@2026-12-03 09:59+08:00#M22, review@2026-12-03 09:59+08:00#M23, review@2026-12-03 09:59+08:00#M29, review@2026-12-03 09:59+08:00#M33
+- M16 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B1: the amendments' quotes go in the review entry, each with a yes or no.
+- M17 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B2 runs over the method's files, as Design names them; B1's pd-step column defines a pd step (anything under `plugins/pd/` or named `pd:`).
+- M27 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B3: at the cap, this item closes as abandoned, with a decision naming its replacements; otherwise it closes as done.
+- M37 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: 1a-i's draft (adacccd5) lists the size labels and stage names; "This item's place" names them.
+- M38 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B3 is gone: the method may name the five stages; B1's spelling column checks only backticks and spelling.
+- M39 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the method follows 1a-i's merged format, which B1's spelling column reads.
+- M40 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Goals: `medium` is the size for which today's `standard` depth runs.
+- M41 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Goals: the method may add other kinds, as principle 2 does; the roadmap names two.
+- M42 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Terms: text above the first heading is a section.
+- M43 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Terms: the commit's `Claude-Session:` line or author.
+- M44 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Terms: "repeats" means the same rule, uncited, with nothing added; citing a principle by number and applying it isn't a repeat.
+- M45 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the clauses are listed as K1-K19.
+- M46 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: each coverage row has the reviewer's yes or no on whether the sentence covers the whole clause.
+- M47 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: K10 quotes the principle 1 amendment, which is part of the version under check.
+- M48 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the delta bullet is the sections table, not a clause (stated).
+- M49 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Scope: amendments to principles 11 and 13, so the essay agrees with the capped-loop rule; who decides at a cap is 1b's.
+- M50 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Terms: a project is a repository other than pedantic-drip.
+- M51 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the principle column feeds the repeat column; "new" when none fits.
+- M52 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B1: each amendment needs a yes.
+- M53 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B1's spelling column applies only to a word written as a record value.
+- M54 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B3 is gone; the spelling column covers labels, stages and entry kinds only.
+- M55 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B1's reviewer does the spelling check.
+- M56 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B3: the count starts at the first cycle on the method's text, not on these criteria.
+- M57 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B3: a revision after a clean cycle needs one more cycle, scoped to the change, within the same count.
+- M58 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B4 and Terms cover the amended essay sections.
+- M59 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B4: the item that makes the change reopens this one with a backward `phase` entry.
+- M60 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: edge case: the assessment ends in a split (B3's closing), a revised design or a changed approach.
+- M61 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the exposure paragraph: the owner sees the examples at the merge review.
+- M62 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B2 doesn't depend on the reviewer's reading.
