@@ -42,3 +42,12 @@ def test_r2_an_unreadable_task_changing_call_is_refused(repo, home, make_record,
         assert repo.git("symbolic-ref", "--short", "HEAD").strip() == "workitem/" + ALPHA_ID
         assert not (repo.path / "f").exists()
     assert bash_call('echo "$(pwd)" > f', repo.path).pre_exit == 0
+
+
+# ---- R3 ---------------------------------------------------------------------------------------
+
+def test_r3_an_unreadable_merge_beside_a_readable_one_is_refused(repo, home):
+    alpha, beta = "workitem/2026-01-01-alpha", "workitem/2026-01-01-beta"
+    nested = f'gh pr merge {alpha} && bash -c "gh pr merge {beta}"'
+    assert shell.merges(nested, repo.path, "main") == shell.Refused("merge: unreadable form")
+    assert shell.merges(f"gh pr merge {alpha} && gh pr merge {beta}", repo.path, "main") == [alpha, beta]
