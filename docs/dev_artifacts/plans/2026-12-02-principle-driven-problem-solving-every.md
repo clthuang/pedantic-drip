@@ -430,7 +430,7 @@ A (user, verbatim): "Into two existing items (Recommended)"
 The mechanical part (the store, the operations, the invariants, the freeze, and token roll-up) goes to `floor-checks-across-the-task-tree`. The agent part (which role runs at which event, the assessor's independence, escalating one level) goes to `principles-method-for-every-task` as method prose.
 
 
-## 2026-12-03 13:01+08:00 decision-5
+## 2026-12-03 13:01+08:00 decision
 Q: today's pd has a token cap (`pd-stop-gate.sh` asks continue-or-stop past `workitem_token_budget`). Does "measure for now, don't budget" (decision-3@2026-12-03 12:07+08:00) mean turning it off?
 A (user, verbatim): "keep it but make it loose, something like 1/2 week of the corresponding Claude Code subscription weekly total allowance"
 The plan is Max 20x, whose weekly allowance isn't published in tokens. The proxy: this session counted 25.4M tokens by the gate's own formula (input, output and cache creation, over 45 transcripts, 2026-12-01 12:43Z to 2026-12-03 05:01Z). So `workitem_token_budget: 50000000` in `.claude/pd.local.md`, about two such sessions. It's recalibrated when /usage's weekly share for a measured window is known: the cap is then half the implied weekly total. Nothing was configured before, so the cap was off in this project.
