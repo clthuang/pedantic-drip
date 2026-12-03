@@ -92,3 +92,21 @@ def test_r6_a_fallback_session_counts_only_in_its_own_repository(repo, home, tra
     monkeypatch.chdir(repo.path)
     home.store_up()
     assert tokens.token_use(fresh)["total"] == 35
+
+
+# ---- R8 ---------------------------------------------------------------------------------------
+
+def test_r8_a_caught_up_readout_reads_the_store_once(repo, home, transcript, monkeypatch):
+    from unittest import mock
+    import tokens
+    fresh = "2026-01-02-fresh"
+    monkeypatch.chdir(repo.path)
+    repo.worktree(f"workitem/{fresh}")
+    for n in range(20):
+        tr = transcript(session=f"s{n}")
+        tr.usage(f"workitem/{fresh}", 1, 0, 0, 0, f"m{n}", f"r{n}", "2026-01-02T10:00:00Z")
+        tokens.register({"session_id": f"s{n}", "transcript_path": str(tr.path)})
+    assert tokens.token_use(fresh)["total"] == 20
+    with mock.patch.object(facts, "read_file", wraps=facts.read_file) as reads:
+        assert tokens.token_use(fresh)["total"] == 20
+    assert reads.call_count == 1
