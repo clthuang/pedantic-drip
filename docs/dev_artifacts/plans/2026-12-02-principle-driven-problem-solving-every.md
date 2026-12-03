@@ -162,15 +162,15 @@ roadmap:
      - **The task record:** the fields every task carries, which the checks, the method's probes and the trial read. They are listed once, in 1a-i's Terms (`workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md`).
      - **The floor checks, attached to tasks:** 1a builds the three mechanical checks in the floor ruling above, firing on any task instead of a phase exit, and ships them in installed pd. They run beside today's phase-exit checks until the retirement item classifies today's gates and removes the ones these replace, because nothing is removed before the trial (decision@2026-12-03 10:15+08:00 in 1a-i's log). The trial's control arm runs them too.
      - **The decision log's minimum,** for the trial: where a task's decision log lives, and its one-line entry. 1b adds the full record.
-     - **A token budget for each task,** a mechanical bound beside the floor checks (`docs/workflow-principles.md:394-395`). A task that reaches it stops and escalates. The clean room allows the floor checks and the bounds, and no other hooks.
+     - **Token use measured for each task,** faithfully, by the checks themselves. No budget stops a task until there is data to set one (decision-3@2026-12-03 12:07+08:00). The clean room allows the floor checks and the bounds (the loop's stop, and the depth cap in 1a-tree), and no other hooks.
      - **The capped loop's stop** (decision@2026-12-03 00:55+08:00 in 1a's log): after a check's third failed round, no fourth round runs before an assessment.
-   - **1a-tree, floor-checks-across-the-task-tree,** after 1a-i, carries the floor across a task's children: child records and their parent, `split` and `combine` entries, the parent's check of its children's combined work, reopening up the tree, the cap on depth, and a tree's budget. The cap on depth is a mechanical bound like the budget: a task that reaches it stops and escalates.
+   - **1a-tree, floor-checks-across-the-task-tree,** after 1a-i, carries the floor across a task's children: child records and their parent, `split` and `combine` entries, the parent's check of its children's combined work, reopening up the tree, the cap on depth, and a parent's token use as the sum of its own and its children's (decision-3@2026-12-03 12:07+08:00). The cap on depth is a mechanical bound: a task that reaches it stops and escalates. It also takes the work topology (decision-4@2026-12-03 12:07+08:00): one store with one writer; a closed set of operations (revise, narrow, split down, split sideways under the parent, redesign an ancestor, supersede with the work kept); their invariants; and the freeze, a commit before anyone reacts to a cap.
    - **1a-ii, principles-method-for-every-task,** writes the method. Its expectations are an independent section-by-section review, a search for pd references, and calvin. The method covers:
      - **The task contract:** the why, the measurable DoD, the principles and examples the task works from, and clarifying upward when any is missing.
      - **Each stage's objective and check,** where the check is never written by the stage's executor (`docs/workflow-principles.md:197-199`).
      - **Explicit sizing rules,** including a minimum depth for security and data-migration work (today's list: the secretary's depth rules). A task that fails is split, rather than its size being trusted to the agent's self-judgment. Whether the essay's "the plan still reaches the executor as its own hand-off" (`docs/workflow-principles.md:46-48`) still holds for a small change is part of 1a's delta, and the small test above passes either way.
      - **When a task stops splitting,** and a cap on depth. Each split gets its own record (the owner's "ticket", decision@2026-12-01 21:19+08:00). The parent verifies and QAs its children's combined work, and pushes back when changes are needed (same decision).
-     - **When a capped loop doesn't pass** (decision@2026-12-03 00:55+08:00 in 1a's log). Calvin not passing after 3 rounds triggers a holistic review of the task's scope and a further breakdown. A review or QA agent not passing after 3 rounds triggers a holistic assessment of the scope, the design and the approach. Either replaces a fourth round or a sign-off past the cap.
+     - **When a capped loop doesn't pass** (decision@2026-12-03 00:55+08:00 in 1a's log). Calvin not passing after 3 rounds triggers a holistic review of the task's scope and a further breakdown. A review or QA agent not passing after 3 rounds triggers a holistic assessment of the scope, the design and the approach. Either replaces a fourth round or a sign-off past the cap. The assessor isn't the task's author, and it proposes one operation, which is applied without the owner: each resulting task's DoD proof and review cycle are the control (decision@2026-12-03 12:07+08:00). A second cap on the same task sends the assessment one level up, and each level may escalate one more, up to a full redesign (decision-2@2026-12-03 12:07+08:00). Which role runs at which event is the method's prose (decision-4@2026-12-03 12:07+08:00).
      - **The delta** beyond the 15 principles `docs/workflow-principles.md` already states, without restating them.
    - **1a-iii, method-probes-gate-the-trial,** builds a probe harness and runs its probes before the trial. Each probe gives a fresh agent only the method and a synthetic task in a toy repository, and a script reads the outcome. Its Criteria state what a probe run reports, and its Design fixes how a run is observed. Scripted stand-in runs prove the harness without a live agent. A probe failure sends the method back to 1a-ii. Its starting point is B1-B9 of commit 645ceab9 and calvin cycle 3's ledger on them.
 
@@ -314,7 +314,7 @@ Its cited research was not re-fetched by the conductor.
   - a stage's check written by someone other than its executor;
   - explicit sizing rules, with splitting on failure;
   - a minimum depth for security and migration;
-  - a budget for each task;
+  - a budget for each task (superseded: token use is measured, not budgeted, decision-3@2026-12-03 12:07+08:00);
   - a depth cap;
   - retirement one piece at a time, with seeded defects;
   - evidence required for each unexercised piece;
@@ -409,3 +409,23 @@ YOLO baseline, final figures and the blind audit. This corrects note@2026-12-02 
 Q: the YOLO baseline's blind audit matched 0 of 10, so item 4's bar ("finds no more wrong than in the YOLO baseline") can't fail; what should item 4 have to beat?
 A (user, verbatim): "At least 7 of 10 match (Recommended)"
 Supersedes: the Why's autonomy line "finds no more wrong than in the YOLO baseline" (decision-3@2026-12-02 15:00+08:00).
+
+## 2026-12-03 12:07+08:00 decision
+Q: when a task's calvin, review or QA loop caps, an assessor proposes one change to the work topology. Who approves it before it's applied? (design draft, agent_sandbox/2026-12-03/work-topology-and-agent-deployment/design-draft.md)
+A (user, verbatim): "it shiould be autonomous. The control mechanism is the DoD proof and review cycle, so I sholdn't need to get involved."
+There's no approval step: a proposed operation is applied once the topology's invariants pass. 1b no longer decides at a cap; its one-way doors still go to the owner.
+
+## 2026-12-03 12:07+08:00 decision-2
+Q: what bounds a task that caps again after its breakdown? Both 1a items capped twice on 2026-12-03.
+A (user, verbatim): "as long as each level is free to escate one level, we have a route to total redesign when new evidence surfaced, then we can use escalate one level up."
+
+## 2026-12-03 12:07+08:00 decision-3
+Q: how should token limits relate when a task splits or a cap calls in an assessor?
+A (user, verbatim): "measure for now don't budget. we don't have enough data to set good budget, so make sure we log token spent for each task faithfully. and yes, you will need to add up child task token spend to the parent."
+Supersedes: "a budget for each task" under "Adopted without an owner question", and the token-budget bound in 1a-i (its signed-off B10 and B11 reopen).
+
+## 2026-12-03 12:07+08:00 decision-4
+Q: where does the topology-and-deployment design go?
+A (user, verbatim): "Into two existing items (Recommended)"
+The mechanical part (the store, the operations, the invariants, the freeze, and token roll-up) goes to `floor-checks-across-the-task-tree`. The agent part (which role runs at which event, the assessor's independence, escalating one level) goes to `principles-method-for-every-task` as method prose.
+

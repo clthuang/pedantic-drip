@@ -249,3 +249,10 @@ A (user, verbatim): "Signed off (Recommended)"
 The owner read shape.md (B1-B13) in the browser.
 
 ## 2026-12-03 11:03+08:00 phase specify -> design
+
+## 2026-12-03 12:07+08:00 decision
+Q: the owner ruled that token use is measured, not budgeted (decision-3@2026-12-03 12:07+08:00 in the roadmap). That supersedes the signed-off budget criteria, B10 and B11. What happens to this item?
+A (conductor): the criteria reopen for that change only. B10 and B11 (the budget stop and budget changes) and B1's budget clause are replaced by one expectation: faithful measurement of each task's token use, where a gap is recorded and never counted as zero (the new B10). The loop stop and the log minimum renumber to B11 and B12. The rest of the signed-off text is unchanged. One scoped calvin cycle reads the change, and the owner signs off again.
+Supersedes: decision-2@2026-12-03 11:03+08:00 (the sign-off), for B1, B10 and B11 only.
+
+## 2026-12-03 12:07+08:00 phase design -> specify
