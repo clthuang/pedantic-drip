@@ -639,3 +639,92 @@ Probe for the open note at shape.md:577 (PN1), over this session's transcript an
 - Every usage line in the 22 subagent files of wf_e718fcc5-2b9 carries `gitBranch` workitem/2026-12-03-floor-checks-and-bounds-on-every-task, the implementers' with `cwd` .claude/worktrees/wf_e718fcc5-2b9-<n>.
 Since pd/<id>/task-<n> and workitem/<id> map to one task id (plugins/pd/floor/facts.py:13), pd's own runs attribute to the right task; a session or subagent working in another task's tree counts for its starting checkout's task. Handed to Verify's review as an assumption to check. Probe branches and worktree removed.
 B9's unchanged half (shape.md:623): its `git diff --quiet $(git merge-base HEAD main) -- plugins/pd scripts validate.sh ...` command exits 0 at 3cfd93b7 (merge-base 57d81b3a).
+
+## 2026-12-03 22:24+08:00 run verify-change — finished
+Session: 7532aef4-05ce-47f6-8491-9e326e1062f9  Agents: 8. Tokens: 182767 (the result's tokens, output tokens from budget.spent(); the harness counted 592501 subagent tokens, input included). Cycles: 3. Flakes: none. Journal: ~/.claude/projects/-Users-terry-projects-pedantic-drip/7532aef4-05ce-47f6-8491-9e326e1062f9/subagents/workflows/wf_f74005bc-d80/journal.jsonl
+
+## 2026-12-03 22:24+08:00 review verify — codex (fallback: no)
+Verdict: changes requested (12 blocker, 1 note). Commit: 0a1276ac.
+Stage: production
+- R1 blocker plugins/pd/floor/tokens.py:114 — D9 misattributes cross-task worktree usage and reports it as complete, violating B10.
+- R2 blocker plugins/pd/floor/guard.py:113 — Correcting an existing passing result to fail leaves the old pass eligible for done.
+- R3 blocker plugins/pd/floor/checks.py:206 — Adding checks after done permits merge without those checks ever passing.
+- R4 blocker plugins/pd/floor/shell.py:70 — A redirection-only Bash command can write files without an active task.
+- R5 blocker plugins/pd/floor/checks.py:225 — Multiple results in one record edit can cross the three-failure cap.
+- R6 blocker plugins/pd/floor/guard.py:65 — Failed Git snapshots are treated as clean trees, allowing unobserved edits.
+- R7 blocker plugins/pd/floor/floor-guard.sh:18 — A Python worker failure returns a non-blocking hook exit instead of refusing PreToolUse.
+- R8 blocker plugins/pd/floor/tokens.py:83 — Missing registered transcripts disappear without the observable gap required by B10.
+- R9 blocker plugins/pd/floor/tokens.py:119 — Missing required usage fields become zero and produce a falsely complete total.
+- R10 blocker plugins/pd/floor/tokens.py:126 — An interrupted measurement can permanently skip a gap because the cursor is committed first.
+- R11 blocker plugins/pd/floor/guard.py:189 — The supported local git merge into the base branch is refused even after its merge check passes.
+- R12 blocker plugins/pd/floor/tests/test_floor_scenarios.py:80 — Mapped success assertions can pass when the done command never runs.
+- R13 note plugins/pd/floor/tests/test_floor_scenarios.py:7 — The scenario suite imports a private fixture helper (conftest._task).
+Rejects: review@2026-12-03 22:24+08:00#R1 — the fixer: shape.md:271 (D9) and the tokens.py contract's step 3 (shape.md:400-401) pin 'a usage line counts for the task its own gitBranch names'; tokens.py:116-119 follows it. Counting a line whose cwd lies in another task's tree as unattributed with a gap changes that rule and the fixtures of Task 5 C3 and Task 9 C7, a contract change for the user.
+
+## 2026-12-03 22:24+08:00 qa
+Commit: d07bcd43
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps:
+  B1 (why present): any non-blank why passes, for example 'x' or 'TODO'. The start check judges only the form, never whether the why is a reason.
+  B2 (DoD form): any 'a -> b' line passes. Nothing checks that a DoD line is testable, or that every DoD line is a case of some listed check.
+  B3 (no edit without a valid task): once a task passes the start check, every Bash command is allowed, interpreters included. A lone redirection is refused without a task: test_c22 is red at 747d3fce and green at d07bcd43, and e2e.py at HEAD in this QA pass shows 'B3 bash write on main refused' PASS. A Bash write outside cwd's tree reaches the facts only as unattributed drift in that tree. The bash fast path still reads the hook process's cwd, not the payload's (Q6). No test spawns the hook anywhere except the payload cwd.
+  B4 (done runs the checks itself): a check command such as `true` passes, and nothing ties a command to the DoD cases it claims. A check without a command passes on a 'pass' line from any agent that edited no observed file, whether or not that agent looked at the work. A check command that writes a non-ignored file makes the task unmergeable (Q4).
+  B5 (independence): 'independent' means only 'not observed editing a non-ignored file for this task'. A fresh subagent identity counts as independent by construction, even when it only restates the executor's report.
+  B6 (merge): only `gh pr merge <branch>` and `git merge` on base are read. A git push to base, a GitHub web merge and a merge inside a script are unchecked by design (the shell.py contract). From main, with the task branch checked out in a worktree, `git merge` of a done task is allowed (e2e_merge.py at HEAD: (0, '')). With the branch not checked out anywhere, `git merge` and `gh pr merge` are both refused with a misleading 'unreadable: record' (Q3). An approved merge on base also lets a non-read-only gh rider run with no task (Q26).
+  B7 (blind to phase and mode): proved by the frontmatter parameter (plain vs workflow_fields) on every fixture. That covers only these keys. It does not show that no other non-floor field is read.
+  B8 (clean room): test_floor_standalone.py runs the suite in a copy of the directory. No real Claude Code session loaded the `pd-floor settings` block from a project's .claude/settings.json. Only its JSON was compared with hooks.json.
+  B9 (installed pd): test_floor_installed_pd.py drives hooks.json's commands with CLAUDE_PLUGIN_ROOT=plugins/pd. The installed plugin cache copy was not exercised. The battery passes at HEAD (exit 0; its final pytest stage reported '721 passed in 641.02s'). The pinned 'unchanged' proof still exits 1 (Q23).
+  B10 (tokens): a missing registered transcript records an 'unreadable' gap (test_c15 is red at 747d3fce and green at d07bcd43). That gap has no task, so a task with no usage counted in that session still reads '- complete'. PN1 (log.md note): gitBranch follows the session's starting checkout, not its cwd, so work in another task's tree is charged to the starting task with no gap. Fixtures write the moved-to tree's branch, so the suite cannot catch this. The R9 no-spurious-gap probe over real transcripts was not repeated in this QA pass either. Other sessions and Claude Code versions remain unprobed.
+  B11 (cap): only done-check runs count as rounds. An executor running the command outside done is unbounded, by design. An 'assessment' entry with any text lifts the cap if its writer is independent. Driven end-to-end at HEAD in this QA pass (e2e_artifact.py): the fourth done attempt is refused with 'cap: three failed rounds'; an executor's assessment did not lift the cap; a non-executor's did. Bash-written results never count, so they are not capped.
+  B12 (log format): only the time, the kind and non-empty text are checked. A malformed entry written through Bash is reported after it lands (PostToolUse exit 2), not refused.
+  Fix verification in this QA pass. Each of the ten R2-R11 tests failed at 747d3fce with a behavioural AssertionError (no collection or fixture error) and passed at d07bcd43. d07bcd43 edited one of them, test_c24: it now passes the guard path explicitly and adds a FLOOR_DIR import. Cross-run: 747d3fce's version of test_c24 passes against d07bcd43's code, and d07bcd43's version fails against 747d3fce's code ('floor-guard exited 1'). R12 mutant: cmd_done with `verdict_or_raise(checks.done(ref))` replaced by `pass` gives 17 failed and 12 passed across test_floor_scenarios.py and test_floor_installed_pd.py. 747d3fce added the pre_exit/ran and 'status: done' assertions to both files. Some success scenarios call done() directly and then make their own assertions; they were not audited one by one. These probes ran in scratch worktrees, which were removed afterwards.
+  pd-lint --isolation 57d81b3a..HEAD still skips ('WARN .:0: isolation skipped: no source_paths/test_paths, and no src/ or tests/', exit 0). Plain pd-lint exits 0.
+  No live Claude Code session was driven. Every end-to-end flow fed Claude Code-shaped JSON payloads to plugins/pd/hooks/floor-guard.sh, through /Users/terry/projects/pedantic-drip/agent_sandbox/2026-12-03/floor-qa/e2e.py (32/35 this QA pass; the 3 failures are Q3, Q5 and Q6), e2e_artifact.py and e2e_merge.py in the same directory, and /private/tmp/claude-501/-Users-terry-projects-pedantic-drip/7532aef4-05ce-47f6-8491-9e326e1062f9/scratchpad/drv/post_fail.py and rider.py.
+  Flake probing: the floor suite ran twice, inside the battery and again standalone ('uv run --project plugins/pd pytest -q -p no:cacheprovider plugins/pd/floor/tests': 259 passed). The two runs did not disagree. The standalone run overlapped both the battery and the R12 mutant run. Every other suite ran once.
+  This was a single QA pass, and nothing reviewed its findings independently.
+- Q3 warning plugins/pd/floor/checks.py:196 — From base, `git merge` or `gh pr merge` of a done task whose branch is not checked out anywhere is refused. The record is read from `tree or top`, so the message says 'unreadable: record ... No such file' and names no remedy.
+- Q4 warning plugins/pd/floor/checks.py:120 — When `pd-floor done` runs through Bash, any non-ignored file a check command writes becomes an edit fact after the done status fact. Merge is then refused with 'edit since done' after every re-run of done.
+- Q5 warning plugins/pd/floor/pd-floor:82 — cmd_result does not check the verdict against pass|fail. A typo appends '- review: maybe' plus a counting write fact.
+- Q6 warning plugins/pd/floor/floor-guard.sh:11 — The fast path runs `git rev-parse --show-toplevel` in the hook process's cwd, not the payload's cwd. A hook spawned outside the payload cwd lets a Bash write into an active project pass unchecked.
+- Q7 note plugins/pd/floor/guard.py:252 — `_refresh_tree` compares str(record_path) with an unresolved target. Under a symlinked tmp path, a Write that reopens the record is seen again as drift, and a duplicate 'unattributed' reopen status fact is appended.
+- Q9 note .claude/pd.local.md:17 — The branch adds `workitem_token_budget: 50000000`, a pd-stop-gate.sh setting that Scope In doesn't list. decision@2026-12-03 13:01 authorizes it.
+- Q10 warning .claude/pd.local.md:17 — Unmatched risk signal (security): the work item has no `risk: [security]` tag and no waiver decision entry.
+- Q11 warning README_FOR_DEV.md:226 — Unmatched risk signal (security).
+- Q12 warning plugins/pd/floor/checks.py:8 — Unmatched risk signal (security).
+- Q13 warning plugins/pd/floor/guard.py:12 — Unmatched risk signal (security).
+- Q14 warning plugins/pd/floor/pd-floor:16 — Unmatched risk signal (security).
+- Q15 warning plugins/pd/floor/shell.py:61 — Unmatched risk signal (security).
+- Q16 warning plugins/pd/floor/tests/conftest.py:140 — Unmatched risk signal (security).
+- Q17 warning plugins/pd/floor/tests/test_floor_checks.py:125 — Unmatched risk signal (security).
+- Q18 warning plugins/pd/floor/tests/test_floor_cli.py:8 — Unmatched risk signal (security).
+- Q19 warning plugins/pd/floor/tests/test_floor_scenarios.py:143 — Unmatched risk signal (security).
+- Q20 warning plugins/pd/floor/tests/test_floor_shell.py:10 — Unmatched risk signal (security).
+- Q21 warning plugins/pd/floor/tests/test_floor_tokens.py:1 — Unmatched risk signal (security).
+- Q22 warning plugins/pd/floor/tokens.py:1 — Unmatched risk signal (security). All 13 signals (Q10-Q22) match 'token(s)', which here means LLM usage or shlex tokens, not credentials. Each still needs a `risk: [security]` tag or the user's waiver decision entry.
+- Q23 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:584 — B9's pinned proof that today's code is untouched fails. The Q1 fix edited plugins/pd/README.md, and the invariant's pathspec covers that file without excluding it. plan.md:71 names this command as B9's unchanged-half proof at Verify, and neither plan.md nor log.md carries an amendment.
+- Q24 warning plugins/pd/floor/guard.py:334 — Any PostToolUse exception exits 2 with 'floor: no task: guard failed (...)'. The GuardDecision contract says PostToolUse exits 2 only for a malformed decision-log line. No test asserts this PostToolUse exit.
+- Q25 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:449 — The shape.md contract disagrees with the code at HEAD in four places. (1) READ_ONLY includes ':', and shape.md:449 omits it. (2) The PreToolUse Bash rule at shape.md:530-533 doesn't list the approved-merge-on-base exemption that guard.py:199-200 implements. (3) shape.md:538 says 'when status leaves done', but guard.py:127 also reopens on a ## Checks change. (4) shape.md:403 makes only a non-JSON line an 'unparsable line' gap, but tokens.py:107 also does so for a line missing a required integer counter.
+- Q26 note plugins/pd/floor/shell.py:239 — merges_only treats a gh command containing the words 'pr' and 'merge' as a merge. From base with no task, an approved `gh pr merge <done branch>` therefore lets a non-read-only gh rider run.
+- Q27 note plugins/pd/floor/guard.py:325 — Unparsable hook input makes json.load raise outside main's handler. The hook refuses (exit 2), but stderr carries a raw Python traceback and then 'floor: no task: guard failed (exit 1)', not a Verdict message.
+Rejects: qa@2026-12-03 22:24+08:00#Q23 — the fixer: the README's Hooks row (plugins/pd/README.md, 9 -> 10) is required by today's test plugins/pd/scripts/test_registration_docs.py:71-73 (test_c5), which the battery runs, and B9's pinned 'unchanged' command (shape.md:623) covers that file; no code-only change satisfies both halves. Proposed: exclude plugins/pd/README.md from the pathspec, a contract change for the user.
+Fixed: Q1 by d07bcd43 — plugins/pd/scripts/test_registration_docs.py::test_c5_hook_and_script_docs_name_the_new_components;
+Fixed: Q2 by d07bcd43 — plugins/pd/floor/tests/test_floor_tokens.py::test_c15_a_missing_transcript_is_a_gap
+Fixed: R2 by d07bcd43 — plugins/pd/floor/tests/test_floor_guard.py::test_c19_a_changed_result_line_is_observed
+Fixed: R3 by d07bcd43 — plugins/pd/floor/tests/test_floor_guard.py::test_c20_editing_the_checks_of_a_done_record_reopens_it
+Fixed: R4 by d07bcd43 — plugins/pd/floor/tests/test_floor_guard.py::test_c22_a_redirection_alone_needs_a_task
+Fixed: R5 by d07bcd43 — plugins/pd/floor/tests/test_floor_guard.py::test_c21_results_in_one_edit_count_one_by_one
+Fixed: R6 by d07bcd43 — plugins/pd/floor/tests/test_floor_guard.py::test_c23_an_unreadable_index_refuses_a_bash_call
+Fixed: R7 by d07bcd43 — plugins/pd/floor/tests/test_floor_guard.py::test_c24_a_failing_worker_refuses_before_a_call
+Fixed: R8 by d07bcd43 — plugins/pd/floor/tests/test_floor_tokens.py::test_c15_a_missing_transcript_is_a_gap
+Fixed: R9 by d07bcd43 — plugins/pd/floor/tests/test_floor_tokens.py::test_c16_a_usage_line_missing_fields_is_a_gap_not_zeros
+Fixed: R10 by d07bcd43 — plugins/pd/floor/tests/test_floor_tokens.py::test_c17_a_gap_survives_an_interrupted_measurement
+Fixed: R11 by d07bcd43 — plugins/pd/floor/tests/test_floor_guard.py::test_c25_git_merge_on_base_passes_once_the_task_is_done
+Fixed: R12 by 747d3fce — plugins/pd/floor/tests/test_floor_scenarios.py::done_ok (every mapped success scenario) and test_floor_installed_pd.py::test_c3
+Closes: review@2026-12-03 22:24+08:00#R2, review@2026-12-03 22:24+08:00#R3, review@2026-12-03 22:24+08:00#R4, review@2026-12-03 22:24+08:00#R5, review@2026-12-03 22:24+08:00#R6, review@2026-12-03 22:24+08:00#R7, review@2026-12-03 22:24+08:00#R8, review@2026-12-03 22:24+08:00#R9, review@2026-12-03 22:24+08:00#R10, review@2026-12-03 22:24+08:00#R11, review@2026-12-03 22:24+08:00#R12
+
+## 2026-12-03 22:25+08:00 capped verify
+Deferred:
+- R1 (usage in another task's tree counts for the starting checkout's task; the fix changes D9) and Q23 (B9's pinned 'unchanged' command collides with test_c5's README Hooks count), open after three fix cycles: cycle 1 fixed R2-R12 and Q1-Q2, cycles 2 and 3 found nothing new to fix and re-proposed the same two rejections. Open warnings beside them: the fixes changed four contract-pinned rules with no shape.md change (Q25) and PostToolUse's exit rule (Q24); merge of a done task from base when its branch is checked out nowhere reads 'unreadable' (Q3); a check command's own output blocks merge after done (Q4); the fast path reads the hook process's cwd (Q6); an unchecked verdict word (Q5); a gh rider after an approved merge (Q26). The battery passes at d07bcd43. Frozen in this commit before any reaction; an independent assessor proposes one operation, applied without the owner (decision@2026-12-03 12:07+08:00 in the roadmap).
+Follow-ups: none
+Decisions: none
+Assumptions: none
