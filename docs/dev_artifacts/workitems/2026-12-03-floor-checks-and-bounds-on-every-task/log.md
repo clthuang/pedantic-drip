@@ -814,3 +814,9 @@ Session: 7532aef4-05ce-47f6-8491-9e326e1062f9  Agents: 2. Tokens: 22963 (the res
   runs: first commit 698c811f adds only the test file: 13 tests, 13 failures (pd-proof first: fail). HEAD 59ff4ed8: 13 tests, 0 failures (pd-proof head: pass). Merged --no-ff as 5878cd78, no conflict; after the merge the merger re-ran tasks 1-12, all passing (1: 6 tests, 2: 14, 3: 52, 4: 24, 5: 23, 6: 38, 7: 47, 8: 25, 9: 24, 10: 5, 11: 1, 12: 13), pd-lint exit 0.
 
 ## 2026-12-04 00:32+08:00 phase implement -> verify
+
+## 2026-12-04 00:37+08:00 note
+Replays re-run at d9aa26f1 (Task 12 merged), scripts in agent_sandbox/2026-12-04/floor-verify/.
+- Tokens (replay_tokens.py, its independent count rewritten to the new rule: one response per (message.id, requestId) store-wide, each counter at its largest value): 23 sessions, 419 files; all 9 task totals equal the independent count, a second readout changes none, no gaps. The per-task totals add up to 59,764,746, exactly the sum of every response's final figures, so each response counts once at its final values (qa@2026-12-03 23:56+08:00#Q1).
+- Bash (replay_bash.py, 11,797 unique commands): `git merge-base` forms refused as merges 0 (was 172; qa@2026-12-03 23:56+08:00#Q2); `shell.read_only("git merge-base HEAD main")` true. Still refused: 186 with merge text inside an argument or heredoc (backlog 2026-12-04-floor-merges-merge-text-inside) and 60 merge forms the contract refuses by design (23 `gh pr merge <number>`, 1 another repository, the rest compound or unreadable forms).
+- Readout cost: over these 23 sessions, a first readout takes 4.8s and a caught-up readout 6.6s, with a 1.19 MB store; the code at a2257df1 took 2.0s and 1.4s with 0.42 MB. tokens.py:77 rebuilds the whole seen map from the store for every file (_seen_so_far), and _catch_up re-reads the store after every file (tokens.py:156), so a readout grows with files times store size. Handed to verify-change as an assumption to judge.
