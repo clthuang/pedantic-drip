@@ -30,17 +30,26 @@ def _fallback_path():
     return Path(os.environ.get("TMPDIR", "/tmp")) / "pd-floor-gaps.jsonl"
 
 
+def _repository():
+    """The current repository's identity: its store directory's name."""
+    try:
+        return facts._store_dir().name
+    except facts.Unreadable:
+        return None
+
+
 def _fallback_append(entry):
     try:
-        with open(_fallback_path(), "a") as f:
-            f.write(json.dumps(entry) + "\n")
+        with open(_fallback_path(), "a") as f:  # one file per TMPDIR, so every entry names its repository
+            f.write(json.dumps({**entry, "repository": _repository()}) + "\n")
     except OSError:
         pass  # the fallback is best effort; nothing may refuse a tool call
 
 
 def _fallback_gaps():
     try:
-        return [json.loads(line) for line in _fallback_path().read_text().splitlines() if line.strip()]
+        entries = [json.loads(line) for line in _fallback_path().read_text().splitlines() if line.strip()]
+        return [e for e in entries if e.get("repository") == _repository()]
     except (OSError, ValueError):
         return []
 
