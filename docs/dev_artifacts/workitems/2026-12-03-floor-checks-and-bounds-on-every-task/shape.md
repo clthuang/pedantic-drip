@@ -334,7 +334,8 @@ check_problems(record) -> [str]          B4: "checks line <n>" for each malforme
 apply_edit(current, tool_name, tool_input) -> str    the file as it would be after a Write (content) or an
                                          Edit (old_string -> new_string, replace_all honored); old_string absent -> Unreadable
 set_status(text, status) -> str
-Errors: Unreadable (missing, not UTF-8, frontmatter malformed); every caller fails closed, tokens.py records a gap.
+Errors: Unreadable (missing, not UTF-8, frontmatter malformed); check callers fail closed. Token readout handles
+  record errors under tokens.write_record's RecordUnreadable contract.
 Invariants: pure functions; no read of phase, mode or stage (B7); a malformed Results line never counts as a result.
 ```
 
@@ -426,8 +427,9 @@ write_record(task_ref) runs token_use, then rewrites only the record's ## Token 
   StoreUnreadable -> the section is "- total: unknown" and "- gap: <now> to now: facts store unreadable", and a
   readout fallback gap {task, from: now, to: null, reason "store unreadable"} is appended to
   $TMPDIR/pd-floor-gaps.jsonl.
-  A record that can't be read or written -> catch_up's points stand, and RecordUnreadable carries the section to
-  the caller (pd-floor prints it).
+  A record that can't be read or written -> catch_up's points stand, and RecordUnreadable carries the computed
+  section to the caller. The record failure adds no measurement gap and clears none: the section retains any
+  gaps from token_use. pd-floor tokens prints the section under its CommandLine contract.
 Invariants: never refuses a tool call; never raises into the hook; counts each usage line at most once.
 ```
 
@@ -545,7 +547,8 @@ pd-floor result <id> <check> pass|fail [<note>]   the owner's result: exit 1 whe
                                            writer "owner"
 pd-floor log <id> <kind> <text>            the owner's decision-log entry, same rule
 pd-floor tokens [<id>]                     tokens.write_record for <id>, else the active task, then prints the
-                                           section; exit 0, or 1 with the reason on StoreUnreadable
+                                           section; exit 0 after a successful record update; on StoreUnreadable or
+                                           RecordUnreadable, print the section and exit 1 with the reason on stderr
 pd-floor settings <floor dir>              prints the .claude/settings.json "hooks" object of Registration (B8)
 ```
 
@@ -604,7 +607,7 @@ Notes without evidence yet, so no mechanism:
     - a usage line without `gitBranch`;
     - a session run with the config unreadable;
     - a store outage (the `$TMPDIR` gap).
-  - **A record that can't be read:** measurement itself succeeds, so there is no gap; the section `pd-floor tokens` prints carries the total, and the catch-up's points stand.
+  - **A record that can't be read:** assert `tokens.write_record`'s RecordUnreadable contract and `pd-floor tokens`' CommandLine contract. Isolate the record failure with readable reports and store; also retain an existing measurement gap in the returned section.
   - **A Bash reopen of a task's record** from another tree is recorded at that tree's next snapshot.
   - **B7 and the must-not on stage fields:** every B-fixture runs on a record as is, and again with `phase:`, `mode:` and `stage:` in its frontmatter and a different `## Stages`.
   - **B8:** the floor's suite, except `test_floor_installed_pd.py` (which needs pd), runs again against a copy of `plugins/pd/floor/` alone in a temporary directory, with `CLAUDE_PLUGIN_ROOT` unset and the hook registered from `pd-floor settings`. Any import outside the directory fails it.

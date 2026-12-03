@@ -1,5 +1,5 @@
 ---
-from_shape: 5a52b2d89a5d376c7af9c12263626783827910a1
+from_shape: 5749e94c90e6c6c7ed8e7608aa6c8fc3ab3d4ce2
 ---
 # Plan: floor checks and bounds on every task
 
@@ -7,7 +7,7 @@ from_shape: 5a52b2d89a5d376c7af9c12263626783827910a1
 
 ## Plan
 
-Six waves, in import order: shared fixtures, then the three leaf modules, then `tokens.py`, `checks.py`, the hook and the CLI, and last pd's registration beside the end-to-end scenarios. Every task's tests live in `plugins/pd/floor/tests/`.
+Seven waves, in import order: shared fixtures; the three leaf modules; `tokens.py`; `checks.py`; the hook and the CLI; end-to-end scenarios; then pd's registration and the standalone copy. Every task's tests live in `plugins/pd/floor/tests/`.
 
 Shared terms for every task:
 - **Test files:** each is named `test_floor_*.py`, since pytest collects all of `plugins/pd` in one run and needs unique basenames. `conftest.py` puts `plugins/pd/floor/` first on `sys.path`, so tests `import record, facts, tokens, shell, checks`.
@@ -155,7 +155,7 @@ Shared terms for every task:
   - C11 [B10] (fixture: repo, home, transcript): given `(1, 0, 0, 0)` at 10:00 on fresh and then `.partial(...)` of a usage line `(2, 0, 0, 0)` at 10:01, expect total 1 and a gap `{from 10:00, to null, reason unfinished line}`. Complete the line, then read again: expect total 3, counted once, and the gap closed. If the line is never completed, as after a crash, the gap stays open.
   - C12 [B10] (fixture: repo, home, transcript): `register` two sessions, `s1` with `(1, 0, 0, 0)` at 10:00 and `(2, 0, 0, 0)` at 10:02 on fresh, and `s2` with `(4, 0, 0, 0)` at 10:01 on fresh and a subagent file holding `(8, 0, 0, 0)` at 10:03 on fresh. Expect fresh total 15 from 10:00 to 10:03, and the same on a second `token_use`.
   - C13 [B10] (fixture: repo, home, transcript, make_record): given C1's session and fresh's record, make the store's directory unreadable. Expect `token_use` to raise StoreUnreadable, and `write_record` to leave `## Token use` as `- total: unknown` and `- gap: <now> to now: facts store unreadable`, appending `{task 2026-01-02-fresh, from <now>, to null, reason store unreadable}` to `<TMPDIR>/pd-floor-gaps.jsonl`. Restore the store, then call `write_record` again: expect total 21 and `- complete`, the readout fallback gap now closed.
-  - C14 [B10] (fixture: repo, home, transcript, make_record): given C1's session and fresh's record made unreadable with `chmod 000`, expect `write_record` to raise RecordUnreadable carrying the section with total 21, and the store to hold the catch-up's point: after restoring the record, `token_use` gives total 21, not 42.
+  - C14 [B10] (fixture: repo, home, transcript, make_record): given C1's session and fresh's record made unreadable with `chmod 000`, expect `write_record` to raise RecordUnreadable carrying the section with total 21 and `- complete`, no measurement gap added, and the store to hold the catch-up's point. Restore the record and call `write_record`: expect that same section written, total 21, not 42. Repeat in a separate fixture with an additional `(2, 0, 0, 0)` usage line at 10:06, with no `gitBranch` and a distinct message/request key. Both the RecordUnreadable section and the section written after restoring the record must retain total 21 and exactly `- gap: 2026-01-02T10:06:00Z to 2026-01-02T10:06:00Z: no gitBranch`, without `- complete` or any gap caused by the record failure.
 
 ### Wave 4
 
@@ -236,7 +236,7 @@ Shared terms for every task:
   - C9 [B10] (fixture: repo, home, make_record, transcript): (R13) SessionStart for `s1` with alpha's branch present, and `s1`'s transcript holding `(5, 0, 0, 0)` at 10:00 on alpha's branch. Expect `floor_cli("tokens", "2026-01-01-alpha")` to print total 5, a line `- gap: unknown to <the installed fact's ts>: before installation`, and no `- complete`.
   - C10 [B4, B12] (fixture: repo, home, make_record, fake_gh): (R4) on C1's record after a successful done, a `bash_call` of a `python3 -c` that rewrites `status: done` to `status: open`. Expect the merge `bash_call` refused naming `done`. A `bash_call` appending `- review: pass` leaves `pd-floor done` refused naming `review: no result since the last edit` until rev writes the pass with `edit_call`.
   - C11 [B4, B6] (fixture: repo, home, make_record, fake_gh): through `bash_call`, expect each refusal, with `exit` 1 for `pd-floor done` and a refused hook for the merge: `pd-floor done` on a record with no check line names `checks: none listed`; on one with a malformed Checks line beside a valid one, `checks line <n>`; on one whose latest independent `review` result, written by rev with `edit_call` after the last edit, is `- review: fail`, `review: fail`; and `gh pr merge workitem/2026-01-01-alpha` on a done record that lists review and qa but no security check is refused naming `security`, with `gh-ran` absent.
-  - C12 [B10] (fixture: repo, home, make_record, transcript): SessionStart for `s1`, whose transcript holds `(1, 0, 0, 0)` at 10:00 on fresh and then `.partial(...)` of `(2, 0, 0, 0)` at 10:01. Expect `bash_call` of `<floor dir>/pd-floor tokens 2026-01-02-fresh` to print total 1 and `- gap: 2026-01-02T10:00:00Z to now: unfinished line`. After the line is completed, the same call prints total 3 and `- complete`.
+  - C12 [B10] (fixture: repo, home, make_record, transcript): run SessionStart for `s1` with an empty readable transcript and a healthy store; then create and check out `fresh`'s branch and use `write_call` to write `make_record()` to `repo.record_path("2026-01-02-fresh")`. Assert that write is allowed and the record is readable. Append `(1, 0, 0, 0)` at 10:00 on fresh, then `.partial(...)` of `(2, 0, 0, 0)` at 10:01 on fresh, with distinct message/request keys. Run `<floor dir>/pd-floor tokens 2026-01-02-fresh` through `bash_call` in fresh's tree. Expect `pre_exit` 0, `ran` true, command `exit` 0 and `post_exit` 0; both stdout and the record's `## Token use` contents must be exactly `- total: 1 tokens (input + output + cache creation); cache reads: 0; from 2026-01-02T10:00:00Z to 2026-01-02T10:00:00Z` followed by `- gap: 2026-01-02T10:00:00Z to now: unfinished line`, with no `- complete`. Complete the partial line, including its newline, and repeat the call. Expect the same successful hook and command exits; both stdout and the record's section must now be exactly `- total: 3 tokens (input + output + cache creation); cache reads: 0; from 2026-01-02T10:00:00Z to 2026-01-02T10:01:00Z` followed by `- complete`, with no gap. Every byte outside `## Token use` remains unchanged across both readouts.
 
 ### Wave 7
 

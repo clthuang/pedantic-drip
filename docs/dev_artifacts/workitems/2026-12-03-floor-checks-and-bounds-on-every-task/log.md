@@ -485,3 +485,15 @@ Deferred:
 Follow-ups: none
 Decisions: none
 Assumptions: none
+
+## 2026-12-03 16:20+08:00 note
+**Independent assessment at the test-case review cap** by Codex (codex-rescue, gpt-6-astra at xhigh), a fresh instance that neither wrote nor reviewed the plan. It read the roadmap's rulings, shape.md, plan.md, the three review entries and the diffs between cycles, at the frozen commit 7f4fbcfe.
+- **Residue class:** a behavioral change propagated incompletely across its producing contract, callers, test setup and assertions. Cycle 1's answers added gap rules and readout fallbacks; cycle 2 found their endpoints contradictory; cycle 3 found the record-failure split left record.py's errors line and the CLI's exit rule unchanged, and the new replay case unable to tell a written record from a printed fallback.
+- **Proposed operation:** revise. Eight edits keep a record-update failure apart from measurement gaps: record.py's errors line defers to write_record's RecordUnreadable contract; RecordUnreadable adds and clears no gap; `pd-floor tokens` prints the section and exits 1 on StoreUnreadable or RecordUnreadable; Task 5 C14 asserts no gap is added and an existing gap survives; Task 9 C12 writes fresh's record through the hook and asserts the exact section in stdout and in the record, with exit 0; plan.md's wave summary says seven waves; `from_shape:` follows.
+- **Invariants:** all 11 tasks, 7 waves and 87 cases kept; every B<n> keeps a producing contract and a faithful case; the signed-off Requirements are byte-identical; no rule of the owner's changes.
+
+## 2026-12-03 16:20+08:00 decision
+answers: capped@2026-12-03 16:09+08:00
+Q: which operation settles the test-case review's cap?
+A (conductor): applied as the independent assessor proposed (note@2026-12-03 16:20+08:00): revise, with its exact wording for shape.md's record.py errors line, RecordUnreadable, the `pd-floor tokens` row and the Test strategy line, and plan.md's Task 5 C14, Task 9 C12 and wave summary. The shape blob it computed (5749e94c) matches the applied edit. No signed-off Requirements text changed.
+Closes: review@2026-12-03 16:09+08:00#PN5, review@2026-12-03 16:09+08:00#PN6
