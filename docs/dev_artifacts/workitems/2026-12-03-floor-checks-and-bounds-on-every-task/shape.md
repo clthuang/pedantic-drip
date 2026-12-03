@@ -33,7 +33,7 @@ The owner judges at the sign-off whether any expectation draws on it.
 ### Goals
 
 - **One floor at every size.** Three mechanical checks hold every task to the rigor floor, whatever its size, and whether or not the method is loaded. The trial's two arms run on the same floor.
-- **A done check that doesn't take the task's word for it.** It runs each runnable check itself, and it counts only results written by an agent that isn't one of the task's executors.
+- **A done check that doesn't take the task's word for it.** It runs each runnable check itself, and it counts only independent results.
 - **Limits a task can't argue with.** A token budget on each task, and a stop after a check's third failed round.
 - **One record per task** that the checks, the method and the trial all read.
 
@@ -75,6 +75,8 @@ The owner judges at the sign-off whether any expectation draws on it.
 - **A task's executors:** every agent observed editing a file that isn't a task record while the task was active.
 - **Independent:** written by the owner, or by an agent the checks observed that isn't one of the task's executors. The done check's own passing run of a check's command is independent too.
 - **Last observed edit:** the task's last observed edit to a file that isn't a task record.
+- **Reopen:** setting a `done` task's status to anything other than `done`.
+- **Result:** a check result written into the record, or the done check's own run of a check's command, which passes on exit 0.
 - **Round:** one run of a check's command by the done check, or one result written for a check without a command. A run outside the done check isn't a round.
 - **What this item ships:** the three floor checks (start, done and merge), the budget bound, the loop stop and the log check.
 - **Active project:** a project with the configuration of what this item ships; Design fixes who writes it. Every task in an active project is held to the floor. In any other project, none of it runs.
@@ -83,7 +85,7 @@ The owner judges at the sign-off whether any expectation draws on it.
 - **Merge:** merging a root task's work into the base branch; Design fixes where a root task's work lives.
 - **Fixtures:** each expectation runs on fixture records, fixture observations and a fixture configuration. Each has a case that must be refused.
 - **Refusal:** a non-zero exit, with a message naming the task, the check, and the missing or failing part.
-- **Fail closed:** any part of what this item ships that crashes, doesn't finish, or can't read what it needs (a record, the observed facts, or an active project's configuration), refuses.
+- **Fail closed:** any part of what this item ships that crashes, doesn't finish, or can't read what it needs (a record, the observed facts, or an active project's configuration), refuses what it would otherwise check.
 
 **The floor checks.**
 
@@ -93,11 +95,11 @@ B2: a task record with no DoD line -> the start check refuses it, naming `DoD`. 
 
 B3: in an active project, any edit to a file that isn't a task record, while the active task's record fails the start check or no task is active -> the edit is refused. The message names the task, or "no task", and the failing part. (roadmap: no start without a why and a done)
 
-B4: setting a task's status to `done`, unless both of these hold -> refused, naming the first that fails, or independence in B5's case (roadmap: no done without an independent check result; essay, lines 398-400; today's stale-QA rule):
-- **Runnable checks:** every listed check with a command was run by the done check itself, and exited 0, after the task's last observed edit.
-- **Results:** at least one passing independent result after the last observed edit and the last reopen, and no listed check whose latest such result fails.
+B4: setting a task's status to `done`, unless the record lists at least one check and every listed check passes, after the task's last observed edit and its last reopen -> refused, naming the first check that fails, or independence in B5's case (roadmap: no done without an independent check result; essay, lines 398-400; today's stale-QA rule):
+- **A check with a command:** the done check runs it itself, and it exits 0.
+- **A check without one:** its latest result passes, and was written independently.
 
-Results for checks the record doesn't list, and results whose writer the checks didn't observe, don't count.
+Results for checks the record doesn't list, and results whose writer the checks didn't observe, don't count. A malformed decision-log entry refuses too, naming the line (B13).
 
 B5: setting a task's status to `done` when every passing result was written by one of the task's executors -> refused, naming independence rather than a missing result. (roadmap: an independent check)
 
@@ -107,17 +109,17 @@ B7: B1 to B6 and B10 to B13, run on a task record with today's work-item frontma
 
 B8: B1 to B6 and B10 to B13, run with only what this item ships installed (no other pd hook, skill or agent, and no user-level CLAUDE.md) -> each gives the same result as in B7. The default budget is read from the active project's configuration. (roadmap: the clean room; the control arm)
 
-B9: B1 to B6 and B10 to B13, run in an active project with the pd release that ships this item installed -> each holds. Today's hook and phase-gate tests still pass unchanged. A work item started before the release is a root task: its next edit is refused unless its task record passes the start check. Its existing `log.md` isn't its decision log, and the checks' observations start at the release. (roadmap: shipped in installed pd; "Re-cut around principles": nothing is removed before the trial)
+B9: B1 to B6 and B10 to B13, run in an active project with the pd release that ships this item installed -> each holds. Today's hook and phase-gate tests still pass unchanged. A work item started before the release is a root task: its next edit is refused unless its task record passes the start check. The checks' observations start at the release. A work item's `log.md` isn't its decision log. (roadmap: shipped in installed pd; "Re-cut around principles": nothing is removed before the trial)
 
 **The budget.**
 
-B10: a task whose observed token use is at or above its budget -> while it is the active task, every tool call except reading or writing a task record is refused. The bound writes one `escalation` entry each time the task reaches its budget, at the first refusal. Below the budget, calls are allowed. (roadmap: a token budget for each task; essay, lines 394-396)
+B10: a task whose observed token use is at or above its budget -> while it is the active task, every tool call except reading or writing a task record is refused. The bound writes one `escalation` entry each time the task reaches its budget, at the first refusal. Below the budget, calls are allowed. The done check's own runs aren't refused. (roadmap: a token budget for each task; essay, lines 394-396)
 
-B11: a change to an existing budget by one of the task's executors -> refused, naming `budget`. A budget written when the record is created isn't a change. A task with no budget of its own and no configured default -> the start check refuses it, naming `budget`. (roadmap: a token budget for each task; essay: a limit the run can talk itself past is not a limit)
+B11: a change to an existing budget by one of the task's executors, removing it included -> refused, naming `budget`. A budget written when the record is created isn't a change. A task with no budget of its own and no configured default -> the start check refuses it, naming `budget`. (roadmap: a token budget for each task; essay: a limit the run can talk itself past is not a limit)
 
 **The capped loop's stop.**
 
-B12: a fourth round of a check on a task whose last three rounds of that check failed, with no `assessment` entry since the first of them written by an agent that isn't one of the task's executors -> refused, naming the cap. After such an entry, the count starts again for every check on the task. (capped loop: the assessment replaces a fourth round)
+B12: a fourth round of a check on a task whose last three rounds of that check failed, with no independent `assessment` entry since the first of them -> refused, naming the cap. After such an entry, the count starts again for every check on the task. (capped loop: the assessment replaces a fourth round)
 
 **The decision log's minimum.**
 
@@ -145,7 +147,7 @@ B13: a decision-log entry of any kind, in the format Design fixes -> the log che
 - **A refusal storm:** one `escalation` entry each time the budget is reached, not one per refused call (B10).
 - **The budget bound unable to read token use:** it refuses every call except reading or writing a task record (fail closed).
 - **A project without the configuration:** nothing is checked or bounded there (Terms, active project).
-- **An active project whose configuration can't be read:** every edit is refused (fail closed).
+- **An active project whose configuration can't be read:** every edit B3 checks is refused (fail closed).
 - **An executor running a check's command while it works:** not a round (B12).
 
 **Must-nots.**

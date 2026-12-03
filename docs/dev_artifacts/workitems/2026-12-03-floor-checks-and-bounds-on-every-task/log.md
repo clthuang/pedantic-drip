@@ -183,3 +183,27 @@ Verdict: changes requested (10 blocker, 33 minor). Commit: c54719d7 (calvin read
 - N41 warning shape.md — conductor: the budget bounds the loop overall; the breakdown is the method's (1a-ii).
 - N42 warning shape.md — conductor: from a write made before the release, or while the log check wasn't installed.
 - N43 warning shape.md — conductor: the owner, at the sign-off and the merge review.
+
+## 2026-12-03 10:55+08:00 review C2 narrowed — calvin-runner (fallback: no)
+Verdict: changes requested (4 blocker, 16 minor); cycle 1's 43 rows resolved, 28 in the text and 15 minor ones in the log. Commit: 6b51df3f (calvin read snapshots). Ledger: agent_sandbox/2026-12-03/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-narrowed-cycle-2.md. Every row was the conductor's.
+Closes: review@2026-12-03 10:47+08:00#N9, review@2026-12-03 10:47+08:00#N14, review@2026-12-03 10:47+08:00#N15, review@2026-12-03 10:47+08:00#N19, review@2026-12-03 10:47+08:00#N21, review@2026-12-03 10:47+08:00#N22, review@2026-12-03 10:47+08:00#N27, review@2026-12-03 10:47+08:00#N30, review@2026-12-03 10:47+08:00#N35, review@2026-12-03 10:47+08:00#N36
+- N44 blocker shape.md — conductor: Terms: a result includes the done check's own run; B4: a check with a command passes on that run.
+- N45 blocker shape.md — conductor: B4 is restated: every listed check passes; a check without a command needs its latest result to pass and be independent.
+- N46 warning shape.md — conductor: B4: every listed check must pass, so a listed review with no result stops done.
+- N47 warning shape.md — conductor: B4 names the first check that fails.
+- N48 warning shape.md — conductor: Goals: independent results, as the Terms define them.
+- N49 warning shape.md — conductor: B4: the task's.
+- N50 warning shape.md — conductor: setting `done` again runs the done check again.
+- N51 warning shape.md — conductor: results written before the release weren't observed, so they don't count; new ones are needed.
+- N52 warning shape.md — conductor: B9: a work item's `log.md` isn't its decision log; Design fixes where the decision log lives.
+- N53 blocker shape.md — conductor: Terms: a reopen is setting a `done` task to any other status.
+- N54 warning shape.md — conductor: B10: the done check's own runs aren't refused.
+- N55 warning shape.md — conductor: out: a new task record is 1a-tree's, and forging is out under decision-2@2026-12-03 10:37+08:00.
+- N56 warning shape.md — conductor: B11 is a bound the essay demands; an honest agent can still raise its own budget by mistake.
+- N57 warning shape.md — conductor: B11: removing a budget is a change.
+- N58 blocker shape.md — conductor: B12: an independent `assessment` entry, which includes the owner's.
+- N59 warning shape.md — conductor: B4: a malformed entry refuses too, naming the line.
+- N60 warning shape.md — conductor: Terms: a part that fails closed refuses what it would otherwise check; the configuration edge case refuses the edits B3 checks.
+- N61 warning shape.md — conductor: the task stays `done`; B6 refuses its merge until new results pass.
+- N62 warning shape.md — conductor: resolved by B4's restatement.
+- N63 warning shape.md — conductor: B10: the bound writes the entry itself, so the roadmap's escalation part holds by construction.
