@@ -20,8 +20,10 @@ roadmap:
     after: [yolo-baseline-on-a-real-item]
   - workitem: workitems/2026-12-02-principles-method-for-every-task
     after: [floor-checks-and-bounds-on-every-task]
+  - planned: method-probes-gate-the-trial
+    after: [floor-checks-and-bounds-on-every-task, principles-method-for-every-task]
   - planned: emergence-trial-on-past-problems
-    after: [principles-method-for-every-task]
+    after: [method-probes-gate-the-trial]
   - planned: retire-machinery-the-trial-makes-redundant
     after: [emergence-trial-on-past-problems]
   - planned: decisions-questions-and-constitution
@@ -35,7 +37,7 @@ roadmap:
 
 ## Now
 
-1a is split in two (decision@2026-12-03 04:15+08:00 in `principles-method-for-every-task`'s log). Next: create `floor-checks-and-bounds-on-every-task` (1a-i) and run its Criteria; `principles-method-for-every-task` (1a-ii) continues its Criteria beside it. The trial's picks are made and sealed (that item's log).
+1a is split in three (decision@2026-12-03 04:15+08:00 and decision@2026-12-03 09:50+08:00 in `principles-method-for-every-task`'s log). Next: create `floor-checks-and-bounds-on-every-task` (1a-i) and run its Criteria; `principles-method-for-every-task` (1a-ii) re-runs its Criteria on the method text beside it; `method-probes-gate-the-trial` (1a-iii) follows both. The trial's picks are made and sealed (that item's log).
 
 ## Links
 
@@ -153,20 +155,21 @@ roadmap:
 
 **Order.**
 0. **yolo-baseline-on-a-real-item** runs one real work item, named by the owner, under today's pd with YOLO on, and records the baseline above.
-1. **1a, in two work items** (the owner's split, decision@2026-12-03 04:15+08:00 in `principles-method-for-every-task`'s log). Together they write what the trial needs, as an extension of `docs/workflow-principles.md`, and installed pd ships both. Each one's Design decides where its part lives.
+1. **1a, in three work items** (the owner's split, decision@2026-12-03 04:15+08:00, and the breakdown at 1a-ii's calvin cap, decision@2026-12-03 09:50+08:00, both in `principles-method-for-every-task`'s log). Together they write what the trial needs, as an extension of `docs/workflow-principles.md`, and installed pd ships both. Each one's Design decides where its part lives.
    - **1a-i, floor-checks-and-bounds-on-every-task,** builds what a script can check. Its expectations run on fixture task records, each with a case that must be refused:
      - **The task record:** the fields every task carries, which the checks, the method's probes and the trial read: its why, its DoD lines, its parent and status, its executor, its size judgment and the stages chosen, its check results (each with its round, the author of its cases and the agent that recorded its verdict), and its decision log, whose entries each carry a kind (decision, split, escalation, combine, assessment).
      - **The floor checks, attached to tasks:** 1a builds the three mechanical checks in the floor ruling above, firing on any task instead of a phase exit, and ships them in installed pd. They replace today's phase-exit checks that enforce the floor; they don't run beside them. The trial's control arm runs them too.
      - **The decision log's minimum,** for the trial: where a task's decision log lives, and its one-line entry. 1b adds the full record.
      - **A token budget for each task.** The budget and the depth cap are mechanical bounds that 1a builds beside the floor checks (`docs/workflow-principles.md:394-395`). A task that reaches either one stops and escalates. The clean room allows the floor checks and these bounds, and no other hooks.
      - **The capped loop's stop** (decision@2026-12-03 00:55+08:00 in 1a's log): after a check's third failed round, no fourth round runs on the task.
-   - **1a-ii, principles-method-for-every-task,** writes the method. Its expectations are probes of a fresh agent given only the method and a synthetic task:
+   - **1a-ii, principles-method-for-every-task,** writes the method. Its expectations are an independent section-by-section review, a search for pd references, and calvin. The method covers:
      - **The task contract:** the why, the measurable DoD, the principles and examples the task works from, and clarifying upward when any is missing.
      - **Each stage's objective and check,** where the check is never written by the stage's executor (`docs/workflow-principles.md:197-199`).
      - **Explicit sizing rules,** including a minimum depth for security and data-migration work (today's list: the secretary's depth rules). A task that fails is split, rather than its size being trusted to the agent's self-judgment. Whether the essay's "the plan still reaches the executor as its own hand-off" (`docs/workflow-principles.md:46-48`) still holds for a small change is part of 1a's delta, and the small test above passes either way.
      - **When a task stops splitting,** and a cap on depth. Each split gets its own record (the owner's "ticket", decision@2026-12-01 21:19+08:00). The parent verifies and QAs its children's combined work, and pushes back when changes are needed (same decision).
      - **When a capped loop doesn't pass** (decision@2026-12-03 00:55+08:00 in 1a's log). Calvin not passing after 3 rounds triggers a holistic review of the task's scope and a further breakdown. A review or QA agent not passing after 3 rounds triggers a holistic assessment of the scope, the design and the approach. Either replaces a fourth round or a sign-off past the cap.
      - **The delta** beyond the 15 principles `docs/workflow-principles.md` already states, without restating them.
+   - **1a-iii, method-probes-gate-the-trial,** builds a probe harness and runs its probes before the trial. Each probe gives a fresh agent only the method and a synthetic task in a toy repository, and a script reads the outcome. Its Criteria state what a probe run reports, and its Design fixes how a run is observed. Scripted stand-in runs prove the harness without a live agent. A probe failure sends the method back to 1a-ii. Its starting point is B1-B9 of commit 645ceab9 and calvin cycle 3's ledger on them.
 
    Calvin reads the method before the trial.
 2. **emergence-trial-on-past-problems** runs the trial above.

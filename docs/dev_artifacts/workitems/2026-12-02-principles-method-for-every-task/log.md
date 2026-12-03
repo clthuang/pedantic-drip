@@ -233,3 +233,15 @@ Assumptions: none
   - **Option 1:** the method text in this item, with a separate probes item whose Criteria state what a probe run reports and whose Design fixes the mechanics. The harness can be proven on scripted stand-in runs, with no live agent.
   - **Option 2:** the method text only, with the trial as the first behavioural test.
 - **The same class in 1a-i's draft.** Its edit-ownership, token-use and round-counting lines carry mechanics too. They move to its Design, and the shared labels, stage names and entry kinds move to 1a-i, as the task record's format.
+
+## 2026-12-03 09:50+08:00 decision
+Q: calvin capped on 1a-ii after 3 cycles (27, 16, 8 blockers), and the scope review found the open rows ask how the probe harness observes a run. How should 1a-ii break down?
+A (user, verbatim): "Method + probes item (Recommended)"
+answers: capped@2026-12-03 04:40+08:00
+Closes: review@2026-12-03 04:40+08:00#C70, review@2026-12-03 04:40+08:00#C86, review@2026-12-03 04:40+08:00#C87, review@2026-12-03 04:40+08:00#C90, review@2026-12-03 04:40+08:00#C92, review@2026-12-03 04:40+08:00#C97, review@2026-12-03 04:40+08:00#C98, review@2026-12-03 04:40+08:00#C101
+
+This item keeps the method text, proven by an independent section-by-section review, a no-pd search and calvin on the method. A new roadmap item, `method-probes-gate-the-trial` (1a-iii), takes the harness and the probes (B1-B9 of commit 645ceab9). Its Criteria state what a probe run reports, and its Design fixes the mechanics the 8 blockers asked about (ledger `agent_sandbox/2026-12-03/2026-12-02-principles-method-for-every-task/calvin-cycle-3.md`). The re-scoped criteria here start a fresh calvin count at cycle 1.
+
+## 2026-12-03 09:50+08:00 decision-2
+Q: once the breakdown is in the roadmap, merge PR #52 (docs only, no review, with 1a-ii's unsigned criteria) when CI passes?
+A (user, verbatim): "Merge when CI passes (Recommended)"

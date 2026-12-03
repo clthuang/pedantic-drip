@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-1a is split in two (decision@2026-12-03 04:15+08:00). This item is 1a-ii, the method: `shape.md` `## Requirements` holds its draft (B1-B11), and calvin runs next. Its Execute waits for `floor-checks-and-bounds-on-every-task` (1a-i), whose draft criteria are B1-B16 of commit 2bd1a4a9. The roadmap's split reaches main by PR before 1a-i is created.
+1a is split in three (decision@2026-12-03 09:50+08:00). This item is 1a-ii, the method's text: `shape.md` `## Requirements` holds its re-scoped draft (B1-B5), and its calvin count restarts at cycle 1. 1a-i (`floor-checks-and-bounds-on-every-task`) is created from main once PR #52 merges; 1a-iii (`method-probes-gate-the-trial`) takes the probes, starting from B1-B9 of commit 645ceab9.
 
 ## Links
 
