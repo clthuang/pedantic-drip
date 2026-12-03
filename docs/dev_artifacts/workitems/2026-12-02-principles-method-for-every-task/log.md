@@ -245,3 +245,42 @@ This item keeps the method text, proven by an independent section-by-section rev
 ## 2026-12-03 09:50+08:00 decision-2
 Q: once the breakdown is in the roadmap, merge PR #52 (docs only, no review, with 1a-ii's unsigned criteria) when CI passes?
 A (user, verbatim): "Merge when CI passes (Recommended)"
+
+## 2026-12-03 09:59+08:00 review C1 re-scoped — calvin-runner (fallback: no)
+Verdict: changes requested (14 blocker, 22 minor). Commit: 992a0d2c. Ledger: agent_sandbox/2026-12-03/2026-12-02-principles-method-for-every-task/calvin-method-cycle-1.md. The first cycle of the re-scoped count (decision@2026-12-03 09:50+08:00). Every row was the conductor's.
+- M1 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the exposure paragraph: a trace shows a source, not the screenshot's absence; the owner judges that at sign-off.
+- M2 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Goals fix the minimum (at least `medium`, all five stages) from the secretary rule, and the method states it in its own words, pointing at nothing.
+- M3 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Goals: the method says what an agent does when 1a-i's depth cap stops a split; the coverage table has a row for it.
+- M4 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: "keeps failing" is the capped-loop rule's three rounds, which the coverage table covers.
+- M5 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: must-nots: calvin isn't a pd component, so B1's pd-step column doesn't flag it; the clean room is the trial's question.
+- M6 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Goals no longer name a fix stage; the audit principle is a coverage row.
+- M7 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the user story is 1a-iii's to test.
+- M8 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Terms: the version under check is one commit that B1-B4 all read; a calvin cycle's revision becomes the version (edge case).
+- M9 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Terms: a writer is any agent whose commit changes the method.
+- M10 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Terms: a section is a heading and its text up to the next heading.
+- M11 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B1: two tables, the sections table and the coverage table, each naming its row.
+- M12 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B1: a sentence that repeats an essay sentence is listed with that essay line, and the column must be empty.
+- M13 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B1: one coverage row per clause, each quoting the method sentence that covers it.
+- M14 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Goals point to the three lists, and the coverage table reads those lists; the delta bullet is the sections table.
+- M15 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Terms: the method excludes the amendment; B1 checks the amendment, and B4 reads both.
+- M16 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B1: the reviewer quotes the amendment and says whether it matches Scope.
+- M17 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B1's pd-step column catches what the search misses.
+- M18 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B3 reads 1a-i's format as merged on main; Scope: B3 runs once it is.
+- M19 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B3: backticked occurrences.
+- M20 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B3: the method lists no labels itself, backticks the ones it uses, and every backticked word that isn't a path or command is in 1a-i's lists (entry kinds included).
+- M21 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B3: 1a-i's format is the home, and the method points to it.
+- M22 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B4: a blocker is a question an agent following the method would have to guess the answer to.
+- M23 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B4: the count starts at this re-scope's first cycle; B5 starts a new count, scoped to the change.
+- M24 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the specifying stage's calvin loop sets the bar; the roadmap names calvin as the reader.
+- M25 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B4: a breakdown by topic; earlier caps don't count (decision@2026-12-03 09:50+08:00).
+- M26 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: edge case: B1 failing three times takes the capped-loop rule's review branch.
+- M27 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B4: closes with a `decision` entry naming the replacements.
+- M28 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B5: this item closes when B1-B4 pass, and a later change reopens it.
+- M29 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B5: any change to the method's text, whatever its cause.
+- M30 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Scope: installed pd ships the method beside the essay, and the clean room gets both.
+- M31 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Scope: "one agent both plans and executes".
+- M32 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: Scope: no task in this item's plan touches 1a-iii's files.
+- M33 blocker docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: must-not: no essay sentence is repeated, and the edge case that allowed a full copy is gone.
+- M34 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: the must-not points to B1's coverage of the roadmap's stage bullet.
+- M35 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: B1's sections table flags examples that name another project.
+- M36 warning docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/shape.md — conductor: "This item's place": whether the method works is for 1a-iii and the trial.
