@@ -59,30 +59,10 @@ def _read(path):
 
 # ---- snapshots of a tree (D5) ---------------------------------------------------------------
 
-def _stamp(root, path):
-    try:
-        st = os.stat(Path(root) / path)
-        return [st.st_mtime_ns, st.st_size]
-    except OSError:
-        return [None, None]
-
-
 def _snapshot(root, record_path):
     head = (_git(root, "rev-parse", "HEAD") or "").strip()
     branch = (_git(root, "symbolic-ref", "-q", "HEAD") or "").strip()
-    tokens_z = _git_required(root, "status", "--porcelain=v1", "-z", "--untracked-files=all").split("\0")
-    paths, i = {}, 0
-    while i < len(tokens_z):
-        entry = tokens_z[i]
-        i += 1
-        if not entry:
-            continue
-        xy, path = entry[:2], entry[3:]
-        if xy[0] in "RC" and i < len(tokens_z):
-            paths[tokens_z[i]] = [None, None, "removed"]
-            i += 1
-        paths[path] = _stamp(root, path) + [xy]
-    return {"head": head, "branch": branch, "paths": paths,
+    return {"head": head, "branch": branch, "paths": facts.tree_paths(root),
             "record": _read(record_path) if record_path else None}
 
 
@@ -154,8 +134,8 @@ def _refusal(task_ref, part, check=None):
 # ---- the events -------------------------------------------------------------------------------
 
 def _context(data):
-    """(directory, root, config, task_ref) of the tree the call acts on; None when the floor is off
-    there; a Verdict when the call must be refused."""
+    """(directory, root, config, task_ref, store) of the tree the call acts on, `store` being the facts read
+    now; None when the floor is off there; a Verdict when the call must be refused."""
     if data["tool_name"] == "Bash":
         directory = Path(data["cwd"])
     else:
@@ -171,11 +151,11 @@ def _context(data):
         return None
     os.chdir(root)  # the facts store is this repository's
     try:
-        facts.read()
+        store = facts.read()
         task_ref = facts.active_task(directory, config.artifacts_root)
     except (facts.Unreadable, OSError) as e:
         return _refusal(None, f"facts store unreadable ({e})")
-    return directory, root, config, task_ref
+    return directory, root, config, task_ref, store
 
 
 def _mixes_task_change(command):
@@ -188,7 +168,7 @@ def _mixes_task_change(command):
         shell._words_read_only(w) and all(x == "/dev/null" for x in t) for w, t in others)
 
 
-def _pre_bash(data, root, config, task_ref):
+def _pre_bash(data, root, config, task_ref, store):
     command = data["tool_input"]["command"]
     found = shell.merges(command, data["cwd"], config.base)
     if isinstance(found, shell.Refused):
@@ -204,7 +184,7 @@ def _pre_bash(data, root, config, task_ref):
     if _mixes_task_change(command):
         return _refusal(task_ref, "one task per call")
     snapshot = _snapshot(root, task_ref.record_path if task_ref else None)
-    snapshot.update(root=str(root), task=task_ref.id if task_ref else None,
+    snapshot.update(root=str(root), task=task_ref.id if task_ref else None, facts_before=len(store),
                     record_path=str(task_ref.record_path) if task_ref else None)
     _save(_pending_dir() / f"{data['tool_use_id']}.json", snapshot)
     return None
@@ -232,9 +212,9 @@ def pre(data):
         return 0
     if isinstance(context, checks.Verdict):
         return _refuse(data, context)
-    directory, root, config, task_ref = context
+    directory, root, config, task_ref, store = context
     if data["tool_name"] == "Bash":
-        verdict = _pre_bash(data, root, config, task_ref)
+        verdict = _pre_bash(data, root, config, task_ref, store)
     else:
         verdict = _pre_file(data, directory, root, config, task_ref)
     return _refuse(data, verdict) if verdict else 0
@@ -260,7 +240,7 @@ def post_file(data):
     context = _context(data)
     if not isinstance(context, tuple):
         return 0
-    directory, root, config, task_ref = context
+    directory, root, config, task_ref, _ = context
     if task_ref is None:
         return 0
     path, writer = _target(data), _writer(data)
@@ -279,7 +259,7 @@ def post_bash(data):
     context = _context(data)
     if not isinstance(context, tuple):
         return 0
-    _, root, _, current = context
+    _, root, _, current, store = context
     pending_file = _pending_dir() / f"{data['tool_use_id']}.json"
     pending = _load(pending_file)
     if pending is None:
@@ -294,7 +274,9 @@ def post_bash(data):
         if after["head"] != pending["head"] and after["branch"] == pending["branch"]:
             diff = _git_required(root, "diff", "--name-only", "-z", pending["head"], after["head"])
             changed += [p for p in diff.split("\0") if p]
-        _edit_facts(data, root, writer, task, changed)
+        written_by_checks = {p for f in store[pending["facts_before"]:] if f["kind"] == "run" and f["task"] == task
+                             for p in f.get("wrote", [])}  # a done in this call ran them; they aren't edits
+        _edit_facts(data, root, writer, task, [p for p in changed if p not in written_by_checks])
         if saved and saved["branch"] == pending["branch"] and saved.get("task") == task:
             _edit_facts(data, root, "unattributed", task, _differing(saved["paths"], pending["paths"]))
             _record_facts(data, "unattributed", task, saved["record"], pending["record"], False)

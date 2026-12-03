@@ -3,6 +3,7 @@ import contextlib
 import fcntl
 import hashlib
 import json
+import os
 import re
 import subprocess
 from collections import namedtuple
@@ -100,6 +101,33 @@ def is_observed(path, root):
         return False
     code, _ = _git(root, "check-ignore", "-q", "--", str(rel))
     return code == 1 and not is_record(path, active(root).artifacts_root)
+
+
+def _stamp(root, path):
+    try:
+        st = os.stat(Path(root) / path)
+        return [st.st_mtime_ns, st.st_size]
+    except OSError:
+        return [None, None]
+
+
+def tree_paths(root):
+    """{path: [mtime, size, status]} for every path `git status` lists in the tree; Unreadable when git can't say."""
+    code, out = _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+    if code != 0:
+        raise Unreadable(f"git status failed in {root}")
+    tokens_z, paths, i = out.split("\0"), {}, 0
+    while i < len(tokens_z):
+        entry = tokens_z[i]
+        i += 1
+        if not entry:
+            continue
+        xy, path = entry[:2], entry[3:]
+        if xy[0] in "RC" and i < len(tokens_z):
+            paths[tokens_z[i]] = [None, None, "removed"]
+            i += 1
+        paths[path] = _stamp(root, path) + [xy]
+    return paths
 
 
 def _store_dir():
