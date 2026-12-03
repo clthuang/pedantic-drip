@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: specify
+phase: design
 mode: standard
 stage: production
 branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
@@ -14,7 +14,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 ## Now
 
-Back in Criteria for one change (decision@2026-12-03 12:07+08:00): the owner ruled token use is measured, not budgeted, so B10-B11's budget stop became faithful measurement (the new B10). Next: one scoped calvin cycle on the change, then the owner's sign-off again, then Design.
+Contracts (`phase: design`): the owner signed off the criteria again (B1-B12, decision@2026-12-03 13:03+08:00), with token use measured, not budgeted. Next: `## Design` in `shape.md`: the task record's format and where records live; how the checks observe edits, writers and command runs; how token measurement captures, attributes and stores usage; and an active project's configuration. Then the review call, Codex first.
 
 ## Links
 

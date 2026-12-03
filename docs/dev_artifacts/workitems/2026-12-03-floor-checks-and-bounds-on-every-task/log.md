@@ -323,3 +323,10 @@ answers: capped@2026-12-03 12:20+08:00
 Q: which operation settles the measurement cap?
 A (conductor): applied as the independent assessor proposed (note@2026-12-03 12:25+08:00): revise, with B10 replaced by its wording. There's no owner approval step, per decision@2026-12-03 12:07+08:00 in the roadmap. The control is the owner's sign-off on the revised criteria, then Design's review.
 Closes: review@2026-12-03 12:15+08:00#M23, review@2026-12-03 12:20+08:00#M23, review@2026-12-03 12:20+08:00#M35, review@2026-12-03 12:20+08:00#M36
+
+## 2026-12-03 13:03+08:00 decision
+Q: criteria signed off?
+A (user, verbatim): "Signed off (Recommended)"
+This is the re-sign-off after the token-measurement change (B10). The owner read shape.md (B1-B12) in the browser.
+
+## 2026-12-03 13:03+08:00 phase specify -> design
