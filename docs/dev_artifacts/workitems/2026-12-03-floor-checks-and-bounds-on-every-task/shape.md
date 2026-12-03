@@ -85,9 +85,9 @@ The owner judges at the sign-off whether any expectation draws on it.
 - **Active task:** the task a session works on. Design fixes how the checks find it.
 - **Done:** setting the record's status to `done`.
 - **Merge:** merging a root task's work into the base branch; Design fixes where a root task's work lives.
-- **Fixtures:** each expectation runs on fixture records, fixture observations and a fixture configuration. Each has a case that must be refused.
+- **Fixtures:** each expectation runs on fixture records, fixture observations and a fixture configuration. Each has a case that must be refused, except B10, whose negative case is a gap that must be recorded.
 - **Refusal:** a non-zero exit, with a message naming the task, the check, and the missing or failing part.
-- **Fail closed:** any part of what this item ships, except token measurement, that crashes, doesn't finish, or can't read what it needs (a record, the observed facts, or an active project's configuration), refuses what it would otherwise check.
+- **Fail closed:** any part of what this item ships, except token measurement (which records a gap instead, B10), that crashes, doesn't finish, or can't read what it needs (a record, the observed facts, or an active project's configuration), refuses what it would otherwise check.
 
 **The floor checks.**
 
@@ -101,7 +101,7 @@ B4: setting a task's status to `done`, unless the record lists at least one chec
 - **A check with a command:** the done check runs it itself, and it exits 0.
 - **A check without one:** its latest result passes, and was written independently.
 
-Results for checks the record doesn't list, and results whose writer the checks didn't observe, don't count. A malformed decision-log entry refuses too, naming the line (B13).
+Results for checks the record doesn't list, and results whose writer the checks didn't observe, don't count. A malformed decision-log entry refuses too, naming the line (B12).
 
 B5: setting a task's status to `done` when a listed check without a command has passing results only from the task's executors -> refused, naming independence for that check rather than a missing result. (roadmap: an independent check)
 
@@ -115,7 +115,7 @@ B9: B1 to B6 and B10 to B12, run in an active project with the pd release that s
 
 **Token use.**
 
-B10: fixture usage reports for the agents working while a task is active -> the task's record shows token use equal to their sum, written by the checks; usage while another task was active isn't counted. A report the checks can't read is recorded as a gap for its period, never as zero. No tool call is refused for token use. (decision-3@2026-12-03 12:07+08:00 in the roadmap: "make sure we log token spent for each task faithfully")
+B10: fixture usage reports for the sessions in which a task is the active task -> the task's record shows token use equal to their sum, written by the checks. Usage in a session where another task is active isn't counted, and usage with no active task is recorded as unattributed. A report that is missing or can't be read, or a period the measurement missed because it crashed or didn't finish, is a gap: the record shows the sum of the readable reports, marked incomplete, with each gap's period. A gap is never counted as zero. For a work item started before the release, its usage before the release is one such gap. No tool call is refused for token use. (roadmap, decision-3@2026-12-03 12:07+08:00: "make sure we log token spent for each task faithfully")
 
 **The capped loop's stop.**
 
@@ -146,11 +146,11 @@ B12: a decision-log entry of any kind, in the format Design fixes -> the log che
 - **An edit after `done`:** allowed while the record passes the start check. B6 then refuses the merge until the task is set `done` again, which runs B4 again.
 - **A usage report missing or unreadable:** a gap is recorded for its period, and nothing is refused (B10).
 - **A project without the configuration:** nothing is checked or bounded there (Terms, active project).
-- **An active project whose configuration can't be read:** every part of what this item ships refuses what it checks (fail closed).
+- **An active project whose configuration can't be read:** every part of what this item ships refuses what it checks, except token measurement, which records a gap (fail closed).
 - **An executor running a check's command while it works:** not a round (B11).
 
 **Must-nots.**
-- **No token budget stops a task.** A limit set without data would stop good work or let bad work through (decision-3@2026-12-03 12:07+08:00 in the roadmap).
+- **What this item ships stops no task for token use.** A limit set without data would stop good work or let bad work through (decision-3@2026-12-03 12:07+08:00 in the roadmap). Today's token cap in `pd-stop-gate.sh` keeps running, as B9 requires, until the retirement item decides.
 - **No check keyed to a phase, mode or stage field.** That would rebuild the rigid workflow the roadmap removes (B7).
 - **No floor check, phase, mode or gate removed.** The trial hasn't yet shown they can go (B9).
 - **What this item ships doesn't depend on the method or any other pd part.** Otherwise the control arm can't run it (B8).

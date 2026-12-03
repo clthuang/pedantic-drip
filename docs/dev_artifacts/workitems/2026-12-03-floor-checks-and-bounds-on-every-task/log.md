@@ -256,3 +256,27 @@ A (conductor): the criteria reopen for that change only. B10 and B11 (the budget
 Supersedes: decision-2@2026-12-03 11:03+08:00 (the sign-off), for B1, B10 and B11 only.
 
 ## 2026-12-03 12:07+08:00 phase design -> specify
+
+## 2026-12-03 12:11+08:00 review C1 measure — calvin-runner (fallback: no)
+Verdict: changes requested (5 blocker, 16 minor). Scope: the token-measurement change since the sign-off. Commit: 6b5c4176 (calvin read snapshots and the diff). Ledger: agent_sandbox/2026-12-03/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-measure-cycle-1.md. Every row was the conductor's.
+- M1 blocker shape.md — conductor: Fixtures: B10's negative case is a gap that must be recorded.
+- M2 blocker shape.md — conductor: B10: the sum of the readable reports, marked incomplete, with each gap's period.
+- M3 blocker shape.md — conductor: B10: a pre-release work item's usage before the release is one gap.
+- M4 blocker shape.md — conductor: B10 and fail closed: a crash or an unfinished run is a gap for the period it missed.
+- M5 blocker shape.md — conductor: must-not: what this item ships stops nothing for tokens; today's `pd-stop-gate.sh` cap keeps running (B9) until the retirement item decides. Raised to the owner at the sign-off.
+- M6 warning shape.md — conductor: B4 points at B12.
+- M7 warning shape.md — conductor: the configuration edge case excepts measurement, which records a gap.
+- M8 warning shape.md — conductor: one thing: the record shows what the checks measured.
+- M9 warning shape.md — conductor: every session in which the task is active, reviewers included.
+- M10 warning shape.md — conductor: B10: usage with no active task is recorded as unattributed.
+- M11 warning shape.md — conductor: Design.
+- M12 warning shape.md — conductor: Design: as reports arrive.
+- M13 warning shape.md — conductor: Design.
+- M14 warning shape.md — conductor: B10's fixtures: the sum of known reports is the reference.
+- M15 warning shape.md — conductor: the must-not is scoped to what this item ships.
+- M16 warning shape.md — conductor: a later item, on the owner's call, once the trial's figures exist.
+- M17 warning shape.md — conductor: the owner's ruling; per-task totals are the data.
+- M18 warning shape.md — conductor: `escalation` stays in the format for the tree checks and the method; nothing in this item writes it now.
+- M19 warning shape.md — conductor: the roadmap's clean room now allows token measurement.
+- M20 warning shape.md — conductor: the trial's own criteria decide how an incomplete figure counts.
+- M21 warning shape.md — conductor: the freeze belongs to the tree checks (decision-4@2026-12-03 12:07+08:00 in the roadmap); B11 only stops.
