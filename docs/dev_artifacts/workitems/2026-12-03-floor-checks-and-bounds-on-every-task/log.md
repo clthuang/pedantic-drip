@@ -98,3 +98,26 @@ The class: cycle 1's "observed facts" fix pulled in how the checks observe a run
 - C81 warning shape.md — conductor: Terms: Design fixes where a root task's work lives.
 - C82 warning shape.md — conductor: B14: the would-be parent's log.
 - C83 warning shape.md — conductor: the owner's re-cut ruling removes nothing before the trial; both refuse on their own, and B11 checks that today's tests still pass.
+
+## 2026-12-03 10:35+08:00 review C3 — calvin-runner (fallback: no)
+Verdict: changes requested (14 blocker, 12 minor); 29 of cycle 2's 31 rows resolved in the text, 2 in the log only (54, 83). Commit: 2c62ecba (calvin read snapshots of shape.md, log.md and the roadmap). Ledger: agent_sandbox/2026-12-03/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-cycle-3.md. Not answered: the cap applies.
+Closes: review@2026-12-03 10:28+08:00#C53, review@2026-12-03 10:28+08:00#C55, review@2026-12-03 10:28+08:00#C56, review@2026-12-03 10:28+08:00#C57, review@2026-12-03 10:28+08:00#C58, review@2026-12-03 10:28+08:00#C59, review@2026-12-03 10:28+08:00#C60, review@2026-12-03 10:28+08:00#C61, review@2026-12-03 10:28+08:00#C62, review@2026-12-03 10:28+08:00#C63, review@2026-12-03 10:28+08:00#C64, review@2026-12-03 10:28+08:00#C65, review@2026-12-03 10:28+08:00#C66
+- C54 blocker shape.md — open: reopened as row 84 (an executor's own `split` or `combine` entry).
+
+## 2026-12-03 10:35+08:00 capped
+Deferred:
+- calvin cycle 3's 14 blockers and 12 minors, in three groups: record content an executor can still forge or delete (84, 85, 86, 97); the task tree, meaning a parent's executors, edits counted up the tree, a tree budget, and reopening up the tree (87, 88, 92, 93, 95); and the bounds, the loop stop and the configuration (89, 90, 91, 94, 96).
+Follow-ups: none
+Decisions: none
+Assumptions: none
+
+## 2026-12-03 10:35+08:00 note
+**Assessment at calvin's cap,** per the capped-loop rule (decision@2026-12-03 00:55+08:00 in 1a-ii's log). It reviews the scope and the approach before any breakdown.
+- **Trend.** The blockers went 27, 14, 14: the text isn't converging. Each cycle resolved most rows, and the fixes raised as many new ones.
+- **Class 1: a threat model nobody asked for.** Cycle 1's row 51 asked who writes the fields the checks trust. The conductor answered by widening scope: no check may pass on record content a task's executors wrote. The roadmap asks for an independent check, and the essay asks that the run can't end itself by saying the tests passed (lines 398-400). Neither asks the checks to resist the task's own agents forging records. Since then each fix has listed forgeries, and the next cycle has found more: a forged `split` entry, a rewritten why, a deleted failing check, a deleted child, an edited configuration (84, 85, 86, 97). Listing them never ends, so the threat model is the owner's call.
+- **Class 2: the task tree is its own topic.** Five blockers (87, 88, 92, 93, 95) ask how parents and children interact: a parent's executors, which edits count against which ancestor, a tree budget (cycle 2 reversed cycle 1's answer), and whether a reopen propagates up the tree. One task's floor holds without any of it.
+- **Class 3: the bounds.** Five blockers (89, 90, 91, 94, 96) are about the bounds, the loop stop and the configuration, and each needs a decision about the task tree or the threat model first.
+- **The pattern across this roadmap's three Criteria caps today.** 1a-ii's first cap carried the probe harness's mechanics, its second carried the review tables' mechanics, and this one carries an adversarial threat model. Each time, an answer that added a mechanism to the criteria raised the next cycle's rows. Answers that narrowed scope, or moved a mechanism to Design, closed rows.
+- **Outcome to put to the owner:**
+  - **The breakdown:** one task's floor (the record, the start, done and merge checks, the decision log's minimum, the task's budget and the loop stop), then the task tree (child records, split and combine, the integration check, reopening, the depth cap, a tree's budget) as its own item;
+  - **The threat model:** agents honest but fallible, with the done check running each check's command itself and independence judged by who wrote a result; forgery resistance out of 1a.
