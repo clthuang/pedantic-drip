@@ -1,29 +1,154 @@
 """Configuration, the active task and the facts store (contract: shape.md, facts.py)."""
+import contextlib
+import fcntl
+import hashlib
+import json
+import re
+import subprocess
+from collections import namedtuple
+from datetime import datetime, timezone
+from pathlib import Path
+
+ID = r"\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*"
+BRANCH_ID = re.compile(rf"(?:workitem/({ID})|pd/({ID})/task-\d+)")
+Active = namedtuple("Active", "on artifacts_root base")
+TaskRef = namedtuple("TaskRef", "id record_path root")
 
 
 class Unreadable(Exception):
     pass
 
 
+def _git(cwd, *args):
+    """Returns (exit code, stdout); a missing git or directory is Unreadable."""
+    try:
+        p = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True)
+    except OSError as e:
+        raise Unreadable(str(e))
+    return p.returncode, p.stdout
+
+
+def _frontmatter(text):
+    lines = text.split("\n")
+    if not lines or lines[0] != "---" or "---" not in lines[1:]:
+        return {}
+    out = {}
+    for line in lines[1:lines.index("---", 1)]:
+        key, sep, value = line.partition(":")
+        if sep:
+            out[key.strip()] = value.strip()
+    return out
+
+
 def active(root):
-    raise NotImplementedError
+    try:
+        text = (Path(root) / ".claude" / "pd.local.md").read_text()
+    except FileNotFoundError:
+        text = ""
+    except (OSError, UnicodeDecodeError) as e:
+        raise Unreadable(str(e))
+    fm = _frontmatter(text)
+    if fm.get("floor_checks", "off") not in ("on", "off"):
+        raise Unreadable(f"floor_checks: {fm['floor_checks']}")
+    base = fm.get("base_branch", "auto")
+    if base == "auto":
+        code, out = _git(root, "symbolic-ref", "-q", "refs/remotes/origin/HEAD")
+        base = out.strip().removeprefix("refs/remotes/origin/") if code == 0 and out.strip() else "main"
+    return Active(fm.get("floor_checks") == "on", fm.get("artifacts_root", "docs/dev_artifacts"), base)
+
+
+def _task_id(branch):
+    m = BRANCH_ID.fullmatch(branch)
+    return m and (m.group(1) or m.group(2))
 
 
 def active_task(dir, artifacts_root):
-    raise NotImplementedError
+    code, top = _git(dir, "rev-parse", "--show-toplevel")
+    if code != 0:
+        raise Unreadable(f"not a git work tree: {dir}")
+    root = top.strip()
+    code, ref = _git(root, "symbolic-ref", "-q", "HEAD")
+    task_id = code == 0 and _task_id(ref.strip().removeprefix("refs/heads/"))
+    if not task_id:
+        return None
+    return TaskRef(task_id, Path(root) / artifacts_root / "workitems" / task_id / "task.md", root)
+
+
+def _resolve(path):
+    """Returns (nearest existing ancestor directory, path resolved through it)."""
+    path = Path(path).absolute()
+    anc = path.parent
+    while not anc.exists():
+        anc = anc.parent
+    return anc, anc.resolve() / path.relative_to(anc)
 
 
 def is_record(path, artifacts_root):
-    raise NotImplementedError
+    anc, resolved = _resolve(path)
+    ref = active_task(anc, artifacts_root)
+    return ref is not None and resolved == Path(ref.root).resolve() / ref.record_path.relative_to(ref.root)
 
 
 def is_observed(path, root):
-    raise NotImplementedError
+    root = Path(root).resolve()
+    anc, resolved = _resolve(path)
+    try:
+        rel = resolved.relative_to(root)
+    except ValueError:
+        return False
+    if rel.parts[:1] == (".git",):
+        return False
+    code, _ = _git(root, "check-ignore", "-q", "--", str(rel))
+    return code == 1 and not is_record(path, active(root).artifacts_root)
 
 
-def append(fact):
-    raise NotImplementedError
+def _store_dir():
+    code, common = _git(Path.cwd(), "rev-parse", "--path-format=absolute", "--git-common-dir")
+    if code != 0:
+        raise Unreadable("not in a git repository")
+    key = hashlib.sha256(common.rstrip("\n").encode("utf-8")).hexdigest()[:16]
+    return Path.home() / ".claude" / "pd" / "floor" / key
+
+
+@contextlib.contextmanager
+def _locked():
+    """Yields the store's facts.jsonl path with the store's flock held."""
+    try:
+        d = _store_dir()
+        d.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with open(d / "facts.jsonl.lock", "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            yield d / "facts.jsonl"
+    except OSError as e:
+        raise Unreadable(str(e))
+
+
+def _read(path):
+    try:
+        lines = path.read_text().splitlines()
+    except FileNotFoundError:
+        return []
+    try:
+        return [json.loads(line) for line in lines]
+    except ValueError as e:
+        raise Unreadable(f"{path}: {e}")
 
 
 def read():
-    raise NotImplementedError
+    with _locked() as path:
+        return _read(path)
+
+
+def _branch_ids():
+    code, out = _git(Path.cwd(), "for-each-ref", "--format=%(refname)", "refs/heads/workitem", "refs/heads/pd")
+    ids = (_task_id(r.removeprefix("refs/heads/")) for r in out.split())
+    return sorted({i for i in ids if i})
+
+
+def append(fact):
+    with _locked() as path:
+        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        new = [{"ts": stamp, "kind": "installed", "tasks": _branch_ids()}] if not _read(path) else []
+        new.append({"ts": stamp, **fact})
+        with open(path, "a") as f:
+            f.write("".join(json.dumps(x) + "\n" for x in new))
