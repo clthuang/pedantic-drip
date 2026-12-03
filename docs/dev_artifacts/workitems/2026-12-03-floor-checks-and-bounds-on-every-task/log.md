@@ -795,3 +795,14 @@ Stage: production
 Scope: one joint review of the contract edits and plan Task 12 (git diff 779814bf..86c6b6bd -- shape.md plan.md), after the Verify back-move.
 - R1 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:401 — Skipping store-wide repeats loses the task-session link that gap ownership reads (shape.md:425-426, tokens.py:150-151): a session holding only a replayed response for fresh plus an unreadable file reports its gap to unattributed only, so fresh's readout shows complete.
 - R2 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:290 — No Task 12 case tells the largest-value-per-counter rule from keeping the latest line: (10, 5, 3, 7) then (2, 9, 1, 1) for one key gives 22 and cache 7 by the rule, 12 and 1 by the latest.
+
+## 2026-12-04 00:16+08:00 review design scoped — codex (fallback: no)
+Verdict: approved (0 blocker). Commit: 59045d25.
+Stage: production
+Scope: R1 and R2 of review@2026-12-04 00:13+08:00, against git diff 86c6b6bd..59045d25. R1 resolved: shape.md:371 adds the point's tasks, repeats included, and shape.md:427-429 reads them for gap ownership; plan.md:300 adds C11. R2 resolved: plan.md:299 adds C10, whose 22 and 7 tell per-counter maxima from first-line (18, 7) and latest-line (12, 1) counting. New in diff: none.
+Closes: review@2026-12-04 00:13+08:00#R1, review@2026-12-04 00:13+08:00#R2
+
+## 2026-12-04 00:16+08:00 phase design -> create-plan
+The joint review above carried the planning checklist too, so it was the test-case review for Task 12.
+
+## 2026-12-04 00:16+08:00 phase-2 create-plan -> implement
