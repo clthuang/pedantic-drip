@@ -737,3 +737,23 @@ Closes: review@2026-12-03 14:02+08:00#R2, review@2026-12-03 14:02+08:00#R3, revi
 ## 2026-12-03 23:05+08:00 decision
 Q: which risk tag answers the 13 unmatched security signals (qa@2026-12-03 22:24+08:00#Q10-Q22: .claude/pd.local.md:17, README_FOR_DEV.md:226, plugins/pd/floor/checks.py:8, guard.py:12, pd-floor:16, shell.py:61, tokens.py:1 and six test files)?
 A (conductor): `risk: [security]`. The hits match the word "token" (LLM usage and shlex tokens, not credentials), but the floor itself is security-relevant: `pd-floor done` runs check commands read from a task record, and guard.py decides from parsed shell input whether a tool call is refused, failing closed. The tag only makes the security review at finish mandatory, which this goal run would run anyway; it removes no check, and only the owner clears it.
+
+## 2026-12-03 23:40+08:00 decision
+Q: Hard stop: no progress since the last check (the assessor at the Verify cap still running): continue or stop?
+A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-04 00:05+08:00 decision
+answers: capped@2026-12-03 22:25+08:00
+Q: Hard stop: no progress since the last check: continue or stop? (asked again while the assessor revised)
+A (user, verbatim): "How else can we verify this?"
+
+## 2026-12-04 00:05+08:00 decision-2
+answers: capped@2026-12-03 22:25+08:00
+Q: Hard stop: which way should Verify go now, with R1 and Q23 being policy choices rather than unknowns?
+A (user, verbatim): "Rule + replay + dogfood (Recommended)"
+The option chosen: R1, state the limit in D9 (usage a session or subagent spends in another task's tree counts for the starting checkout's task; pd's own runs are unaffected); Q23, exclude plugins/pd/README.md from B9's unchanged check; then replay real transcripts and real Bash commands through the floor and run one live task in a scratch repo before Finish. The assessor was stopped: its first proposal (narrow, attribute only when a line's cwd equals the session's startup root) was not applied, since over this session's 90 transcript files it left 9,351,586 of 32.0M workflow-subagent tokens unattributed (all 160 worktree-implementer lines) and pinned a permanent test the plan review had rejected (PQ16, PQ17).
+Closes: review@2026-12-03 22:24+08:00#R1, qa@2026-12-03 22:24+08:00#Q23
+
+## 2026-12-04 00:06+08:00 phase verify -> design (back)
+Reason: the owner's ruling (decision-2@2026-12-04 00:05+08:00) changes two contracts: D9 gains a stated limit, and B9's cross-file invariant excludes plugins/pd/README.md. The Verify fixes also changed contract-pinned rules without a shape.md edit (qa@2026-12-03 22:24+08:00#Q24, #Q25); their wording is synced in the same edit. No code changes.
+Invalidates: D9 (shape.md:271), the cross-file invariant "Today's code and tests are untouched" (shape.md:584) and its Test strategy line (shape.md:623), plan.md:71.
