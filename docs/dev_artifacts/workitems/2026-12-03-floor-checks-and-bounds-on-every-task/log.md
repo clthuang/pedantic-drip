@@ -551,3 +551,24 @@ Verdict: changes requested (15 blocker, 36 minor). Scope: plan.md before executi
 - PQ49 warning plan.md — conductor: make_record(workflow_fields=...); Task 1 C2 compares both explicitly.
 - PQ50 warning plan.md — conductor: the simulation follows the hooks reference; Verify's live probe checks it.
 - PQ51 warning plan.md — conductor: as PQ17.
+
+## 2026-12-03 17:03+08:00 review C2 plan — calvin skill via a general-purpose agent (fallback: yes)
+Verdict: changes requested (3 blocker, 15 minor); 50 of cycle 1's 51 rows resolved in the text. Scope: cycle 1's rows and the edit 4ac0bed9..39550d7b. Commit: 39550d7b. Ledger: agent_sandbox/2026-12-03/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-plan-cycle-2.md. Every row was the conductor's.
+- PQ9 blocker shape.md — conductor: an <id> must be cwd's task (CommandLine line); every readout runs in its task's own tree.
+- PN1 blocker shape.md — conductor: "latest" and "after" follow the store's writing order, not ts (Judgement line); append stamps ts.
+- PN2 blocker shape.md — conductor: repo_key hashes the UTF-8 path git prints, its trailing newline dropped; the fixture computes the same.
+- PN3 warning shape.md — conductor: append stamps ts from the clock.
+- PN4 warning plan.md — conductor: a result fact's check defaults to rev.
+- PN5 warning plan.md — conductor: tokens.register for s0 in Tasks 4-6.
+- PN6 warning plan.md — conductor: yes; creating fresh requests make_record, so both parameters run.
+- PN7 warning plan.md — conductor: Task 5 C3 names its times.
+- PN8 warning plan.md — conductor: a call's cwd is <repo> unless the case names another.
+- PN9 warning plan.md — conductor: matchers fullmatch the tool name, as the hooks reference's "a simple string matches exactly".
+- PN10 warning plan.md — conductor: every selected command receives the JSON.
+- PN11 warning plan.md — conductor: a floor-guard exit other than 0 or 2 fails the test.
+- PN12 warning plan.md — conductor: no PostToolUse for a blocked call.
+- PN13 warning shape.md — conductor: $TMPDIR is read from the environment at the call.
+- PN14 warning plan.md — conductor: store_down() asserts a non-root user.
+- PN15 warning plan.md — conductor: <now> compared at whole seconds, inclusive.
+- PN16 warning shape.md — conductor: the frontmatter isn't a ## section.
+- PN17 warning plan.md — conductor: a latest-call-tree rule would give fresh 1 and other 110; stated in Task 9 C7.

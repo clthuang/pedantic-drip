@@ -322,7 +322,7 @@ TaskRecord: <artifacts_root>/workitems/<id>/task.md, UTF-8 markdown.
                     a line indented under an entry continues it
   ## Token use      written only by tokens.write_record
   Other frontmatter keys (phase:, mode:, ...) and other sections are ignored (B7).
-  Blank lines are ignored in every section.
+  Blank lines are ignored in every ## section; the frontmatter is not one.
   Frontmatter is "key: value" lines between two "---" lines; a line of any other shape makes the file Unreadable.
 parse(text) -> Record{status, size, why, dod[str], checks[Check{name, kind, cases[int], command|None}],
                       results[Result{check, verdict, note, line}], log[Entry{time, kind, text, line}],
@@ -358,9 +358,10 @@ active_task(dir, artifacts_root) -> TaskRef{id, record_path, root} | None
 is_record(path, artifacts_root) -> bool  true only when path equals the record_path of active_task(path's parent,
   artifacts_root); no active task -> false; lookup failure -> Unreadable. All record exemptions use this rule.
 is_observed(path, root) -> bool          D5: inside root, outside .git/, `git check-ignore -q` exits 1, not a record
-FactsStore: ~/.claude/pd/floor/<repo_key>/facts.jsonl; repo_key = first 16 hex of sha256(the output of
-  `git rev-parse --path-format=absolute --git-common-dir`), the same from every worktree (D10). locked() holds fcntl.flock on facts.jsonl.lock; read() and append(fact) run inside it.
-  Each fact is one JSON object with "ts" (ISO-8601 UTC) and "kind":
+FactsStore: ~/.claude/pd/floor/<repo_key>/facts.jsonl; repo_key = first 16 hex of sha256(the UTF-8 path
+  `git rev-parse --path-format=absolute --git-common-dir` prints, its trailing newline dropped), the same from every worktree (D10). locked() holds fcntl.flock on facts.jsonl.lock; read() and append(fact) run inside it.
+  Each fact is one JSON object with "ts" (ISO-8601 UTC, stamped by append from the clock) and "kind".
+  $TMPDIR, wherever a contract names it, is read from the environment at the call. Kinds:
     installed {tasks: [id]}                                         written first, by the first append to an empty
                                                                     store; tasks = the ids of `git for-each-ref
                                                                     --format=%(refname) refs/heads/workitem refs/heads/pd`
@@ -471,7 +472,8 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
 
 ```text
 modules: plugins/pd/floor/checks.py
-Judgement. Derived from facts; fixtures supply the facts directly, naming their agents:
+Judgement. Derived from facts; fixtures supply the facts directly, naming their agents. "Latest" and "after"
+  follow the store's writing order (FactsStore.read()), not ts:
   executors(task)  = the agents of edit facts for the task, "unattributed" excluded
   last_edit(task)  = the latest edit fact for the task, "unattributed" included
   last_reopen(task) = the latest status fact for the task whose `to` isn't done, after a done one
@@ -553,6 +555,7 @@ pd-floor tokens [<id>]                     tokens.write_record for <id>, else th
                                            section; exit 0 after a successful record update; on StoreUnreadable or
                                            RecordUnreadable, print the section and exit 1 with the reason on stderr
 pd-floor settings <floor dir>              prints {"hooks": {...}}, Registration as a .claude/settings.json fragment (B8)
+An <id> must be the task of cwd's tree (facts.active_task); another id -> exit 1, naming record.
 ```
 
 ### Risks
