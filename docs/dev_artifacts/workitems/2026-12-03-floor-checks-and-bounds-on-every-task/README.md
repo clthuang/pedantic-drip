@@ -14,7 +14,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 ## Now
 
-1a-i of the principle-driven roadmap (the owner's split, decision@2026-12-03 04:15+08:00 in `workitems/2026-12-02-principles-method-for-every-task/log.md`). Criteria: `shape.md` `## Requirements` holds the draft (B1-B16), stated as fixture records in and a check's result out; calvin cycle 1 runs next.
+1a-i of the principle-driven roadmap. Calvin capped its first draft; the owner's breakdown (decision@2026-12-03 10:37+08:00) keeps one task's floor here and moves the task tree to `floor-checks-across-the-task-tree`, with agents trusted as honest but fallible (decision-2). Criteria: `shape.md` `## Requirements` holds the narrowed draft (B1-B14); a fresh calvin count starts at cycle 1.
 
 ## Links
 

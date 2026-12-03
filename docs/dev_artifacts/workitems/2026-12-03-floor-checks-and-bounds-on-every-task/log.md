@@ -121,3 +121,19 @@ Assumptions: none
 - **Outcome to put to the owner:**
   - **The breakdown:** one task's floor (the record, the start, done and merge checks, the decision log's minimum, the task's budget and the loop stop), then the task tree (child records, split and combine, the integration check, reopening, the depth cap, a tree's budget) as its own item;
   - **The threat model:** agents honest but fallible, with the done check running each check's command itself and independence judged by who wrote a result; forgery resistance out of 1a.
+
+## 2026-12-03 10:37+08:00 decision
+answers: capped@2026-12-03 10:28+08:00
+Q: 1a-i capped at calvin's 3 cycles (blockers 27, 14, 14). Five blockers are the task tree, and five are bounds that depend on it (note@2026-12-03 10:28+08:00). Under the capped-loop rule, how should 1a-i break down?
+A (user, verbatim): "One task, then the tree (Recommended)"
+Closes: review@2026-12-03 10:28+08:00#C84, review@2026-12-03 10:28+08:00#C85, review@2026-12-03 10:28+08:00#C86, review@2026-12-03 10:28+08:00#C87, review@2026-12-03 10:28+08:00#C88, review@2026-12-03 10:28+08:00#C89, review@2026-12-03 10:28+08:00#C90, review@2026-12-03 10:28+08:00#C91, review@2026-12-03 10:28+08:00#C92, review@2026-12-03 10:28+08:00#C93, review@2026-12-03 10:28+08:00#C94, review@2026-12-03 10:28+08:00#C95, review@2026-12-03 10:28+08:00#C96, review@2026-12-03 10:28+08:00#C97, review@2026-12-03 10:15+08:00#C54
+This is the breakdown:
+- **This item keeps one task's floor:** the record, the start, done and merge checks, the decision log's minimum, the task's own budget and the loop stop.
+- **A new item, `floor-checks-across-the-task-tree`, runs after this one.** It takes the task tree: child records and their parent, `split` and `combine` entries, the parent's `integration` check, reopening up the tree, the depth cap, and a tree's budget. Rows 87, 88, 92, 95, 105 and 109 move to it, with C54.
+- **The other rows:** 84, 85, 86 and 97 are out under decision-2. 89, 90, 91, 93, 94 and 96 are answered in the revised criteria.
+- **The calvin count starts afresh** at the next cycle on the revised criteria.
+
+## 2026-12-03 10:37+08:00 decision-2
+Q: how much should the floor checks trust a task's agents? Cycle 1's answer to row 51 widened the goal so that no check may pass on record content a task's executors wrote, and each cycle since has found another forgery (84, 85, 86, 97).
+A (user, verbatim): "Honest but fallible (Recommended)"
+The checks catch omissions, and they run each check's command themselves at done. Independence is judged by who wrote a result. Forging records is out of 1a, and a later item hardens it if the trial or a review shows the need. B17 and the forged-record must-not are removed.

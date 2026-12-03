@@ -21,7 +21,9 @@ roadmap:
   - workitem: workitems/2026-12-02-principles-method-for-every-task
     after: [floor-checks-and-bounds-on-every-task]
   - planned: method-probes-gate-the-trial
-    after: [floor-checks-and-bounds-on-every-task, principles-method-for-every-task]
+    after: [floor-checks-and-bounds-on-every-task, principles-method-for-every-task, floor-checks-across-the-task-tree]
+  - planned: floor-checks-across-the-task-tree
+    after: [floor-checks-and-bounds-on-every-task]
   - planned: emergence-trial-on-past-problems
     after: [method-probes-gate-the-trial]
   - planned: retire-machinery-the-trial-makes-redundant
@@ -155,13 +157,14 @@ roadmap:
 
 **Order.**
 0. **yolo-baseline-on-a-real-item** runs one real work item, named by the owner, under today's pd with YOLO on, and records the baseline above.
-1. **1a, in three work items** (the owner's split, decision@2026-12-03 04:15+08:00, and the breakdown at 1a-ii's calvin cap, decision@2026-12-03 09:50+08:00, both in `principles-method-for-every-task`'s log). Together they write what the trial needs, as an extension of `docs/workflow-principles.md`, and installed pd ships both. Each one's Design decides where its part lives.
+1. **1a, in several work items** (the owner's split, decision@2026-12-03 04:15+08:00, and the breakdown at 1a-ii's calvin cap, decision@2026-12-03 09:50+08:00, both in `principles-method-for-every-task`'s log; the breakdown at 1a-i's calvin cap, decision@2026-12-03 10:37+08:00 in 1a-i's log). Together they write what the trial needs, as an extension of `docs/workflow-principles.md`, and installed pd ships both. Each one's Design decides where its part lives.
    - **1a-i, floor-checks-and-bounds-on-every-task,** builds what a script can check. Its expectations run on fixture task records, each with a case that must be refused:
      - **The task record:** the fields every task carries, which the checks, the method's probes and the trial read. They are listed once, in 1a-i's Terms (`workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md`).
      - **The floor checks, attached to tasks:** 1a builds the three mechanical checks in the floor ruling above, firing on any task instead of a phase exit, and ships them in installed pd. They run beside today's phase-exit checks until the retirement item classifies today's gates and removes the ones these replace, because nothing is removed before the trial (decision@2026-12-03 10:15+08:00 in 1a-i's log). The trial's control arm runs them too.
      - **The decision log's minimum,** for the trial: where a task's decision log lives, and its one-line entry. 1b adds the full record.
-     - **A token budget for each task.** The budget and the depth cap are mechanical bounds that 1a builds beside the floor checks (`docs/workflow-principles.md:394-395`). A task that reaches either one stops and escalates. The clean room allows the floor checks and these bounds, and no other hooks.
+     - **A token budget for each task,** a mechanical bound beside the floor checks (`docs/workflow-principles.md:394-395`). A task that reaches it stops and escalates. The clean room allows the floor checks and the bounds, and no other hooks.
      - **The capped loop's stop** (decision@2026-12-03 00:55+08:00 in 1a's log): after a check's third failed round, no fourth round runs before an assessment.
+   - **1a-tree, floor-checks-across-the-task-tree,** after 1a-i, carries the floor across a task's children: child records and their parent, `split` and `combine` entries, the parent's check of its children's combined work, reopening up the tree, the cap on depth, and a tree's budget. The cap on depth is a mechanical bound like the budget: a task that reaches it stops and escalates.
    - **1a-ii, principles-method-for-every-task,** writes the method. Its expectations are an independent section-by-section review, a search for pd references, and calvin. The method covers:
      - **The task contract:** the why, the measurable DoD, the principles and examples the task works from, and clarifying upward when any is missing.
      - **Each stage's objective and check,** where the check is never written by the stage's executor (`docs/workflow-principles.md:197-199`).
