@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: implement
+phase: verify
 mode: standard
 stage: production
 branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
@@ -16,7 +16,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Execute (`phase: implement`): `implement-tasks` merged all 11 tasks, each with its proof passing and 0 fix cycles (run entry 2026-12-03 20:13). Next: remove the task worktrees, `phase-gate.sh implement`, then Verify. Open assumption for Verify: which `gitBranch` a main session's lines carry after a `cd` into another worktree (PN1, a live probe).
+Verify (`phase: verify`): all 11 plan tasks merged with their proofs passing (run entry 2026-12-03 20:13), task worktrees removed, `phase-gate.sh implement` passing. Next: `/pd:verify` runs `verify-change` (the review call beside QA, then up to three fix cycles). Open assumption: which `gitBranch` a main session's lines carry after a `cd` into another worktree (PN1, a live probe at Verify).
 
 ## Links
 

@@ -629,3 +629,5 @@ Budget: workitem_token_budget=50000000
 - task 11: merged, proof pass, cycles 0, branch pd/2026-12-03-floor-checks-and-bounds-on-every-task/task-11
   case_map: C1=plugins/pd/floor/tests/test_floor_standalone.py::test_c1_copy_passes_alone; greens: none; skipped: none
   runs: Task 11 is proof: green-only, so the first-commit run was skipped. At 7afd267c (detached worktree), the proving command passed. pd-proof head on agent_sandbox/junit/task-11-head.xml returned ok (1 test, 0 failures). No conflict. The merge with --no-ff gave 3bcdcb1c. After the merge I re-ran the proving commands for tasks 1-11 (copies task-<n>-post11.xml). All exited 0. pd-lint exited 0. The task 11 JUnit was not copied from the worktree into agent_sandbox/junit/task-11.xml. Only the -head copy and the post-merge copy exist. A single run over the whole floor tests directory timed out at 110s and was discarded.
+
+## 2026-12-03 20:16+08:00 phase implement -> verify
