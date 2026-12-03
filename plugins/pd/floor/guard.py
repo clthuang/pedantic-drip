@@ -255,6 +255,14 @@ def post_file(data):
     return 0
 
 
+def _check_output(path, runs, before, after):
+    """True when only this call's done checks changed `path`: its entries chain from before, through each check
+    that wrote it, to after, so nothing else touched it in between."""
+    states = [entries for wrote in runs for entries in [wrote.get(path)] if entries]
+    chain = [before.get(path)] + [entry for pair in states for entry in pair] + [after.get(path)]
+    return bool(states) and all(chain[i] == chain[i + 1] for i in range(0, len(chain), 2))
+
+
 def post_bash(data):
     context = _context(data)
     if not isinstance(context, tuple):
@@ -274,9 +282,9 @@ def post_bash(data):
         if after["head"] != pending["head"] and after["branch"] == pending["branch"]:
             diff = _git_required(root, "diff", "--name-only", "-z", pending["head"], after["head"])
             changed += [p for p in diff.split("\0") if p]
-        written_by_checks = {p for f in store[pending["facts_before"]:] if f["kind"] == "run" and f["task"] == task
-                             for p in f.get("wrote", [])}  # a done in this call ran them; they aren't edits
-        _edit_facts(data, root, writer, task, [p for p in changed if p not in written_by_checks])
+        runs = [f.get("wrote", {}) for f in store[pending["facts_before"]:] if f["kind"] == "run" and f["task"] == task]
+        _edit_facts(data, root, writer, task,
+                    [p for p in changed if not _check_output(p, runs, pending["paths"], after["paths"])])
         if saved and saved["branch"] == pending["branch"] and saved.get("task") == task:
             _edit_facts(data, root, "unattributed", task, _differing(saved["paths"], pending["paths"]))
             _record_facts(data, "unattributed", task, saved["record"], pending["record"], False)

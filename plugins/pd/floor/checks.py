@@ -161,8 +161,8 @@ def _done(task_ref):
             before = facts.tree_paths(task_ref.root)
             code = _run_command(check.command, task_ref.root)
             after = facts.tree_paths(task_ref.root)
-            # what the command wrote is its own, not an edit the Bash hook should charge after done
-            wrote = sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p))
+            # what the command wrote, each path's entry before and after: its own, not an edit, while untouched since
+            wrote = {p: [before.get(p), after.get(p)] for p in set(before) | set(after) if before.get(p) != after.get(p)}
             facts.append({"kind": "run", "task": task_id, "check": check.name, "exit": code, "wrote": wrote})
             if code != 0:
                 return _refuse(task_id, f"exit {code}", check.name)
