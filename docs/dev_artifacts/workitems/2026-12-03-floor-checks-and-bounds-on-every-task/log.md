@@ -379,3 +379,16 @@ Deferred:
 Follow-ups: none
 Decisions: none
 Assumptions: none
+
+## 2026-12-03 14:31+08:00 note
+**Independent assessment at the design cap** by Codex (codex-rescue, gpt-6-astra at xhigh), a fresh instance that neither wrote nor reviewed the design. It read the three review entries, the design's diff 3c57a566..44f1ee82 and the roadmap's rulings.
+- **Residue class:** errors at the boundary between live events and recorded facts. Each local repair left a producer and a consumer on different rules: N3 filtered attribution by the destination root, N4 gave record identity two definitions, and N5 wrote fallback gaps its closure rule couldn't close. A falling blocker count isn't readiness.
+- **Proposed operation:** revise. Scope, architecture and the signed-off criteria stay. N3, N4 and N5 become Design rules: attribution needs observations across roots, one branch-owned record identity, and a gap closes only on established evidence. Interval construction and recovery move to the Plan, as integration tests that drive registered hooks to produce facts. Each B<n> keeps an observable outcome and a producing contract (its table).
+
+## 2026-12-03 14:31+08:00 decision
+answers: capped@2026-12-03 14:24+08:00
+Q: which operation settles the design cap?
+A (conductor): applied as the independent assessor proposed (note@2026-12-03 14:31+08:00): revise, with its wording for is_record, Measurement steps 3-7 and Readout, the bootstrap remedy, and the Test strategy's fakes. There's no owner approval step, per decision@2026-12-03 12:07+08:00 in the roadmap. No signed-off Requirements text changed. The control is the Plan's test-case review, which now carries the moved mechanisms.
+Closes: review@2026-12-03 14:24+08:00#N3, review@2026-12-03 14:24+08:00#N4, review@2026-12-03 14:24+08:00#N5
+
+## 2026-12-03 14:32+08:00 phase design -> create-plan

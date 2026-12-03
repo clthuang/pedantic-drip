@@ -339,7 +339,8 @@ active_task(dir, artifacts_root) -> TaskRef{id, record_path, root} | None
   Probed (git 2.54.0): a tag named like the branch, and a "/" in the name, still print refs/heads/workitem/<id>;
   a symbolic-ref chain HEAD -> alias2 -> alias -> workitem/<id> prints refs/heads/workitem/<id>;
   a detached HEAD prints nothing, exit 1 -> None.
-is_record(path, artifacts_root) -> bool  path matches <root>/<artifacts_root>/workitems/<id>/task.md
+is_record(path, artifacts_root) -> bool  true only when path equals the record_path of active_task(path's parent,
+  artifacts_root); no active task -> false; lookup failure -> Unreadable. All record exemptions use this rule.
 is_observed(path, root) -> bool          D5: inside root, outside .git/, `git check-ignore -q` exits 1, not a record
 FactsStore: ~/.claude/pd/floor/<repo_key>/facts.jsonl; repo_key = first 16 hex of sha256(`git remote get-url origin`,
   else the resolved toplevel). locked() holds fcntl.flock on facts.jsonl.lock; read() and append(fact) run inside it.
@@ -373,28 +374,25 @@ Measurement: measure(hook_input, task_now) appends one point, inside one FactsSt
   1. Cursor: from_byte = this agent file's last point's to_byte, else 0; only complete lines are read.
   2. Repeats: a usage line whose (message.id, requestId) equals the previous usage line's in that file is skipped;
      last_key carries across points.
-  3. Attribution: the interval runs from this agent's previous point, else from the timestamp of the first usage
-     line read, to now. Its usage goes to task_now when task_now isn't null and every point recorded for the same
-     root within the interval, by any agent, names task_now (a task changes only through a Bash call, and every
-     Bash call is two points). Otherwise it's unattributed, plus a gap on each task those points name, for the
-     interval. A line timestamped before `installed` counts as unattributed.
-  4. A file that can't be read -> a gap (that file, from_byte, the bracketing task or null, reason "unreadable");
-     the cursor stays, so the next readable point fills it. A complete line that isn't JSON -> a gap for that line
-     (reason "unparsable line"); the cursor passes it, and the gap stays open.
-  5. Each task in `installed.tasks` has the gap (task, from "unknown", to installed, reason "before installation");
-     nothing fills it.
-  6. Store unreadable or unwritable -> no point. The hook prints {"systemMessage": "floor: token measurement
-     paused since <ts>: facts store unreadable"} and appends {session, transcript, from} to
-     $TMPDIR/pd-floor-gaps.jsonl, which the readout also reads as gaps. Measurement refuses nothing. The floor
-     checks, which can't read or record observed facts then, refuse every matched call (Fail closed, Terms), so no
-     agent changes task until the store reads again, and the next point's cursor covers the pause.
-  7. An unreadable config doesn't stop measurement: attribution needs only the branch, so points are written as
-     usual while the checks refuse.
+  3. Attribution requires observations establishing the active task for the charged period: this agent's
+     timeline across roots, including intervening switches by agents sharing those roots. A current target,
+     missing prior observation or absence of contrary points establishes nothing. Unproven usage is
+     unattributed, with gaps for affected known tasks, otherwise null.
+  4. Unreadable input retains its cursor and records a gap; an unparsable complete line records a gap.
+     Readability alone never closes either gap.
+  5. Each task in installed.tasks starts with a gap from "unknown" to installation. Historical evidence may
+     fill only periods whose usage and attribution it establishes.
+  6. Store unreadable or unwritable -> no point; report the outage and append the FactsStore gap schema to
+     $TMPDIR/pd-floor-gaps.jsonl. Preserve source identity, period, task and cursor when known; otherwise use
+     null or "unknown". Readout reads both stores. Measurement never refuses; floor checks fail closed
+     separately. Their refusals do not establish task continuity.
+  7. An unreadable config does not stop measurement; unresolved attribution follows rule 3.
 Readout: token_use(task | "unattributed", now) -> {total, cache_read, gaps[{from, to, reason}]}
   total = sum of input + output + cache_creation over the points' counted[task]; incomplete while any gap is open.
-  A gap is open unless a later point of the same file has the gap's from_byte. For each session with a point, its
-  transcript past its last to_byte, and a file under its subagents/ with no point, is an open gap (reason
-  "unmeasured"); sessions are known from their SessionStart points.
+  Every gap, including a fallback gap, closes only for coverage whose source, usage and active-task attribution
+  later evidence establishes, without counting usage twice. Unknown identity must first be resolved.
+  Unmeasured transcript tails and subagent files remain gaps; sessions are discovered through SessionStart.
+  The Plan specifies interval construction and recovery procedures against these rules.
 write_record(task_ref) rewrites only the record's ## Token use section:
   - total: <n> tokens (input + output + cache creation); cache reads: <n>
   - complete              or one line per open gap:  - gap: <from> to <to|now>: <reason>
@@ -520,7 +518,7 @@ Written as if the item had already failed.
 | Risk | Blast radius | Evidence | Mitigation |
 |---|---|---|---|
 | **Usage counted two to three times** (D9 broke) | B10's totals, and any budget later set from them | probe: 26,598,128 raw vs 8,681,401 deduplicated over this session's 48 transcripts | a fixture with a response's usage repeated on consecutive lines, including a repeat split across two points, asserts one count; a fixture with two measurements at once asserts one count |
-| **pd's own flow refused once a pd project is activated** (D6) | creating a work item on `main`, and the release | `pd-new` writes the work item's files on the current branch (`pd-new:166`); `scripts/release-pr.sh:13` refuses anything but `main`, where no task is active | not activated here (D11); the refusal names the remedy: write `task.md`, then `git switch -c workitem/<id>`; a fixture asserts that message |
+| **pd's own flow refused once a pd project is activated** (D6) | creating a work item on `main`, and the release | `pd-new` writes the work item's files on the current branch (`pd-new:166`); `scripts/release-pr.sh:13` refuses anything but `main`, where no task is active | not activated here (D11); the refusal names the remedy: `git switch -c workitem/<id>`, then write `task.md`; a fixture asserts that sequence |
 | **A self-review passes as independent:** an agent's edit isn't observed, so it isn't an executor (D5) | B5 | `git status` omits ignored files by default (https://git-scm.com/docs/git-status, `--ignored`); an edit committed in one call leaves the status unchanged | D5's HEAD diff; fixtures: a Bash write, and a Bash write plus commit in one call, each make the agent an executor |
 | **Bash edits attributed to the wrong agent** when two agents write in one tree during one call (D5) | B4's last edit, B5's executors | implement-tasks gives each task its own worktree (CLAUDE.md, "Worktree directory") | one snapshot per tree; a fixture with two trees keeps their edits apart |
 | **Done can't finish** because a check command runs past the Bash tool's limit | B4 for long batteries | the Bash tool's foreground maximum is 600000 ms (its tool description) | `pd-floor done` runs as an ordinary process, so `run_in_background` and the owner's terminal both work |
@@ -548,7 +546,10 @@ Notes without evidence yet, so no mechanism:
   - transcript builders that write JSONL usage lines, repeats included.
 - **Fakes:**
   - fixture transcripts stand in for Claude Code's;
-  - fixture facts stand in for live observation;
+  - fixture facts serve check-unit tests only. The Plan maps the three reviews' behavioral counterexamples,
+    including N3-N5, to integration tests that drive registered hooks to produce facts, then assert verdicts,
+    exact attributed totals, gaps and recovery. Include successful cases so always refusing or reporting gaps
+    cannot pass. Interval and recovery algorithms are implemented and proved there.
   - hook payloads are JSON on stdin, as `plugins/pd/hooks/conftest.py:19-26` sends them.
 - **Real resources tests may touch:** temporary git repositories through the git binary, and a temporary HOME. No network and no real transcripts.
 - **Only-on-this-path assertions:**
