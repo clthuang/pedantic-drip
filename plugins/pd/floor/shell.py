@@ -1,0 +1,255 @@
+"""Reading Bash command lines (shape.md CommandReading)."""
+import os
+import re
+import shlex
+import subprocess
+from dataclasses import dataclass
+
+
+@dataclass
+class Refused:
+    part: str
+
+
+SHELLS = {"bash", "sh", "zsh"}
+PLAIN_READ_ONLY = set("cd pushd popd ls cat head tail wc grep diff cut tr pwd echo printf test [ true false which stat jq".split())
+FIND_WRITERS = {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprint0", "-fprintf", "-fls"}
+BRANCH_WRITERS = {"-d", "-D", "-m", "-M", "-c", "-C", "--delete", "--move", "--copy"}
+GH_VALUE_FLAGS = {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"}
+GIT_MERGE_VALUE_FLAGS = {"-m", "-s", "-X", "-F", "--into-name"}
+GH_MERGE_TEXT = re.compile(r"\bgh\s+(.*\s)?pr\s+merge\b")
+GIT_MERGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?merge\b")
+
+
+def _prepare(command):
+    """Newlines outside quotes become `;`; None when a substitution can run outside single quotes."""
+    out, quote, i = [], None, 0
+    while i < len(command):
+        c = command[i]
+        if quote == "'":
+            if c == "'":
+                quote = None
+        elif c == "\\" and i + 1 < len(command):
+            out.append(c)
+            i += 1
+            c = command[i]
+        elif quote == '"':
+            if c == '"':
+                quote = None
+            elif c == "`" or command.startswith("$(", i):
+                return None
+        elif c in "'\"":
+            quote = c
+        elif c == "`" or command.startswith(("$(", "<(", ">("), i):
+            return None
+        elif c == "\n":
+            c = " ; "
+        out.append(c)
+        i += 1
+    return None if quote else "".join(out)
+
+
+def _parse(command, nested=True):
+    """[(words, redirect targets)] for every simple command, or None when unreadable."""
+    text = _prepare(command)
+    if text is None:
+        return None
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    try:
+        tokens = list(lexer)
+    except ValueError:
+        return None
+    commands, words, targets, i = [], [], [], 0
+    while i <= len(tokens):
+        token = tokens[i] if i < len(tokens) else ";"
+        if token and set(token) <= set(";&|()"):
+            if token in "()" or "(" in token or ")" in token:
+                return None
+            if words:
+                commands.append((words, targets))
+            words, targets = [], []
+        elif token and set(token) <= set("<>&") and set(token) & set("<>"):
+            if "<<" in token or i + 1 >= len(tokens):
+                return None
+            if words and words[-1].isdigit():
+                words.pop()
+            target = tokens[i + 1]
+            targets.append("/dev/null" if token.endswith("&") and (target.isdigit() or target == "-") else target)
+            i += 1
+        else:
+            words.append(token)
+        i += 1
+    if not nested:
+        return commands
+    for words, _ in list(commands):
+        script = None
+        if os.path.basename(words[0]) in SHELLS and "-c" in words[1:-1]:
+            script = words[words.index("-c") + 1]
+        elif words[0] == "eval":
+            script = " ".join(words[1:])
+        if script is not None:
+            inner = _parse(script)
+            if inner is None:
+                return None
+            commands += inner
+    return commands
+
+
+def simple_commands(command):
+    parsed = _parse(command)
+    return None if parsed is None else [words for words, _ in parsed]
+
+
+def _git(words):
+    """(subcommand, args) of a git command, after global options; None for another command."""
+    if words[0] != "git":
+        return None
+    rest = words[1:]
+    while rest and rest[0].startswith("-"):
+        rest = rest[2:] if rest[0] == "-C" else rest[1:]
+    return (rest[0], rest[1:]) if rest else None
+
+
+def _positional(args):
+    return [a for a in args if not a.startswith("-")]
+
+
+def _words_read_only(words):
+    name = words[0]
+    if name in PLAIN_READ_ONLY or os.path.basename(name) == "pd-floor":
+        return True
+    if name == "rg":
+        return not any(a == "--pre" or a.startswith("--pre=") for a in words)
+    if name == "find":
+        return not FIND_WRITERS & set(words)
+    git = _git(words)
+    if git is None:
+        return False
+    sub, args = git
+    if sub in ("status", "rev-parse", "ls-files", "remote", "fetch", "switch"):
+        return True
+    if sub == "worktree":
+        return bool(args) and args[0] in ("list", "add")
+    if sub == "config":
+        return "--get" in args or "--list" in args
+    if sub in ("log", "diff", "show"):
+        return not any(a.startswith("--output") for a in args)
+    if sub == "symbolic-ref":
+        return len(_positional(args)) == 1
+    if sub == "checkout":
+        return bool(args) and args[0] in ("-b", "-B")
+    if sub == "branch":
+        writers = [a for a in args if a in BRANCH_WRITERS or
+                   (a.startswith("-") and not a.startswith("--") and set(a[1:]) & set("dDmMcC"))]
+        if not writers:
+            return True
+        return all(set(w) <= set("-mM") for w in writers) and len(_positional(args)) == 1
+    return False
+
+
+def read_only(command):
+    parsed = _parse(command)
+    if parsed is None:
+        return False
+    return all(_words_read_only(words) and all(t == "/dev/null" for t in targets) for words, targets in parsed)
+
+
+def _words_change_task(words):
+    if words[0] in ("cd", "pushd", "popd"):
+        return True
+    git = _git(words)
+    if git is None:
+        return False
+    sub, args = git
+    if sub in ("switch", "checkout"):
+        return True
+    if sub == "symbolic-ref":
+        return len(_positional(args)) == 2
+    return sub == "branch" and bool({"-m", "-M"} & set(args)) and len(_positional(args)) == 1
+
+
+def changes_task(command):
+    parsed = _parse(command)
+    return bool(parsed) and any(_words_change_task(words) for words, _ in parsed)
+
+
+def _checked_out(directory):
+    done = subprocess.run(["git", "-C", str(directory), "symbolic-ref", "-q", "HEAD"],
+                          capture_output=True, text=True)
+    ref = done.stdout.strip()
+    return ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else None
+
+
+def _gh_merge(words, cwd):
+    """The head a `gh pr merge` names, a Refused, or None when words aren't that form."""
+    args, i, rest = words[1:], 0, []
+    repo_flag = False
+    while i < len(args):
+        a = args[i]
+        if a in ("-R", "--repo") or a.startswith("--repo="):
+            repo_flag = True
+            i += 1 if "=" in a else 2
+            continue
+        rest.append(a)
+        i += 1
+    for k in range(len(rest) - 1):
+        if rest[k] == "pr" and rest[k + 1] == "merge":
+            break
+    else:
+        return None
+    if repo_flag:
+        return Refused("merge: another repository")
+    tail, positional, i = rest[k + 2:], [], 0
+    while i < len(tail):
+        if tail[i] in GH_VALUE_FLAGS:
+            i += 1
+        elif not tail[i].startswith("-"):
+            positional.append(tail[i])
+        i += 1
+    if not positional:
+        return _checked_out(cwd) or Refused("merge: unreadable form")
+    if positional[0].isdigit() or "://" in positional[0]:
+        return Refused("merge: name the branch: gh pr merge <branch>")
+    return positional[0]
+
+
+def _git_merge(words, cwd, base):
+    """The heads a `git merge` brings into base ([] when another branch is checked out), None if not a merge."""
+    if _git(words) is None or _git(words)[0] != "merge":
+        return None
+    where = cwd
+    if "-C" in words[1:]:
+        where = os.path.join(str(cwd), words[words.index("-C") + 1])
+    if _checked_out(where) != base:
+        return []
+    args, refs, i = _git(words)[1], [], 0
+    while i < len(args):
+        if args[i] in GIT_MERGE_VALUE_FLAGS:
+            i += 1
+        elif not args[i].startswith("-"):
+            refs.append(args[i])
+        i += 1
+    remotes = {"origin"} | set(subprocess.run(["git", "-C", str(where), "remote"],
+                                              capture_output=True, text=True).stdout.split())
+    return [r for r in refs if r != base and not any(r == f"{x}/{base}" for x in remotes)]
+
+
+def merges(command, cwd, base):
+    top = _parse(command, nested=False)
+    heads, saw_gh, saw_git = [], False, False
+    for words, _ in top or []:
+        found = _gh_merge(words, cwd) if words[0] == "gh" else None
+        if isinstance(found, Refused):
+            return found
+        if found is not None:
+            saw_gh = True
+            heads.append(found)
+        found = _git_merge(words, cwd, base) if words[0] == "git" else None
+        if found is not None:
+            saw_git = True
+            heads += found
+    if (GH_MERGE_TEXT.search(command) and not saw_gh) or (GIT_MERGE_TEXT.search(command) and not saw_git):
+        return Refused("merge: unreadable form")
+    return heads
