@@ -14,7 +14,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 ## Now
 
-Plan (`phase: create-plan`): `## Design` is settled (decision@2026-12-03 14:32+08:00, the independent assessor's revise at the review cap). Next: `plan.md`'s waves and test cases. The Plan owes integration tests that drive the registered hooks to produce facts, mapping every behavioral counterexample from the three design reviews (log.md, review entries 14:02 to 14:24), including N3-N5, and specifies interval construction and recovery against Measurement's rules. Then the test-case review, Codex first.
+Plan (`phase: create-plan`): `plan.md` is written (640b6b76): 10 tasks in 6 waves, 77 test cases, pd-lint clean. Its test-case review is out to Codex, with the Design amendment made at the Plan's start (77264a47: readout-time token measurement, wrapper registration) in scope. Next: answer the review, then the exit check and `phase create-plan -> implement`.
 
 ## Links
 
