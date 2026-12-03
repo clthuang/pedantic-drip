@@ -330,3 +330,25 @@ A (user, verbatim): "Signed off (Recommended)"
 This is the re-sign-off after the token-measurement change (B10). The owner read shape.md (B1-B12) in the browser.
 
 ## 2026-12-03 13:03+08:00 phase specify -> design
+
+## 2026-12-03 14:02+08:00 review — codex-rescue, gpt-6-astra at xhigh (fallback: no)
+Stage: production
+Verdict: changes requested (18 blocker). Commit: 3c57a566.
+- R1 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:402 — the bash fast path exits 0 when an active project's config can't be read, so guard.py never fails closed.
+- R2 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:348 — READ_ONLY admits writing forms: `sort -o out in`, `sed -n 'w out' in`.
+- R3 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:411 — `git switch workitem/<B> && python3 edit.py` passes the start check on task A, then edits under B.
+- R4 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:419 — Bash writes to a task record skip the log check and the reopen fact; `pd-floor result` skips the cap.
+- R5 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:209 — an edit committed in the same Bash call leaves git status unchanged; ignored paths aren't observed, though the executor definition excludes only task records.
+- R6 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:387 — `pd-floor done` changes task.md, the Bash PostToolUse records it as an edit after done, and merge refuses.
+- R7 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:353 — shell.merges takes base, but no contract produces it.
+- R8 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:354 — `gh -R org/other pr merge 42` looks up the PR in the current repository.
+- R9 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:316 — two concurrent measurements can read one cursor and count the same lines twice.
+- R10 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:319 — a first measurement charges the current task for earlier usage with no observation.
+- R11 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:397 — a session using only Read and Grep that crashes before Stop leaves no point, so no gap is discoverable.
+- R12 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:328 — after a store outage, a switch A to B to A during it is charged entirely to A.
+- R13 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:325 — a task underway at installation but uncommitted gets no pre-installation gap.
+- R14 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:278 — malformed Checks lines drop out of done instead of refusing.
+- R15 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:178 — the diagram lacks pd-floor's caller and its writes to record.py and facts.py.
+- R16 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:202 — D3, D5 and D7-D10 name no principle.
+- R17 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:355 — `gh pr view` output is unprobed, and the ref probe lacks a symbolic-ref chain.
+- R18 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:478 — no test runs the B-fixtures through pd's installed hook registration (B9).
