@@ -16,7 +16,7 @@ roadmap:
   - dropped: split-status-for-oversized-tasks
     reason: the method's recursion covers splitting, and emergence-trial-on-past-problems tests it (decision@2026-12-02 12:36+08:00)
   - workitem: workitems/2026-12-02-yolo-baseline-on-a-real-item
-  - planned: floor-checks-and-bounds-on-every-task
+  - workitem: workitems/2026-12-03-floor-checks-and-bounds-on-every-task
     after: [yolo-baseline-on-a-real-item]
   - workitem: workitems/2026-12-02-principles-method-for-every-task
     after: [floor-checks-and-bounds-on-every-task]
