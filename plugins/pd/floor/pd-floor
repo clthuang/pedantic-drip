@@ -81,6 +81,8 @@ def owner_write(task_id, heading, line, fact):
 
 def cmd_result(args):
     task_id, check, verdict, *note = args
+    if verdict not in ("pass", "fail"):
+        raise Refused(f"floor: {task_id}: the verdict is pass|fail, not {verdict}")
     line = f"- {check}: {verdict}" + (f" - {' '.join(note)}" if note else "")
     owner_write(task_id, "Results", line, {"what": "result", "check": check, "verdict": verdict})
 
@@ -111,7 +113,7 @@ def cmd_tokens(args):
 
 
 def cmd_settings(args):
-    guard = f"{args[0]}/floor-guard.sh"
+    guard = f"{args[0] if args else FLOOR_DIR}/floor-guard.sh"
     hooks = {event: [{"matcher": matcher, "hooks": [{"type": "command", "command": guard}]}]
              for event, matcher in SETTINGS_EVENTS.items()}
     print(json.dumps({"hooks": hooks}, indent=2))

@@ -18,7 +18,7 @@ BRANCH_WRITERS = {"-d", "-D", "-m", "-M", "-c", "-C", "--delete", "--move", "--c
 GH_VALUE_FLAGS = {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"}
 GIT_MERGE_VALUE_FLAGS = {"-m", "-s", "-X", "-F", "--into-name"}
 GH_MERGE_TEXT = re.compile(r"\bgh\s+(.*\s)?pr\s+merge\b")
-GIT_MERGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?merge\b")
+GIT_MERGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?merge(?![\w-])")
 
 
 def _prepare(command):
@@ -128,7 +128,7 @@ def _words_read_only(words):
     if git is None:
         return False
     sub, args = git
-    if sub in ("status", "rev-parse", "ls-files", "remote", "fetch", "switch"):
+    if sub in ("status", "rev-parse", "ls-files", "merge-base", "remote", "fetch", "switch"):
         return True
     if sub == "worktree":
         return bool(args) and args[0] in ("list", "add")
@@ -182,8 +182,8 @@ def _checked_out(directory):
     return ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else None
 
 
-def _gh_merge(words, cwd):
-    """The head a `gh pr merge` names, a Refused, or None when words aren't that form."""
+def _gh_pr_args(words):
+    """(words after gh with -R/--repo set aside, whether one was set); `pr merge` is a merge when they start so."""
     args, i, rest = words[1:], 0, []
     repo_flag = False
     while i < len(args):
@@ -194,11 +194,15 @@ def _gh_merge(words, cwd):
             continue
         rest.append(a)
         i += 1
-    for k in range(len(rest) - 1):
-        if rest[k] == "pr" and rest[k + 1] == "merge":
-            break
-    else:
+    return rest, repo_flag
+
+
+def _gh_merge(words, cwd):
+    """The head a `gh pr merge` names, a Refused, or None when words aren't that form."""
+    rest, repo_flag = _gh_pr_args(words)
+    if rest[:2] != ["pr", "merge"]:
         return None
+    k = 0
     if repo_flag:
         return Refused("merge: another repository")
     tail, positional, i = rest[k + 2:], [], 0
@@ -239,7 +243,7 @@ def _git_merge(words, cwd, base):
 def merges_only(command):
     """True when every command is a merge or read-only: what `merges` approved may then run without a task."""
     parsed = _parse(command, nested=False)
-    is_merge = lambda w: (_git(w) or ("",))[0] == "merge" or (w[0] == "gh" and "pr" in w and "merge" in w)
+    is_merge = lambda w: (_git(w) or ("",))[0] == "merge" or (w[0] == "gh" and _gh_pr_args(w)[0][:2] == ["pr", "merge"])
     return bool(parsed) and all((is_merge(w) or _words_read_only(w)) and all(t == "/dev/null" for t in ts)
                                 for w, ts in parsed)
 

@@ -193,8 +193,14 @@ def merge(branch):
     try:
         tree = _tree_of(branch)
         top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
-        record_path = Path(tree or top) / facts.active(top).artifacts_root / "workitems" / task_id / "task.md"
-        rec = _read_record(record_path)
+        relative = f"{facts.active(top).artifacts_root}/workitems/{task_id}/task.md"
+        if tree:
+            rec = _read_record(Path(tree) / relative)
+        else:  # refs/heads/ because a same-named tag wins the short form
+            shown = subprocess.run(["git", "show", f"refs/heads/{branch}:{relative}"], capture_output=True, text=True)
+            if shown.returncode != 0:
+                raise record.Unreadable(f"record: {branch} has no task.md")
+            rec = record.parse(shown.stdout)
         task_facts = _task_facts(task_id)
     except (facts.Unreadable, record.Unreadable, OSError) as e:
         return _refuse(task_id, f"unreadable: {e}")
