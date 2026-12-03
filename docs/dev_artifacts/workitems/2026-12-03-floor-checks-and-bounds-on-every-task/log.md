@@ -364,3 +364,18 @@ Closes: review@2026-12-03 14:02+08:00#R1, review@2026-12-03 14:02+08:00#R5, revi
 - R12 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:381 — regressed: refusing every matched call while the store is unwritable reads as measurement refusing calls.
 - N1 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:476 — the fast path reads cwd's config, so a Write into an active project from an inactive cwd skips B3.
 - N2 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:467 — with the config unreadable, no point and no gap are written, so a whole session's usage can vanish.
+
+## 2026-12-03 14:24+08:00 review — codex-rescue, gpt-6-astra at xhigh, scoped (fallback: no)
+Stage: production
+Verdict: changes requested (3 blocker). Commit: 271f6506 (scoped to review@2026-12-03 14:16+08:00 and the edit since 2e4451b4). All 7 resolved; 3 new in the diff.
+Closes: review@2026-12-03 14:16+08:00#R2, review@2026-12-03 14:16+08:00#R3, review@2026-12-03 14:16+08:00#R4, review@2026-12-03 14:16+08:00#R10, review@2026-12-03 14:16+08:00#R12, review@2026-12-03 14:16+08:00#N1, review@2026-12-03 14:16+08:00#N2
+- N3 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:377 — the per-root rule charges A's usage to B when one agent moves from tree A to a Write in tree B: A's point has another root, so it's left out.
+- N4 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:221 — "a record is the copy on its own branch" contradicts is_record's path-only match: a Write to a copy of B's record on A's branch skips B3's start check.
+- N5 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:387 — a $TMPDIR fallback gap carries no file or from_byte, so no rule closes it after the store recovers.
+
+## 2026-12-03 14:24+08:00 capped
+Deferred:
+- the design review's 3 blockers (N3, N4, N5) after three review cycles (18, then 7, then 3 blockers); each cycle's fixes raised the next cycle's findings. Frozen in this commit before any reaction; an independent assessor proposes one operation, applied without the owner (decision@2026-12-03 12:07+08:00 in the roadmap).
+Follow-ups: none
+Decisions: none
+Assumptions: none
