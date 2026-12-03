@@ -222,9 +222,12 @@ def record_write(task_ref, before, after, writer):
             return _refuse(task_id, f"status: only {PD_FLOOR} done sets done")
         task_facts = _task_facts(task_id)
         commands = {c.name: c.command is not None for c in new.checks}
-        for result in new.results[len(old.results):]:
+        for result in record.new_results(old, new):
             if _capped(task_facts, result.check, commands.get(result.check, False)):
                 return _refuse(task_id, CAP_PART, result.check)
+            last = max((i for i, _ in task_facts), default=-1)  # the edit's next result counts after this one
+            task_facts = task_facts + [(last + 1, {"kind": "write", "what": "result", "check": result.check,
+                                                   "verdict": result.verdict, "counts": True})]
     except (facts.Unreadable, record.Unreadable, OSError) as e:
         return _refuse(task_id, f"unreadable: {e}")
     return _ok(task_id)

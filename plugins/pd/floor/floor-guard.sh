@@ -16,4 +16,11 @@ if ! printf '%s' "$input" | grep -Eq '"tool_name": *"(Write|Edit|NotebookEdit)"'
 fi
 
 printf '%s' "$input" | python3 "$here/guard.py"
-exit $?
+code=$?
+[ "$code" -eq 0 ] || [ "$code" -eq 2 ] && exit "$code"
+# any other exit is non-blocking in Claude Code: before a call, turn it into a refusal
+if printf '%s' "$input" | grep -Eq '"hook_event_name": *"PreToolUse"'; then
+  echo "floor: no task: guard failed (exit $code)" >&2
+  exit 2
+fi
+exit 0

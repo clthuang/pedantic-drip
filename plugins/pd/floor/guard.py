@@ -19,6 +19,14 @@ def _git(directory, *args):
     return out if code == 0 else None
 
 
+def _git_required(directory, *args):
+    """Git's output; a failed read raises, so a call is never judged on a tree that couldn't be read."""
+    out = _git(directory, *args)
+    if out is None:
+        raise RuntimeError(f"git {' '.join(args)} failed in {directory}")
+    return out
+
+
 def _toplevel(directory):
     out = _git(directory, "rev-parse", "--show-toplevel")
     return out.strip() if out else None
@@ -62,7 +70,7 @@ def _stamp(root, path):
 def _snapshot(root, record_path):
     head = (_git(root, "rev-parse", "HEAD") or "").strip()
     branch = (_git(root, "symbolic-ref", "-q", "HEAD") or "").strip()
-    tokens_z = (_git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all") or "").split("\0")
+    tokens_z = _git_required(root, "status", "--porcelain=v1", "-z", "--untracked-files=all").split("\0")
     paths, i = {}, 0
     while i < len(tokens_z):
         entry = tokens_z[i]
@@ -110,14 +118,15 @@ def _record_facts(data, writer, task, old_text, new_text, counts):
     if new is None:
         return []
     base = {"session": data["session_id"], "writer": writer, "task": task, "counts": counts}
-    for result in new.results[len(old.results):]:
+    for result in record.new_results(old, new):
         facts.append({"kind": "write", **base, "what": "result", "check": result.check,
                       "verdict": result.verdict, "entry_kind": None})
     for entry in new.log[len(old.log):]:
         facts.append({"kind": "write", **base, "what": "entry", "check": None, "verdict": None,
                       "entry_kind": entry.kind})
-    if old.status == "done" and new.status != "done":
-        facts.append({"kind": "status", "task": task, "to": new.status, "by": writer})
+    if old.status == "done" and (new.status != "done" or new.checks != old.checks):
+        facts.append({"kind": "status", "task": task, "to": new.status if new.status != "done" else "open",
+                      "by": writer})
     return record.log_problems(new)
 
 
@@ -187,7 +196,8 @@ def _pre_bash(data, root, config, task_ref):
         if not verdict.ok:
             return verdict
     started = checks.start(task_ref)
-    if not started.ok and not shell.read_only(command):
+    approved_merge = bool(found) and shell.merges_only(command)  # an approved merge needs no task on base
+    if not started.ok and not approved_merge and not shell.read_only(command):
         return started
     if _mixes_task_change(command):
         return _refusal(task_ref, "one task per call")
@@ -280,7 +290,7 @@ def post_bash(data):
     if task:
         changed = _differing(pending["paths"], after["paths"])
         if after["head"] != pending["head"] and after["branch"] == pending["branch"]:
-            diff = _git(root, "diff", "--name-only", "-z", pending["head"], after["head"]) or ""
+            diff = _git_required(root, "diff", "--name-only", "-z", pending["head"], after["head"])
             changed += [p for p in diff.split("\0") if p]
         _edit_facts(data, root, writer, task, changed)
         if saved and saved["branch"] == pending["branch"] and saved.get("task") == task:
@@ -321,9 +331,9 @@ def main():
             return pre(data)
         if event == "PostToolUse":
             return post_file(data) if data["tool_name"] in FILE_TOOLS else post_bash(data)
-    except Exception as e:  # fail closed before a call, never block after it
-        if event == "PreToolUse":
-            print(f"floor: no task: guard failed ({type(e).__name__}: {e})", file=sys.stderr)
+    except Exception as e:  # fail closed before a call; after it, say what went unrecorded
+        print(f"floor: no task: guard failed ({type(e).__name__}: {e})", file=sys.stderr)
+        if event in ("PreToolUse", "PostToolUse"):
             return 2
     return 0
 

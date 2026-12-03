@@ -8,6 +8,7 @@ import facts
 
 UNATTRIBUTED = "unattributed"
 # gaps a later point of the file can close (the others stay open)
+USAGE_COUNTERS = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 READ_PAST_REASONS = ("unreadable", "unfinished line")
 
 
@@ -80,9 +81,7 @@ def _read_file(path, store, session, file, known_gaps):
         with open(file, "rb") as fh:
             fh.seek(cursor)
             data = fh.read()
-    except FileNotFoundError:
-        return
-    except OSError:
+    except OSError:  # missing included
         add_gap(cursor, last_ts, None, "unreadable")
         return
     end = data.rfind(b"\n") + 1
@@ -104,6 +103,10 @@ def _read_file(path, store, session, file, known_gaps):
         if not isinstance(usage, dict):
             last_ts = ts or last_ts
             continue
+        if not (isinstance(ts, str) and isinstance(message.get("id"), str) and isinstance(obj.get("requestId"), str)
+                and all(isinstance(usage.get(k), int) for k in USAGE_COUNTERS)):
+            new_gaps.append((start, last_ts, last_ts, "unparsable line"))  # required fields missing
+            continue
         key = [message.get("id"), obj.get("requestId")]
         repeat = key == last_key
         last_key = key
@@ -123,12 +126,12 @@ def _read_file(path, store, session, file, known_gaps):
         if ts:
             total["from"] = min(total["from"] or ts, ts)
             total["to"] = max(total["to"] or ts, ts)
-    facts.append_to(path, {"kind": "point", "session": session, "file": str(file), "from_byte": cursor,
-                           "to_byte": pos, "last_key": last_key, "counted": counted})
-    for gap in new_gaps:
+    for gap in new_gaps:  # gaps first: an interruption must not leave the cursor past an unrecorded gap
         add_gap(*gap)
     if data[end:]:
         add_gap(pos, last_ts, None, "unfinished line")
+    facts.append_to(path, {"kind": "point", "session": session, "file": str(file), "from_byte": cursor,
+                           "to_byte": pos, "last_key": last_key, "counted": counted})
 
 
 def _catch_up(path):

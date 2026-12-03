@@ -12,7 +12,7 @@ class Refused:
 
 
 SHELLS = {"bash", "sh", "zsh"}
-PLAIN_READ_ONLY = set("cd pushd popd ls cat head tail wc grep diff cut tr pwd echo printf test [ true false which stat jq".split())
+PLAIN_READ_ONLY = set(": cd pushd popd ls cat head tail wc grep diff cut tr pwd echo printf test [ true false which stat jq".split())
 FIND_WRITERS = {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprint0", "-fprintf", "-fls"}
 BRANCH_WRITERS = {"-d", "-D", "-m", "-M", "-c", "-C", "--delete", "--move", "--copy"}
 GH_VALUE_FLAGS = {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"}
@@ -67,8 +67,8 @@ def _parse(command, nested=True):
         if token and set(token) <= set(";&|()"):
             if token in "()" or "(" in token or ")" in token:
                 return None
-            if words:
-                commands.append((words, targets))
+            if words or targets:  # a redirection alone still writes: `:` stands for its missing command
+                commands.append((words or [":"], targets))
             words, targets = [], []
         elif token and set(token) <= set("<>&") and set(token) & set("<>"):
             if "<<" in token or i + 1 >= len(tokens):
@@ -234,6 +234,14 @@ def _git_merge(words, cwd, base):
     remotes = {"origin"} | set(subprocess.run(["git", "-C", str(where), "remote"],
                                               capture_output=True, text=True).stdout.split())
     return [r for r in refs if r != base and not any(r == f"{x}/{base}" for x in remotes)]
+
+
+def merges_only(command):
+    """True when every command is a merge or read-only: what `merges` approved may then run without a task."""
+    parsed = _parse(command, nested=False)
+    is_merge = lambda w: (_git(w) or ("",))[0] == "merge" or (w[0] == "gh" and "pr" in w and "merge" in w)
+    return bool(parsed) and all((is_merge(w) or _words_read_only(w)) and all(t == "/dev/null" for t in ts)
+                                for w, ts in parsed)
 
 
 def merges(command, cwd, base):

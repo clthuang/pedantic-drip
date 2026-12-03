@@ -4,7 +4,7 @@ import subprocess
 
 import facts
 
-from conftest import ALPHA_BRANCH, ALPHA_ID
+from conftest import ALPHA_BRANCH, ALPHA_ID, FLOOR_DIR
 
 BETA_ID = "2026-01-01-beta"
 FRESH_ID = "2026-01-02-fresh"
@@ -316,8 +316,9 @@ def test_c24_a_failing_worker_refuses_before_a_call(repo, home, make_record, hoo
     (stub / "python3").chmod(0o755)
     monkeypatch.setenv("PATH", f"{stub}:/usr/bin:/bin")
     payload = {"tool_name": "Bash", "tool_input": {"command": "echo x"}, "tool_use_id": "toolu_stub"}
-    assert hook("PreToolUse", payload)[0] == 2
-    assert hook("PostToolUse", {**payload, "tool_response": {}}) == (0, "")
+    guard = [FLOOR_DIR / "floor-guard.sh"]  # the stub would also break resolving a registration
+    assert hook("PreToolUse", payload, guard)[0] == 2
+    assert hook("PostToolUse", {**payload, "tool_response": {}}, guard) == (0, "")
 
 
 def test_c25_git_merge_on_base_passes_once_the_task_is_done(repo, home, make_record, add_facts, bash_call):

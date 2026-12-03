@@ -102,6 +102,19 @@ def parse(text):
     return record
 
 
+def new_results(old, new):
+    """The results of `new` that `old` lacks: appended ones and corrected ones (line numbers ignored)."""
+    pool = [(r.check, r.verdict, r.note) for r in old.results]
+    fresh = []
+    for r in new.results:
+        key = (r.check, r.verdict, r.note)
+        if key in pool:
+            pool.remove(key)
+        else:
+            fresh.append(r)
+    return fresh
+
+
 def start_problems(record):
     problems = []
     if not record.why.strip():
