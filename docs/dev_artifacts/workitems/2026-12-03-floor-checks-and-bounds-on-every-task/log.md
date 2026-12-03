@@ -298,3 +298,17 @@ Closes: review@2026-12-03 12:11+08:00#M1, review@2026-12-03 12:11+08:00#M2, revi
 - M32 warning shape.md — conductor: both run until the retirement item; B10's is the per-task measurement, and the gate keeps its own total.
 - M33 warning shape.md — conductor: the owner decides at the sign-off.
 - M34 warning shape.md — conductor: B10: an unattributed gap in the observed facts, ending when the configuration reads again.
+
+## 2026-12-03 12:20+08:00 review C3 measure — calvin-runner (fallback: no)
+Verdict: changes requested (2 blocker, 11 minor); of cycle 2's 14 rows, 5 resolved in the text, 4 in part, 5 in the log. Commit: f4338ce3 (calvin read snapshots and the diff). Ledger: agent_sandbox/2026-12-03/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-measure-cycle-3.md. Not answered: the cap applies.
+Closes: review@2026-12-03 12:15+08:00#M22
+- M23 blocker shape.md — open: carried on as row 35.
+- M35 blocker shape.md — open: where a gap is recorded when the task record or the observed facts can't be read.
+- M36 blocker shape.md — open: whether a report from before the release can fill a pre-release work item's gap, when no active task was observed then.
+
+## 2026-12-03 12:20+08:00 capped
+Deferred:
+- calvin measure cycle 3's 2 blockers (M35, M36) and 11 minors, on B10's token measurement. They're frozen in this commit before any reaction; an independent assessor proposes one operation, applied without the owner (decision@2026-12-03 12:07+08:00 in the roadmap).
+Follow-ups: none
+Decisions: none
+Assumptions: none
