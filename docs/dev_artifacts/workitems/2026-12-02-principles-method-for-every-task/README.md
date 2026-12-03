@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-1a is split in three (decision@2026-12-03 09:50+08:00). This item is 1a-ii, the method's text: `shape.md` `## Requirements` holds its re-scoped draft (B1-B5), and its calvin count restarts at cycle 1. 1a-i (`floor-checks-and-bounds-on-every-task`) is created from main once PR #52 merges; 1a-iii (`method-probes-gate-the-trial`) takes the probes, starting from B1-B9 of commit 645ceab9.
+Calvin capped this item's re-scoped criteria; the owner's breakdown (decision@2026-12-03 10:25+08:00) moves the essay amendments to `amend-essay-for-one-agent-tasks-and-capped-loops` and B1's table mechanics to Design. Next: wait for 1a-i's sign-off and the amendments item, then revise `## Requirements` (outcome-level B1, no amendments in Scope) and start a fresh calvin count.
 
 ## Links
 

@@ -344,3 +344,19 @@ Assumptions: none
   - **Option 1:** move the essay amendments to their own item, before this one, and B1's table mechanics to this item's Design. This item's Criteria wait for 1a-i's sign-off, and its calvin count starts afresh.
   - **Option 2:** move only the amendments, and keep B1's tables in Criteria.
   - **Option 3:** split the method by topic.
+
+## 2026-12-03 10:25+08:00 decision
+answers: capped@2026-12-03 10:19+08:00
+Q: 1a-ii hit calvin's 3-cycle cap again (blockers 14, 11, then 4). The residue has two classes another cycle won't clear: B1's review tables carry the review's mechanics, and the essay amendments are a separate kind of work (note@2026-12-03 10:22+08:00). Under the capped-loop rule, how should 1a-ii break down?
+A (user, verbatim): "Amendments out, mechanics to Design (Recommended)"
+Closes: review@2026-12-03 10:19+08:00#M49, review@2026-12-03 10:19+08:00#M73, review@2026-12-03 10:19+08:00#M74, review@2026-12-03 10:19+08:00#M80, review@2026-12-03 10:08+08:00#M59
+This is the breakdown:
+- **A new item, `amend-essay-for-one-agent-tasks-and-capped-loops`, runs before this one.** It amends the essay's principles 1, 11 and 13: the one-agent hand-off (decision-2 below), and the assessment that runs after a check's third failed cycle, before anything reaches a human. M49 and M80 move to it, with minors 67, 71, 72, 75, 82 and 83.
+- **This item's Criteria state only the review's outcome.** B1's table columns and their tests move to this item's Design. M73 and M74 move with them.
+- **This item's Criteria wait for 1a-i's sign-off,** when the labels exist (rows 39, 63 and 78). M59 is answered by B4's reopening rule and re-graded minor by calvin.
+- **The calvin count starts afresh** at the next cycle on the revised criteria.
+
+## 2026-12-03 10:25+08:00 decision-2
+Q: when one agent both plans and executes a small task, who writes its check's cases? The essay says the executor never chooses its own proof (calvin re-scoped cycle 3, M80).
+A (user, verbatim): "The parent, as the DoD (Recommended)"
+The DoD lines the parent wrote into the task record are the cases. The executor turns them into tests and may not change what they test. The amendments item writes this into principle 1.
