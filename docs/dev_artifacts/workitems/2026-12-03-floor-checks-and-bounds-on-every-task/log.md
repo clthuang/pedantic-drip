@@ -451,3 +451,24 @@ A (conductor): each by a rule or a case, with no new module; the reasoning is in
 - **P15:** Task 7 C16: a healthy store with 60,000,000 tokens of usage, an unreadable agent file and a missing transcript, and the tool calls still run.
 - **Found while answering P3, the same class as the Risks row on pd's own flow:** implement-tasks' implementers start on `worktree-<name>` and rename it with `git branch -m` (implement-tasks.js:49), which the allowlist refused with no task. The allowlist and `changes_task` now admit `git branch -m|-M <one name>`, and Task 7 C17 proves the rename, then an edit.
 Closes: review@2026-12-03 15:45+08:00#P1, review@2026-12-03 15:45+08:00#P2, review@2026-12-03 15:45+08:00#P3, review@2026-12-03 15:45+08:00#P4, review@2026-12-03 15:45+08:00#P5, review@2026-12-03 15:45+08:00#P6, review@2026-12-03 15:45+08:00#P7, review@2026-12-03 15:45+08:00#P8, review@2026-12-03 15:45+08:00#P9, review@2026-12-03 15:45+08:00#P10, review@2026-12-03 15:45+08:00#P11, review@2026-12-03 15:45+08:00#P12, review@2026-12-03 15:45+08:00#P13, review@2026-12-03 15:45+08:00#P14, review@2026-12-03 15:45+08:00#P15
+
+## 2026-12-03 16:03+08:00 review — codex-rescue, gpt-6-astra at xhigh, scoped (fallback: no)
+Stage: production
+Verdict: changes requested (6 blocker). Commit: 0c8da469. Scoped to P1-P15 and the edit 640b6b76..0c8da469. Resolved: P1-P6, P9-P13, P15 (P12's reasoning within B10 accepted).
+- P7 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:249 — open: the replay covers Tasks 7 and 9 only; B4's no-check refusal and B10's unfinished-line recovery live only in unit tests.
+- P8 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:251 — open: the unchanged-files check omits today's hook-library and Python phase-gate tests (plugins/pd/hooks/lib/test_commit_target.py, plugins/pd/scripts/test_stage_lint_gate.py).
+- P14 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:26 — open: the second frontmatter parameter changes size and Stages, contradicting Task 1 C2's "exactly two lines" and Task 2 C6's equal Records (size is a Record field).
+- PN2 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:260 — the standalone copy runs Task 1 C4, which selects FLOOR_REGISTRATION=pd and needs plugins/pd/hooks/hooks.json, absent from the copy.
+- PN3 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:411 — "a gap's to stays null while open" contradicts the timestamp endpoints of open "no gitBranch" and "unparsable line" gaps.
+- PN4 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:601 — the Test strategy asks the unreadable-record case to assert a gap line in that record, which can't be read.
+
+## 2026-12-03 16:04+08:00 decision
+Q: how does the plan answer the scoped re-review's six blockers (review@2026-12-03 16:03+08:00)?
+A (conductor):
+- **P7:** the Test strategy now says what the B9 replay covers: the hook-driven suites, with every B<n> holding a hook-driven case there. Task 9 C11 adds the outcomes only units held (no check listed, a malformed Checks line, a failed result, a merge without a security check), and C12 adds the unfinished-line gap through `pd-floor tokens` run by the hook.
+- **P8:** the unchanged check is now everything under `plugins/pd`, `scripts` and `validate.sh`, except the floor's directory, `hooks.json` and the wrapper. That's one `git diff --quiet` in Task 10 C4, and the same line in shape.md's cross-file invariants.
+- **P14:** the second `frontmatter` parameter no longer changes size, a Record field. It adds `phase`, `mode` and `stage` and replaces `## Stages`, which parse doesn't return. Task 1 C2 states exactly that.
+- **PN2:** Task 1 C4 tests only the unset selector. The `pd` selection moves to Task 10 C5, in the file the standalone copy leaves out.
+- **PN3:** only "unreadable", "unfinished line" and fallback gaps keep `to` null while open; the others carry both endpoints from the start.
+- **PN4:** an unreadable record isn't a measurement gap. The Test strategy lists it apart: the printed section carries the total, and the points stand.
+Closes: review@2026-12-03 16:03+08:00#P7, review@2026-12-03 16:03+08:00#P8, review@2026-12-03 16:03+08:00#P14, review@2026-12-03 16:03+08:00#PN2, review@2026-12-03 16:03+08:00#PN3, review@2026-12-03 16:03+08:00#PN4

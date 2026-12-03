@@ -408,7 +408,8 @@ Measurement: catch_up() runs inside one FactsStore.locked(), for every file of e
     - "unparsable line": from and to the timestamp of the file's last readable line before it, else "unknown";
     - "unreadable" and "unfinished line": from the timestamp of the file's last counted line, else "unknown";
     - a fallback gap: from the failed call's time;
-    - a gap's to stays null while it is open.
+    - an "unreadable", "unfinished line" or fallback gap keeps to null while it is open; the other reasons carry both
+      endpoints from the start.
 Readout: token_use(task | "unattributed") -> {total, cache_read, from, to, gaps[{from, to, reason}]}: catch_up(), then
   total = sum of input + output + cache_creation over the points' counted[task]; from and to = the earliest and
   latest timestamp of those counted figures, null when there are none; incomplete while any gap is open.
@@ -570,7 +571,7 @@ Notes without evidence yet, so no mechanism:
 **Cross-file invariants:**
 - **The floor imports nothing outside `plugins/pd/floor/`.** Proof: Test strategy's copy test.
 - **pd's hooks.json registers the floor on exactly the events and matchers `pd-floor settings` prints.** Proof: a test compares them.
-- **Today's code is untouched.** Proof: `git diff main -- plugins/pd/scripts/pd_common.py plugins/pd/hooks/pd-stop-gate.sh plugins/pd/scripts/phase-gate.sh` prints nothing, and `bash scripts/test-all.sh` passes (B9).
+- **Today's code and tests are untouched.** Proof: `git diff --quiet $(git merge-base HEAD main) -- plugins/pd scripts validate.sh ':(exclude)plugins/pd/floor' ':(exclude)plugins/pd/hooks/hooks.json' ':(exclude)plugins/pd/hooks/floor-guard.sh'` exits 0, and `bash scripts/test-all.sh` passes (B9).
 
 ### Test strategy
 
@@ -598,16 +599,17 @@ Notes without evidence yet, so no mechanism:
     - an unreadable store.
   - **B10's negative cases** assert the gap line in the record's `## Token use`:
     - an unreadable transcript, an unparsable line, an unfinished last line after a crash;
-    - a readout with the store unreadable, and a record that can't be read;
+    - a readout with the store unreadable;
     - a task in `installed.tasks`;
     - a usage line without `gitBranch`;
     - a session run with the config unreadable;
     - a store outage (the `$TMPDIR` gap).
+  - **A record that can't be read:** measurement itself succeeds, so there is no gap; the section `pd-floor tokens` prints carries the total, and the catch-up's points stand.
   - **A Bash reopen of a task's record** from another tree is recorded at that tree's next snapshot.
-  - **B7:** every B-fixture runs on a record with and without `phase:` and `mode:`.
-  - **B8:** the whole suite runs again against a copy of `plugins/pd/floor/` alone in a temporary directory, with `CLAUDE_PLUGIN_ROOT` unset and the hook registered from `pd-floor settings`. Any import outside the directory fails it.
+  - **B7 and the must-not on stage fields:** every B-fixture runs on a record as is, and again with `phase:`, `mode:` and `stage:` in its frontmatter and a different `## Stages`.
+  - **B8:** the floor's suite, except `test_floor_installed_pd.py` (which needs pd), runs again against a copy of `plugins/pd/floor/` alone in a temporary directory, with `CLAUDE_PLUGIN_ROOT` unset and the hook registered from `pd-floor settings`. Any import outside the directory fails it.
   - **B9:**
-    - **`test_floor_installed_pd.py`:** runs every B-fixture through each command pd's `hooks.json` registers for that event and matcher, pd's own hooks included, in order, with `CLAUDE_PLUGIN_ROOT=plugins/pd` in an active project. The floor's results hold beside today's hooks.
-    - **`bash scripts/test-all.sh`** passes unchanged.
+    - **`test_floor_installed_pd.py`:** runs the hook-driven suites, `test_floor_guard.py` and `test_floor_scenarios.py`, through each command pd's `hooks.json` registers for that event and matcher, pd's own hooks included, in order, with `CLAUDE_PLUGIN_ROOT=plugins/pd` in an active project. Every B<n> has a hook-driven case in those files, so each holds beside today's hooks.
+    - **Today's checks and tests pass unchanged:** their suites pass, and `git diff --quiet $(git merge-base HEAD main) -- plugins/pd scripts validate.sh ':(exclude)plugins/pd/floor' ':(exclude)plugins/pd/hooks/hooks.json' ':(exclude)plugins/pd/hooks/floor-guard.sh'` exits 0.
     - **The fast path:** in a project without `floor_checks`, the hook exits 0 and no `~/.claude/pd/floor/` directory appears, a fact true only on the fast path.
   - **The done-then-merge sequence:** `pd-floor done` run through the Bash hooks leaves no edit fact after the done status fact, and `gh pr merge <branch>` is then allowed.
