@@ -6,6 +6,7 @@ status: active
 phase: verify
 mode: standard
 stage: production
+risk: [security]
 branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 ---
 # Floor checks and bounds on every task

@@ -733,3 +733,7 @@ Assumptions: none
 Q: do review@2026-12-03 14:02+08:00's R2, R3, R4, R10 and R12 stay open?
 A (conductor): no, a bookkeeping slip. The scoped re-review at 14:16 carried each forward under the same id in its own entry (review@2026-12-03 14:16+08:00#R2, #R3, #R4, #R10, #R12), and the scoped review at 14:24 resolved all seven ("All 7 resolved") and closed those copies; the 14:16 entry's Closes line named only the ids it resolved, so the originals stayed open. The pd stop gate listed them at 22:3x.
 Closes: review@2026-12-03 14:02+08:00#R2, review@2026-12-03 14:02+08:00#R3, review@2026-12-03 14:02+08:00#R4, review@2026-12-03 14:02+08:00#R10, review@2026-12-03 14:02+08:00#R12
+
+## 2026-12-03 23:05+08:00 decision
+Q: which risk tag answers the 13 unmatched security signals (qa@2026-12-03 22:24+08:00#Q10-Q22: .claude/pd.local.md:17, README_FOR_DEV.md:226, plugins/pd/floor/checks.py:8, guard.py:12, pd-floor:16, shell.py:61, tokens.py:1 and six test files)?
+A (conductor): `risk: [security]`. The hits match the word "token" (LLM usage and shlex tokens, not credentials), but the floor itself is security-relevant: `pd-floor done` runs check commands read from a task record, and guard.py decides from parsed shell input whether a tool call is refused, failing closed. The tag only makes the security review at finish mandatory, which this goal run would run anyway; it removes no check, and only the owner clears it.
