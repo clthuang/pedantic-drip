@@ -16,9 +16,8 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 ## Now
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
-run in flight: verify-change session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Verify (`phase: verify`): Task 12 merged. Next: re-run the transcript and Bash replays on the new code, then verify-change over the whole branch, then Finish.
+Verify (`phase: verify`): verify-change pass 2 recorded (review@2026-12-04 02:30+08:00, qa@2026-12-04 02:30+08:00): 7 of 9 review blockers fixed; R1, R4 and qa Q10 are rejections needing contract changes, for the owner. Next: settle them, then Finish.
 
 ## Links
 
