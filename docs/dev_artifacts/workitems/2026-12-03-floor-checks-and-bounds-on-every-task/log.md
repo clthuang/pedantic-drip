@@ -742,35 +742,35 @@ A (conductor): `risk: [security]`. The hits match the word "token" (LLM usage an
 Q: Hard stop: no progress since the last check (the assessor at the Verify cap still running): continue or stop?
 A (user, verbatim): "Continue (Recommended)"
 
-## 2026-12-04 00:05+08:00 decision
+## 2026-12-03 23:42+08:00 decision
 answers: capped@2026-12-03 22:25+08:00
 Q: Hard stop: no progress since the last check: continue or stop? (asked again while the assessor revised)
 A (user, verbatim): "How else can we verify this?"
 
-## 2026-12-04 00:05+08:00 decision-2
+## 2026-12-03 23:43+08:00 decision
 answers: capped@2026-12-03 22:25+08:00
 Q: Hard stop: which way should Verify go now, with R1 and Q23 being policy choices rather than unknowns?
 A (user, verbatim): "Rule + replay + dogfood (Recommended)"
 The option chosen: R1, state the limit in D9 (usage a session or subagent spends in another task's tree counts for the starting checkout's task; pd's own runs are unaffected); Q23, exclude plugins/pd/README.md from B9's unchanged check; then replay real transcripts and real Bash commands through the floor and run one live task in a scratch repo before Finish. The assessor was stopped: its first proposal (narrow, attribute only when a line's cwd equals the session's startup root) was not applied, since over this session's 90 transcript files it left 9,351,586 of 32.0M workflow-subagent tokens unattributed (all 160 worktree-implementer lines) and pinned a permanent test the plan review had rejected (PQ16, PQ17).
 Closes: review@2026-12-03 22:24+08:00#R1, qa@2026-12-03 22:24+08:00#Q23
 
-## 2026-12-04 00:06+08:00 phase verify -> design (back)
-Reason: the owner's ruling (decision-2@2026-12-04 00:05+08:00) changes two contracts: D9 gains a stated limit, and B9's cross-file invariant excludes plugins/pd/README.md. The Verify fixes also changed contract-pinned rules without a shape.md edit (qa@2026-12-03 22:24+08:00#Q24, #Q25); their wording is synced in the same edit. No code changes.
+## 2026-12-03 23:45+08:00 phase verify -> design (back)
+Reason: the owner's ruling (decision@2026-12-03 23:43+08:00) changes two contracts: D9 gains a stated limit, and B9's cross-file invariant excludes plugins/pd/README.md. The Verify fixes also changed contract-pinned rules without a shape.md edit (qa@2026-12-03 22:24+08:00#Q24, #Q25); their wording is synced in the same edit. No code changes.
 Invalidates: D9 (shape.md:271), the cross-file invariant "Today's code and tests are untouched" (shape.md:584) and its Test strategy line (shape.md:623), plan.md:71.
 
-## 2026-12-04 00:20+08:00 phase design -> create-plan
+## 2026-12-03 23:46+08:00 phase design -> create-plan
 
-## 2026-12-04 00:21+08:00 decision
+## 2026-12-03 23:46+08:00 decision
 Q: does plan.md stand after the design (back) move?
-A (conductor): yes, under the owner's ruling (decision-2@2026-12-04 00:05+08:00). plan.md:71 now names the README exclusion. No test case changes: Task 5 C3 and Task 9 C7 test attribution by gitBranch, which D9's stated limit keeps; the other edits sync contract text with code the Verify fixes already landed and tested (747d3fce, d07bcd43). from_shape: 5004fbf443a360168b405cd0c483b1b113a8de48.
+A (conductor): yes, under the owner's ruling (decision@2026-12-03 23:43+08:00). plan.md:71 now names the README exclusion. No test case changes: Task 5 C3 and Task 9 C7 test attribution by gitBranch, which D9's stated limit keeps; the other edits sync contract text with code the Verify fixes already landed and tested (747d3fce, d07bcd43). from_shape: 5004fbf443a360168b405cd0c483b1b113a8de48.
 
-## 2026-12-04 00:22+08:00 phase create-plan -> implement
+## 2026-12-03 23:46+08:00 phase-2 create-plan -> implement
 
-## 2026-12-04 00:23+08:00 phase implement -> verify
+## 2026-12-03 23:46+08:00 phase-3 implement -> verify
 
-## 2026-12-04 00:58+08:00 qa
+## 2026-12-03 23:56+08:00 qa
 Commit: adeb6da6
-Scope: the extra verification the owner chose (decision-2@2026-12-04 00:05+08:00), with scripts in agent_sandbox/2026-12-04/floor-verify/: replay_tokens.py (the floor's readout over this project's 23 real sessions, 415 transcript files, in a throwaway store, against an independent count of the same files); replay_bash.py (all 13,499 real Bash commands, 11,615 unique, through shell.read_only, changes_task and merges); and a live dogfood, four `claude -p` sessions (Claude Code 2.1.335) in a scratch repository registered by `pd-floor settings`.
+Scope: the extra verification the owner chose (decision@2026-12-03 23:43+08:00), with scripts in agent_sandbox/2026-12-04/floor-verify/: replay_tokens.py (the floor's readout over this project's 23 real sessions, 415 transcript files, in a throwaway store, against an independent count of the same files); replay_bash.py (all 13,499 real Bash commands, 11,615 unique, through shell.read_only, changes_task and merges); and a live dogfood, four `claude -p` sessions (Claude Code 2.1.335) in a scratch repository registered by `pd-floor settings`.
 Criteria gaps: B10's totals matched the independent count exactly for every task and for unattributed (8 tasks), and a second readout changed none; no line lacked gitBranch or failed to parse. B3 held live: on main with no task a Write and a Bash redirection were refused with the remedy and no file appeared. B4, B5 and B6 held live: a subagent's three pass results counted as independent, `pd-floor done` ran the unit check and set done with a complete Token use section (91,082 tokens), and a merge on main passed once the task branch was checked out in a worktree. The subagent posted review, qa and security passes without doing them (B5 reads only "not seen editing"; within the owner's honest-but-fallible ruling). No read-only command the replay admitted writes (first words: grep, head, cd, git log/status/diff/show/branch, cat, cut, ls, echo, tail, wc, find, jq).
 - Q1 blocker plugins/pd/floor/tokens.py:111 — usage repeated across files is counted twice: a fork subagent's transcript (meta isFork, parentAgentId) replays its parent's lines with the same (message.id, requestId); over the 23 sessions, 25 such keys, 129,445 tokens counted twice (session 9ff7243d, agents aa0fc364 and its fork acdf2f82). B10: count usage once. D9's evidence ("no key appeared in two files") held only in its sample.
 - Q2 blocker plugins/pd/floor/shell.py:21 — GIT_MERGE_TEXT `\bgit\s+(-C\s+\S+\s+)?merge\b` matches `git merge-base`, so every `git merge-base` in an active project is refused "merge: unreadable form", on any branch, task or not: 172 of the 11,615 real commands, and live (`git merge-base HEAD workitem/2026-12-04-hello` refused). pd's own Verify step runs `git merge-base HEAD <base>`.
@@ -779,9 +779,19 @@ Criteria gaps: B10's totals matched the independent count exactly for every task
 - Q5 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:205 — with pd installed (globally, here), pd's commit hook refuses committing a floor task whose record directory isn't a full pd work item: `pd-lint --staged` requires README.md (## Now and ## Links) and log.md in <artifacts_root>/workitems/<id>/ (live). Inside a pd work item, task.md passes pd-lint (probed on this work item). Today's checks stay unchanged (B9), so a standalone floor task in a pd-installed repo needs a pd work item around it.
 - Q6 note plugins/pd/floor/pd-floor:113 — `pd-floor settings` with no argument dies with a Python IndexError traceback, not the usage line.
 
-## 2026-12-04 01:20+08:00 note
+## 2026-12-03 23:59+08:00 note
 Q1 is wider than a fork's replay. Within one file, 802 of 6,736 multi-line responses in this project's transcripts carry usage that grows across their lines (output_tokens; Claude Code 2.1.301 and 2.1.302 only), the last line carrying the final figure. Counting a response's first line, as Measurement step 2 does, undercounts 830,837 of 59,395,792 tokens (1.40%); with the fork replays (129,445 counted twice), D9's evidence line "every repeat carried identical usage ... no key appeared in two files" doesn't hold beyond its sample. The faithful rule: one (message.id, requestId) is one response, counted once per session at each counter's largest value across its lines.
 
-## 2026-12-04 01:21+08:00 phase verify -> design (back)
-Reason: the replay and dogfood blockers need contract changes (qa@2026-12-04 00:58+08:00#Q1, #Q2, #Q3): Measurement's repeat rule (Q1), shell.merges' merge text pattern (Q2), checks.merge's record source (Q3). In the same edit, `pd-floor settings` defaults its floor dir (Q6) and `pd-floor result` names its verdict rule (qa@2026-12-03 22:24+08:00#Q5). The code lands in a new Task 12; merged tasks 1-11 and their cases stay.
+## 2026-12-03 23:59+08:00 phase verify -> design (back)
+Reason: the replay and dogfood blockers need contract changes (qa@2026-12-03 23:56+08:00#Q1, #Q2, #Q3): Measurement's repeat rule (Q1), shell.merges' merge text pattern (Q2), checks.merge's record source (Q3). In the same edit, `pd-floor settings` defaults its floor dir (Q6) and `pd-floor result` names its verdict rule (qa@2026-12-03 22:24+08:00#Q5). The code lands in a new Task 12; merged tasks 1-11 and their cases stay.
 Invalidates: D9's evidence line on repeats (shape.md:274), FactsStore's point fact (shape.md:370), Measurement step 2 (shape.md:399-400), shell.merges' text patterns, checks.merge's record read (shape.md:501), CommandLine's result and settings rows.
+
+## 2026-12-04 00:13+08:00 note
+Stamps corrected. The ten entries from decision@2026-12-03 23:42+08:00 to phase@2026-12-03 23:59+08:00 had first been written with stamps ahead of the clock (2026-12-04 00:05 to 01:21), though their commits (661fbd53 to 779814bf) landed 23:45 to 23:59 on 2026-12-03. Each now carries its real time: the owner's two answers at 23:42:43 and 23:43:54 (this session's transcript), the rest at their commit minute; the three phase entries at 23:46 take the -2 and -3 suffixes. Every reference in shape.md, plan.md, the README and backlog.md moved with them in the same commit.
+
+## 2026-12-04 00:13+08:00 review design — codex (fallback: no)
+Verdict: changes requested (1 blocker, 1 warning). Commit: 86c6b6bd.
+Stage: production
+Scope: one joint review of the contract edits and plan Task 12 (git diff 779814bf..86c6b6bd -- shape.md plan.md), after the Verify back-move.
+- R1 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:401 — Skipping store-wide repeats loses the task-session link that gap ownership reads (shape.md:425-426, tokens.py:150-151): a session holding only a replayed response for fresh plus an unreadable file reports its gap to unattributed only, so fresh's readout shows complete.
+- R2 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:290 — No Task 12 case tells the largest-value-per-counter rule from keeping the latest line: (10, 5, 3, 7) then (2, 9, 1, 1) for one key gives 22 and cache 7 by the rule, 12 and 1 by the latest.

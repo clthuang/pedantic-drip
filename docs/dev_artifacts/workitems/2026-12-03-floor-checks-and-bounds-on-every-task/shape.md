@@ -271,7 +271,7 @@ flowchart LR
 - **D9. Tokens are measured at readout, from every known session's transcripts, with repeats removed; each usage line counts for the task its own `gitBranch` names.**
   - **Known sessions:** SessionStart records each session's transcript. A readout (`pd-floor tokens`, and `pd-floor done` at its step 5, once every check has passed) first catches every file of every known session up from its cursor.
   - **Rejected:** reusing `pd-stop-gate.sh`'s `usage()`, which breaks B10 twice:
-    - **It counts repeats:** Claude Code repeats one response's usage on each of its content-block lines. Over this session's 48 transcripts, the gate's formula gives 26,598,128 tokens counting every line and 8,681,401 counting each (`message.id`, `requestId`) once. Every repeat carried identical usage, repeats were always consecutive among usage lines, and no key appeared in two files. **Corrected at Verify** (qa@2026-12-04 00:58+08:00#Q1, note@2026-12-04 01:20+08:00): over this project's 23 sessions and 415 files, 802 of 6,736 multi-line responses carry usage that grows across their lines (Claude Code 2.1.301 and 2.1.302; the last line holds the final figure), and a fork subagent's file replays its parent's responses under the same keys (25 keys). So one response is one (`message.id`, `requestId`) across every known session (B10: count usage once across all sessions), counted at each counter's largest value across its lines, in whatever file they are (Measurement step 2).
+    - **It counts repeats:** Claude Code repeats one response's usage on each of its content-block lines. Over this session's 48 transcripts, the gate's formula gives 26,598,128 tokens counting every line and 8,681,401 counting each (`message.id`, `requestId`) once. Every repeat carried identical usage, repeats were always consecutive among usage lines, and no key appeared in two files. **Corrected at Verify** (qa@2026-12-03 23:56+08:00#Q1, note@2026-12-03 23:59+08:00): over this project's 23 sessions and 415 files, 802 of 6,736 multi-line responses carry usage that grows across their lines (Claude Code 2.1.301 and 2.1.302; the last line holds the final figure), and a fork subagent's file replays its parent's responses under the same keys (25 keys). So one response is one (`message.id`, `requestId`) across every known session (B10: count usage once across all sessions), counted at each counter's largest value across its lines, in whatever file they are (Measurement step 2).
     - **It skips unreadable lines silently** (`:58-67`).
   - **Rejected:** attributing a span of lines to the task observed at hook points around it. `pd-stop-gate.sh:95-97` charges a whole turn to the branch checked out at stop time, and each design review cycle found an interleaving that bracketing misattributed: R10 (a subagent's interval) and N3 (a move between trees).
   - **Rejected:** measuring at each hook point. With per-line attribution a point's timing decides nothing, and a session's last reply after its last tool call would wait for an end-of-turn hook pd can't register (D1, `validate.sh:770`).
@@ -279,7 +279,7 @@ flowchart LR
     - **Subagents:** all 8,237 usage lines in the 354 subagent files it samples carry `gitBranch`.
     - **Worktree subagents:** of the 823 lines written in worktrees, 556 name the work item's branch and 198 a task branch `pd/<id>/task-<n>`, both naming the work item's id. The other 69 name Claude Code's default `worktree-<name>` branch, written before the implementer renames it (`implement-tasks.js:49`), so they count as unattributed.
     - **The main session:** in this session's main transcript, the first usage line of the response after each of its 13 switches of its own tree names the branch switched to, and the line that issued the call names the one before. A `git switch` inside a temporary repository left the session's branch unchanged.
-  - **Known limit** (the owner's ruling at Verify, decision-2@2026-12-04 00:05+08:00): `gitBranch` names the branch checked out in the session's starting checkout, not the branch of a line's `cwd`. Verify's probe (log.md, note@2026-12-03 20:25+08:00) found it after a `cd` into another worktree and on every line of this item's worktree-isolated implementers. Usage a session or subagent spends in another task's tree therefore counts for the starting checkout's task. pd's own runs are unaffected, since `pd/<id>/task-<n>` and `workitem/<id>` name one task (`active_task`'s id rule). Attributing a line by its `cwd` is out of scope.
+  - **Known limit** (the owner's ruling at Verify, decision@2026-12-03 23:43+08:00): `gitBranch` names the branch checked out in the session's starting checkout, not the branch of a line's `cwd`. Verify's probe (log.md, note@2026-12-03 20:25+08:00) found it after a `cd` into another worktree and on every line of this item's worktree-isolated implementers. Usage a session or subagent spends in another task's tree therefore counts for the starting checkout's task. pd's own runs are unaffected, since `pd/<id>/task-<n>` and `workitem/<id>` name one task (`active_task`'s id rule). Attributing a line by its `cwd` is out of scope.
   - **The formula:** input + output + cache creation, today's gate formula, so the floor's figures and the cap share units once repeats are removed. Cache reads are kept separately.
   - **Principle:** DRY in units with today's gate; correctness over reuse; KISS (the transcript already records each line's branch).
 - **D10. Observed facts are one append-only JSONL per repository,** `~/.claude/pd/floor/<repo_key>/facts.jsonl`, written under `flock`. `repo_key` hashes the repository's common git directory, which all its worktrees share.
@@ -368,6 +368,7 @@ FactsStore: ~/.claude/pd/floor/<repo_key>/facts.jsonl; repo_key = first 16 hex o
                                                                     --format=%(refname) refs/heads/workitem refs/heads/pd`
     session   {session, transcript}                                  written at SessionStart
     point     {session, file, from_byte, to_byte, seen: {"<message.id> <requestId>": [input, output, cache_creation, cache_read]},
+               tasks: [<task id or "unattributed">],                each task a usage line of this point names, repeats included
                counted: {<task id or "unattributed">: {input, output, cache_creation, cache_read, from, to}}}
                                                                     from, to: the first and last counted line's timestamp
     gap       {session|null, file|null, from_byte|null, task|null, from|"unknown", to|null, reason}
@@ -398,8 +399,9 @@ Measurement: catch_up() runs inside one FactsStore.locked(), for every file of e
   1. Cursor: from_byte = this file's last point's to_byte, else 0; only complete lines are read; one point appended.
   2. Repeats: one response is one (message.id, requestId) across every known session. A usage line counts only what
      it raises its key's counters by, above the largest values earlier lines carried, in any file of any known
-     session (earlier points' seen included), for its own task (step 3); a line raising none is a repeat, skipped, and doesn't move from or to. A point's seen holds
-     each key it raised, at its largest values so far.
+     session (earlier points' seen included), for its own task (step 3); a line raising none is a repeat, skipped, and
+     doesn't move from or to, though its task still joins the point's tasks. A point's seen holds each key it raised, at
+     its largest values so far.
   3. Attribution: a usage line counts for the task its own gitBranch names (active_task's id rule). A branch naming
      no task -> unattributed, no gap. No gitBranch -> unattributed, plus a gap (reason "no gitBranch").
      gitBranch is the starting checkout's branch, whatever the line's cwd (D9's known limit).
@@ -422,8 +424,9 @@ Measurement: catch_up() runs inside one FactsStore.locked(), for every file of e
 Readout: token_use(task | "unattributed") -> {total, cache_read, from, to, gaps[{from, to, reason}]}: catch_up(), then
   total = sum of input + output + cache_creation over the points' counted[task]; from and to = the earliest and
   latest timestamp of those counted figures, null when there are none; incomplete while any gap is open.
-  A gap belongs to its task; a gap with no task belongs to "unattributed" and to every task with usage counted in
-  its session.
+  A gap belongs to its task; a gap with no task belongs to "unattributed" and to every task a usage line in its
+  session names, a repeat included (its points' tasks), so a session holding only replayed responses still reports
+  its gaps to their task.
   Closing:
     - an "unreadable" or "unfinished line" gap closes when a later point of its file reads past its from_byte;
     - a register fallback gap closes when a point of its transcript exists;
@@ -471,7 +474,7 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
     than base and <remote>/<base> is a head.
   The text matches \bgh\s+(.*\s)?pr\s+merge\b or \bgit\s+(-C\s+\S+\s+)?merge(?![\w-]) but no top-level command of
     either form is found -> Refused("merge: unreadable form"). git merge-base, merge-tree, merge-file and merge-index
-    are other subcommands, not merges (qa@2026-12-04 00:58+08:00#Q2).
+    are other subcommands, not merges (qa@2026-12-03 23:56+08:00#Q2).
 merges_only(command) -> bool                  B6: every simple command is a merge form merges reads, or read-only,
   and every redirection's target is /dev/null: a merge merges approved may then run without a task.
   Left out: git push <remote> <x>:<base> (pd merges through PRs); merges inside a script the command runs;
