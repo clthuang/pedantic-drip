@@ -4,7 +4,7 @@ import facts
 import record
 import shell
 
-from conftest import ALPHA_BRANCH, ALPHA_ID
+from conftest import ALPHA_BRANCH, ALPHA_ID, FLOOR_DIR
 
 ARTIFACTS = "docs/dev_artifacts"
 
@@ -115,7 +115,6 @@ def test_r8_a_caught_up_readout_reads_the_store_once(repo, home, transcript, mon
 # ---- R7 ---------------------------------------------------------------------------------------
 
 def test_r7_files_a_check_command_writes_are_not_edits_since_done(repo, home, make_record, bash_call, monkeypatch):
-    from conftest import FLOOR_DIR
     monkeypatch.chdir(repo.path)
     path = repo.record_path(ALPHA_ID)
     path.parent.mkdir(parents=True, exist_ok=True)
