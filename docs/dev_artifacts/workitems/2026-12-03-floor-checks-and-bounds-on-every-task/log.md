@@ -236,3 +236,16 @@ Assumptions: none
 - **Scope.** The rows no longer question what the item covers. Cycle 3's 10 minors are wording, or Design's.
 - **Breakdown.** A further split would cut 13 criteria over one word, and the owner's sign-off is a hard stop that reads the revised text anyway.
 - **Outcome to put to the owner:** accept the revision and decide on the sign-off now (recommended), or run one more calvin cycle on the revision first, or break down further.
+
+## 2026-12-03 11:03+08:00 decision
+answers: capped@2026-12-03 11:02+08:00
+Q: 1a-i's narrowed criteria hit calvin's cap with one blocker (N64), answered by a wording change in B11 (note@2026-12-03 11:02+08:00). How should the cap settle?
+A (user, verbatim): "Accept, decide sign-off now (Recommended)"
+Closes: review@2026-12-03 11:02+08:00#N64
+
+## 2026-12-03 11:03+08:00 decision-2
+Q: criteria signed off?
+A (user, verbatim): "Signed off (Recommended)"
+The owner read shape.md (B1-B13) in the browser.
+
+## 2026-12-03 11:03+08:00 phase specify -> design

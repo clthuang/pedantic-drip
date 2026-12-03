@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: specify
+phase: design
 mode: standard
 stage: production
 branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
@@ -14,7 +14,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 ## Now
 
-1a-i of the principle-driven roadmap. Calvin capped its first draft; the owner's breakdown (decision@2026-12-03 10:37+08:00) keeps one task's floor here and moves the task tree to `floor-checks-across-the-task-tree`, with agents trusted as honest but fallible (decision-2). Criteria: `shape.md` `## Requirements` holds the narrowed draft (B1-B13); the fresh calvin count is at cycle 3.
+Contracts (`phase: design`): the owner signed off the criteria (B1-B13, decision-2@2026-12-03 11:03+08:00). Next: `## Design` in `shape.md`: the task record's format and where records live, how the checks observe edits, writers, command runs and token use, and the configuration of an active project. Then the review call. `floor-checks-across-the-task-tree` (1a-tree) follows this item, and 1a-ii's Criteria resume now that this item's labels are signed off.
 
 ## Links
 
