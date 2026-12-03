@@ -586,3 +586,5 @@ Verdict: approved (0 blocker, 11 minor); cycle 2's 18 rows resolved in the text.
 - PM9 warning shape.md — conductor: the readout fallback gap closes on a point whose ts is at or after its from, at whole seconds.
 - PM10 warning plan.md — conductor: hook takes cwd.
 - PM11 warning plan.md — conductor: Task 9 C7 states its writing order.
+
+## 2026-12-03 17:14+08:00 phase create-plan -> implement

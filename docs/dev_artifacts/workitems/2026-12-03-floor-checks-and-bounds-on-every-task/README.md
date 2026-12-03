@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: create-plan
+phase: implement
 mode: standard
 stage: production
 branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
@@ -14,7 +14,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 ## Now
 
-Plan (`phase: create-plan`): `plan.md` is written (640b6b76): 10 tasks in 6 waves, 77 test cases, pd-lint clean. Its test-case review is out to Codex, with the Design amendment made at the Plan's start (77264a47: readout-time token measurement, wrapper registration) in scope. Next: answer the review, then the exit check and `phase create-plan -> implement`.
+Execute (`phase: implement`): `plan.md` is final (3b7daae5): 11 tasks in 7 waves, 86 test cases, pd-lint clean, `phase-gate.sh create-plan` passing. The test-case review capped after three cycles and was settled by the assessor's revise (4ac0bed9); calvin on `plan.md` ended at cycle 3 with no blocker. Next: `/pd:implement` runs the `implement-tasks` workflow over the plan's waves. Open assumption for Verify: which `gitBranch` a main session's lines carry after a `cd` into another worktree (PN1, a live probe).
 
 ## Links
 
