@@ -18,6 +18,7 @@ BRANCH_WRITERS = {"-d", "-D", "-m", "-M", "-c", "-C", "--delete", "--move", "--c
 GH_VALUE_FLAGS = {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"}
 GIT_MERGE_VALUE_FLAGS = {"-m", "-s", "-X", "-F", "--into-name"}
 GH_MERGE_TEXT = re.compile(r"\bgh\s+(.*\s)?pr\s+merge\b")
+TASK_CHANGE_TEXT = re.compile(r"\b(cd|pushd|popd)\b|\bgit\b.*\b(switch|checkout|symbolic-ref|branch)\b")
 GIT_MERGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?merge(?![\w-])")
 
 
