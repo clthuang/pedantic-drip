@@ -269,22 +269,25 @@ flowchart LR
     - `agent_id` arrives on subagent tool calls (`pd-read-budget.sh:49`, `test_pd_read_budget.py:93`; the hooks reference);
     - the probe `echo "${CLAUDECODE:-unset}"` inside the Bash tool prints `1`.
 - **D9. Tokens are measured at readout, from every known session's transcripts, with repeats removed; each usage line counts for the task its own `gitBranch` names.**
-  - **Known sessions:** SessionStart records each session's transcript. A readout (`pd-floor done`, `pd-floor tokens`) first catches every file of every known session up from its cursor.
+  - **Known sessions:** SessionStart records each session's transcript. A readout (`pd-floor tokens`, and `pd-floor done` at its step 5, once every check has passed) first catches every file of every known session up from its cursor.
   - **Rejected:** reusing `pd-stop-gate.sh`'s `usage()`, which breaks B10 twice:
     - **It counts repeats:** Claude Code repeats one response's usage on each of its content-block lines. Over this session's 48 transcripts, the gate's formula gives 26,598,128 tokens counting every line and 8,681,401 counting each (`message.id`, `requestId`) once. Every repeat carried identical usage, repeats were always consecutive among usage lines, and no key appeared in two files.
     - **It skips unreadable lines silently** (`:58-67`).
   - **Rejected:** attributing a span of lines to the task observed at hook points around it. `pd-stop-gate.sh:95-97` charges a whole turn to the branch checked out at stop time, and each design review cycle found an interleaving that bracketing misattributed: R10 (a subagent's interval) and N3 (a move between trees).
   - **Rejected:** measuring at each hook point. With per-line attribution a point's timing decides nothing, and a session's last reply after its last tool call would wait for an end-of-turn hook pd can't register (D1, `validate.sh:770`).
-  - **Evidence:**
-    - all 8,228 usage lines in the last 400 subagent transcripts carry `gitBranch`, and the 823 written in worktrees name their worktree's branch;
-    - in this session's main transcript, the first usage line after each of its 13 `git switch` calls names the branch switched to, and the line that issued the call still names the one before.
+  - **Evidence:** the probe `python3 docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/probes/transcript_gitbranch.py ~/.claude/projects/-Users-terry-projects-pedantic-drip 7532aef4-05ce-47f6-8491-9e326e1062f9`, over transcripts that Claude Code 2.1.300 to 2.1.334 wrote (each line's `version`):
+    - **Subagents:** all 8,237 usage lines in the 354 subagent files it samples carry `gitBranch`.
+    - **Worktree subagents:** of the 823 lines written in worktrees, 556 name the work item's branch and 198 a task branch `pd/<id>/task-<n>`, both naming the work item's id. The other 69 name Claude Code's default `worktree-<name>` branch, written before the implementer renames it (`implement-tasks.js:49`), so they count as unattributed.
+    - **The main session:** in this session's main transcript, the first usage line of the response after each of its 13 switches of its own tree names the branch switched to, and the line that issued the call names the one before. A `git switch` inside a temporary repository left the session's branch unchanged.
   - **The formula:** input + output + cache creation, today's gate formula, so the floor's figures and the cap share units once repeats are removed. Cache reads are kept separately.
   - **Principle:** DRY in units with today's gate; correctness over reuse; KISS (the transcript already records each line's branch).
-- **D10. Observed facts are one append-only JSONL per repository,** `~/.claude/pd/floor/<repo_key>/facts.jsonl`, written under `flock`. `repo_key` is computed as `pd-stop-gate.sh:85-86` computes it, so a repository's worktrees share it.
+- **D10. Observed facts are one append-only JSONL per repository,** `~/.claude/pd/floor/<repo_key>/facts.jsonl`, written under `flock`. `repo_key` hashes the repository's common git directory, which all its worktrees share.
   - **Rejected:**
     - **A file in the repository:** branch switches would fork it, and merges would conflict.
     - **One file per task:** an unattributed fact has no task.
+    - **`pd-stop-gate.sh:85-86`'s key** (the origin URL, else the resolved toplevel): without an origin, each worktree gets its own key, so an executor's edits in a task worktree would be invisible to the done check run from another tree.
   - **Principle:** KISS (one file, one lock).
+  - **Evidence:** probe (git 2.54.0): `git rev-parse --path-format=absolute --git-common-dir` prints the same `<repo>/.git` from the main tree and from a linked worktree, whose `--show-toplevel` differs.
 - **D11. A project is active when `.claude/pd.local.md` has `floor_checks: on`,** written by hand by the owner or the trial's conductor.
   - **The fast path:** a bash fast path exits before starting python only when the line is surely absent from the config of the tree the call acts on.
     - **For Bash and SessionStart,** that tree is cwd's.
@@ -352,15 +355,16 @@ active_task(dir, artifacts_root) -> TaskRef{id, record_path, root} | None
 is_record(path, artifacts_root) -> bool  true only when path equals the record_path of active_task(path's parent,
   artifacts_root); no active task -> false; lookup failure -> Unreadable. All record exemptions use this rule.
 is_observed(path, root) -> bool          D5: inside root, outside .git/, `git check-ignore -q` exits 1, not a record
-FactsStore: ~/.claude/pd/floor/<repo_key>/facts.jsonl; repo_key = first 16 hex of sha256(`git remote get-url origin`,
-  else the resolved toplevel). locked() holds fcntl.flock on facts.jsonl.lock; read() and append(fact) run inside it.
+FactsStore: ~/.claude/pd/floor/<repo_key>/facts.jsonl; repo_key = first 16 hex of sha256(the output of
+  `git rev-parse --path-format=absolute --git-common-dir`), the same from every worktree (D10). locked() holds fcntl.flock on facts.jsonl.lock; read() and append(fact) run inside it.
   Each fact is one JSON object with "ts" (ISO-8601 UTC) and "kind":
     installed {tasks: [id]}                                         written first, by the first append to an empty
                                                                     store; tasks = the ids of `git for-each-ref
                                                                     --format=%(refname) refs/heads/workitem refs/heads/pd`
     session   {session, transcript}                                  written at SessionStart
     point     {session, file, from_byte, to_byte, last_key,
-               counted: {<task id or "unattributed">: {input, output, cache_creation, cache_read}}}
+               counted: {<task id or "unattributed">: {input, output, cache_creation, cache_read, from, to}}}
+                                                                    from, to: the first and last counted line's timestamp
     gap       {session|null, file|null, from_byte|null, task|null, from|"unknown", to|null, reason}
     edit      {session, agent|"unattributed", task, path}           path is_observed; never a task record
     write     {session, writer, task, what: result|entry, check|null, verdict|null, entry_kind|null, counts}
@@ -379,8 +383,11 @@ modules: plugins/pd/floor/tokens.py
 Transcript (read only): Claude Code JSONL. A usage line has message.usage{input_tokens, output_tokens,
   cache_creation_input_tokens, cache_read_input_tokens}, message.id, requestId, timestamp and gitBranch.
   A session's files: its transcript, and each agent-<id>.jsonl at any depth under <transcript without .jsonl>/subagents/.
+  Probed against Claude Code 2.1.300 to 2.1.334 (each line's `version`): main and subagent files, worktree
+  subagents, and workflow subagents under subagents/workflows/<run>/; no usage line lacked gitBranch (D9).
 register(hook_input) at SessionStart: appends session {session, transcript: transcript_path}. Store unreadable or
-  unwritable -> the same object with reason "store unreadable" appended to $TMPDIR/pd-floor-gaps.jsonl, a fallback gap.
+  unwritable -> a fallback gap {session, transcript, from: now, to: null, reason "store unreadable"} appended to
+  $TMPDIR/pd-floor-gaps.jsonl.
 Measurement: catch_up() runs inside one FactsStore.locked(), for every file of every known session (from session
   facts and fallback gaps), so a line is counted once even when two readouts run at once (B10). Per file:
   1. Cursor: from_byte = this file's last point's to_byte, else 0; only complete lines are read; one point appended.
@@ -390,18 +397,36 @@ Measurement: catch_up() runs inside one FactsStore.locked(), for every file of e
      no task -> unattributed, no gap. No gitBranch -> unattributed, plus a gap (reason "no gitBranch").
   4. A file that can't be read -> a gap {session, file, from_byte, reason "unreadable"} and no point, so the cursor
      stays. A complete line that isn't JSON -> a gap for that line (reason "unparsable line"); the cursor passes it.
+     A last line with no newline stays unread, with a gap at its from_byte (reason "unfinished line").
   5. Each task in installed.tasks has the gap (task, from "unknown", to installation, reason "before installation").
-     Lines timestamped before installation count by their gitBranch like any other; nothing closes this gap.
-  6. Store unreadable or unwritable -> StoreUnreadable to the caller, which reports it; nothing is refused.
-Readout: token_use(task | "unattributed") -> {total, cache_read, gaps[{from, to, reason}]}: catch_up(), then
-  total = sum of input + output + cache_creation over the points' counted[task]; incomplete while any gap is open.
+     Lines timestamped before installation, from any known session (one resumed after installation included),
+     count by their gitBranch like any other. The gap's start is recorded nowhere, so no evidence covers the
+     whole gap, and it stays open (B10: a later report fills only the portion it establishes).
+  6. Store unreadable or unwritable -> StoreUnreadable to the caller; nothing is refused.
+  Gap periods:
+    - "no gitBranch": from and to the line's timestamp;
+    - "unparsable line": from and to the timestamp of the file's last readable line before it, else "unknown";
+    - "unreadable" and "unfinished line": from the timestamp of the file's last counted line, else "unknown";
+    - a fallback gap: from the failed call's time;
+    - a gap's to stays null while it is open.
+Readout: token_use(task | "unattributed") -> {total, cache_read, from, to, gaps[{from, to, reason}]}: catch_up(), then
+  total = sum of input + output + cache_creation over the points' counted[task]; from and to = the earliest and
+  latest timestamp of those counted figures, null when there are none; incomplete while any gap is open.
   A gap belongs to its task; a gap with no task belongs to "unattributed" and to every task with usage counted in
   its session.
-  Closing: an "unreadable" gap closes when a later point of its file has its from_byte; a fallback gap closes when a
-  point of its transcript exists; the other reasons stay open.
+  Closing:
+    - an "unreadable" or "unfinished line" gap closes when a later point of its file reads past its from_byte;
+    - a register fallback gap closes when a point of its transcript exists;
+    - a readout fallback gap closes when the store holds a point appended after its from;
+    - the other reasons stay open.
 write_record(task_ref) runs token_use, then rewrites only the record's ## Token use section:
-  - total: <n> tokens (input + output + cache creation); cache reads: <n>
+  - total: <n> tokens (input + output + cache creation); cache reads: <n>; from <from> to <to>
   - complete              or one line per open gap:  - gap: <from> to <to|now>: <reason>
+  StoreUnreadable -> the section is "- total: unknown" and "- gap: <now> to now: facts store unreadable", and a
+  readout fallback gap {task, from: now, to: null, reason "store unreadable"} is appended to
+  $TMPDIR/pd-floor-gaps.jsonl.
+  A record that can't be read or written -> catch_up's points stand, and RecordUnreadable carries the section to
+  the caller (pd-floor prints it).
 Invariants: never refuses a tool call; never raises into the hook; counts each usage line at most once.
 ```
 
@@ -420,9 +445,10 @@ read_only(command) -> bool                    D6, B3: every simple command's fir
     git status | rev-parse | ls-files | remote | fetch | worktree list | worktree add | config --get | config --list
         | log, diff, show (no --output) | symbolic-ref (one ref argument: the reading form)
         | switch | checkout -b | checkout -B | branch (without -d -D -m -M -c -C --delete --move --copy)
+        | branch -m or -M with one argument (renames the tree's own branch, as implement-tasks.js:49 does)
   (git switch, checkout -b and worktree add write committed content, which isn't an observed edit's change.)
 changes_task(command) -> bool                 D6: some simple command, at any depth simple_commands reads, is cd,
-  pushd, popd, git switch, git checkout, or git symbolic-ref with two ref arguments.
+  pushd, popd, git switch, git checkout, git symbolic-ref with two ref arguments, or git branch -m or -M with one argument.
 merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
   gh pr merge [<branch>] [flags]: the head is <branch>, or with none the branch checked out in cwd.
     A number or URL -> Refused("merge: name the branch: gh pr merge <branch>"); -R or --repo -> Refused("merge:
@@ -529,7 +555,7 @@ Written as if the item had already failed.
 | Risk | Blast radius | Evidence | Mitigation |
 |---|---|---|---|
 | **Usage counted two to three times** (D9 broke) | B10's totals, and any budget later set from them | probe: 26,598,128 raw vs 8,681,401 deduplicated over this session's 48 transcripts | a fixture with a response's usage repeated on consecutive lines, including a repeat split across two catch-ups, asserts one count; a fixture with two readouts at once asserts one count |
-| **pd's own flow refused once a pd project is activated** (D6) | creating a work item on `main`, and the release | `pd-new` writes the work item's files on the current branch (`pd-new:166`); `scripts/release-pr.sh:13` refuses anything but `main`, where no task is active | not activated here (D11); the refusal names the remedy: `git switch -c workitem/<id>`, then write `task.md`; a fixture asserts that sequence |
+| **pd's own flow refused once a pd project is activated** (D6) | creating a work item on `main`, and the release | `pd-new` writes the work item's files on the current branch (`pd-new:166`); `scripts/release-pr.sh:13` refuses anything but `main`, where no task is active | not activated here (D11); the refusal names the remedy: `git switch -c workitem/<id>`, then write `task.md`; a fixture asserts that sequence. A task worktree starts on Claude Code's `worktree-<name>` branch and renames it to `pd/<id>/task-<n>` first (`implement-tasks.js:49`), which the allowlist admits; a fixture asserts the rename, then an edit |
 | **A self-review passes as independent:** an agent's edit isn't observed, so it isn't an executor (D5) | B5 | `git status` omits ignored files by default (https://git-scm.com/docs/git-status, `--ignored`); an edit committed in one call leaves the status unchanged | D5's HEAD diff; fixtures: a Bash write, and a Bash write plus commit in one call, each make the agent an executor |
 | **Bash edits attributed to the wrong agent** when two agents write in one tree during one call (D5) | B4's last edit, B5's executors | implement-tasks gives each task its own worktree (CLAUDE.md, "Worktree directory") | one snapshot per tree; a fixture with two trees keeps their edits apart |
 | **Done can't finish** because a check command runs past the Bash tool's limit | B4 for long batteries | the Bash tool's foreground maximum is 600000 ms (its tool description) | `pd-floor done` runs as an ordinary process, so `run_in_background` and the owner's terminal both work |
@@ -571,7 +597,8 @@ Notes without evidence yet, so no mechanism:
     - an unreadable `pd.local.md`;
     - an unreadable store.
   - **B10's negative cases** assert the gap line in the record's `## Token use`:
-    - an unreadable transcript, an unparsable line, an unmeasured tail after a crash;
+    - an unreadable transcript, an unparsable line, an unfinished last line after a crash;
+    - a readout with the store unreadable, and a record that can't be read;
     - a task in `installed.tasks`;
     - a usage line without `gitBranch`;
     - a session run with the config unreadable;

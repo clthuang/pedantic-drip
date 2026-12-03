@@ -410,3 +410,44 @@ Applied in shape.md:
 - **Open assumption:** which branch a main session's lines carry after a `cd` into another worktree; no case in this session's transcripts, so a live probe at Verify.
 
 No signed-off Requirements text changed. Since no design review saw this amendment, the test-case review gets its diff with the design checklist's "One design" and "External output parsed" lines.
+
+## 2026-12-03 15:45+08:00 review — codex-rescue, gpt-6-astra at xhigh (fallback: no)
+Stage: production
+Verdict: changes requested (15 blocker). Commit: 640b6b76. The test-case review, plus the Design amendment 3215e9a0..77264a47 checked against the design checklist's "One design" and "External output parsed" lines. Ids are renamed from the reviewer's R1-R15 and N1 to P1-P15 and PN1, to keep them apart from the design review's R-ids, which plan.md cites.
+- P1 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:272 — D9 says `pd-floor done` catches up first, but done's contract measures only at step 5, after every check passes.
+- P2 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:386 — an unfinished last line gets no gap, though the Test strategy (:573-574) requires a gap for an unmeasured tail; plan.md:141 mixes it with an unparsable line.
+- P3 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:279 — the `gitBranch` probe names no inspection command and no Claude Code version.
+- P4 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:44 — `bash_call` returns only the hooks' exits, not the command's exit and output, which Task 9 C5 and Task 10 C2-C4 assert.
+- P5 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:200 — Task 8 C3 runs `hook(SessionStart)`, whose `floor-guard.sh` comes from Task 7 in the same parallel wave.
+- P6 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:124 — Task 4 C5 expects worktrees to share a store, but without an origin repo_key hashes the toplevel, which differs per worktree (`pd-stop-gate.sh:85-86`).
+- P7 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:217 — Task 9 doesn't replay every B outcome through pd's registration (B9; shape.md:583).
+- P8 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:211 — no task proves today's hook and phase-gate tests pass unchanged (B9; shape.md:547).
+- P9 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:136 — no B10 case sums one task's usage across two sessions.
+- P10 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:139 — B10's periods (of unattributed usage and of each gap) aren't asserted.
+- P11 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:200 — a readout with the store unreadable leaves no recorded gap; an unreadable record during measurement has no case (B10).
+- P12 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:142 — B10's historical-evidence recovery has no positive case; shape.md:393-394 says nothing closes the installation gap.
+- P13 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:161 — B11 lacks a case for an executor's run outside done not counting, and for one assessment resetting every check.
+- P14 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:25 — the must-not on stage fields has no case: the parity fixture varies phase and mode only.
+- P15 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:140 — the must-not "no stop for token use" has no tool-call case with large usage or missing reports on a healthy store.
+- PN1 note docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:540 — main-session `gitBranch` after a `cd` into another worktree stays an open assumption.
+
+## 2026-12-03 15:52+08:00 decision
+Q: how does the plan answer the test-case review's 15 blockers (review@2026-12-03 15:45+08:00)?
+A (conductor): each by a rule or a case, with no new module; the reasoning is in each line.
+- **P1:** D9 now says `pd-floor done` reads out at its step 5 only. Task 6 C2 asserts a refused done leaves `## Token use` unchanged.
+- **P2:** step 4 gains one rule: a last line with no newline stays unread, with an "unfinished line" gap that closes once a later point reads past it. Task 5 C11 isolates it, and C6 now holds only the unparsable line.
+- **P3:** D9 and the Transcript contract name the probe command, `probes/transcript_gitbranch.py` in this work item, and the producer, Claude Code 2.1.300 to 2.1.334. Re-running it corrected one claim: of 823 worktree lines, 556 name the work item's branch and 198 a task branch, the same id either way, and 69 name `worktree-<name>`, which is unattributed.
+- **P4:** `bash_call` returns the command's `ran`, `exit`, `stdout` and `stderr` beside the hooks' exits. Task 1 C5 proves the fixture.
+- **P5:** Task 8 C3 registers through `tokens.register`, not the hook.
+- **P6:** the key is now `git rev-parse --path-format=absolute --git-common-dir`, which a probe shows is the same from both trees. D10 rejects pd-stop-gate.sh:85-86's origin-else-toplevel key, confirmed at file:line.
+- **P7:** a `FLOOR_REGISTRATION` selector in the fixtures. Task 10 C2 re-runs every hook-driven case of Task 7 and Task 9 through pd's registration. Task 11 does the same through `pd-floor settings` (B8).
+- **P8:** Task 10 C4 runs today's suites (validate.sh, test-hooks.sh, test-pd-*.sh, test-phase-gate.sh, pytest of hooks and scripts) and `git diff --quiet` over today's checks and tests.
+- **P9:** Task 5 C12 sums two sessions and a subagent file for one task.
+- **P10:** points' counted figures and the readout carry from and to, each gap reason pins its period, and the record line shows the period. Task 5 C1, C2, C4-C6, C10 and C11 assert exact times.
+- **P11:** a readout with the store unreadable writes "- total: unknown" and a "facts store unreadable" gap into the record, and leaves a readout fallback gap in $TMPDIR that closes at the next completed catch-up. An unreadable record still keeps the catch-up's points and prints the section. Covered by Task 5 C13-C14 and Task 8 C3.
+- **P12, answered within B10:** pre-installation lines from any known session are counted by their own `gitBranch`: historical evidence establishes usage and attribution (Task 5 C7, now through a session registered after installation). The installation gap's start is recorded nowhere, so no evidence covers that period. B10 lets a later report fill "only the portion for which usage and active-task attribution are established", so the gap stays open; step 5 now says so. If the re-review holds this as a blocker, it becomes a Rejects for the owner.
+- **P13:** Task 9 C5 has an executor run the command five times outside done, and done is still not capped. Task 6 C7 lifts two capped checks with one assessment.
+- **P14:** the second `frontmatter` parameter also adds `stage: mvp`, sets size large and replaces `## Stages`.
+- **P15:** Task 7 C16: a healthy store with 60,000,000 tokens of usage, an unreadable agent file and a missing transcript, and the tool calls still run.
+- **Found while answering P3, the same class as the Risks row on pd's own flow:** implement-tasks' implementers start on `worktree-<name>` and rename it with `git branch -m` (implement-tasks.js:49), which the allowlist refused with no task. The allowlist and `changes_task` now admit `git branch -m|-M <one name>`, and Task 7 C17 proves the rename, then an edit.
+Closes: review@2026-12-03 15:45+08:00#P1, review@2026-12-03 15:45+08:00#P2, review@2026-12-03 15:45+08:00#P3, review@2026-12-03 15:45+08:00#P4, review@2026-12-03 15:45+08:00#P5, review@2026-12-03 15:45+08:00#P6, review@2026-12-03 15:45+08:00#P7, review@2026-12-03 15:45+08:00#P8, review@2026-12-03 15:45+08:00#P9, review@2026-12-03 15:45+08:00#P10, review@2026-12-03 15:45+08:00#P11, review@2026-12-03 15:45+08:00#P12, review@2026-12-03 15:45+08:00#P13, review@2026-12-03 15:45+08:00#P14, review@2026-12-03 15:45+08:00#P15
