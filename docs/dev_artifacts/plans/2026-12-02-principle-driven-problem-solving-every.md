@@ -16,10 +16,14 @@ roadmap:
   - dropped: split-status-for-oversized-tasks
     reason: the method's recursion covers splitting, and emergence-trial-on-past-problems tests it (decision@2026-12-02 12:36+08:00)
   - workitem: workitems/2026-12-02-yolo-baseline-on-a-real-item
-  - workitem: workitems/2026-12-02-principles-method-for-every-task
+  - planned: floor-checks-and-bounds-on-every-task
     after: [yolo-baseline-on-a-real-item]
+  - workitem: workitems/2026-12-02-principles-method-for-every-task
+    after: [floor-checks-and-bounds-on-every-task]
+  - planned: method-probes-gate-the-trial
+    after: [floor-checks-and-bounds-on-every-task, principles-method-for-every-task]
   - planned: emergence-trial-on-past-problems
-    after: [principles-method-for-every-task]
+    after: [method-probes-gate-the-trial]
   - planned: retire-machinery-the-trial-makes-redundant
     after: [emergence-trial-on-past-problems]
   - planned: decisions-questions-and-constitution
@@ -33,7 +37,7 @@ roadmap:
 
 ## Now
 
-Next: the owner's blind audit of the YOLO baseline's six on-behalf decisions (note 2026-12-02 below), then `principles-method-for-every-task` (1a) Criteria.
+1a is split in three (decision@2026-12-03 04:15+08:00 and decision@2026-12-03 09:50+08:00 in `principles-method-for-every-task`'s log). Next: create `floor-checks-and-bounds-on-every-task` (1a-i) and run its Criteria; `principles-method-for-every-task` (1a-ii) re-runs its Criteria on the method text beside it; `method-probes-gate-the-trial` (1a-iii) follows both. The trial's picks are made and sealed (that item's log).
 
 ## Links
 
@@ -139,7 +143,7 @@ Next: the owner's blind audit of the YOLO baseline's six on-behalf decisions (no
 - **Autonomy** (`autonomy-trial-on-uncut-problem`):
   - after the secretary's opening questions on objectives and constraints, no question reaches the owner except one-way doors and the agents' flags;
   - every question that does reach the owner uses the owner's question format;
-  - the owner's blind audit of sampled decisions finds no more wrong than in the YOLO baseline. The question count is reported, not targeted.
+  - the owner's blind audit: at least 7 of 10 sampled decisions match the owner's blind answer (decision@2026-12-02 22:29+08:00). The YOLO baseline matched 0 of 10. The question count is reported, not targeted.
 
 **Failure results, fixed before the trial runs:**
 - **Rethink the direction** if the control arm passes every test the method arm passes, or if the held-out problem fails. This result takes precedence over "a trial test fails". The owner then decides. One live option is to keep the floor checks, drop the ceremony, and drop the method.
@@ -151,17 +155,23 @@ Next: the owner's blind audit of the YOLO baseline's six on-behalf decisions (no
 
 **Order.**
 0. **yolo-baseline-on-a-real-item** runs one real work item, named by the owner, under today's pd with YOLO on, and records the baseline above.
-1. **1a, principles-method-for-every-task,** writes what the trial needs, as an extension of `docs/workflow-principles.md`. Its Design decides where the method lives so that installed pd ships it. It covers:
-   - **The task contract:** the why, the measurable DoD, the principles and examples the task works from, and clarifying upward when any is missing.
-   - **The floor checks, attached to tasks:** 1a builds the three mechanical checks in the floor ruling above, firing on any task instead of a phase exit, and ships them in installed pd. They replace today's phase-exit checks that enforce the floor; they don't run beside them. The trial's control arm runs them too.
-   - **Each stage's objective and check,** where the check is never written by the stage's executor (`docs/workflow-principles.md:197-199`).
-   - **Explicit sizing rules,** including a minimum depth for security and data-migration work (today's list: the secretary's depth rules). A task that fails is split, rather than its size being trusted to the agent's self-judgment. Whether the essay's "the plan still reaches the executor as its own hand-off" (`docs/workflow-principles.md:46-48`) still holds for a small change is part of 1a's delta, and the small test above passes either way.
-   - **When a task stops splitting,** and a cap on depth. Each split gets its own record (the owner's "ticket", decision@2026-12-01 21:19+08:00). The parent verifies and QAs its children's combined work, and pushes back when changes are needed (same decision).
-   - **The decision log's minimum,** for the trial: where a task's decision log lives, and its one-line entry. 1b adds the full record.
-   - **A token budget for each task.** The budget and the depth cap are mechanical bounds that 1a builds beside the floor checks (`docs/workflow-principles.md:394-395`). A task that reaches either one stops and escalates. The clean room allows the floor checks and these bounds, and no other hooks.
-   - **The delta** beyond the 15 principles `docs/workflow-principles.md` already states, without restating them.
+1. **1a, in three work items** (the owner's split, decision@2026-12-03 04:15+08:00, and the breakdown at 1a-ii's calvin cap, decision@2026-12-03 09:50+08:00, both in `principles-method-for-every-task`'s log). Together they write what the trial needs, as an extension of `docs/workflow-principles.md`, and installed pd ships both. Each one's Design decides where its part lives.
+   - **1a-i, floor-checks-and-bounds-on-every-task,** builds what a script can check. Its expectations run on fixture task records, each with a case that must be refused:
+     - **The task record:** the fields every task carries, which the checks, the method's probes and the trial read: its why, its DoD lines, its parent and status, its executor, its size judgment and the stages chosen, its check results (each with its round, the author of its cases and the agent that recorded its verdict), and its decision log, whose entries each carry a kind (decision, split, escalation, combine, assessment).
+     - **The floor checks, attached to tasks:** 1a builds the three mechanical checks in the floor ruling above, firing on any task instead of a phase exit, and ships them in installed pd. They replace today's phase-exit checks that enforce the floor; they don't run beside them. The trial's control arm runs them too.
+     - **The decision log's minimum,** for the trial: where a task's decision log lives, and its one-line entry. 1b adds the full record.
+     - **A token budget for each task.** The budget and the depth cap are mechanical bounds that 1a builds beside the floor checks (`docs/workflow-principles.md:394-395`). A task that reaches either one stops and escalates. The clean room allows the floor checks and these bounds, and no other hooks.
+     - **The capped loop's stop** (decision@2026-12-03 00:55+08:00 in 1a's log): after a check's third failed round, no fourth round runs on the task.
+   - **1a-ii, principles-method-for-every-task,** writes the method. Its expectations are an independent section-by-section review, a search for pd references, and calvin. The method covers:
+     - **The task contract:** the why, the measurable DoD, the principles and examples the task works from, and clarifying upward when any is missing.
+     - **Each stage's objective and check,** where the check is never written by the stage's executor (`docs/workflow-principles.md:197-199`).
+     - **Explicit sizing rules,** including a minimum depth for security and data-migration work (today's list: the secretary's depth rules). A task that fails is split, rather than its size being trusted to the agent's self-judgment. Whether the essay's "the plan still reaches the executor as its own hand-off" (`docs/workflow-principles.md:46-48`) still holds for a small change is part of 1a's delta, and the small test above passes either way.
+     - **When a task stops splitting,** and a cap on depth. Each split gets its own record (the owner's "ticket", decision@2026-12-01 21:19+08:00). The parent verifies and QAs its children's combined work, and pushes back when changes are needed (same decision).
+     - **When a capped loop doesn't pass** (decision@2026-12-03 00:55+08:00 in 1a's log). Calvin not passing after 3 rounds triggers a holistic review of the task's scope and a further breakdown. A review or QA agent not passing after 3 rounds triggers a holistic assessment of the scope, the design and the approach. Either replaces a fourth round or a sign-off past the cap.
+     - **The delta** beyond the 15 principles `docs/workflow-principles.md` already states, without restating them.
+   - **1a-iii, method-probes-gate-the-trial,** builds a probe harness and runs its probes before the trial. Each probe gives a fresh agent only the method and a synthetic task in a toy repository, and a script reads the outcome. Its Criteria state what a probe run reports, and its Design fixes how a run is observed. Scripted stand-in runs prove the harness without a live agent. A probe failure sends the method back to 1a-ii. Its starting point is B1-B9 of commit 645ceab9 and calvin cycle 3's ledger on them.
 
-   Calvin reads it before the trial.
+   Calvin reads the method before the trial.
 2. **emergence-trial-on-past-problems** runs the trial above.
 3. **retire-machinery-the-trial-makes-redundant** removes ceremony: fixed phase order, modes and per-stage document gates. It never removes a floor check.
    - **One at a time:** each piece is removed in its own commit, after the defect it catches has been planted and something else is confirmed to still catch it: a remaining mechanical check, or the trial's acceptance checks. A piece whose defect nothing else catches stays.
@@ -378,3 +388,21 @@ YOLO baseline recorded: workitems/2026-12-02-yolo-baseline-on-a-real-item (backl
 - Questions that reached the owner (7): turn YOLO on (15:57); the Criteria calvin cap (18:02); the Stop gate's "no progress" during a background Codex review (not logged as a decision; the owner said continue); the verify gate failing on the owner's untracked files (20:11; the owner said such a case should be handled without a hard stop); the YOLO guard's refused `git worktree remove` (20:11); a second no-progress stop while the QA battery re-ran (20:15); ready to merge (at the PR).
 - On-behalf decisions for the blind audit (all 6, in the item's log.md): 15:58 depth and risk; 16:10 what makes the fix observable; 16:16 which shell defines a proving command; 18:02 decision-2 the criteria sign-off; 18:06 the pd-lint backtick rule; 20:08 QA's notes deferred to backlog.
 - Friction seen: the YOLO guard refused parsable compound commands and every `git worktree remove`, so the mergers left four proof worktrees; the Stop gate's no-progress check fired while a background agent ran; the verify gate counts untracked files because pedantic-drip sets no source_paths (backlog 2026-12-02-verify-gate-pd-lint-isolation); the item's own bug recurred live in Execute (the installed merger's zsh variable, then stale reports).
+
+## 2026-12-02 22:29+08:00 note
+YOLO baseline, final figures and the blind audit. This corrects note@2026-12-02 20:14+08:00, which the baseline session wrote before its PR stage.
+- End: PR #51 merged at 21:25 (Commit: 903cc386), so the run took 15:55 to 21:25, with about 98 minutes waiting on the owner at the calvin cap.
+- Tokens: 7077678 by the Stop gate (~/.claude/pd/gate/35d90c4f9cf7bb47/2026-12-02-yolo-baseline-on-a-real-item.json). The 20:14 metrics entry read 4922857, so the 3 PR fix cycles and their QA re-runs cost about 2.15M.
+- Review rounds: the 14 in the item's log, plus 4 automated PR reviews: 3 had a finding, each fixed in a PR fix cycle, and the 4th was clean.
+- Owner involvement: 7 questions, as the 20:14 note lists. Twice the owner said yes and still had to run the command by hand, because the YOLO guard refuses the agent even after a yes: the 4 proof worktrees, which the conductor session removed on the owner's yes, and the merge, which the owner ran with `!`.
+- On-behalf decisions: 9, not 6. The 3 PR fix cycles (20:49, 21:00, 21:16) were also decided on the owner's behalf.
+- Blind audit: every on-behalf decision, plus the Verify fixer's unlogged removal of `pd-proof first|head` (commit 94331b2a), was put to the owner as a neutral question with no recommendation and shuffled options. 0 of 10 matched. The owner chose: (1) small, where YOLO chose standard; (2) a rule in merger.md, where YOLO chose a new proving-step script; (3) the login shell, where YOLO chose /bin/bash; (5) change pd-lint, where YOLO amended the signed-off definition; for (4), (6) and (7)-(10), the principles below.
+- Caveats: the owner's questions carried a paragraph of context each, while the conductor had the calvin rows, transcripts and code. The question author knew YOLO's choices.
+- Principle 1, non-convergence is a split signal. At the calvin cap the owner said: "This is actually where a task breakdown should happen. The ask is too long to specify and it cannot be well referenced within three Calvin runs." On QA's leftover notes: "no pass after three QA run likely means the initial task is too big, not well specified, then we should revisit the see if it can broken down post-hoc and fix the review separately."
+- Principle 2, root cause before instance. On each PR finding: "How can we prevent this in the future rather than just fixing it for this run. If we can fix from the root cause, then fix it now. Else , create a backlog." The owner gave (8) to (10) as "See previous question".
+- For 1a: a hit cap is the measurable split trigger its sizing rules need, and "class before instance" is the fix stage's objective. Full audit table: agent_sandbox/2026-12-02/yolo-baseline-blind-audit/audit.md (gitignored).
+
+## 2026-12-02 22:29+08:00 decision
+Q: the YOLO baseline's blind audit matched 0 of 10, so item 4's bar ("finds no more wrong than in the YOLO baseline") can't fail; what should item 4 have to beat?
+A (user, verbatim): "At least 7 of 10 match (Recommended)"
+Supersedes: the Why's autonomy line "finds no more wrong than in the YOLO baseline" (decision-3@2026-12-02 15:00+08:00).

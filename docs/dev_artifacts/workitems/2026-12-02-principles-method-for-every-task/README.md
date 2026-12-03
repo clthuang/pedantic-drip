@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-Waits for `yolo-baseline-on-a-real-item` (decision-3@2026-12-02 15:00+08:00 in the roadmap). Then Criteria: write `shape.md` `## Requirements` from the roadmap's Order item 1a and its definition of done, then run calvin.
+1a is split in three (decision@2026-12-03 09:50+08:00). This item is 1a-ii, the method's text: `shape.md` `## Requirements` holds its re-scoped draft (B1-B5), and its calvin count restarts at cycle 1. 1a-i (`floor-checks-and-bounds-on-every-task`) is created from main once PR #52 merges; 1a-iii (`method-probes-gate-the-trial`) takes the probes, starting from B1-B9 of commit 645ceab9.
 
 ## Links
 
