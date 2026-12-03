@@ -80,12 +80,12 @@ def _read_file(path, store, session, file, known_gaps):
     seen, raised, tasks = _seen_so_far(store), {}, []
     last_ts = max((c["to"] for p in pts for c in p["counted"].values() if c["to"]), default=None)
 
-    def add_gap(from_byte, frm, to, reason):
+    def add_gap(from_byte, frm, to, reason, task=None):
         if (reason, str(file), from_byte) in known_gaps:
             return
         known_gaps.add((reason, str(file), from_byte))
         facts.append_to(path, {"kind": "gap", "session": session, "file": str(file), "from_byte": from_byte,
-                               "task": None, "from": frm or "unknown", "to": to, "reason": reason})
+                               "task": task, "from": frm or "unknown", "to": to, "reason": reason})
 
     try:
         with open(file, "rb") as fh:
@@ -113,14 +113,15 @@ def _read_file(path, store, session, file, known_gaps):
         if not isinstance(usage, dict):
             last_ts = ts or last_ts
             continue
+        branch = obj.get("gitBranch")
+        task = (facts.branch_task_id(branch) if isinstance(branch, str) and branch else None) or UNATTRIBUTED
         if not (isinstance(ts, str) and isinstance(message.get("id"), str) and isinstance(obj.get("requestId"), str)
                 and all(isinstance(usage.get(k), int) for k in USAGE_COUNTERS)):
-            new_gaps.append((start, last_ts, last_ts, "unparsable line"))  # required fields missing
+            # required fields missing: the gap names the task when the line does
+            new_gaps.append((start, last_ts, last_ts, "unparsable line", None if task == UNATTRIBUTED else task))
             continue
         key = f'{message["id"]} {obj["requestId"]}'
         last_ts = ts or last_ts
-        branch = obj.get("gitBranch")
-        task = (facts.branch_task_id(branch) if branch else None) or UNATTRIBUTED
         if task not in tasks:
             tasks.append(task)
         now = [usage[k] for k in USAGE_COUNTERS]
