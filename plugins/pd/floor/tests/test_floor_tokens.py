@@ -297,3 +297,41 @@ def test_c14_unreadable_record_carries_the_section(extra_line, repo, home, trans
     ref.record_path.chmod(0o600)
     tokens.write_record(ref)
     assert ref.record_path.read_text() == make_record(token_use=wanted)
+
+
+def test_c15_a_missing_transcript_is_a_gap(repo, home, transcript, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    assert not tr.path.exists()
+    assert [g["reason"] for g in tokens.token_use(tokens.UNATTRIBUTED)["gaps"]] == ["unreadable"]
+    repo.worktree(FRESH_BRANCH)
+    tr.usage(FRESH_BRANCH, 1, 1, 1, 1, "m1", "r1", at("10:00"))
+    assert tokens.token_use(tokens.UNATTRIBUTED)["gaps"] == []
+
+
+def test_c16_a_usage_line_missing_fields_is_a_gap_not_zeros(repo, home, transcript, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    repo.worktree(FRESH_BRANCH)
+    tr.raw(json.dumps({"timestamp": at("10:00"), "gitBranch": FRESH_BRANCH, "requestId": "r1",
+                       "message": {"id": "m1", "usage": {"input_tokens": 5}}}))
+    use = tokens.token_use(FRESH)
+    assert use["total"] == 0
+    assert [g["reason"] for g in tokens.token_use(tokens.UNATTRIBUTED)["gaps"]] == ["unparsable line"]
+
+
+def test_c17_a_gap_survives_an_interrupted_measurement(repo, home, transcript, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    tr.raw("not json")
+    real = facts.append_to
+
+    def interrupted(path, fact):
+        if fact["kind"] == "gap":
+            raise OSError("interrupted")
+        return real(path, fact)
+    monkeypatch.setattr(facts, "append_to", interrupted)
+    with pytest.raises(tokens.StoreUnreadable):
+        tokens.token_use(tokens.UNATTRIBUTED)
+    monkeypatch.setattr(facts, "append_to", real)
+    assert [g["reason"] for g in tokens.token_use(tokens.UNATTRIBUTED)["gaps"]] == ["unparsable line"]

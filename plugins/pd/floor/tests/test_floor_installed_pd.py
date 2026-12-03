@@ -74,7 +74,9 @@ def test_c3_a_record_less_branch_is_refused_then_allowed(repo, home, make_record
     assert write_call("a.py", "x = 1\n", repo.path).pre_exit == 0
     (folder / "log.md").write_text("# log\n\n## not an entry\n")
     r = bash_call(f"{FLOOR_DIR}/pd-floor done", repo.path)
+    assert r.pre_exit == 0 and r.ran, r.pre_stderr
     assert r.exit == 0, r.stderr
+    assert "status: done" in repo.record_path(task_id).read_text()
 
 
 def test_c4_pd_selection_is_every_matching_hooks_json_command(repo, home, hook, monkeypatch):

@@ -268,3 +268,66 @@ def test_c18_notebook_edit_and_files_outside_any_repository(repo, home, make_rec
     assert (outside / "f.txt").read_text() == "x\n"
     path.write_text(make_record())
     assert hook("PreToolUse", call) == (0, "")
+
+
+def test_c19_a_changed_result_line_is_observed(repo, home, make_record, edit_call, monkeypatch):
+    path = put_record(repo, make_record, checks=CHECKS)
+    assert edit_call(path, "## Results\n", "## Results\n- rev: pass\n", repo.path, agent_id="rev").pre_exit == 0
+    assert edit_call(path, "- rev: pass", "- rev: fail", repo.path, agent_id="rev").pre_exit == 0
+    writes = [f["verdict"] for f in store(repo, monkeypatch) if f["kind"] == "write" and f["what"] == "result"]
+    assert writes == ["pass", "fail"]
+
+
+def test_c20_editing_the_checks_of_a_done_record_reopens_it(repo, home, make_record, add_facts, fake_gh, bash_call,
+                                                           edit_call):
+    path = put_record(repo, make_record, status="done", checks=ALL_KINDS)
+    add_facts(repo, {"kind": "status", "to": "done", "by": "done-check"})
+    assert edit_call(path, "- qa (qa): cases 1", "- qa (qa): cases 1\n- extra (test): cases 1", repo.path).pre_exit == 0
+    r = bash_call(f"gh pr merge {ALPHA_BRANCH}", repo.path)
+    assert r.pre_exit == 2 and "done" in r.pre_stderr and not r.ran
+
+
+def test_c21_results_in_one_edit_count_one_by_one(repo, home, make_record, edit_call):
+    path = put_record(repo, make_record, checks=CHECKS)
+    four = "## Results\n" + "- rev: fail\n" * 4
+    r = edit_call(path, "## Results\n", four, repo.path, agent_id="rev")
+    assert r.pre_exit == 2 and "cap" in r.pre_stderr
+
+
+def test_c22_a_redirection_alone_needs_a_task(repo, home, make_record, bash_call):
+    put_record(repo, make_record, why=None)
+    r = bash_call("> truncated.py", repo.path)
+    assert r.pre_exit == 2 and not (repo.path / "truncated.py").exists()
+    assert bash_call("> /dev/null", repo.path).pre_exit == 0
+
+
+def test_c23_an_unreadable_index_refuses_a_bash_call(repo, home, make_record, bash_call):
+    put_record(repo, make_record)
+    (repo.path / ".git" / "index").write_bytes(b"not an index")
+    r = bash_call("echo x > z.txt", repo.path)
+    assert r.pre_exit == 2 and not (repo.path / "z.txt").exists()
+
+
+def test_c24_a_failing_worker_refuses_before_a_call(repo, home, make_record, hook, tmp_path, monkeypatch):
+    put_record(repo, make_record)
+    stub = tmp_path / "stub"
+    stub.mkdir()
+    (stub / "python3").write_text("#!/bin/sh\nexit 1\n")
+    (stub / "python3").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{stub}:/usr/bin:/bin")
+    payload = {"tool_name": "Bash", "tool_input": {"command": "echo x"}, "tool_use_id": "toolu_stub"}
+    assert hook("PreToolUse", payload)[0] == 2
+    assert hook("PostToolUse", {**payload, "tool_response": {}}) == (0, "")
+
+
+def test_c25_git_merge_on_base_passes_once_the_task_is_done(repo, home, make_record, add_facts, bash_call):
+    put_record(repo, make_record, checks=ALL_KINDS)
+    repo.git("add", "-A")
+    repo.git("commit", "-q", "-m", "record")
+    repo.git("switch", "-q", "main")
+    tree = repo.worktree(ALPHA_BRANCH)
+    repo.record_path(ALPHA_ID, tree).write_text(make_record(status="done", checks=ALL_KINDS))
+    add_facts(repo, {"kind": "status", "to": "done", "by": "done-check"})
+    r = bash_call(f"git merge {ALPHA_BRANCH}", repo.path)
+    assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
+    assert bash_call("echo x > z.txt", repo.path).pre_exit == 2

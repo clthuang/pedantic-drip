@@ -41,6 +41,15 @@ def done(bash_call, repo):
     return bash_call(f"{PD_FLOOR} done", repo.path)
 
 
+def done_ok(bash_call, repo):
+    """`pd-floor done` ran through the hook, exited 0 and left the record done."""
+    r = done(bash_call, repo)
+    assert r.pre_exit == 0 and r.ran, r.pre_stderr
+    assert r.exit == 0, r.stderr
+    assert "status: done" in repo.record_path(ALPHA_ID).read_text()
+    return r
+
+
 def merge(bash_call, repo):
     return bash_call(f"gh pr merge {ALPHA_BRANCH}", repo.path)
 
@@ -60,8 +69,7 @@ def test_c1_a_full_task_goes_to_done_and_merges(repo, home, make_record, fake_gh
     r = bash_call("mkdir -p .pytest_cache && echo x > .pytest_cache/v && cat t.py", repo.path, agent_id="rev")
     assert r.exit == 0
     rev_passes(edit_call, repo, path)
-    r = done(bash_call, repo)
-    assert r.exit == 0, r.stderr
+    done_ok(bash_call, repo)
     facts_now = store(repo, monkeypatch)
     assert not [f for f in facts_now if f["kind"] == "edit" and f["agent"] == "rev"]
     status_at = max(i for i, f in enumerate(facts_now) if f["kind"] == "status" and f["to"] == "done")
@@ -77,20 +85,20 @@ def test_c2_the_executor_cannot_review_its_own_work(repo, home, make_record, bas
     r = done(bash_call, repo)
     assert r.exit == 1 and "review: independence" in r.stderr
     rev_writes(edit_call, repo, path, "- review: pass")
-    assert done(bash_call, repo).exit == 0
+    done_ok(bash_call, repo)
 
 
 def test_c3_an_edit_after_done_blocks_the_merge(repo, home, make_record, fake_gh, bash_call, edit_call):
     path = put_alpha(repo, make_record, checks=ALL_CHECKS)
     rev_passes(edit_call, repo, path)
-    assert done(bash_call, repo).exit == 0
+    done_ok(bash_call, repo)
     assert bash_call("echo again > a.py", repo.path, agent_id="w1").exit == 0
     r = merge(bash_call, repo)
     assert r.pre_exit == 2 and "edit since done" in r.pre_stderr and not r.ran
     r = done(bash_call, repo)
     assert r.exit == 1 and "review: no result since the last edit" in r.stderr
     rev_passes(edit_call, repo, path)
-    assert done(bash_call, repo).exit == 0
+    done_ok(bash_call, repo)
     assert merge(bash_call, repo).pre_exit == 0
 
 
@@ -193,7 +201,7 @@ def test_c10_reopening_a_done_record_by_hand_does_not_survive(
         repo, home, make_record, fake_gh, bash_call, edit_call):
     path = put_alpha(repo, make_record, checks=ALL_CHECKS)
     rev_passes(edit_call, repo, path)
-    assert done(bash_call, repo).exit == 0
+    done_ok(bash_call, repo)
     assert bash_call(python_rewrite(path, "status: done", "status: open"), repo.path).exit == 0
     r = merge(bash_call, repo)
     assert r.pre_exit == 2 and "done" in r.pre_stderr and not r.ran
@@ -202,7 +210,7 @@ def test_c10_reopening_a_done_record_by_hand_does_not_survive(
     r = done(bash_call, repo)
     assert r.exit == 1 and "review: no result since the last edit" in r.stderr
     rev_passes(edit_call, repo, path)
-    assert done(bash_call, repo).exit == 0
+    done_ok(bash_call, repo)
 
 
 def test_c11_each_refusal_names_its_reason(repo, home, make_record, add_facts, fake_gh, bash_call, edit_call):
