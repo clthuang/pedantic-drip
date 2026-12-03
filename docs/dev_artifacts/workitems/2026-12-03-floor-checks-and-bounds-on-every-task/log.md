@@ -312,3 +312,14 @@ Deferred:
 Follow-ups: none
 Decisions: none
 Assumptions: none
+
+## 2026-12-03 12:25+08:00 note
+**Independent assessment at the measurement cap** by Codex (codex-rescue, gpt-6-astra at xhigh), which didn't write these criteria. It read the three measurement ledgers, the author's answers and the roadmap's rulings.
+- **Residue class:** B10 didn't separate knowing usage, attributing it, and storing the result. M35 is mixed: where a gap survives an unreadable store is Design's, but that the failure leaves an observable gap and not silent loss is Criteria's. M36 is Criteria's: a report that is merely readable doesn't establish which task was active, so it can't clear a gap on its own.
+- **Proposed operation:** revise. B10 keeps the observable outcomes, and the mechanisms move to Design: report formats, attribution capture, storage, recovery, fixture readout. The assessor checked that every expectation keeps an observable outcome and that no budget or refusal comes back.
+
+## 2026-12-03 12:25+08:00 decision
+answers: capped@2026-12-03 12:20+08:00
+Q: which operation settles the measurement cap?
+A (conductor): applied as the independent assessor proposed (note@2026-12-03 12:25+08:00): revise, with B10 replaced by its wording. There's no owner approval step, per decision@2026-12-03 12:07+08:00 in the roadmap. The control is the owner's sign-off on the revised criteria, then Design's review.
+Closes: review@2026-12-03 12:15+08:00#M23, review@2026-12-03 12:20+08:00#M23, review@2026-12-03 12:20+08:00#M35, review@2026-12-03 12:20+08:00#M36
