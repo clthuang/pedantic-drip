@@ -392,3 +392,21 @@ A (conductor): applied as the independent assessor proposed (note@2026-12-03 14:
 Closes: review@2026-12-03 14:24+08:00#N3, review@2026-12-03 14:24+08:00#N4, review@2026-12-03 14:24+08:00#N5
 
 ## 2026-12-03 14:32+08:00 phase design -> create-plan
+
+## 2026-12-03 15:13+08:00 decision
+Q: what establishes a usage line's task (Measurement step 3's observations)?
+A (conductor): the line's own `gitBranch`, which Claude Code writes on every transcript line, with the points as the fallback. Probe: all 8,228 usage lines in the last 400 subagent transcripts carry it, worktree agents' lines name their worktree's branch, and this session's main transcript tracks its switches. This is an amendment at the Plan's start, within the assessor's rule 3 ("observations establishing the active task"). It replaces the point-bracketing that R10 and N3 broke. shape.md's Transcript contract, step 3 and D9 changed; the test-case review reads them.
+
+## 2026-12-03 15:25+08:00 decision
+Q: how does the floor register in pd, and when is token use measured, given two of today's checks the Design missed?
+A (conductor): two constraints, each found at file:line in the Plan's grounding.
+- **validate.sh:770** requires pd's Stop hooks to be exactly `pd-stop-gate.sh`, and B9 keeps today's checks unchanged.
+- **scripts/check-doc-drift.sh:54-56** requires each registered command to exist under `plugins/pd/hooks/` and in README_FOR_DEV.md's hooks table.
+
+Applied in shape.md:
+- **Registration:** pd registers through a one-line wrapper `plugins/pd/hooks/floor-guard.sh` on SessionStart, PreToolUse and PostToolUse. Probe: the wrapper, those entries and a hooks-table row passed `./validate.sh` (0 errors) and test-hooks.sh (22/22), and were reverted after.
+- **Measurement moves to readout:** SessionStart records each session's transcript; `pd-floor done` and a new `pd-floor tokens` catch every known session's files up from their cursors, then sum. With per-line `gitBranch` attribution a point's timing decides nothing, so Stop and SubagentStop go.
+- **No fallback to points:** a line without `gitBranch` is unattributed with a gap. This supersedes decision@2026-12-03 15:13+08:00's fallback. Points lose `task_now`, `root`, `agent` and `event`. Probe: the first usage line after each of this session's 13 `git switch` calls names the new branch.
+- **Open assumption:** which branch a main session's lines carry after a `cd` into another worktree; no case in this session's transcripts, so a live probe at Verify.
+
+No signed-off Requirements text changed. Since no design review saw this amendment, the test-case review gets its diff with the design checklist's "One design" and "External output parsed" lines.

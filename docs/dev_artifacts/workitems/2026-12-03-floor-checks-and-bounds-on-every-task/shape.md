@@ -180,6 +180,7 @@ flowchart LR
     CLI -->|contract: TaskRecord| R
     CLI -->|contract: FactsStore| F
     CLI -->|contract: Registration| REG
+    CLI -->|contract: Measurement| T
     K -->|contract: TaskRecord| R
     K -->|contract: FactsStore| F
     K -->|contract: Measurement| T
@@ -190,15 +191,19 @@ flowchart LR
 
 ### Decisions
 
-- **D1. One self-contained directory, registered two ways.** `plugins/pd/floor/` holds the hook, the CLI and their libraries, stdlib only, importing nothing from pd. pd registers its hook in `plugins/pd/hooks/hooks.json`. The trial's control arm registers the same hook in a project's `.claude/settings.json`, using the block `pd-floor settings` prints.
+- **D1. One self-contained directory, registered two ways.** `plugins/pd/floor/` holds the hook, the CLI and their libraries, stdlib only, importing nothing from pd. pd registers its hook in `plugins/pd/hooks/hooks.json` through a one-line wrapper, `plugins/pd/hooks/floor-guard.sh`, that runs `../floor/floor-guard.sh`. The trial's control arm registers the same hook in a project's `.claude/settings.json`, using the block `pd-floor settings` prints.
   - **Rejected:**
     - **Files in `hooks/` and `scripts/`, importing `pd_common.py` and `hooks/lib/commit_target.py`:** pd's hooks already import `../scripts` (`pd-stop-gate.sh:13-19`), so this breaks the must-not "doesn't depend on … any other pd part", and B8 couldn't be tested by copying one directory.
     - **A second plugin that pd lists under `dependencies`:** documented (https://code.claude.com/docs/en/plugins/manifest-reference), but it adds a second published plugin and a second install, for nothing the settings block doesn't give.
     - **A nested plugin manifest inside `plugins/pd/`:** the loader's behavior for a plugin inside a plugin isn't documented.
+    - **Registering `floor/floor-guard.sh` directly:** `scripts/check-doc-drift.sh:54-56`, which `validate.sh` runs, requires each registered command to exist under `plugins/pd/hooks/` and to appear in `README_FOR_DEV.md`'s hooks table.
+    - **A Stop entry:** `validate.sh:770` requires pd's Stop hooks to be exactly `pd-stop-gate.sh`, and B9 keeps today's checks unchanged.
   - **Principle:** KISS. B8 outranks DRY: the floor carries its own frontmatter split, git call, repo key and base-branch rule, each a few lines.
-  - **Evidence:** project-level hook precedent at `.claude/settings.json:6-15`.
+  - **Evidence:**
+    - project-level hook precedent at `.claude/settings.json:6-15`;
+    - probe: the wrapper, Registration's three entries and a hooks-table row passed `./validate.sh` (0 errors) and `plugins/pd/hooks/tests/test-hooks.sh` (22/22), and were reverted after.
 - **D2. The task record is `task.md`, found from a branch.** The path is `<artifacts_root>/workitems/<id>/task.md`, where `<id>` comes from the branch `workitem/<id>` or `pd/<id>/task-<n>`, and `artifacts_root` from `.claude/pd.local.md` (default `docs/dev_artifacts`).
-  - **Which branch:** for Write, Edit and NotebookEdit, the one checked out in the target file's tree; for Bash and the stop events, the one checked out in `cwd`'s tree.
+  - **Which branch:** for Write, Edit and NotebookEdit, the one checked out in the target file's tree; for Bash and SessionStart, the one checked out in `cwd`'s tree.
   - **Rejected:**
     - **The work item's `README.md` as the record:** `pd-new` and pd-lint own its fields (`pd-new:166`, `:246`, `:261`), so new sections would put today's tests at risk (B9) and tie the floor to pd's README.
     - **A per-session pointer set by a CLI:** worktree subagents would each need one, and the branch already names the task, the way pd-stop-gate finds its work item (`pd-stop-gate.sh:95-96`).
@@ -263,13 +268,18 @@ flowchart LR
   - **Evidence:**
     - `agent_id` arrives on subagent tool calls (`pd-read-budget.sh:49`, `test_pd_read_budget.py:93`; the hooks reference);
     - the probe `echo "${CLAUDECODE:-unset}"` inside the Bash tool prints `1`.
-- **D9. Tokens are measured at each hook point, from a cursor, with repeats removed.**
+- **D9. Tokens are measured at readout, from every known session's transcripts, with repeats removed; each usage line counts for the task its own `gitBranch` names.**
+  - **Known sessions:** SessionStart records each session's transcript. A readout (`pd-floor done`, `pd-floor tokens`) first catches every file of every known session up from its cursor.
   - **Rejected:** reusing `pd-stop-gate.sh`'s `usage()`, which breaks B10 twice:
     - **It counts repeats:** Claude Code repeats one response's usage on each of its content-block lines. Over this session's 48 transcripts, the gate's formula gives 26,598,128 tokens counting every line and 8,681,401 counting each (`message.id`, `requestId`) once. Every repeat carried identical usage, repeats were always consecutive among usage lines, and no key appeared in two files.
     - **It skips unreadable lines silently** (`:58-67`).
-  - **Rejected:** attribution at Stop only. `pd-stop-gate.sh:95-97` charges a whole turn to the branch checked out at stop time, so a task switch mid-turn is misattributed.
+  - **Rejected:** attributing a span of lines to the task observed at hook points around it. `pd-stop-gate.sh:95-97` charges a whole turn to the branch checked out at stop time, and each design review cycle found an interleaving that bracketing misattributed: R10 (a subagent's interval) and N3 (a move between trees).
+  - **Rejected:** measuring at each hook point. With per-line attribution a point's timing decides nothing, and a session's last reply after its last tool call would wait for an end-of-turn hook pd can't register (D1, `validate.sh:770`).
+  - **Evidence:**
+    - all 8,228 usage lines in the last 400 subagent transcripts carry `gitBranch`, and the 823 written in worktrees name their worktree's branch;
+    - in this session's main transcript, the first usage line after each of its 13 `git switch` calls names the branch switched to, and the line that issued the call still names the one before.
   - **The formula:** input + output + cache creation, today's gate formula, so the floor's figures and the cap share units once repeats are removed. Cache reads are kept separately.
-  - **Principle:** DRY in units with today's gate; correctness over reuse.
+  - **Principle:** DRY in units with today's gate; correctness over reuse; KISS (the transcript already records each line's branch).
 - **D10. Observed facts are one append-only JSONL per repository,** `~/.claude/pd/floor/<repo_key>/facts.jsonl`, written under `flock`. `repo_key` is computed as `pd-stop-gate.sh:85-86` computes it, so a repository's worktrees share it.
   - **Rejected:**
     - **A file in the repository:** branch switches would fork it, and merges would conflict.
@@ -277,7 +287,7 @@ flowchart LR
   - **Principle:** KISS (one file, one lock).
 - **D11. A project is active when `.claude/pd.local.md` has `floor_checks: on`,** written by hand by the owner or the trial's conductor.
   - **The fast path:** a bash fast path exits before starting python only when the line is surely absent from the config of the tree the call acts on.
-    - **For Bash and the session and stop events,** that tree is cwd's.
+    - **For Bash and SessionStart,** that tree is cwd's.
     - **Write, Edit and NotebookEdit always start python,** which reads the config of the target file's tree. Reading the target path in bash would need a JSON parser.
   - **Rejected:**
     - **A separate config file:** `pd.local.md` is already the project's config (`pd_common.py:152-158`).
@@ -348,9 +358,10 @@ FactsStore: ~/.claude/pd/floor/<repo_key>/facts.jsonl; repo_key = first 16 hex o
     installed {tasks: [id]}                                         written first, by the first append to an empty
                                                                     store; tasks = the ids of `git for-each-ref
                                                                     --format=%(refname) refs/heads/workitem refs/heads/pd`
-    point     {session, agent, event, root, task_now|null, file, from_byte, to_byte, last_key,
+    session   {session, transcript}                                  written at SessionStart
+    point     {session, file, from_byte, to_byte, last_key,
                counted: {<task id or "unattributed">: {input, output, cache_creation, cache_read}}}
-    gap       {session|null, agent|null, file|null, from_byte|null, task|null, from|"unknown", to|null, reason}
+    gap       {session|null, file|null, from_byte|null, task|null, from|"unknown", to|null, reason}
     edit      {session, agent|"unattributed", task, path}           path is_observed; never a task record
     write     {session, writer, task, what: result|entry, check|null, verdict|null, entry_kind|null, counts}
     run       {task, check, exit}
@@ -366,34 +377,29 @@ Errors: Unreadable (store or config can't be read, a line isn't JSON). Writes ar
 ```text
 modules: plugins/pd/floor/tokens.py
 Transcript (read only): Claude Code JSONL. A usage line has message.usage{input_tokens, output_tokens,
-  cache_creation_input_tokens, cache_read_input_tokens}, message.id, requestId, timestamp.
-  The main agent's file is HookInput.transcript_path; a subagent's is agent-<agent_id>.jsonl at any depth under
-  <transcript_path without .jsonl>/subagents/, or SubagentStop's agent_transcript_path.
-Measurement: measure(hook_input, task_now) appends one point, inside one FactsStore.locked() from reading the
-  cursor to appending the point, so a line is counted once even when two hooks measure at once (B10):
-  1. Cursor: from_byte = this agent file's last point's to_byte, else 0; only complete lines are read.
+  cache_creation_input_tokens, cache_read_input_tokens}, message.id, requestId, timestamp and gitBranch.
+  A session's files: its transcript, and each agent-<id>.jsonl at any depth under <transcript without .jsonl>/subagents/.
+register(hook_input) at SessionStart: appends session {session, transcript: transcript_path}. Store unreadable or
+  unwritable -> the same object with reason "store unreadable" appended to $TMPDIR/pd-floor-gaps.jsonl, a fallback gap.
+Measurement: catch_up() runs inside one FactsStore.locked(), for every file of every known session (from session
+  facts and fallback gaps), so a line is counted once even when two readouts run at once (B10). Per file:
+  1. Cursor: from_byte = this file's last point's to_byte, else 0; only complete lines are read; one point appended.
   2. Repeats: a usage line whose (message.id, requestId) equals the previous usage line's in that file is skipped;
      last_key carries across points.
-  3. Attribution requires observations establishing the active task for the charged period: this agent's
-     timeline across roots, including intervening switches by agents sharing those roots. A current target,
-     missing prior observation or absence of contrary points establishes nothing. Unproven usage is
-     unattributed, with gaps for affected known tasks, otherwise null.
-  4. Unreadable input retains its cursor and records a gap; an unparsable complete line records a gap.
-     Readability alone never closes either gap.
-  5. Each task in installed.tasks starts with a gap from "unknown" to installation. Historical evidence may
-     fill only periods whose usage and attribution it establishes.
-  6. Store unreadable or unwritable -> no point; report the outage and append the FactsStore gap schema to
-     $TMPDIR/pd-floor-gaps.jsonl. Preserve source identity, period, task and cursor when known; otherwise use
-     null or "unknown". Readout reads both stores. Measurement never refuses; floor checks fail closed
-     separately. Their refusals do not establish task continuity.
-  7. An unreadable config does not stop measurement; unresolved attribution follows rule 3.
-Readout: token_use(task | "unattributed", now) -> {total, cache_read, gaps[{from, to, reason}]}
+  3. Attribution: a usage line counts for the task its own gitBranch names (active_task's id rule). A branch naming
+     no task -> unattributed, no gap. No gitBranch -> unattributed, plus a gap (reason "no gitBranch").
+  4. A file that can't be read -> a gap {session, file, from_byte, reason "unreadable"} and no point, so the cursor
+     stays. A complete line that isn't JSON -> a gap for that line (reason "unparsable line"); the cursor passes it.
+  5. Each task in installed.tasks has the gap (task, from "unknown", to installation, reason "before installation").
+     Lines timestamped before installation count by their gitBranch like any other; nothing closes this gap.
+  6. Store unreadable or unwritable -> StoreUnreadable to the caller, which reports it; nothing is refused.
+Readout: token_use(task | "unattributed") -> {total, cache_read, gaps[{from, to, reason}]}: catch_up(), then
   total = sum of input + output + cache_creation over the points' counted[task]; incomplete while any gap is open.
-  Every gap, including a fallback gap, closes only for coverage whose source, usage and active-task attribution
-  later evidence establishes, without counting usage twice. Unknown identity must first be resolved.
-  Unmeasured transcript tails and subagent files remain gaps; sessions are discovered through SessionStart.
-  The Plan specifies interval construction and recovery procedures against these rules.
-write_record(task_ref) rewrites only the record's ## Token use section:
+  A gap belongs to its task; a gap with no task belongs to "unattributed" and to every task with usage counted in
+  its session.
+  Closing: an "unreadable" gap closes when a later point of its file has its from_byte; a fallback gap closes when a
+  point of its transcript exists; the other reasons stay open.
+write_record(task_ref) runs token_use, then rewrites only the record's ## Token use section:
   - total: <n> tokens (input + output + cache creation); cache reads: <n>
   - complete              or one line per open gap:  - gap: <from> to <to|now>: <reason>
 Invariants: never refuses a tool call; never raises into the hook; counts each usage line at most once.
@@ -408,7 +414,8 @@ simple_commands(command) -> [[word]] | None   stdlib shlex (posix, punctuation_c
 read_only(command) -> bool                    D6, B3: every simple command's first word is in READ_ONLY and passes
   its argument rule, and every redirection's target is /dev/null. None -> False.
   READ_ONLY, with the options that write a file or run a command excluded:
-    cd pushd popd ls cat head tail wc grep diff cut tr pwd echo printf test [ true false which stat jq pd-floor
+    cd pushd popd ls cat head tail wc grep diff cut tr pwd echo printf test [ true false which stat jq
+    pd-floor (matched by basename, at any path)
     rg (no --pre)   find (no -delete -exec -execdir -ok -okdir -fprint -fprint0 -fprintf -fls)
     git status | rev-parse | ls-files | remote | fetch | worktree list | worktree add | config --get | config --list
         | log, diff, show (no --output) | symbolic-ref (one ref argument: the reading form)
@@ -456,40 +463,43 @@ merge(head branch) -> Verdict          B6: the branch's task (none -> refused, "
   an edit fact after the done status fact -> "edit since done"; each of review, qa, security not listed -> named
 record_write(task_ref, before, after, writer) -> Verdict    a Write or Edit of a task record (PreToolUse), and the
   owner's pd-floor result and log: log_problems(after) -> refused (B12); status set to done -> refused, "status:
-  only pd-floor done sets done" (D4); a new result line for a capped check -> refused, the cap (B11)
+  only <pd-floor's absolute path> done sets done" (D4); a new result line for a capped check -> refused, the cap (B11)
 Verdict{ok, task, check, part}; a refusal's message is "floor: <task id | no task>: <check>: <part>".
 Invariants: the done check never takes an executor's result for a check with a command; it runs it (B4).
 ```
 
 ```text
 modules: plugins/pd/floor/floor-guard.sh, plugins/pd/floor/guard.py
-Registration: SessionStart; PreToolUse and PostToolUse, matcher Write|Edit|NotebookEdit|Bash; Stop; SubagentStop.
-  pd: plugins/pd/hooks/hooks.json runs ${CLAUDE_PLUGIN_ROOT}/floor/floor-guard.sh for each.
-  Standalone: the same five entries in the project's .claude/settings.json, from `pd-floor settings`.
+Registration: SessionStart, matcher startup|resume|clear|compact; PreToolUse and PostToolUse, matcher
+  Write|Edit|NotebookEdit|Bash.
+  pd: plugins/pd/hooks/hooks.json runs ${CLAUDE_PLUGIN_ROOT}/hooks/floor-guard.sh for each, a wrapper whose one
+  command is exec "$(dirname "$0")/../floor/floor-guard.sh"; README_FOR_DEV.md's hooks table lists it (D1).
+  Standalone: the same three events and matchers in the project's .claude/settings.json, running
+  <floor dir>/floor-guard.sh, from `pd-floor settings`.
 HookInput (read): hook_event_name, session_id, transcript_path, cwd, agent_id (subagents only), tool_name,
-  tool_input, tool_use_id; SubagentStop: agent_transcript_path.
+  tool_input, tool_use_id.
 floor-guard.sh: set -uo pipefail; trap '' PIPE. For Write, Edit and NotebookEdit it always runs guard.py (D11).
   For the other events it exits 0 without starting python only when <toplevel of cwd>/.claude/pd.local.md
   doesn't exist, or `grep -q '^floor_checks:'` reads it and exits 1; grep's exit 2 (an unreadable file) runs
   guard.py, which fails closed. Probed: no match -> 1; unreadable -> 2.
 GuardDecision: PreToolUse exit 0 allows; exit 2 with the Verdict message on stderr refuses, and appends a refusal
   fact. PostToolUse exits 2 only to report a malformed decision-log line a Bash call wrote (the call has run).
-  SessionStart, Stop and SubagentStop always exit 0.
-guard.py, per event; each step in its own try. A failing check step refuses (fail closed); a failing measurement
+  SessionStart always exits 0.
+guard.py, per event; each step in its own try. A failing check step refuses (fail closed); a failing register
   step never refuses (B10):
   facts.active, for the target file's tree (Write, Edit, NotebookEdit) or cwd's: inactive -> exit 0;
-    Unreadable -> tokens.measure still runs (tokens step 7), and every PreToolUse call is refused
-  store unreadable or unwritable -> refuse every PreToolUse call (tokens step 6)
+    Unreadable -> SessionStart still registers the session, and every PreToolUse call is refused
+  store unreadable or unwritable -> refuse every PreToolUse call: the checks can't read or record facts
   writer = agent_id, else "main:<session_id>"
-  SessionStart: tokens.measure.
-  PreToolUse:  tokens.measure; then
+  SessionStart: tokens.register.
+  PreToolUse:
     Bash: shell.merges -> checks.merge for each head, or the Refused part;
           checks.start fails for cwd's task and not shell.read_only -> refused with start's part;
           shell.changes_task and some other simple command not read-only -> refused, "one task per call";
           snapshot the tree to pending/<tool_use_id>
     Write | Edit | NotebookEdit: the target's task (D2); a task record -> checks.record_write(before,
           record.apply_edit(...)); any other path -> checks.start must pass
-  PostToolUse: tokens.measure; then
+  PostToolUse:
     Write | Edit | NotebookEdit: a task record -> counting write facts for new result lines and log entries,
           a status fact when status leaves done; an observed path -> an edit fact
     Bash: observed paths that differ from pending/<tool_use_id>, or that the moved HEAD's diff lists -> edit facts
@@ -497,7 +507,6 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
           edit facts; each task record among the changed paths or the drift -> new result lines and entries as
           non-counting write facts, a status fact when status left done, and log_problems reported (exit 2); then
           the after-state becomes trees/<sha256 of root>.json
-  Stop: tokens.measure; tokens.write_record for the active task.   SubagentStop: tokens.measure.
 ```
 
 ```text
@@ -508,6 +517,8 @@ pd-floor result <id> <check> pass|fail [<note>]   the owner's result: exit 1 whe
                                            checks.record_write, then the Results line and a counting write fact,
                                            writer "owner"
 pd-floor log <id> <kind> <text>            the owner's decision-log entry, same rule
+pd-floor tokens [<id>]                     tokens.write_record for <id>, else the active task, then prints the
+                                           section; exit 0, or 1 with the reason on StoreUnreadable
 pd-floor settings <floor dir>              prints the .claude/settings.json "hooks" object of Registration (B8)
 ```
 
@@ -517,7 +528,7 @@ Written as if the item had already failed.
 
 | Risk | Blast radius | Evidence | Mitigation |
 |---|---|---|---|
-| **Usage counted two to three times** (D9 broke) | B10's totals, and any budget later set from them | probe: 26,598,128 raw vs 8,681,401 deduplicated over this session's 48 transcripts | a fixture with a response's usage repeated on consecutive lines, including a repeat split across two points, asserts one count; a fixture with two measurements at once asserts one count |
+| **Usage counted two to three times** (D9 broke) | B10's totals, and any budget later set from them | probe: 26,598,128 raw vs 8,681,401 deduplicated over this session's 48 transcripts | a fixture with a response's usage repeated on consecutive lines, including a repeat split across two catch-ups, asserts one count; a fixture with two readouts at once asserts one count |
 | **pd's own flow refused once a pd project is activated** (D6) | creating a work item on `main`, and the release | `pd-new` writes the work item's files on the current branch (`pd-new:166`); `scripts/release-pr.sh:13` refuses anything but `main`, where no task is active | not activated here (D11); the refusal names the remedy: `git switch -c workitem/<id>`, then write `task.md`; a fixture asserts that sequence |
 | **A self-review passes as independent:** an agent's edit isn't observed, so it isn't an executor (D5) | B5 | `git status` omits ignored files by default (https://git-scm.com/docs/git-status, `--ignored`); an edit committed in one call leaves the status unchanged | D5's HEAD diff; fixtures: a Bash write, and a Bash write plus commit in one call, each make the agent an executor |
 | **Bash edits attributed to the wrong agent** when two agents write in one tree during one call (D5) | B4's last edit, B5's executors | implement-tasks gives each task its own worktree (CLAUDE.md, "Worktree directory") | one snapshot per tree; a fixture with two trees keeps their edits apart |
@@ -526,13 +537,13 @@ Written as if the item had already failed.
 | **The owner reads the floor's totals against the 50M cap** and they disagree about threefold (D12) | the owner's cap calibration | probe above; `pd-stop-gate.sh:58-67` | the record names its formula; backlog `2026-12-03-pd-stop-gate-sh-s` fixes the gate and re-sets the cap together |
 
 Notes without evidence yet, so no mechanism:
-- If the assistant line that issues a Bash call isn't in the transcript yet at its PreToolUse, every task switch leaves an unattributed gap. A live probe at Verify will show which.
+- Which branch a main session's lines carry after it `cd`s into another worktree is unprobed: this session's transcripts hold no such case. A live probe at Verify will show it.
 - A hook runs on every Write, Edit and Bash call in an active project, with two `git status` runs per Bash call. Inactive projects pay only the bash fast path.
-- `facts.jsonl` grows without bound and is read in full at each point.
+- `facts.jsonl` grows without bound and is read in full at each readout.
 
 **Cross-file invariants:**
 - **The floor imports nothing outside `plugins/pd/floor/`.** Proof: Test strategy's copy test.
-- **pd's hooks.json registers exactly what `pd-floor settings` prints.** Proof: a test compares the five entries.
+- **pd's hooks.json registers the floor on exactly the events and matchers `pd-floor settings` prints.** Proof: a test compares them.
 - **Today's code is untouched.** Proof: `git diff main -- plugins/pd/scripts/pd_common.py plugins/pd/hooks/pd-stop-gate.sh plugins/pd/scripts/phase-gate.sh` prints nothing, and `bash scripts/test-all.sh` passes (B9).
 
 ### Test strategy
@@ -549,7 +560,7 @@ Notes without evidence yet, so no mechanism:
   - fixture facts serve check-unit tests only. The Plan maps the three reviews' behavioral counterexamples,
     including N3-N5, to integration tests that drive registered hooks to produce facts, then assert verdicts,
     exact attributed totals, gaps and recovery. Include successful cases so always refusing or reporting gaps
-    cannot pass. Interval and recovery algorithms are implemented and proved there.
+    cannot pass. Recovery is proved there.
   - hook payloads are JSON on stdin, as `plugins/pd/hooks/conftest.py:19-26` sends them.
 - **Real resources tests may touch:** temporary git repositories through the git binary, and a temporary HOME. No network and no real transcripts.
 - **Only-on-this-path assertions:**
@@ -562,8 +573,7 @@ Notes without evidence yet, so no mechanism:
   - **B10's negative cases** assert the gap line in the record's `## Token use`:
     - an unreadable transcript, an unparsable line, an unmeasured tail after a crash;
     - a task in `installed.tasks`;
-    - a switch with usage in flight;
-    - another agent switching the shared tree inside a subagent's interval, before and after its first point;
+    - a usage line without `gitBranch`;
     - a session run with the config unreadable;
     - a store outage (the `$TMPDIR` gap).
   - **A Bash reopen of a task's record** from another tree is recorded at that tree's next snapshot.
