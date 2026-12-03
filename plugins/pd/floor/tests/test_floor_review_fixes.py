@@ -4,7 +4,7 @@ import facts
 import record
 import shell
 
-from conftest import ALPHA_ID
+from conftest import ALPHA_BRANCH, ALPHA_ID
 
 ARTIFACTS = "docs/dev_artifacts"
 
@@ -110,3 +110,32 @@ def test_r8_a_caught_up_readout_reads_the_store_once(repo, home, transcript, mon
     with mock.patch.object(facts, "read_file", wraps=facts.read_file) as reads:
         assert tokens.token_use(fresh)["total"] == 20
     assert reads.call_count == 1
+
+
+# ---- R7 ---------------------------------------------------------------------------------------
+
+def test_r7_files_a_check_command_writes_are_not_edits_since_done(repo, home, make_record, bash_call, monkeypatch):
+    from conftest import FLOOR_DIR
+    monkeypatch.chdir(repo.path)
+    path = repo.record_path(ALPHA_ID)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(make_record(checks=["- unit (test): cases 1; command: `date +%s%N > report.txt`",
+                                        "- rev (review): cases 1; command: `true`",
+                                        "- qa (qa): cases 1; command: `true`",
+                                        "- security (security): cases 1; command: `true`"]))
+    repo.git("add", "-A")
+    repo.git("commit", "-qm", "work")
+    for _ in range(2):  # a re-run of done writes it again
+        done = bash_call(f"{FLOOR_DIR}/pd-floor done", repo.path)
+        assert done.exit == 0 and "done" in done.stdout, done.stderr
+    assert (repo.path / "report.txt").exists()
+    repo.git("add", str(path))
+    repo.git("commit", "-qm", "done")
+    repo.git("switch", "-q", "main")
+    merged = bash_call(f"git merge {ALPHA_BRANCH}", repo.path)
+    assert merged.pre_exit == 0, merged.pre_stderr
+    # a real edit after done still refuses
+    repo.git("switch", "-q", ALPHA_BRANCH)
+    assert bash_call("echo x > a.py", repo.path, agent_id="w1").exit == 0
+    repo.git("switch", "-q", "main")
+    assert "edit since done" in bash_call(f"git merge {ALPHA_BRANCH}", repo.path).pre_stderr
