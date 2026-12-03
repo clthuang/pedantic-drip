@@ -51,3 +51,21 @@ def test_r3_an_unreadable_merge_beside_a_readable_one_is_refused(repo, home):
     nested = f'gh pr merge {alpha} && bash -c "gh pr merge {beta}"'
     assert shell.merges(nested, repo.path, "main") == shell.Refused("merge: unreadable form")
     assert shell.merges(f"gh pr merge {alpha} && gh pr merge {beta}", repo.path, "main") == [alpha, beta]
+
+
+# ---- R5 ---------------------------------------------------------------------------------------
+
+def test_r5_malformed_usage_of_a_known_task_keeps_that_task_incomplete(repo, home, transcript, monkeypatch):
+    import json
+    import tokens
+    fresh = "2026-01-02-fresh"
+    tr = transcript()
+    monkeypatch.chdir(repo.path)
+    tokens.register({"session_id": "s1", "transcript_path": str(tr.path)})
+    repo.worktree(f"workitem/{fresh}")
+    tr.raw(json.dumps({"timestamp": "2026-01-02T10:00:00Z", "gitBranch": f"workitem/{fresh}", "requestId": "r1",
+                       "message": {"id": "m1", "usage": {"input_tokens": 5}}}))
+    use = tokens.token_use(fresh)
+    assert use["total"] == 0
+    assert [g["reason"] for g in use["gaps"]] == ["unparsable line"]
+    assert tokens.token_use(tokens.UNATTRIBUTED)["gaps"] == []

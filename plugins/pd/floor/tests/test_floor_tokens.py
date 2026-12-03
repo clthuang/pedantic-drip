@@ -317,7 +317,7 @@ def test_c16_a_usage_line_missing_fields_is_a_gap_not_zeros(repo, home, transcri
                        "message": {"id": "m1", "usage": {"input_tokens": 5}}}))
     use = tokens.token_use(FRESH)
     assert use["total"] == 0
-    assert [g["reason"] for g in tokens.token_use(tokens.UNATTRIBUTED)["gaps"]] == ["unparsable line"]
+    assert [g["reason"] for g in use["gaps"]] == ["unparsable line"]  # the line names the task (R5)
 
 
 def test_c17_a_gap_survives_an_interrupted_measurement(repo, home, transcript, monkeypatch):
