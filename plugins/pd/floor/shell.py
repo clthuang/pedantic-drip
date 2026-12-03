@@ -17,7 +17,7 @@ FIND_WRITERS = {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fp
 BRANCH_WRITERS = {"-d", "-D", "-m", "-M", "-c", "-C", "--delete", "--move", "--copy"}
 GH_VALUE_FLAGS = {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"}
 GIT_MERGE_VALUE_FLAGS = {"-m", "-s", "-X", "-F", "--into-name"}
-GH_MERGE_TEXT = re.compile(r"\bgh\s+(.*\s)?pr\s+merge\b")
+GH_MERGE_TEXT = re.compile(r"\bgh\s+(?:(?!\bgh\b).)*?\bpr\s+merge\b")  # one match per gh, so occurrences can be counted
 TASK_CHANGE_TEXT = re.compile(r"\b(cd|pushd|popd)\b|\bgit\b.*\b(switch|checkout|symbolic-ref|branch)\b")
 GIT_MERGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?merge(?![\w-])")
 
@@ -251,18 +251,20 @@ def merges_only(command):
 
 def merges(command, cwd, base):
     top = _parse(command, nested=False)
-    heads, saw_gh, saw_git = [], False, False
+    heads, read_gh, read_git = [], 0, 0
     for words, _ in top or []:
         found = _gh_merge(words, cwd) if words[0] == "gh" else None
         if isinstance(found, Refused):
             return found
         if found is not None:
-            saw_gh = True
+            read_gh += 1
             heads.append(found)
         found = _git_merge(words, cwd, base) if words[0] == "git" else None
         if found is not None:
-            saw_git = True
+            read_git += 1
             heads += found
-    if (GH_MERGE_TEXT.search(command) and not saw_gh) or (GIT_MERGE_TEXT.search(command) and not saw_git):
+    # every merge-looking occurrence must be one that was read, or a nested one hides behind a read one
+    if (len(list(GH_MERGE_TEXT.finditer(command))) > read_gh
+            or len(list(GIT_MERGE_TEXT.finditer(command))) > read_git):
         return Refused("merge: unreadable form")
     return heads
