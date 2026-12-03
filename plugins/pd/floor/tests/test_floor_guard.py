@@ -1,0 +1,270 @@
+"""Task 7: the hook, floor-guard.sh and guard.py. Cases C1-C18 of the plan."""
+import shlex
+import subprocess
+
+import facts
+
+from conftest import ALPHA_BRANCH, ALPHA_ID
+
+BETA_ID = "2026-01-01-beta"
+FRESH_ID = "2026-01-02-fresh"
+ENTRY = "- 2026-01-01 10:00+08:00 verdict: x"
+CHECKS = ["- unit (test): cases 1; command: `true`", "- rev (review): cases 1"]
+ALL_KINDS = CHECKS + ["- qa (qa): cases 1", "- security (security): cases 1"]
+
+
+def put_record(repo, make_record, task_id=ALPHA_ID, tree=None, **parts):
+    path = repo.record_path(task_id, tree)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(make_record(**parts))
+    return path
+
+
+def store(repo, monkeypatch):
+    monkeypatch.chdir(repo.path)
+    return facts.read()
+
+
+def edits(repo, monkeypatch, task=ALPHA_ID, agent=None, path=None):
+    return [f for f in store(repo, monkeypatch)
+            if f["kind"] == "edit" and f["task"] == task
+            and (agent is None or f["agent"] == agent) and (path is None or f["path"].endswith(path))]
+
+
+def python_rewrite(path, old, new):
+    code = f'import pathlib; f = pathlib.Path("{path}"); f.write_text(f.read_text().replace("{old}", "{new}"))'
+    return f"python3 -c {shlex.quote(code)}"
+
+
+def test_c1_inactive_project_takes_the_fast_path(repo, home, hook, bash_call):
+    (repo.path / ".claude" / "pd.local.md").write_text("---\nbase_branch: main\n---\n")
+    assert hook("SessionStart") == (0, "")
+    r = bash_call("echo x > f", repo.path)
+    assert r.pre_exit == 0 and r.ran and (repo.path / "f").read_text() == "x\n"
+    assert not (home.path / ".claude" / "pd" / "floor").exists()
+
+
+def test_c2_unreadable_config_refuses_but_still_registers(repo, home, hook, bash_call, transcript, monkeypatch):
+    transcript("s1").usage(ALPHA_BRANCH, 1, 1, 1, 1)
+    cfg = repo.path / ".claude" / "pd.local.md"
+    cfg.chmod(0)
+    try:
+        r = bash_call("echo x > f", repo.path)
+        assert r.pre_exit == 2 and "config" in r.pre_stderr and not (repo.path / "f").exists()
+        assert hook("SessionStart") == (0, "")
+    finally:
+        cfg.chmod(0o644)
+    assert [f for f in store(repo, monkeypatch) if f["kind"] == "session" and f["session"] == "s1"]
+
+
+def test_c3_the_remedy_order_on_main(repo, home, make_record, bash_call, write_call, monkeypatch):
+    repo.git("switch", "-q", "main")
+    r = write_call("x.py", "x\n", repo.path)
+    assert r.pre_exit == 2 and "no task" in r.pre_stderr and not (repo.path / "x.py").exists()
+    assert bash_call("ls", repo.path).pre_exit == 0
+    r = bash_call(f"git switch -c workitem/{FRESH_ID}", repo.path)
+    assert r.pre_exit == 0 and r.exit == 0
+    record_path = repo.record_path(FRESH_ID)
+    assert write_call(record_path, make_record(), repo.path).pre_exit == 0 and record_path.exists()
+    assert write_call("x.py", "x\n", repo.path).pre_exit == 0 and (repo.path / "x.py").exists()
+    assert edits(repo, monkeypatch, FRESH_ID, "main:s1", "x.py")
+
+
+def test_c4_start_check_on_write_and_edit(repo, home, make_record, frontmatter, write_call, edit_call, monkeypatch):
+    path = put_record(repo, make_record, why=None)
+    for call in (lambda: write_call("a.py", "new\n", repo.path),
+                 lambda: edit_call("a.py", "print('a')", "print('b')", repo.path)):
+        r = call()
+        assert r.pre_exit == 2 and "why" in r.pre_stderr
+        assert (repo.path / "a.py").read_text() == "print('a')\n"
+    path.write_text(make_record(dod=None))
+    for call in (lambda: write_call("a.py", "new\n", repo.path),
+                 lambda: edit_call("a.py", "print('a')", "print('b')", repo.path)):
+        r = call()
+        assert r.pre_exit == 2 and "DoD" in r.pre_stderr
+        assert (repo.path / "a.py").read_text() == "print('a')\n"
+    path.write_text(make_record())
+    assert edit_call("a.py", "print('a')", "print('b')", repo.path).pre_exit == 0
+    assert (repo.path / "a.py").read_text() == "print('b')\n"
+    assert edits(repo, monkeypatch, ALPHA_ID, "main:s1", "a.py")
+
+
+def test_c5_the_target_trees_config_decides(repo, home, make_record, write_call, tmp_path):
+    put_record(repo, make_record, why=None)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    subprocess.run(["git", "init", "-q", str(elsewhere)], check=True)
+    r = write_call(repo.path / "a.py", "x\n", elsewhere)
+    assert r.pre_exit == 2 and "why" in r.pre_stderr
+    assert (repo.path / "a.py").read_text() == "print('a')\n"
+
+
+def test_c6_another_tasks_record_is_not_this_tasks_record(repo, home, make_record, write_call, monkeypatch):
+    beta_record = f"docs/dev_artifacts/workitems/{BETA_ID}/task.md"
+    path = put_record(repo, make_record, why=None)
+    r = write_call(beta_record, make_record(), repo.path)
+    assert r.pre_exit == 2 and "why" in r.pre_stderr and not (repo.path / beta_record).exists()
+    path.write_text(make_record())
+    assert write_call(beta_record, make_record(), repo.path).pre_exit == 0
+    assert edits(repo, monkeypatch, ALPHA_ID, path=beta_record)
+
+
+def test_c7_writing_options_are_refused_without_a_task(repo, home, bash_call):
+    repo.git("switch", "-q", "main")
+    (repo.path / "in").write_text("b\na\n")
+    for command in ("sort -o out in", "sed -n 'w out' in", "git diff --output=out HEAD"):
+        r = bash_call(command, repo.path)
+        assert r.pre_exit == 2 and "no task" in r.pre_stderr and not r.ran
+        assert not (repo.path / "out").exists()
+
+
+def test_c8_one_task_per_call(repo, home, make_record, bash_call):
+    put_record(repo, make_record)
+    repo.git("branch", f"workitem/{BETA_ID}")
+    inner = "python3 -c \"open('e','w')\""
+    plain = f"git switch workitem/{BETA_ID} && {inner}"
+    wrapped = 'bash -c "' + plain.replace('"', '\\"') + '"'
+    for command in (plain, wrapped):
+        r = bash_call(command, repo.path)
+        assert r.pre_exit == 2 and "one task per call" in r.pre_stderr
+        assert repo.git("symbolic-ref", "--short", "HEAD").strip() == ALPHA_BRANCH
+        assert not (repo.path / "e").exists()
+
+
+def test_c9_bash_edits_are_attributed_and_ignored_paths_are_not(repo, home, make_record, bash_call, monkeypatch):
+    put_record(repo, make_record)
+    assert bash_call("echo x > b.py", repo.path, agent_id="w1").exit == 0
+    assert edits(repo, monkeypatch, agent="w1", path="b.py")
+    r = bash_call("echo y > c.py && git add c.py && git commit -qm c", repo.path, agent_id="w1")
+    assert r.exit == 0
+    assert edits(repo, monkeypatch, agent="w1", path="c.py")
+    r = bash_call("mkdir -p __pycache__ && echo z > __pycache__/d.pyc && mkdir -p .pytest_cache "
+                  "&& echo z > .pytest_cache/v", repo.path, agent_id="rev")
+    assert r.exit == 0 and (repo.path / "__pycache__" / "d.pyc").exists()
+    assert not edits(repo, monkeypatch, agent="rev")
+
+
+def test_c10_drift_between_calls_is_unattributed(repo, home, make_record, bash_call, monkeypatch):
+    put_record(repo, make_record)
+    bash_call("ls", repo.path)
+    (repo.path / "a.py").write_text("print('changed')\n")
+    bash_call("ls", repo.path, agent_id="rev")
+    assert edits(repo, monkeypatch, agent="unattributed", path="a.py")
+    assert not edits(repo, monkeypatch, agent="rev")
+
+
+def test_c11_record_writes_through_edit(repo, home, make_record, add_facts, edit_call, monkeypatch):
+    path = put_record(repo, make_record, checks=CHECKS)
+    text = path.read_text()
+    r = edit_call(path, "## Decision log\n", f"## Decision log\n{ENTRY}\n", repo.path)
+    assert r.pre_exit == 2 and "decision log line" in r.pre_stderr and path.read_text() == text
+    r = edit_call(path, "status: open", "status: done", repo.path)
+    assert r.pre_exit == 2 and "only" in r.pre_stderr and "/pd-floor" in r.pre_stderr
+    r = edit_call(path, "## Results\n", "## Results\n- rev: pass\n", repo.path, agent_id="rev")
+    assert r.pre_exit == 0
+    writes = [f for f in store(repo, monkeypatch) if f["kind"] == "write" and f["what"] == "result"]
+    assert [(f["writer"], f["check"], f["verdict"], f["counts"]) for f in writes] == [("rev", "rev", "pass", True)]
+    add_facts(repo, *[{"kind": "write", "check": "rev", "verdict": "fail"}] * 3)
+    r = edit_call(path, "## Results\n- rev: pass\n", "## Results\n- rev: pass\n- rev: fail\n", repo.path)
+    assert r.pre_exit == 2 and "cap" in r.pre_stderr
+
+
+def test_c12_bash_writes_to_records_are_observed(repo, home, make_record, add_facts, bash_call, monkeypatch):
+    path = put_record(repo, make_record, status="done", checks=CHECKS)
+    add_facts(repo, {"kind": "status", "to": "done", "by": "done-check"})
+    assert bash_call(python_rewrite(path, "status: done", "status: open"), repo.path).exit == 0
+    assert [f for f in store(repo, monkeypatch) if f["kind"] == "status" and f["task"] == ALPHA_ID and f["to"] == "open"]
+    r = bash_call(python_rewrite(path, "## Decision log\\n", f"## Decision log\\n{ENTRY}\\n"), repo.path)
+    assert r.exit == 0 and r.post_exit == 2 and "decision log line" in r.post_stderr
+    r = bash_call(python_rewrite(path, "## Results\\n", "## Results\\n- rev: pass\\n"), repo.path)
+    assert r.exit == 0
+    writes = [f for f in store(repo, monkeypatch) if f["kind"] == "write" and f["what"] == "result"]
+    assert [(f["check"], f["verdict"], f["counts"]) for f in writes] == [("rev", "pass", False)]
+    beta = repo.worktree(f"workitem/{BETA_ID}")
+    beta_record = put_record(repo, make_record, BETA_ID, beta, status="done")
+    assert bash_call("ls", beta).exit == 0
+    assert bash_call(python_rewrite(beta_record, "status: done", "status: open"), repo.path).exit == 0
+    beta_status = lambda: [f for f in store(repo, monkeypatch) if f["kind"] == "status" and f["task"] == BETA_ID]
+    assert not beta_status()
+    assert bash_call("ls", beta).exit == 0
+    assert [f["to"] for f in beta_status()] == ["open"]
+
+
+def test_c13_unwritable_store_refuses_by_store_not_by_tokens(repo, home, make_record, hook, write_call):
+    put_record(repo, make_record)
+    assert hook("SessionStart", session_id="s0") == (0, "")
+    home.store_down()
+    assert hook("SessionStart") == (0, "")
+    assert home.gaps_path.read_text().strip()
+    r = write_call("a.py", "x\n", repo.path)
+    assert r.pre_exit == 2 and "facts store" in r.pre_stderr
+    assert (repo.path / "a.py").read_text() == "print('a')\n"
+
+
+def test_c14_merges_name_their_branch_and_need_done(repo, home, make_record, add_facts, fake_gh, bash_call):
+    path = put_record(repo, make_record, checks=ALL_KINDS)
+    ran = home.path / "gh-ran"
+    r = bash_call("gh pr merge 42", repo.path)
+    assert r.pre_exit == 2 and "name the branch" in r.pre_stderr
+    r = bash_call("gh -R o/r pr merge b", repo.path)
+    assert r.pre_exit == 2 and "another repository" in r.pre_stderr
+    assert not ran.exists()
+    r = bash_call(f"gh pr merge {ALPHA_BRANCH}", repo.path)
+    assert r.pre_exit == 2 and "done" in r.pre_stderr and not ran.exists()
+    path.write_text(make_record(status="done", checks=ALL_KINDS))
+    add_facts(repo, {"kind": "status", "to": "done", "by": "done-check"})
+    r = bash_call(f"gh pr merge {ALPHA_BRANCH}", repo.path)
+    assert r.pre_exit == 0 and r.ran
+    assert ran.read_text().strip() == f"pr merge {ALPHA_BRANCH}"
+
+
+def test_c15_read_only_commands_pass_the_start_check(repo, home, make_record, bash_call):
+    put_record(repo, make_record, why=None)
+    assert bash_call("git status", repo.path).pre_exit == 0
+    r = bash_call("touch f", repo.path)
+    assert r.pre_exit == 2 and "why" in r.pre_stderr and not (repo.path / "f").exists()
+
+
+def test_c16_token_use_never_stops_a_task(repo, home, make_record, hook, transcript, write_call, bash_call):
+    put_record(repo, make_record)
+    main = transcript("s1")
+    main.usage(ALPHA_BRANCH, 30_000_000, 0, 0, 0)
+    main.usage(ALPHA_BRANCH, 30_000_000, 0, 0, 0)
+    unreadable = main.agent("a1").usage(ALPHA_BRANCH, 5, 5, 5, 5).path
+    unreadable.chmod(0)
+    try:
+        assert hook("SessionStart", session_id="s1") == (0, "")
+        assert hook("SessionStart", session_id="s2") == (0, "")
+        assert write_call("a.py", "x\n", repo.path).pre_exit == 0
+        assert (repo.path / "a.py").read_text() == "x\n"
+        r = bash_call("echo ok", repo.path)
+        assert r.ran and r.stdout == "ok\n"
+    finally:
+        unreadable.chmod(0o644)
+
+
+def test_c17_a_task_worktree_renames_its_branch_first(repo, home, make_record, write_call, bash_call, monkeypatch):
+    put_record(repo, make_record)
+    repo.git("add", "-A")
+    repo.git("commit", "-q", "-m", "record")
+    worktree = repo.worktree("worktree-wf-1")
+    r = write_call(worktree / "b.py", "x\n", worktree)
+    assert r.pre_exit == 2 and "no task" in r.pre_stderr and not (worktree / "b.py").exists()
+    r = bash_call("git branch -m pd/2026-01-01-alpha/task-1", worktree)
+    assert r.pre_exit == 0 and r.exit == 0
+    assert write_call(worktree / "b.py", "x\n", worktree).pre_exit == 0
+    assert (worktree / "b.py").exists() and edits(repo, monkeypatch, ALPHA_ID, path="b.py")
+
+
+def test_c18_notebook_edit_and_files_outside_any_repository(repo, home, make_record, hook, write_call, tmp_path):
+    path = put_record(repo, make_record, why=None)
+    call = {"tool_name": "NotebookEdit", "tool_use_id": "nb1",
+            "tool_input": {"notebook_path": str(repo.path / "n.ipynb"), "new_source": "x"}}
+    code, stderr = hook("PreToolUse", call)
+    assert code == 2 and "why" in stderr
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    assert write_call(outside / "f.txt", "x\n", outside).pre_exit == 0
+    assert (outside / "f.txt").read_text() == "x\n"
+    path.write_text(make_record())
+    assert hook("PreToolUse", call) == (0, "")

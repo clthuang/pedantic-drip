@@ -1,0 +1,332 @@
+"""The hook's decisions (contract: shape.md, guard.py)."""
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+import checks
+import facts
+import record
+import shell
+import tokens
+
+FILE_TOOLS = ("Write", "Edit", "NotebookEdit")
+
+
+def _git(directory, *args):
+    code, out = facts._git(directory, *args)
+    return out if code == 0 else None
+
+
+def _toplevel(directory):
+    out = _git(directory, "rev-parse", "--show-toplevel")
+    return out.strip() if out else None
+
+
+def _writer(data):
+    return data.get("agent_id") or f"main:{data['session_id']}"
+
+
+def _target(data):
+    tool_input = data["tool_input"]
+    path = Path(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
+    return path if path.is_absolute() else Path(data["cwd"]) / path
+
+
+def _parse(text, lenient):
+    """A Record, or None when the text is unreadable and not lenient; absent text is an empty record."""
+    try:
+        return record.parse(text or "")
+    except record.Unreadable:
+        return record.Record() if lenient else None
+
+
+def _read(path):
+    try:
+        return Path(path).read_text()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+# ---- snapshots of a tree (D5) ---------------------------------------------------------------
+
+def _stamp(root, path):
+    try:
+        st = os.stat(Path(root) / path)
+        return [st.st_mtime_ns, st.st_size]
+    except OSError:
+        return [None, None]
+
+
+def _snapshot(root, record_path):
+    head = (_git(root, "rev-parse", "HEAD") or "").strip()
+    branch = (_git(root, "symbolic-ref", "-q", "HEAD") or "").strip()
+    tokens_z = (_git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all") or "").split("\0")
+    paths, i = {}, 0
+    while i < len(tokens_z):
+        entry = tokens_z[i]
+        i += 1
+        if not entry:
+            continue
+        xy, path = entry[:2], entry[3:]
+        if xy[0] in "RC" and i < len(tokens_z):
+            paths[tokens_z[i]] = [None, None, "removed"]
+            i += 1
+        paths[path] = _stamp(root, path) + [xy]
+    return {"head": head, "branch": branch, "paths": paths,
+            "record": _read(record_path) if record_path else None}
+
+
+def _differing(old, new):
+    return sorted(p for p in set(old) | set(new) if old.get(p) != new.get(p))
+
+
+def _pending_dir():
+    return facts._store_dir() / "pending"
+
+
+def _tree_file(root):
+    return facts._store_dir() / "trees" / (hashlib.sha256(str(root).encode()).hexdigest() + ".json")
+
+
+def _save(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj))
+
+
+def _load(path):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+# ---- facts ------------------------------------------------------------------------------------
+
+def _record_facts(data, writer, task, old_text, new_text, counts):
+    """Write and status facts for what changed in a record; returns the new record's log problems."""
+    old, new = _parse(old_text, True), _parse(new_text, False)
+    if new is None:
+        return []
+    base = {"session": data["session_id"], "writer": writer, "task": task, "counts": counts}
+    for result in new.results[len(old.results):]:
+        facts.append({"kind": "write", **base, "what": "result", "check": result.check,
+                      "verdict": result.verdict, "entry_kind": None})
+    for entry in new.log[len(old.log):]:
+        facts.append({"kind": "write", **base, "what": "entry", "check": None, "verdict": None,
+                      "entry_kind": entry.kind})
+    if old.status == "done" and new.status != "done":
+        facts.append({"kind": "status", "task": task, "to": new.status, "by": writer})
+    return record.log_problems(new)
+
+
+def _edit_facts(data, root, agent, task, paths):
+    for path in sorted(set(paths)):
+        if facts.is_observed(Path(root) / path, root):
+            facts.append({"kind": "edit", "session": data["session_id"], "agent": agent, "task": task,
+                          "path": path})
+
+
+def _refuse(data, verdict):
+    try:
+        facts.append({"kind": "refusal", "session": data["session_id"], "agent": _writer(data),
+                      "task": verdict.task, "check": verdict.check, "part": verdict.part})
+    except (facts.Unreadable, OSError):
+        pass
+    print(verdict.message, file=sys.stderr)
+    return 2
+
+
+def _refusal(task_ref, part, check=None):
+    return checks.Verdict(False, task_ref.id if task_ref else None, check, part)
+
+
+# ---- the events -------------------------------------------------------------------------------
+
+def _context(data):
+    """(directory, root, config, task_ref) of the tree the call acts on; None when the floor is off
+    there; a Verdict when the call must be refused."""
+    if data["tool_name"] == "Bash":
+        directory = Path(data["cwd"])
+    else:
+        directory = facts._resolve(_target(data))[0]
+    root = _toplevel(directory)
+    if root is None:
+        return None
+    try:
+        config = facts.active(root)
+    except facts.Unreadable as e:
+        return _refusal(None, f"config: unreadable ({e})")
+    if not config.on:
+        return None
+    os.chdir(root)  # the facts store is this repository's
+    try:
+        facts.read()
+        task_ref = facts.active_task(directory, config.artifacts_root)
+    except (facts.Unreadable, OSError) as e:
+        return _refusal(None, f"facts store unreadable ({e})")
+    return directory, root, config, task_ref
+
+
+def _mixes_task_change(command):
+    parsed = shell._parse(command) or []
+    wrappers = lambda w: (os.path.basename(w[0]) in shell.SHELLS and "-c" in w[1:]) or w[0] == "eval"
+    others = [(w, t) for w, t in parsed if not wrappers(w) and not shell._words_change_task(w)]
+    return any(shell._words_change_task(w) for w, _ in parsed) and not all(
+        shell._words_read_only(w) and all(x == "/dev/null" for x in t) for w, t in others)
+
+
+def _pre_bash(data, root, config, task_ref):
+    command = data["tool_input"]["command"]
+    found = shell.merges(command, data["cwd"], config.base)
+    if isinstance(found, shell.Refused):
+        return _refusal(task_ref, found.part)
+    for head in found:
+        verdict = checks.merge(head)
+        if not verdict.ok:
+            return verdict
+    started = checks.start(task_ref)
+    if not started.ok and not shell.read_only(command):
+        return started
+    if _mixes_task_change(command):
+        return _refusal(task_ref, "one task per call")
+    snapshot = _snapshot(root, task_ref.record_path if task_ref else None)
+    snapshot.update(root=str(root), task=task_ref.id if task_ref else None,
+                    record_path=str(task_ref.record_path) if task_ref else None)
+    _save(_pending_dir() / f"{data['tool_use_id']}.json", snapshot)
+    return None
+
+
+def _pre_file(data, directory, root, config, task_ref):
+    path = _target(data)
+    if data["tool_name"] != "NotebookEdit" and facts.is_record(path, config.artifacts_root):
+        before = _read(path) or ""
+        try:
+            after = record.apply_edit(before, data["tool_name"], data["tool_input"])
+        except record.Unreadable as e:
+            return _refusal(task_ref, f"unreadable: {e}")
+        verdict = checks.record_write(task_ref, before, after, _writer(data))
+        if verdict.ok:
+            _save(_pending_dir() / f"{data['tool_use_id']}.json", {"before": before})
+        return None if verdict.ok else verdict
+    verdict = checks.start(task_ref)
+    return None if verdict.ok else verdict
+
+
+def pre(data):
+    context = _context(data)
+    if context is None:
+        return 0
+    if isinstance(context, checks.Verdict):
+        return _refuse(data, context)
+    directory, root, config, task_ref = context
+    if data["tool_name"] == "Bash":
+        verdict = _pre_bash(data, root, config, task_ref)
+    else:
+        verdict = _pre_file(data, directory, root, config, task_ref)
+    return _refuse(data, verdict) if verdict else 0
+
+
+def _refresh_tree(root, record_path, target):
+    """After a Write or Edit: the tree's snapshot takes the new state of that path, so it isn't drift."""
+    saved = _load(_tree_file(root))
+    if saved is None:
+        return
+    new = _snapshot(root, record_path)
+    rel = str(Path(facts._resolve(target)[1]).relative_to(Path(root).resolve()))
+    if rel in new["paths"]:
+        saved["paths"][rel] = new["paths"][rel]
+    else:
+        saved["paths"].pop(rel, None)
+    if str(record_path) == str(target):
+        saved["record"] = new["record"]
+    _save(_tree_file(root), saved)
+
+
+def post_file(data):
+    context = _context(data)
+    if not isinstance(context, tuple):
+        return 0
+    directory, root, config, task_ref = context
+    if task_ref is None:
+        return 0
+    path, writer = _target(data), _writer(data)
+    pending = _load(_pending_dir() / f"{data['tool_use_id']}.json")
+    if data["tool_name"] != "NotebookEdit" and facts.is_record(path, config.artifacts_root):
+        if pending is not None:
+            _record_facts(data, writer, task_ref.id, pending["before"], _read(path), True)
+    else:
+        rel = str(facts._resolve(path)[1].relative_to(Path(root).resolve()))
+        _edit_facts(data, root, writer, task_ref.id, [rel])
+    _refresh_tree(root, task_ref.record_path, path)
+    return 0
+
+
+def post_bash(data):
+    context = _context(data)
+    if not isinstance(context, tuple):
+        return 0
+    _, root, _, current = context
+    pending_file = _pending_dir() / f"{data['tool_use_id']}.json"
+    pending = _load(pending_file)
+    if pending is None:
+        return 0
+    pending_file.unlink(missing_ok=True)
+    writer, task = _writer(data), pending["task"]
+    after = _snapshot(root, pending["record_path"])
+    saved = _load(_tree_file(root))
+    problems = []
+    if task:
+        changed = _differing(pending["paths"], after["paths"])
+        if after["head"] != pending["head"] and after["branch"] == pending["branch"]:
+            diff = _git(root, "diff", "--name-only", "-z", pending["head"], after["head"]) or ""
+            changed += [p for p in diff.split("\0") if p]
+        _edit_facts(data, root, writer, task, changed)
+        if saved and saved["branch"] == pending["branch"] and saved.get("task") == task:
+            _edit_facts(data, root, "unattributed", task, _differing(saved["paths"], pending["paths"]))
+            _record_facts(data, "unattributed", task, saved["record"], pending["record"], False)
+        problems = _record_facts(data, writer, task, pending["record"], after["record"], False)
+    if (current.id if current else None) != task:
+        after = _snapshot(root, current.record_path if current else None)
+    after.update(task=current.id if current else None)
+    _save(_tree_file(root), after)
+    if problems:
+        print(f"floor: {task}: " + ", ".join(problems), file=sys.stderr)
+        return 2
+    return 0
+
+
+def session_start(data):
+    root = _toplevel(data["cwd"])
+    if root is None:
+        return 0
+    try:
+        if not facts.active(root).on:
+            return 0
+    except facts.Unreadable:
+        pass  # still registers: the session's tokens count whatever the config says
+    os.chdir(root)
+    tokens.register(data)
+    return 0
+
+
+def main():
+    data = json.load(sys.stdin)
+    event = data.get("hook_event_name")
+    try:
+        if event == "SessionStart":
+            return session_start(data)
+        if event == "PreToolUse":
+            return pre(data)
+        if event == "PostToolUse":
+            return post_file(data) if data["tool_name"] in FILE_TOOLS else post_bash(data)
+    except Exception as e:  # fail closed before a call, never block after it
+        if event == "PreToolUse":
+            print(f"floor: no task: guard failed ({type(e).__name__}: {e})", file=sys.stderr)
+            return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
