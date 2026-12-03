@@ -757,3 +757,5 @@ Closes: review@2026-12-03 22:24+08:00#R1, qa@2026-12-03 22:24+08:00#Q23
 ## 2026-12-04 00:06+08:00 phase verify -> design (back)
 Reason: the owner's ruling (decision-2@2026-12-04 00:05+08:00) changes two contracts: D9 gains a stated limit, and B9's cross-file invariant excludes plugins/pd/README.md. The Verify fixes also changed contract-pinned rules without a shape.md edit (qa@2026-12-03 22:24+08:00#Q24, #Q25); their wording is synced in the same edit. No code changes.
 Invalidates: D9 (shape.md:271), the cross-file invariant "Today's code and tests are untouched" (shape.md:584) and its Test strategy line (shape.md:623), plan.md:71.
+
+## 2026-12-04 00:20+08:00 phase design -> create-plan

@@ -279,6 +279,7 @@ flowchart LR
     - **Subagents:** all 8,237 usage lines in the 354 subagent files it samples carry `gitBranch`.
     - **Worktree subagents:** of the 823 lines written in worktrees, 556 name the work item's branch and 198 a task branch `pd/<id>/task-<n>`, both naming the work item's id. The other 69 name Claude Code's default `worktree-<name>` branch, written before the implementer renames it (`implement-tasks.js:49`), so they count as unattributed.
     - **The main session:** in this session's main transcript, the first usage line of the response after each of its 13 switches of its own tree names the branch switched to, and the line that issued the call names the one before. A `git switch` inside a temporary repository left the session's branch unchanged.
+  - **Known limit** (the owner's ruling at Verify, decision-2@2026-12-04 00:05+08:00): `gitBranch` names the branch checked out in the session's starting checkout, not the branch of a line's `cwd`. Verify's probe (log.md, note@2026-12-03 20:25+08:00) found it after a `cd` into another worktree and on every line of this item's worktree-isolated implementers. Usage a session or subagent spends in another task's tree therefore counts for the starting checkout's task. pd's own runs are unaffected, since `pd/<id>/task-<n>` and `workitem/<id>` name one task (`active_task`'s id rule). Attributing a line by its `cwd` is out of scope.
   - **The formula:** input + output + cache creation, today's gate formula, so the floor's figures and the cap share units once repeats are removed. Cache reads are kept separately.
   - **Principle:** DRY in units with today's gate; correctness over reuse; KISS (the transcript already records each line's branch).
 - **D10. Observed facts are one append-only JSONL per repository,** `~/.claude/pd/floor/<repo_key>/facts.jsonl`, written under `flock`. `repo_key` hashes the repository's common git directory, which all its worktrees share.
@@ -399,8 +400,10 @@ Measurement: catch_up() runs inside one FactsStore.locked(), for every file of e
      last_key carries across points.
   3. Attribution: a usage line counts for the task its own gitBranch names (active_task's id rule). A branch naming
      no task -> unattributed, no gap. No gitBranch -> unattributed, plus a gap (reason "no gitBranch").
+     gitBranch is the starting checkout's branch, whatever the line's cwd (D9's known limit).
   4. A file that can't be read -> a gap {session, file, from_byte, reason "unreadable"} and no point, so the cursor
-     stays. A complete line that isn't JSON -> a gap for that line (reason "unparsable line"); the cursor passes it.
+     stays. A complete line that isn't JSON, or a usage line missing its timestamp, message.id, requestId or an
+     integer counter -> a gap for that line (reason "unparsable line"); the cursor passes it.
      A last line with no newline stays unread, with a gap at its from_byte (reason "unfinished line").
   5. Each task in installed.tasks has the gap (task, from "unknown", to installation, reason "before installation").
      Lines timestamped before installation, from any known session (one resumed after installation included),
@@ -446,7 +449,7 @@ simple_commands(command) -> [[word]] | None   stdlib shlex (posix, punctuation_c
 read_only(command) -> bool                    D6, B3: every simple command's first word is in READ_ONLY and passes
   its argument rule, and every redirection's target is /dev/null. None -> False.
   READ_ONLY, with the options that write a file or run a command excluded:
-    cd pushd popd ls cat head tail wc grep diff cut tr pwd echo printf test [ true false which stat jq
+    : cd pushd popd ls cat head tail wc grep diff cut tr pwd echo printf test [ true false which stat jq
     pd-floor (matched by basename, at any path)
     rg (no --pre)   find (no -delete -exec -execdir -ok -okdir -fprint -fprint0 -fprintf -fls)
     git status | rev-parse | ls-files | remote | fetch | worktree list | worktree add | config --get | config --list
@@ -464,6 +467,8 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
     than base and <remote>/<base> is a head.
   The text matches \bgh\s+(.*\s)?pr\s+merge\b or \bgit\s+(-C\s+\S+\s+)?merge\b but no top-level command of either
     form is found -> Refused("merge: unreadable form").
+merges_only(command) -> bool                  B6: every simple command is a merge form merges reads, or read-only,
+  and every redirection's target is /dev/null: a merge merges approved may then run without a task.
   Left out: git push <remote> <x>:<base> (pd merges through PRs); merges inside a script the command runs;
     GitHub web merges (the owner's own action, no hook runs); git pull (merges the branch's own upstream).
   Left out of every reading: commands that an interpreter or script runs (python3 x.py), other than the -c
@@ -515,9 +520,12 @@ HookInput (read): hook_event_name, session_id, transcript_path, cwd, agent_id (s
 floor-guard.sh: set -uo pipefail; trap '' PIPE. For Write, Edit and NotebookEdit it always runs guard.py (D11).
   For the other events it exits 0 without starting python only when <toplevel of cwd>/.claude/pd.local.md
   doesn't exist, or `grep -q '^floor_checks:'` reads it and exits 1; grep's exit 2 (an unreadable file) runs
-  guard.py, which fails closed. Probed: no match -> 1; unreadable -> 2.
+  guard.py, which fails closed. Probed: no match -> 1; unreadable -> 2. A guard.py exit other than 0 or 2 is
+  non-blocking in Claude Code, so before a call (PreToolUse) it becomes exit 2, "floor: no task: guard failed
+  (exit <n>)"; at any other event, exit 0.
 GuardDecision: PreToolUse exit 0 allows; exit 2 with the Verdict message on stderr refuses, and appends a refusal
-  fact. PostToolUse exits 2 only to report a malformed decision-log line a Bash call wrote (the call has run).
+  fact. PostToolUse exits 2 to report a malformed decision-log line a Bash call wrote, or a guard failure naming
+  what went unrecorded (the call has run).
   SessionStart always exits 0.
 guard.py, per event; each step in its own try. A failing check step refuses (fail closed); a failing register
   step never refuses (B10):
@@ -528,18 +536,20 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
   SessionStart: tokens.register.
   PreToolUse:
     Bash: shell.merges -> checks.merge for each head, or the Refused part;
-          checks.start fails for cwd's task and not shell.read_only -> refused with start's part;
+          checks.start fails for cwd's task, not shell.read_only, and not an approved merge (merges found heads,
+          checks.merge passed each, and shell.merges_only) -> refused with start's part;
           shell.changes_task and some other simple command not read-only -> refused, "one task per call";
           snapshot the tree to pending/<tool_use_id>
     Write | Edit | NotebookEdit: the target's task (D2); a task record -> checks.record_write(before,
           record.apply_edit(...)); any other path -> checks.start must pass
   PostToolUse:
     Write | Edit | NotebookEdit: a task record -> counting write facts for new result lines and log entries,
-          a status fact when status leaves done; an observed path -> an edit fact
+          a status fact when status leaves done, or to open when ## Checks changes while done; an observed
+          path -> an edit fact
     Bash: observed paths that differ from pending/<tool_use_id>, or that the moved HEAD's diff lists -> edit facts
           (writer); differences between the tree's previous snapshot and pending/<tool_use_id> -> "unattributed"
           edit facts (none at a tree's first snapshot); each task record among the changed paths or the drift -> new result lines and entries as
-          non-counting write facts, a status fact when status left done, and log_problems reported (exit 2); then
+          non-counting write facts, a status fact as for Write and Edit, and log_problems reported (exit 2); then
           the after-state becomes trees/<sha256 of root>.json
 ```
 
@@ -574,14 +584,13 @@ Written as if the item had already failed.
 | **The owner reads the floor's totals against the 50M cap** and they disagree about threefold (D12) | the owner's cap calibration | probe above; `pd-stop-gate.sh:58-67` | the record names its formula; backlog `2026-12-03-pd-stop-gate-sh-s` fixes the gate and re-sets the cap together |
 
 Notes without evidence yet, so no mechanism:
-- Which branch a main session's lines carry after it `cd`s into another worktree is unprobed: this session's transcripts hold no such case. A live probe at Verify will show it.
 - A hook runs on every Write, Edit and Bash call in an active project, with two `git status` runs per Bash call. Inactive projects pay only the bash fast path.
 - `facts.jsonl` grows without bound and is read in full at each readout.
 
 **Cross-file invariants:**
 - **The floor imports nothing outside `plugins/pd/floor/`.** Proof: Test strategy's copy test.
 - **pd's hooks.json registers the floor on exactly the events and matchers `pd-floor settings` prints.** Proof: a test compares them.
-- **Today's code and tests are untouched.** Proof: `git diff --quiet $(git merge-base HEAD main) -- plugins/pd scripts validate.sh ':(exclude)plugins/pd/floor' ':(exclude)plugins/pd/hooks/hooks.json' ':(exclude)plugins/pd/hooks/floor-guard.sh'` exits 0, and `bash scripts/test-all.sh` passes (B9).
+- **Today's code and tests are untouched.** Proof: `git diff --quiet $(git merge-base HEAD main) -- plugins/pd scripts validate.sh ':(exclude)plugins/pd/floor' ':(exclude)plugins/pd/hooks/hooks.json' ':(exclude)plugins/pd/hooks/floor-guard.sh' ':(exclude)plugins/pd/README.md'` exits 0, `git diff $(git merge-base HEAD main) -- plugins/pd/README.md` changes only the Hooks row (`| Hooks | 9 |` to `| Hooks | 10 |`, which today's `test_registration_docs.py` test_c5 requires of a new hook), and `bash scripts/test-all.sh` passes (B9).
 
 ### Test strategy
 
@@ -620,6 +629,6 @@ Notes without evidence yet, so no mechanism:
   - **B8:** the floor's suite, except `test_floor_installed_pd.py` (which needs pd), runs again against a copy of `plugins/pd/floor/` alone in a temporary directory, with `CLAUDE_PLUGIN_ROOT` unset and the hook registered from `pd-floor settings`. Any import outside the directory fails it.
   - **B9:**
     - **`test_floor_installed_pd.py`:** runs the hook-driven suites, `test_floor_guard.py` and `test_floor_scenarios.py`, through each command pd's `hooks.json` registers for that event and matcher, pd's own hooks included, in order, with `CLAUDE_PLUGIN_ROOT=plugins/pd` in an active project. Every B<n> has a hook-driven case in those files, so each holds beside today's hooks.
-    - **Today's checks and tests pass unchanged, proved once at Verify:** their suites pass, and `git diff --quiet $(git merge-base HEAD main) -- plugins/pd scripts validate.sh ':(exclude)plugins/pd/floor' ':(exclude)plugins/pd/hooks/hooks.json' ':(exclude)plugins/pd/hooks/floor-guard.sh'` exits 0.
+    - **Today's checks and tests pass unchanged, proved once at Verify:** their suites pass, and `git diff --quiet $(git merge-base HEAD main) -- plugins/pd scripts validate.sh ':(exclude)plugins/pd/floor' ':(exclude)plugins/pd/hooks/hooks.json' ':(exclude)plugins/pd/hooks/floor-guard.sh' ':(exclude)plugins/pd/README.md'` exits 0, and the README's diff is its Hooks row only (the cross-file invariant).
     - **The fast path:** in a project without `floor_checks`, the hook exits 0 and no `~/.claude/pd/floor/` directory appears, a fact true only on the fast path.
   - **The done-then-merge sequence:** `pd-floor done` run through the Bash hooks leaves no edit fact after the done status fact, and `gh pr merge <branch>` is then allowed.
