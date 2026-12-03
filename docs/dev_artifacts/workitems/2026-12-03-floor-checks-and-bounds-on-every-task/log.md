@@ -631,3 +631,11 @@ Budget: workitem_token_budget=50000000
   runs: Task 11 is proof: green-only, so the first-commit run was skipped. At 7afd267c (detached worktree), the proving command passed. pd-proof head on agent_sandbox/junit/task-11-head.xml returned ok (1 test, 0 failures). No conflict. The merge with --no-ff gave 3bcdcb1c. After the merge I re-ran the proving commands for tasks 1-11 (copies task-<n>-post11.xml). All exited 0. pd-lint exited 0. The task 11 JUnit was not copied from the worktree into agent_sandbox/junit/task-11.xml. Only the -head copy and the post-merge copy exist. A single run over the whole floor tests directory timed out at 110s and was discarded.
 
 ## 2026-12-03 20:16+08:00 phase implement -> verify
+
+## 2026-12-03 20:25+08:00 note
+Probe for the open note at shape.md:577 (PN1), over this session's transcript and run wf_e718fcc5-2b9's subagent files: a usage line's `gitBranch` names the branch checked out in the session's starting checkout at that moment, not the branch of the line's `cwd`.
+- After `git switch -c probe/pn1-switch` in the main checkout, the next lines carry `gitBranch` probe/pn1-switch.
+- After `cd .claude/worktrees/pn1-probe` (branch probe/pn1-cd-branch), the lines carry that `cwd` and `gitBranch` workitem/2026-12-03-floor-checks-and-bounds-on-every-task.
+- Every usage line in the 22 subagent files of wf_e718fcc5-2b9 carries `gitBranch` workitem/2026-12-03-floor-checks-and-bounds-on-every-task, the implementers' with `cwd` .claude/worktrees/wf_e718fcc5-2b9-<n>.
+Since pd/<id>/task-<n> and workitem/<id> map to one task id (plugins/pd/floor/facts.py:13), pd's own runs attribute to the right task; a session or subagent working in another task's tree counts for its starting checkout's task. Handed to Verify's review as an assumption to check. Probe branches and worktree removed.
+B9's unchanged half (shape.md:623): its `git diff --quiet $(git merge-base HEAD main) -- plugins/pd scripts validate.sh ...` command exits 0 at 3cfd93b7 (merge-base 57d81b3a).
