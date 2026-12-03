@@ -35,7 +35,7 @@ The owner judges at the sign-off whether any expectation draws on it.
 - **One floor at every size.** Three mechanical checks hold every task to the rigor floor, whatever its size, and whether or not the method is loaded. The trial's two arms run on the same floor.
 - **A done check that doesn't take the task's word for it.** It runs each runnable check itself, and it counts only independent results.
 - **A stop a task can't argue with,** after a check's third failed round.
-- **Token use measured faithfully** for each task. No budget stops a task until the measurements give data to set one (decision-3@2026-12-03 12:07+08:00 in the roadmap).
+- **Token use measured faithfully** for each task. No budget in what this item ships stops a task until the measurements give data to set one (decision-3@2026-12-03 12:07+08:00 in the roadmap).
 - **One record per task** that the checks, the method and the trial all read.
 
 ### Non-goals
@@ -115,7 +115,7 @@ B9: B1 to B6 and B10 to B12, run in an active project with the pd release that s
 
 **Token use.**
 
-B10: fixture usage reports for the sessions in which a task is the active task -> the task's record shows token use equal to their sum, written by the checks. Usage in a session where another task is active isn't counted, and usage with no active task is recorded as unattributed. A report that is missing or can't be read, or a period the measurement missed because it crashed or didn't finish, is a gap: the record shows the sum of the readable reports, marked incomplete, with each gap's period. A gap is never counted as zero. For a work item started before the release, its usage before the release is one such gap. No tool call is refused for token use. (roadmap, decision-3@2026-12-03 12:07+08:00: "make sure we log token spent for each task faithfully")
+B10: fixture usage reports, each for a period of a session -> each task's record shows token use equal to the sum of the usage in the periods when it was that session's active task, written by token measurement. In a session where task A is active and then task B, A gets the usage while A was active, and B the rest. Usage with no active task, and a gap no task can be named for, are recorded in the observed facts as unattributed, with their period. A report that is missing or can't be read, or a period the measurement missed because it crashed or didn't finish, is a gap: the record shows the sum of the readable reports, marked incomplete, with each gap's period. A gap is never counted as zero, and a report that arrives later fills its gap; with no gap left, the mark clears. For a work item started before the release, its usage before the project installed the release is one such gap. No tool call is refused for token use. (roadmap, decision-3@2026-12-03 12:07+08:00: "make sure we log token spent for each task faithfully")
 
 **The capped loop's stop.**
 

@@ -280,3 +280,21 @@ Verdict: changes requested (5 blocker, 16 minor). Scope: the token-measurement c
 - M19 warning shape.md — conductor: the roadmap's clean room now allows token measurement.
 - M20 warning shape.md — conductor: the trial's own criteria decide how an incomplete figure counts.
 - M21 warning shape.md — conductor: the freeze belongs to the tree checks (decision-4@2026-12-03 12:07+08:00 in the roadmap); B11 only stops.
+
+## 2026-12-03 12:15+08:00 review C2 measure — calvin-runner (fallback: no)
+Verdict: changes requested (2 blocker, 11 minor); cycle 1's 21 rows resolved, 10 in the text and 10 in the log, and row 19 answered now. Commit: 98ad79e0 (calvin read snapshots and the diff). Ledger: agent_sandbox/2026-12-03/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-measure-cycle-2.md. Every row was the conductor's.
+Closes: review@2026-12-03 12:11+08:00#M1, review@2026-12-03 12:11+08:00#M2, review@2026-12-03 12:11+08:00#M3, review@2026-12-03 12:11+08:00#M4, review@2026-12-03 12:11+08:00#M5
+- M19 warning shape.md — conductor: the roadmap's clean-profile line now allows token measurement too.
+- M22 blocker shape.md — conductor: B10: usage goes to the task active at that moment; A gets its periods, B the rest.
+- M23 blocker shape.md — conductor: B10: a gap no task can be named for is recorded in the observed facts as unattributed, with its period.
+- M24 warning shape.md — conductor: Design.
+- M25 warning shape.md — conductor: the mark and each gap's period are what show it; the sentence forbids reporting the readable sum as complete.
+- M26 warning shape.md — conductor: B10: a late report fills its gap, and the mark clears when none is left.
+- M27 warning shape.md — conductor: B10: when the project installs the release.
+- M28 warning shape.md — conductor: faithful logging covers all usage; the observed facts hold it, and a fixture reads it there.
+- M29 warning shape.md — conductor: B10: written by token measurement.
+- M30 warning shape.md — conductor: Goals: scoped to what this item ships.
+- M31 warning shape.md — conductor: B9's unchanged tests include `test-pd-stop-gate.sh`, so the cap keeps running.
+- M32 warning shape.md — conductor: both run until the retirement item; B10's is the per-task measurement, and the gate keeps its own total.
+- M33 warning shape.md — conductor: the owner decides at the sign-off.
+- M34 warning shape.md — conductor: B10: an unattributed gap in the observed facts, ending when the configuration reads again.

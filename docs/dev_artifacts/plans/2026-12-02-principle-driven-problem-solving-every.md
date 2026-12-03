@@ -118,7 +118,7 @@ roadmap:
   - **the control arm:** the same agents get no method, only the floor checks.
 - **Clean room, for every run.** Nothing of the solution reaches the agents:
   - **No solution history:** a history-free export of the commit before the change, with no git remote, no later commits and none of the change's records.
-  - **A clean profile:** no user-level CLAUDE.md, no hooks other than the floor checks and the bounds, and no cross-session memory.
+  - **A clean profile:** no user-level CLAUDE.md, no hooks other than the floor checks, the bounds and token measurement, and no cross-session memory.
   - **An unbiased author:** whoever writes the method hasn't read the trial problems' solutions.
   - **Root questions:** a question that reaches the root is answered only from the problem's original inputs (its request, PRD or RCA). Every such question is counted.
 - **Agents judge size by the method's sizing rules.** Agents aren't told the size. Each agent applies the rules, and records its size judgment and the stages it chose. A split after a failed independent check is allowed, and it is recorded and reported.
