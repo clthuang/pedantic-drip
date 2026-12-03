@@ -26,3 +26,19 @@ def test_r9_done_refuses_a_record_without_a_status_line(repo, home, make_record,
     assert not verdict.ok and "status" in verdict.message
     assert facts.read() == []
     assert repo.record_path(ALPHA_ID).read_text() == text
+
+
+# ---- R2 ---------------------------------------------------------------------------------------
+
+def test_r2_an_unreadable_task_changing_call_is_refused(repo, home, make_record, bash_call):
+    path = repo.record_path(ALPHA_ID)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(make_record())
+    repo.git("branch", "workitem/2026-01-01-beta")
+    for command in ('git switch workitem/2026-01-01-beta && echo "$(pwd)" > f',
+                    'cd "$(git rev-parse --show-toplevel)/.." && echo x > f'):
+        r = bash_call(command, repo.path)
+        assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
+        assert repo.git("symbolic-ref", "--short", "HEAD").strip() == "workitem/" + ALPHA_ID
+        assert not (repo.path / "f").exists()
+    assert bash_call('echo "$(pwd)" > f', repo.path).pre_exit == 0
