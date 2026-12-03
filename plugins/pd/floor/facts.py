@@ -146,12 +146,14 @@ def _branch_ids():
 
 
 def append_to(path, fact):
-    """Appends one fact to the store file at `path`, inside locked()."""
+    """Appends one fact to the store file at `path`, inside locked(); returns the facts written."""
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    new = [{"ts": stamp, "kind": "installed", "tasks": _branch_ids()}] if not read_file(path) else []
+    empty = not path.exists() or path.stat().st_size == 0
+    new = [{"ts": stamp, "kind": "installed", "tasks": _branch_ids()}] if empty else []
     new.append({"ts": stamp, **fact})
     with open(path, "a") as f:
         f.write("".join(json.dumps(x) + "\n" for x in new))
+    return new
 
 
 def append(fact):

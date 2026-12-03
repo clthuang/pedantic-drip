@@ -82,19 +82,20 @@ def _seen_so_far(store):
     return seen
 
 
-def _read_file(path, store, session, file, known_gaps):
-    """Catches one transcript file up from its cursor: one point, plus any gaps."""
+def _read_file(path, store, seen, session, file, known_gaps):
+    """Catches one transcript file up from its cursor: one point, plus any gaps. `store` and `seen` are the
+    catch-up's in-memory copies; what is appended joins them."""
     pts = [f for f in store if f["kind"] == "point" and f["file"] == str(file)]
     cursor = pts[-1]["to_byte"] if pts else 0
-    seen, raised, tasks = _seen_so_far(store), {}, []
+    raised, tasks = {}, []
     last_ts = max((c["to"] for p in pts for c in p["counted"].values() if c["to"]), default=None)
 
     def add_gap(from_byte, frm, to, reason, task=None):
         if (reason, str(file), from_byte) in known_gaps:
             return
         known_gaps.add((reason, str(file), from_byte))
-        facts.append_to(path, {"kind": "gap", "session": session, "file": str(file), "from_byte": from_byte,
-                               "task": task, "from": frm or "unknown", "to": to, "reason": reason})
+        store.extend(facts.append_to(path, {"kind": "gap", "session": session, "file": str(file), "from_byte": from_byte,
+                               "task": task, "from": frm or "unknown", "to": to, "reason": reason}))
 
     try:
         with open(file, "rb") as fh:
@@ -151,19 +152,22 @@ def _read_file(path, store, session, file, known_gaps):
         add_gap(*gap)
     if data[end:]:
         add_gap(pos, last_ts, None, "unfinished line")
-    facts.append_to(path, {"kind": "point", "session": session, "file": str(file), "from_byte": cursor,
-                           "to_byte": pos, "seen": raised, "tasks": tasks, "counted": counted})
+    store.extend(facts.append_to(path, {"kind": "point", "session": session, "file": str(file),
+                                        "from_byte": cursor, "to_byte": pos, "seen": raised, "tasks": tasks,
+                                        "counted": counted}))
 
 
 def _catch_up(path):
+    """Reads every known transcript past its cursor; returns the store, with what this appended."""
     store = facts.read_file(path)
+    seen = _seen_so_far(store)
     sessions = {(f["session"], f["transcript"]) for f in store if f["kind"] == "session"}
     sessions |= {(g["session"], g["transcript"]) for g in _fallback_gaps() if "transcript" in g}
     known_gaps = {(f["reason"], f["file"], f["from_byte"]) for f in store if f["kind"] == "gap"}
     for session, transcript in sorted(sessions, key=str):
         for file in _session_files(transcript):
-            _read_file(path, store, session, file, known_gaps)
-            store = facts.read_file(path)
+            _read_file(path, store, seen, session, file, known_gaps)
+    return store
 
 
 def _open_gaps(task, store):
@@ -195,8 +199,7 @@ def _open_gaps(task, store):
 def token_use(task):
     try:
         with facts.locked() as path:
-            _catch_up(path)
-            store = facts.read_file(path)
+            store = _catch_up(path)
     except (facts.Unreadable, OSError) as e:
         raise StoreUnreadable(str(e))
     counts = [p["counted"][task] for p in store if p["kind"] == "point" and task in p["counted"]]
