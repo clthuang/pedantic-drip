@@ -69,3 +69,26 @@ def test_r5_malformed_usage_of_a_known_task_keeps_that_task_incomplete(repo, hom
     assert use["total"] == 0
     assert [g["reason"] for g in use["gaps"]] == ["unparsable line"]
     assert tokens.token_use(tokens.UNATTRIBUTED)["gaps"] == []
+
+
+# ---- R6 ---------------------------------------------------------------------------------------
+
+def test_r6_a_fallback_session_counts_only_in_its_own_repository(repo, home, transcript, monkeypatch, tmp_path):
+    import subprocess
+    import tokens
+    fresh = "2026-01-02-fresh"
+    other_path = tmp_path / "repo2"
+    other_path.mkdir()
+    subprocess.run(["git", "init", "-q", "-b", "main", str(other_path)], check=True)
+    tr = transcript()
+    tr.usage(f"workitem/{fresh}", 20, 10, 5, 2, "m1", "r1", "2026-01-02T10:00:00Z")
+    monkeypatch.chdir(repo.path)
+    home.store_down()
+    tokens.register({"session_id": "s1", "transcript_path": str(tr.path)})  # lands in the shared fallback file
+    assert home.gaps_path.read_text().strip()
+    monkeypatch.chdir(other_path)
+    assert tokens.token_use(fresh) == {"total": 0, "cache_read": 0, "from": None, "to": None, "gaps": []}
+    assert tokens.token_use(tokens.UNATTRIBUTED)["gaps"] == []
+    monkeypatch.chdir(repo.path)
+    home.store_up()
+    assert tokens.token_use(fresh)["total"] == 35
