@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`floor-guard` hook.** pd registers the floor's hook (`plugins/pd/floor/`) through a wrapper on SessionStart, PreToolUse and PostToolUse; projects without `floor_checks` pass through.
+
 ### Fixed
 
 - **The merger proves only through `pd-proof run`.** It no longer types a proving command or reads the prompt's as an instruction; the step reads the command from the plan, runs it at the commit (in a detached checkout it makes and removes, or here for HEAD) and judges the JUnit, so an empty report fails the proof.
