@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: create-plan
+phase: implement
 mode: standard
 stage: production
 risk: [security]
