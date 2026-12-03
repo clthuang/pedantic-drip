@@ -146,6 +146,8 @@ def _done(task_ref):
     if not verdict.ok:
         return verdict
     task_id = task_ref.id
+    if not rec.status:  # set_status only replaces an existing line
+        return _refuse(task_id, "status: the record has no status line")
     problems = record.log_problems(rec) + record.check_problems(rec)
     if problems:
         return _refuse(task_id, ", ".join(problems))
