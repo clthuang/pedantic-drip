@@ -588,3 +588,7 @@ Verdict: approved (0 blocker, 11 minor); cycle 2's 18 rows resolved in the text.
 - PM11 warning plan.md — conductor: Task 9 C7 states its writing order.
 
 ## 2026-12-03 17:14+08:00 phase create-plan -> implement
+
+## 2026-12-03 19:17+08:00 decision
+Q: run the work item to finish as a goal run?
+A (user, verbatim): "Goal run to Finish (Recommended)"
