@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: verify
+phase: design
 mode: standard
 stage: production
 risk: [security]
@@ -16,9 +16,8 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 ## Now
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
-run in flight: verify-change session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Verify (`phase: verify`), pass 3: the four blockers (review@2026-12-04 02:30+08:00#R1, #R4, qa@2026-12-04 02:30+08:00#Q10, qa@2026-12-04 02:39+08:00#Q1) close when its QA reports each fix; a misread command form outside the pinned limits goes to the backlog. Next: Finish.
+Design (`phase: design`), back from Verify pass 3's cap (capped@2026-12-04 17:32+08:00): the narrowing to one static physical walk is applied to shape.md and plan.md Task 14; next Task 14 through implement-tasks, then Verify pass 4, then Finish.
 
 ## Links
 

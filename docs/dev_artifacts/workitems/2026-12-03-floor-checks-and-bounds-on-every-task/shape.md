@@ -245,10 +245,12 @@ flowchart LR
     - probe: `-z` keeps spaces in paths and gives a rename two fields: `R  t2|t|?? d d/f 1|?? x|`;
     - `git diff --name-only -z <a> <b>` prints `s p|` for a committed file with a space;
     - `git check-ignore -q` exits 0 for an ignored path, 1 for a tracked one, and 128 for a path outside the repository (not an edit).
-- **D6. With no valid task, Bash runs only read-only and branch commands; and one Bash call runs under one task.**
+- **D6. With no valid task, Bash runs only read-only and branch commands; and one Bash call runs under one task, checked within CommandReading's limits.**
   - **No valid task:** `shell.read_only` must hold, otherwise the call is refused (fail closed).
   - **A task-changing command** (`cd`, `pushd`, `popd`, `git switch`, `git checkout`, a writing `git symbolic-ref`) can share a call only with read-only commands, so the next call's PreToolUse checks the task it lands on. This includes a command inside a `bash -c`, `sh -c` or `zsh -c` script or an `eval`, which `shell.py` reads recursively.
-    - **Not a task change at the guard** (decision@2026-12-04 09:06+08:00): a `cd` or `pushd` whose one literal argument, resolved from the call's cwd and each earlier `cd` in the call (`~` expanded), is an existing directory at PreToolUse in the call's own worktree or in no git worktree at all (its git toplevel is the call's root, or there is none). A target the guard can't resolve (no argument, `-`, a `$`, a glob, a directory that doesn't exist yet) and `popd` stay task changes, and so does every `cd` in a call that also runs `git worktree add`, which could create the directory as another worktree (Codex, review of 475a29aa). Evidence: over 12,139 real commands, the rule as first written refused 46.7%, 2,702 of 3,260 parsed refusals only for a `cd` into the call's own repository (qa@2026-12-04 02:39+08:00#Q1).
+    - **Not a task change at the guard** (decision@2026-12-04 09:06+08:00): a `cd` or `pushd` with one literal argument whose existing directory, under the static physical walk below, has the call's git toplevel or no git toplevel. Keep this exception for the call's own worktree and for directories outside every git tree. A target the walk cannot resolve (no argument, `-`, a `$`, a glob, or a directory absent at PreToolUse) and `popd` stay task changes. Every `cd` and `pushd` in a call containing a read `git worktree add` stays a task change.
+    - **One static physical walk:** start at the call's cwd. Visit the simple commands in textual order; expand `~` and resolve each literal directory physically against the current walked directory, using only the filesystem at PreToolUse. Advance that directory only for a landing admitted by the preceding bullet. Walk a read `eval` in the same directory context and carry its final directory back; walk a read `bash -c`, `sh -c` or `zsh -c` in a copy and discard its final directory. Separators do not select paths through this walk. Do not simulate command success, conditional execution, pipelines, background jobs, logical PWD, shell options or CDPATH, and do not maintain sets of possible directories.
+    - **The boundary is a stated limitation:** the walk is a physical interpretation, not a prediction of every Bash execution. CommandReading's Limits exclude directory effects that require execution semantics or shell state. Those calls may be allowed despite writing in another task's tree, or refused despite remaining in the original tree; they are not proved safe by this floor. Preserve their counterexamples in the backlog. This narrows the implementation promise, not the owner's same-tree/no-tree exception within that promise. Evidence for keeping the exception: its initial absence refused 46.7% of 12,139 real commands; Task 13's replay reported 8.4% of 12,359 refused (log.md, note@2026-12-04 14:03+08:00), not a guarantee for future replays.
     - **An unreadable call** (`shell.simple_commands` gives None) is refused when its joined text shows a `git switch`, `git checkout` or `git symbolic-ref` (review@2026-12-04 02:30+08:00#R2); a `cd` in it isn't judged, a stated limit.
   - **Rejected:**
     - **Refusing at PostToolUse:** the edit has already happened by then.
@@ -479,7 +481,7 @@ read_only(command) -> bool                    D6, B3: every simple command's fir
 changes_task(command) -> bool                 D6: some simple command, at any depth simple_commands reads, is cd,
   pushd, popd, git switch, git checkout (not `git checkout [<tree-ish>] -- <path>...`, which restores files),
   git symbolic-ref with two ref arguments, or git branch -m or -M with one argument. Context-free: the guard
-  narrows cd and pushd by where they land (D6).
+  qualifies cd and pushd using D6's static physical walk, subject to Limits.
 merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
   gh pr merge [<branch>] [flags], `pr merge` being gh's first two words once -R or --repo and its value are set
     aside (`gh pr comment 5 --body pr merge` is no merge form): the head is <branch>, or with none the branch
@@ -500,16 +502,29 @@ merges_only(command) -> bool                  B6: every simple command is a merg
     GitHub web merges (the owner's own action, no hook runs); git pull (merges the branch's own upstream).
   Left out of every reading: commands that an interpreter or script runs (python3 x.py), other than the -c
   scripts above; a Bash call's writes outside cwd's tree reach the facts as that tree's drift.
-Limits (decision@2026-12-04 09:06+08:00). A misread form in "left out" is a backlog line, not a blocker
-  (backlog 2026-12-04-floor-command-reader-left-out):
-  Read: top-level simple commands and the -c and eval scripts above, as posix shlex splits them after joined().
+Limits (decision@2026-12-04 09:06+08:00; narrowed at capped@2026-12-04 17:32+08:00). These limits qualify every
+  reading above. A misread Read or Refused form blocks Verify. A left-out behavior is recorded in the backlog,
+  not repaired by extending this reader during Verify.
+  Read: unprefixed top-level simple commands and the scripts of bash|sh|zsh with a separate -c argument and
+    eval, as posix shlex splits them after joined(). Directory classification is exactly D6's static physical
+    walk. Ordinary successful cd chains whose physical and shell landings agree remain covered, including
+    three or more cds joined by &&. Whole quoted punctuation arguments must not crash the guard.
   Refused (fail closed): merge text no read form accounts for, an argument's or a heredoc's included (backlog
     2026-12-04-floor-merges-merge-text-inside); an unreadable call showing git switch, checkout or symbolic-ref
-    text (the guard); a merge by number, URL or another repository.
-  Left out (not judged): words split by quotes or escapes (`g\it`, `"git"`, `git sw""itch`); a # comment ending in
-    a backslash, which this reader joins and bash doesn't; merges through --git-dir or --work-tree, and a nested
-    `git -C <dir> --no-pager merge`; base moved without a merge (git branch -f, git fetch . x:base, git update-ref,
-    git push); a cd inside an unreadable call; what an interpreter runs; writes outside cwd's tree (drift).
+    text (the guard); a merge by number, URL or another repository; a task change under D6's walk beside a
+    non-read-only command. The existing start and merge checks still apply independently.
+  Left out (not judged): Bash execution semantics beyond that walk, including a skipped or failed command,
+    pipeline or background execution, logical resolution through symlinks, PWD and directory-mode changes,
+    CDPATH from any source, and filesystem changes during the call. This includes their effects on later cds
+    and on nested scripts. These can cause missed task changes or conservative refusals; neither outcome is
+    promised. The reader does not detect these conditions to refuse every such call.
+    Also left out: command prefixes, assignments, wrappers and shell keywords; combined shell flags such as
+    -lc and -ec; git global-option forms beyond the documented readings; words split by quotes or escapes
+    (`g\it`, `"git"`, `git sw""itch`); a # comment ending in a backslash, which this reader joins and bash doesn't;
+    merges through --git-dir or --work-tree, and a nested `git -C <dir> --no-pager merge`; base moved without a
+    merge (git branch -f, git fetch . x:base, git update-ref, git push); a cd inside an unreadable call; what an
+    interpreter runs; writes outside cwd's tree (drift). Counterexamples stay in backlog
+    2026-12-04-floor-command-reader-left-out and 2026-12-04-floor-verify-pass-3-left.
 ```
 
 ```text
@@ -590,8 +605,8 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
     Bash: shell.merges -> checks.merge for each head, or the Refused part;
           checks.start fails for cwd's task, not shell.read_only, and not an approved merge (merges found heads,
           checks.merge passed each, and shell.merges_only) -> refused with start's part;
-          a task-changing simple command (shell.changes_task's reading, less D6's cd and pushd that stay in the
-          call's own worktree or leave every git tree) beside some other simple command not read-only, or an
+          a task-changing simple command (shell.changes_task's reading, qualified by D6's static physical walk
+          and CommandReading's Limits) beside some other simple command not read-only, or an
           unreadable command whose joined text matches \bgit\s+(-C\s+\S+\s+)?(switch|checkout|symbolic-ref)\b ->
           refused, "one task per call";
           snapshot the tree to pending/<tool_use_id>
