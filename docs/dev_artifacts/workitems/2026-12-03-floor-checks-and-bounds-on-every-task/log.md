@@ -946,3 +946,14 @@ answers: capped@2026-12-04 10:46+08:00
 Q: which operation settles the Task 13 review's cap?
 A (conductor): applied as the independent assessor proposed (note above): revise, with its exact text for D5's Bash bullets, FactsStore's run row and snapshot line, checks.done step 4, the PostToolUse Bash rule, and Task 13's files, uses, C13 and C14. Two mechanical departures: its proof requirement went into Task 13's intro rather than a `- proof:` field, which pd-lint reserves for `green-only (<reason>)` (plugins/pd/scripts/pd-lint:333-338), with test_floor_standalone.py added to the proving command; and D5's last bullet cites the cap, so the shape blob is ac095db3, not the 34b9c095 it computed. There's no owner approval step, per decision@2026-12-03 12:07+08:00 in the roadmap; Task 13's red-first proof and Verify pass 3 are the control.
 Closes: review@2026-12-04 10:46+08:00#R7
+
+## 2026-12-04 13:05+08:00 decision
+Q: Hard stop: should the floor accept a stated blind spot, or hash file contents? (review@2026-12-04 10:36+08:00#R1: an overwrite of an already-listed path keeping its mtime_ns and size is invisible, and committing it after done now passes too)
+A (user, verbatim): "State the limit (Recommended)"
+The rejection is accepted: D5's "Observed by stamp" line stays, and no content hash is added.
+Closes: review@2026-12-04 10:36+08:00#R1
+
+## 2026-12-04 13:05+08:00 phase design -> create-plan
+The joint review above (three cycles and the assessment at its cap) carried the planning checklist too, so it was the test-case review for Task 13.
+
+## 2026-12-04 13:05+08:00 phase-2 create-plan -> implement
