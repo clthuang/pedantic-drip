@@ -219,13 +219,11 @@ flowchart LR
     - **This is the recording rule the Terms leave to Design** (shape.md, "Observed facts"). An ignored path holds caches and scratch: a test run writes `__pycache__` and `.pytest_cache`, so observing ignored paths would make every reviewer that runs the tests an executor (B5).
     - **The same rule holds for every tool.**
   - **Write, Edit and NotebookEdit:** the target path, at PostToolUse.
-  - **Bash:** at PreToolUse, a snapshot of HEAD and of `git status --porcelain=v1 -z --untracked-files=all` with each listed path's mtime and size. At PostToolUse, the edits are:
-    - every path whose entry or stamp differs, and every path in `git diff --name-only -z <HEAD before> <HEAD after>` when HEAD moved, so an edit committed in the same call is seen;
-    - except a path whose content nothing but a done check changed in the call. Its chain of stamps ([mtime, size], git status ignored) must hold unbroken: its PreToolUse stamp ("clean" when git status didn't list it), then the before and after of each done check in the call that wrote it (the run fact's `wrote`), then its stamp after the call (read from disk when git status no longer lists it). Links compare like with like: a stamp with an equal stamp; "clean" with "clean" only when the path's blob is the same in the HEADs of the two observations (`git rev-parse <head>:<path>`, absent matching absent), so a commit between them that changed the path breaks the link (Codex R6: an edit committed before the check in the same call); a stamp beside "clean" breaks the chain. Then:
-      - **a status-only change** (`git add`, a commit of what was already in the tree) chains;
-      - **a check's own output**, kept or committed in the same call, chains (review@2026-12-04 02:30+08:00#R7);
-      - **anything else touching the path in the call** breaks the chain (that pass's QA Q9), and so does a HEAD move that rewrote a clean file (a pull, a reset: "clean" then a stamp);
-      - **a path git status still lists after a moved HEAD whose diff lists it** stays an edit even when it chains: only part of it was committed, so the base would get content done never checked.
+  - **Bash:** at PreToolUse, snapshot HEAD and `git status --porcelain=v1 -z --untracked-files=all`, with each listed path's mtime and size. At PostToolUse, candidate edits are every path whose entry or stamp differs and every path in `git diff --name-only -z <HEAD before> <HEAD after>` when HEAD moved.
+    - **One revision through the checks:** the exception below is available only when both HEADs of every done-command run observed in the call equal the PreToolUse HEAD. Inspect every run, including one whose `wrote` is empty or does not name the candidate path. A different, missing or malformed HEAD disables the exception for the entire call: all candidate edits remain edits. A failed HEAD read is an unreadable observation, never an equal revision. Do not compare path blobs or tree entries to recover an exception across different revisions.
+    - **Within that revision:** a candidate path is exempt only when its stamp chain is unbroken: PreToolUse, then the before and after of each done-command run that wrote it, then PostToolUse. Compare [mtime_ns, size], ignoring git status. A path absent from a status snapshot is `clean`; between PreToolUse and the check observations, `clean` matches only `clean`, and a stamp matches only an equal stamp. At PostToolUse, read the path's stamp from disk if status no longer lists it. With no check write for that path, compare its PreToolUse stamp directly with its PostToolUse stamp; no run is required for this status-only exception.
+    - **Committing afterwards:** the PostToolUse HEAD may differ. An unchanged path already present in the PreToolUse snapshot, or output produced by the checks under the single-revision rule, may therefore be staged and committed in the same call or a later call without another edit fact. A path in the HEAD diff that status still lists after the call remains an edit even if its stamps chain: a partial commit must not deliver content done never checked.
+    - **Conservative boundary:** a commit before or during the checks disables the exception even if it changes only another path, only a file mode, or no tree entry at all. Commit before a separate done call, or after all checks in the call. This deliberately avoids reconstructing which kinds of revision changes are harmless (the independent assessment at the cap, capped@2026-12-04 10:46+08:00).
   - **Observed by stamp:** an overwrite of a path git status already lists that keeps its mtime_ns and size (`cp -p` of an equal-length file with the same timestamp) is invisible: its entry doesn't change, and when the call commits it, its stamps still chain. A clean path overwritten so is seen, since git status then lists it. No content hash is taken of the tree.
   - **Why** (decision@2026-12-04 09:06+08:00, qa@2026-12-04 02:30+08:00#Q10 and #Q1): without the exception, committing after `pd-floor done`, in the same call or later, charged every committed path as an edit and no task could merge.
   - **A change between two calls in one tree** (a background command, an editor, a Bash call made from another tree) is an unattributed edit, found when the tree is next snapshotted.
@@ -382,13 +380,17 @@ FactsStore: ~/.claude/pd/floor/<repo_key>/facts.jsonl; repo_key = first 16 hex o
     gap       {session|null, file|null, from_byte|null, task|null, from|"unknown", to|null, reason}
     edit      {session, agent|"unattributed", task, path}           path is_observed; never a task record
     write     {session, writer, task, what: result|entry, check|null, verdict|null, entry_kind|null, counts}
-    run       {task, check, exit}
+    run       {task, check, exit, heads: [HEAD before, HEAD after], wrote: {path: [entry before, entry after]}}
+                                                                    heads are full commit object IDs for every
+                                                                    command run, including runs with empty wrote;
+                                                                    entries are facts.tree_paths entries
     status    {task, to, by}                                         by: "done-check", or the writer
     refusal   {session, agent, task|null, check, part}
   Probed: the for-each-ref prefixes list refs/heads/pd/<id>/task-1 and refs/heads/workitem/<id>, not
   refs/heads/workitemx; with no match it prints nothing, exit 0.
-  Snapshots for Bash calls: pending/<tool_use_id>.json and trees/<sha256 of root>.json, each
-  {head, paths: {path: [mtime_ns, size]}}.
+  Snapshots for Bash calls: pending/<tool_use_id>.json and trees/<sha256 of root>.json include
+  {head, branch, paths: {path: [mtime_ns, size, status]}, record}. head is a full commit object ID;
+  paths is facts.tree_paths(root), including its removal entries. A failed HEAD read is Unreadable.
 Errors: Unreadable (store or config can't be read, a line isn't JSON). Writes are append-only; nothing rewrites a fact.
 ```
 
@@ -530,9 +532,10 @@ done(task_ref) -> Verdict              B4, B5, B11, B12, in this order:
   3. no listed check -> refused, "checks: none listed"
   4. each listed check in order:
      capped -> refused, "<check>: cap: three failed rounds, no independent assessment since"
-     with a command: `bash -c <command>` in the task's root; a run fact {check, exit, heads: [HEAD before, HEAD after], wrote: {path:
-       [entry before, entry after]}} for each path whose git status entry (facts.tree_paths) the command changed (D5's
-       exception reads it); exit != 0 -> refused, "<check>: exit <n>"
+     with a command: capture HEAD and facts.tree_paths immediately before and after `bash -c <command>` in
+       the task's root. Append FactsStore's run fact on both success and failure; wrote includes each path whose
+       entry changed, and heads is recorded even when wrote is empty. An unsuccessful HEAD read is Unreadable,
+       not an empty HEAD or a missing field treated as equality. Exit != 0 -> refused, "<check>: exit <n>".
      without: the latest counting result for it written after max(last_edit, last_reopen):
        none -> "<check>: no result since the last edit"; fail -> "<check>: fail"; not independent -> "<check>: independence"
   5. all pass -> record status set to done, a status fact {to: done, by: done-check}, tokens.write_record
@@ -598,8 +601,8 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
     Write | Edit | NotebookEdit: a task record -> counting write facts for new result lines and log entries,
           a status fact when status leaves done, or to open when ## Checks changes while done; an observed
           path -> an edit fact
-    Bash: observed paths that differ from pending/<tool_use_id>, or that the moved HEAD's diff lists, less D5's
-          exception (a path whose stamps chain unbroken through the call's done checks) -> edit facts
+    Bash: compute D5's candidate paths; first test its whole-call revision boundary using every done-command
+          run, then apply its stamp and partial-commit rules only if that boundary holds -> remaining paths are edit facts
           (writer); differences between the tree's previous snapshot and pending/<tool_use_id> -> "unattributed"
           edit facts (none at a tree's first snapshot); each task record among the changed paths or the drift -> new result lines and entries as
           non-counting write facts, a status fact as for Write and Edit, and log_problems reported (exit 2); then

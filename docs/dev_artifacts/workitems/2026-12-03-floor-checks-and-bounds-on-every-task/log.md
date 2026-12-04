@@ -934,3 +934,15 @@ Deferred:
 Follow-ups: none
 Decisions: none
 Assumptions: none
+
+## 2026-12-04 11:00+08:00 note
+**Independent assessment at the Task 13 review cap** by Codex (codex-rescue, gpt-6-astra at xhigh), a fresh instance that neither wrote nor reviewed the contracts or plan, at the frozen commit 578e4915. It read the roadmap's cap rule, shape.md, plan.md, the three review entries, the diffs between cycles and guard.py, facts.py and checks.py.
+- **Residue class:** D5's exception lost provenance when it chained observations across different HEADs: a path absent from git status was treated as equal to another clean observation though the revision changed, and each repair rebuilt that equality from a less incomplete path identity (a clean marker, then a blob), so executor changes kept disappearing into the check-output exception.
+- **Proposed operation:** revise. The exception holds only when both HEADs of every done-command run in the call equal the PreToolUse HEAD; otherwise every candidate stays an edit. Within one revision the stamp chain stands; no blob or tree-entry comparison. A commit after all checks, in the call or later, still needs no new edit fact (C3, C4); a commit before or during the checks, even an empty one or a mode change, keeps the edits (deliberately conservative). The run fact records heads for every command run; the snapshot contract names head, branch, paths and record. Task 13 gains checks.py, cases C13 (the mode change) and C14 (an empty commit before or as a check), and the standalone copy in its proof.
+- **Invariants:** tasks 1-12 merged; C1-C12 and the review-fix regressions kept; B1-B12, the trust model and the owner's ruling unchanged; review@2026-12-04 10:36+08:00#R1's rejection and the "Observed by stamp" paragraph untouched for the owner.
+
+## 2026-12-04 11:00+08:00 decision
+answers: capped@2026-12-04 10:46+08:00
+Q: which operation settles the Task 13 review's cap?
+A (conductor): applied as the independent assessor proposed (note above): revise, with its exact text for D5's Bash bullets, FactsStore's run row and snapshot line, checks.done step 4, the PostToolUse Bash rule, and Task 13's files, uses, C13 and C14. Two mechanical departures: its proof requirement went into Task 13's intro rather than a `- proof:` field, which pd-lint reserves for `green-only (<reason>)` (plugins/pd/scripts/pd-lint:333-338), with test_floor_standalone.py added to the proving command; and D5's last bullet cites the cap, so the shape blob is ac095db3, not the 34b9c095 it computed. There's no owner approval step, per decision@2026-12-03 12:07+08:00 in the roadmap; Task 13's red-first proof and Verify pass 3 are the control.
+Closes: review@2026-12-04 10:46+08:00#R7
