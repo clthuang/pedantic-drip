@@ -84,7 +84,7 @@ def _exists(file):
     """False only when the file is known absent; an outage (permission, I/O) is the directory's discovery gap."""
     try:
         file.stat()
-    except FileNotFoundError:
+    except (FileNotFoundError, NotADirectoryError):  # a parent replaced by a file is absence too
         return False
     except OSError:
         return True

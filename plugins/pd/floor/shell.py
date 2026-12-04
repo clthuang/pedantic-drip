@@ -37,9 +37,10 @@ def joined(command):
 def _prepare(command):
     """Newlines outside quotes become `;`; None when a substitution can run outside single quotes."""
     out, quote, i, boundary = [], None, 0, True  # boundary: a word may start here, so a `#` is a comment
+    expansions = 0  # open `${`: inside one a word-start `#` is data, not a comment
     while i < len(command):
         c = command[i]
-        if boundary and quote is None and c == "#":  # a comment: nothing in it is read, its quotes open nothing
+        if boundary and quote is None and not expansions and c == "#":  # a comment: nothing in it is read
             while i < len(command) and command[i] != "\n":
                 i += 1
             continue
@@ -55,6 +56,12 @@ def _prepare(command):
             out.append(c)
             i += 1
             c = command[i]
+        elif command.startswith("${", i):
+            expansions += 1
+        elif expansions and c in "'\"":  # quotes nested in an expansion: unreadable
+            return None
+        elif expansions and c == "}":
+            expansions -= 1
         elif quote is None and command.startswith("$'", i):  # ANSI-C quoting closes differently: unreadable
             return None
         elif quote == '"':
@@ -70,7 +77,7 @@ def _prepare(command):
             c = " ; "
         out.append(c.translate(QUOTED_OPERATORS) if quote and c != quote else c)
         i += 1
-    return None if quote else "".join(out)
+    return None if quote or expansions else "".join(out)
 
 
 def _script_of(words):
