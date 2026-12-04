@@ -70,8 +70,8 @@ def _session_files(transcript):
     subagents = Path(transcript).with_suffix("") / "subagents"
     try:
         subagents.stat()  # is_dir() would read an unlistable session directory as no subagents
-    except (FileNotFoundError, NotADirectoryError):  # no subagents: listed, as an empty directory is
-        return files, [subagents]
+    except (FileNotFoundError, NotADirectoryError):  # no subagents lists nothing: it may have been removed unread
+        return files, listed
     except OSError:
         return files + [subagents], listed
     if subagents.is_dir():
