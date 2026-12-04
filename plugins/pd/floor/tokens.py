@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import facts
+import record
 
 UNATTRIBUTED = "unattributed"
 # gaps a later point of the file can close (the others stay open)
@@ -77,6 +78,17 @@ def _session_files(transcript):
         for directory, _, names in os.walk(subagents, onerror=lambda e: unlistable.append(Path(e.filename))):
             files += sorted(Path(directory) / n for n in names if n.startswith("agent-") and n.endswith(".jsonl"))
     return files, unlistable
+
+
+def _exists(file):
+    """False only when the file is known absent; an outage (permission, I/O) is the directory's discovery gap."""
+    try:
+        file.stat()
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return True
 
 
 def _seen_so_far(store):
@@ -174,7 +186,9 @@ def _catch_up(path):
     known_gaps = {(f["reason"], f["file"], f["from_byte"]) for f in store if f["kind"] == "gap"}
     for session, transcript in sorted(sessions, key=str):
         files, unlistable = _session_files(transcript)
-        for file in files:
+        vanished = [k for k in dict.fromkeys(Path(f["file"]) for f in store if f["kind"] == "point" and f["session"] == session)
+                    if k not in files and not _exists(k)]  # a measured report removed since: its late usage is lost
+        for file in files + vanished:
             _read_file(path, store, seen, session, file, known_gaps)
         for directory in unlistable:  # a failed discovery never closes: what the directory held stays unknown
             if ("unreadable", str(directory), None) not in known_gaps:
@@ -256,7 +270,9 @@ def write_record(task_ref):
     section = _section(task_ref.id)
     try:
         path = Path(task_ref.record_path)
-        facts.write_text_atomically(path, _replace_section(path.read_text(), section))
-    except (OSError, UnicodeError):
+        text = path.read_text()
+        record.parse(text)  # a malformed record is never rewritten
+        facts.write_text_atomically(path, _replace_section(text, section))
+    except (OSError, UnicodeError, record.Unreadable):
         raise RecordUnreadable("\n".join(section))
     return "\n".join(section)
