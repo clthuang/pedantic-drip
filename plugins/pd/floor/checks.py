@@ -180,7 +180,7 @@ def _done(task_ref):
             if refusal:
                 return refusal
     path = Path(task_ref.record_path)
-    path.write_text(record.set_status(path.read_text(), "done"))
+    facts.write_text_atomically(path, record.set_status(path.read_text(), "done"))
     facts.append({"kind": "status", "task": task_id, "to": "done", "by": "done-check"})
     try:
         tokens.write_record(task_ref)

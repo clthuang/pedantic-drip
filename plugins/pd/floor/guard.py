@@ -60,7 +60,7 @@ def _read(path):
 # ---- snapshots of a tree (D5) ---------------------------------------------------------------
 
 def _snapshot(root, record_path):
-    head = (_git(root, "rev-parse", "HEAD") or "").strip()
+    head = _git_required(root, "rev-parse", "HEAD").strip()
     branch = (_git(root, "symbolic-ref", "-q", "HEAD") or "").strip()
     return {"head": head, "branch": branch, "paths": facts.tree_paths(root),
             "record": _read(record_path) if record_path else None}
@@ -181,15 +181,13 @@ def _mixes_task_change(command, cwd, root):
         return bool(shell.TASK_CHANGE_TEXT.search(shell.joined(command)))
     wrappers = lambda w: (os.path.basename(w[0]) in shell.SHELLS and "-c" in w[1:]) or w[0] == "eval"
     others = [(w, t) for w, t in parsed if not wrappers(w) and not shell._words_change_task(w)]
-    # `git worktree add` may create the directory a cd lands in as another worktree; a script's own cds
-    # come after the outer commands in `parsed`, so their order is unknown: both keep every cd a task change
+    # `git worktree add` may create the directory a cd lands in as another worktree: it keeps every cd a task change
     adds_worktree = any((shell._git(w) or ("", []))[0] == "worktree" and (shell._git(w)[1][:1] == ["add"]) for w, _ in parsed)
-    outer = len(shell._parse(command, nested=False))
     directory, changing = Path(cwd), False
     for i, (words, _) in enumerate(parsed):
         if not shell._words_change_task(words):
             continue
-        landing = None if adds_worktree or i >= outer else _cd_landing(words, directory)
+        landing = None if adds_worktree else _cd_landing(words, directory)
         if landing is not None and _stays_out_of_other_tasks(landing, root):
             directory = landing
         else:

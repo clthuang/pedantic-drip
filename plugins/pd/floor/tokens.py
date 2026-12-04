@@ -64,12 +64,14 @@ def register(hook_input):
 
 
 def _session_files(transcript):
-    files = [Path(transcript)]
-    try:
-        files += sorted((Path(transcript).with_suffix("") / "subagents").rglob("agent-*.jsonl"))
-    except OSError:
-        pass
-    return files
+    """The transcript and its subagents' files; a directory that can't be listed is returned too, and reading it
+    fails as an unreadable file, which is a gap."""
+    files, unlistable = [Path(transcript)], []
+    subagents = Path(transcript).with_suffix("") / "subagents"
+    if subagents.is_dir():
+        for directory, _, names in os.walk(subagents, onerror=lambda e: unlistable.append(Path(e.filename))):
+            files += sorted(Path(directory) / n for n in names if n.startswith("agent-") and n.endswith(".jsonl"))
+    return files + unlistable
 
 
 def _seen_so_far(store):
@@ -241,7 +243,7 @@ def write_record(task_ref):
     section = _section(task_ref.id)
     try:
         path = Path(task_ref.record_path)
-        path.write_text(_replace_section(path.read_text(), section))
+        facts.write_text_atomically(path, _replace_section(path.read_text(), section))
     except (OSError, UnicodeError):
         raise RecordUnreadable("\n".join(section))
     return "\n".join(section)

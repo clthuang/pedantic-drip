@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 from collections import namedtuple
 from datetime import datetime, timezone
@@ -187,3 +188,17 @@ def append_to(path, fact):
 def append(fact):
     with locked() as path:
         append_to(path, fact)
+
+
+def write_text_atomically(path, text):
+    """Writes `text` to a temporary file beside `path`, then replaces it: a failed write leaves `path` as it was."""
+    path = Path(path)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_text(text)
+        if path.exists():
+            shutil.copymode(path, tmp)
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise

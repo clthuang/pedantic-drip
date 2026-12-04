@@ -75,7 +75,7 @@ def owner_write(task_id, heading, line, fact):
     except (OSError, UnicodeError, ValueError) as e:
         raise Refused(f"floor: {ref.id}: record unreadable ({e})")
     verdict_or_raise(checks.record_write(ref, before, after, "owner"))
-    path.write_text(after)
+    facts.write_text_atomically(path, after)
     facts.append({"kind": "write", "task": ref.id, "writer": "owner", "counts": True, "verdict": None,
                   "check": None, "entry_kind": None, **fact})
 
