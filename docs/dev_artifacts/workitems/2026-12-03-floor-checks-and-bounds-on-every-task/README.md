@@ -16,9 +16,8 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 ## Now
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
-run in flight: verify-change session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Verify (`phase: verify`): pass 4, after Task 14's narrowing to one static physical walk; Q14-Q16 close when its QA reports each fixed. Next: Finish.
+Verify (`phase: verify`): pass 4 capped on Q15 (token gap closure after a recreated subagents directory); an independent assessor, one level up, proposes one operation. Next: apply it, then Finish.
 
 ## Links
 
