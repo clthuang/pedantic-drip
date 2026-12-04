@@ -92,7 +92,7 @@ def _parse(command, nested=True):
             if words or targets:  # a redirection alone still writes: `:` stands for its missing command
                 commands.append((words or [":"], targets))
             words, targets = [], []
-        elif token and set(token) <= set("<>&") and set(token) & set("<>"):
+        elif token == ">|" or (token and set(token) <= set("<>&") and set(token) & set("<>")):  # >| is the clobber redirection
             if "<<" in token or i + 1 >= len(tokens):
                 return None
             if words and words[-1].isdigit():
