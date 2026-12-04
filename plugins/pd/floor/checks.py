@@ -191,9 +191,11 @@ def _done(task_ref):
 
 def _tree_of(branch):
     """The path of the work tree that has `branch` checked out, else None."""
-    out = subprocess.run(["git", "worktree", "list", "--porcelain"], capture_output=True, text=True).stdout
+    listed = subprocess.run(["git", "worktree", "list", "--porcelain"], capture_output=True, text=True)
+    if listed.returncode != 0:  # a failed inventory is no proof the branch has no work tree
+        raise facts.Unreadable("worktree inventory failed")
     tree = None
-    for line in out.splitlines():
+    for line in listed.stdout.splitlines():
         if line.startswith("worktree "):
             tree = line[len("worktree "):]
         elif line == f"branch refs/heads/{branch}":
