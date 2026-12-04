@@ -68,8 +68,9 @@ def _script_of(words):
     return None
 
 
-def _parse(command, nested=True):
-    """[(words, redirect targets)] for every simple command, or None when unreadable."""
+def _parse(command, nested=True, separators=False):
+    """[(words, redirect targets)] for every simple command, or None when unreadable; with `separators`, the top
+    level only, each command also carrying the separator token that ends it (`;` at the end)."""
     text = _prepare(command)
     if text is None:
         return None
@@ -87,7 +88,7 @@ def _parse(command, nested=True):
             if token in "()" or "(" in token or ")" in token:
                 return None
             if words or targets:  # a redirection alone still writes: `:` stands for its missing command
-                commands.append((words or [":"], targets))
+                commands.append((words or [":"], targets) + ((token,) if separators else ()))
             words, targets = [], []
         elif token and set(token) <= set("<>&") and set(token) & set("<>"):
             if "<<" in token or i + 1 >= len(tokens):
@@ -100,7 +101,7 @@ def _parse(command, nested=True):
         else:
             words.append(token)
         i += 1
-    if not nested:
+    if not nested or separators:
         return commands
     for words, _ in list(commands):
         script = _script_of(words)
