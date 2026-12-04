@@ -64,21 +64,19 @@ def register(hook_input):
 
 
 def _session_files(transcript):
-    """(files, listed directories): the transcript and its subagents' files; a directory that can't be listed is a
-    file too, and reading it fails as an unreadable file, which is a gap."""
-    files, unlistable, listed = [Path(transcript)], [], []
+    """(report files, directories that couldn't be inspected or listed): the transcript and its subagents' files."""
+    files, unlistable = [Path(transcript)], []
     subagents = Path(transcript).with_suffix("") / "subagents"
     try:
         subagents.stat()  # is_dir() would read an unlistable session directory as no subagents
     except (FileNotFoundError, NotADirectoryError):  # no subagents lists nothing: it may have been removed unread
-        return files, listed
+        return files, unlistable
     except OSError:
-        return files + [subagents], listed
+        return files, [subagents]
     if subagents.is_dir():
         for directory, _, names in os.walk(subagents, onerror=lambda e: unlistable.append(Path(e.filename))):
-            listed.append(Path(directory))
             files += sorted(Path(directory) / n for n in names if n.startswith("agent-") and n.endswith(".jsonl"))
-    return files + unlistable, listed
+    return files, unlistable
 
 
 def _seen_so_far(store):
@@ -104,7 +102,8 @@ def _read_file(path, store, seen, session, file, known_gaps):
             return
         known_gaps.add((reason, str(file), from_byte))
         store.extend(facts.append_to(path, {"kind": "gap", "session": session, "file": str(file), "from_byte": from_byte,
-                               "task": task, "from": frm or "unknown", "to": to, "reason": reason}))
+                               "task": task, "from": frm or "unknown", "to": to, "reason": reason,
+                               "source": "report"}))
 
     try:
         with open(file, "rb") as fh:
@@ -174,16 +173,15 @@ def _catch_up(path):
     sessions |= {(g["session"], g["transcript"]) for g in _fallback_gaps() if "transcript" in g}
     known_gaps = {(f["reason"], f["file"], f["from_byte"]) for f in store if f["kind"] == "gap"}
     for session, transcript in sorted(sessions, key=str):
-        files, listed = _session_files(transcript)
+        files, unlistable = _session_files(transcript)
         for file in files:
             _read_file(path, store, seen, session, file, known_gaps)
-        for directory in listed:  # a directory listed again closes its open "unreadable" gap, as a later point does
-            pts = [f for f in store if f["kind"] == "point" and f["file"] == str(directory)]
-            cursor = pts[-1]["to_byte"] if pts else 0  # each outage files its gap at the cursor, as _read_file does
-            if ("unreadable", str(directory), cursor) in known_gaps:
-                store.extend(facts.append_to(path, {"kind": "point", "session": session, "file": str(directory),
-                                                    "from_byte": cursor, "to_byte": cursor + 1, "seen": {},
-                                                    "tasks": [], "counted": {}}))
+        for directory in unlistable:  # a failed discovery never closes: what the directory held stays unknown
+            if ("unreadable", str(directory), None) not in known_gaps:
+                known_gaps.add(("unreadable", str(directory), None))
+                store.extend(facts.append_to(path, {"kind": "gap", "session": session, "file": str(directory),
+                                                    "from_byte": None, "task": None, "from": "unknown", "to": None,
+                                                    "reason": "unreadable", "source": "discovery"}))
     return store
 
 
@@ -195,7 +193,7 @@ def _open_gaps(task, store):
     for i, g in enumerate(store):
         if g["kind"] != "gap" or not belongs(g):
             continue
-        if g["reason"] in READ_PAST_REASONS and any(
+        if g.get("source") == "report" and g["reason"] in READ_PAST_REASONS and any(
                 j > i and p["file"] == g["file"] and p["to_byte"] > g["from_byte"] for j, p in points):
             continue
         out.append({"from": g["from"], "to": g["to"], "reason": g["reason"]})
