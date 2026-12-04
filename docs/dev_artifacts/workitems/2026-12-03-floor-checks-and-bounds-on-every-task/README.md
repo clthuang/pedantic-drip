@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: verify
+phase: design
 mode: standard
 stage: production
 risk: [security]
@@ -17,7 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Verify (`phase: verify`): verify-change pass 2 recorded (review@2026-12-04 02:30+08:00, qa@2026-12-04 02:30+08:00): 7 of 9 review blockers fixed; R1, R4 and qa Q10 are rejections needing contract changes, for the owner. Next: settle them, then Finish.
+Design (`phase: design`), back from Verify on the owner's ruling (decision@2026-12-04 09:06+08:00): amend shape.md for R1, R4, Q10, D6 and the unsynced fixes, then Task 13, then Verify pass 3.
 
 ## Links
 
