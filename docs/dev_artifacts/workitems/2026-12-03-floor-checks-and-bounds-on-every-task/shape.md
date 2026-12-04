@@ -221,12 +221,12 @@ flowchart LR
   - **Write, Edit and NotebookEdit:** the target path, at PostToolUse.
   - **Bash:** at PreToolUse, a snapshot of HEAD and of `git status --porcelain=v1 -z --untracked-files=all` with each listed path's mtime and size. At PostToolUse, the edits are:
     - every path whose entry or stamp differs, and every path in `git diff --name-only -z <HEAD before> <HEAD after>` when HEAD moved, so an edit committed in the same call is seen;
-    - except a path whose content nothing but a done check changed in the call. Its chain of stamps ([mtime, size], git status ignored) must hold unbroken: its PreToolUse stamp ("clean" when git status didn't list it), then the before and after of each done check in the call that wrote it (the run fact's `wrote`), then its stamp after the call (read from disk when git status no longer lists it). A "clean" start continues only into a check's "clean" before. Then:
+    - except a path whose content nothing but a done check changed in the call. Its chain of stamps ([mtime, size], git status ignored) must hold unbroken: its PreToolUse stamp ("clean" when git status didn't list it), then the before and after of each done check in the call that wrote it (the run fact's `wrote`), then its stamp after the call (read from disk when git status no longer lists it). Links compare like with like: a stamp with an equal stamp; "clean" with "clean" only when the path's blob is the same in the HEADs of the two observations (`git rev-parse <head>:<path>`, absent matching absent), so a commit between them that changed the path breaks the link (Codex R6: an edit committed before the check in the same call); a stamp beside "clean" breaks the chain. Then:
       - **a status-only change** (`git add`, a commit of what was already in the tree) chains;
       - **a check's own output**, kept or committed in the same call, chains (review@2026-12-04 02:30+08:00#R7);
       - **anything else touching the path in the call** breaks the chain (that pass's QA Q9), and so does a HEAD move that rewrote a clean file (a pull, a reset: "clean" then a stamp);
       - **a path git status still lists after a moved HEAD whose diff lists it** stays an edit even when it chains: only part of it was committed, so the base would get content done never checked.
-  - **Observed by stamp:** an edit that keeps a path's mtime_ns and size (`cp -p` of an equal-length file with the same timestamp) is invisible, in a commit as in any other call: the rule above inherits the limit of the first bullet, and no content hash is taken.
+  - **Observed by stamp:** an overwrite of a path git status already lists that keeps its mtime_ns and size (`cp -p` of an equal-length file with the same timestamp) is invisible: its entry doesn't change, and when the call commits it, its stamps still chain. A clean path overwritten so is seen, since git status then lists it. No content hash is taken of the tree.
   - **Why** (decision@2026-12-04 09:06+08:00, qa@2026-12-04 02:30+08:00#Q10 and #Q1): without the exception, committing after `pd-floor done`, in the same call or later, charged every committed path as an edit and no task could merge.
   - **A change between two calls in one tree** (a background command, an editor, a Bash call made from another tree) is an unattributed edit, found when the tree is next snapshotted.
   - **A task's record is the copy on its own branch:** in the tree where that branch is checked out. Copies on other branches are other files.
@@ -530,8 +530,8 @@ done(task_ref) -> Verdict              B4, B5, B11, B12, in this order:
   3. no listed check -> refused, "checks: none listed"
   4. each listed check in order:
      capped -> refused, "<check>: cap: three failed rounds, no independent assessment since"
-     with a command: `bash -c <command>` in the task's root; a run fact {check, exit, wrote: {path: [entry
-       before, entry after]}} for each path whose git status entry (facts.tree_paths) the command changed (D5's
+     with a command: `bash -c <command>` in the task's root; a run fact {check, exit, heads: [HEAD before, HEAD after], wrote: {path:
+       [entry before, entry after]}} for each path whose git status entry (facts.tree_paths) the command changed (D5's
        exception reads it); exit != 0 -> refused, "<check>: exit <n>"
      without: the latest counting result for it written after max(last_edit, last_reopen):
        none -> "<check>: no result since the last edit"; fail -> "<check>: fail"; not independent -> "<check>: independence"
