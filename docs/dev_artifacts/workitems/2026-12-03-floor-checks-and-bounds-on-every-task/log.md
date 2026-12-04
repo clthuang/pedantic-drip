@@ -1143,3 +1143,6 @@ Follow-ups:
 - 2026-12-04-floor-verify-pass-4-warnings — review R5, QA Q9, Q10, Q13 and the p6c limit; Q1-Q8 carry over from 2026-12-04-floor-verify-pass-3-left.
 Decisions: none
 Assumptions: none
+
+## 2026-12-04 21:26+08:00 note
+**Correction to note@2026-12-04 19:00+08:00:** its "0 deltas against 2b6d5a39" held at 0b135435 only. In Verify pass 4, ab10bbe7 (review@2026-12-04 21:22+08:00#R4) changed shell.py so whole quoted punctuation before another argument stays one argument, so HEAD's command reading is no longer 2b6d5a39's. QA's replay at ab10bbe7 (verify-change journal wf_159680e9-438, the QA pass at ab10bbe7): 15,244 Bash commands, 12,968 unique, through guard._mixes_task_change at bc5a538f and at ab10bbe7: 1,085 refused and 0 crashes on both, 0 verdicts differing; through shell.read_only and changes_task, 0 differing. None of the 50 corpus commands with a lone quoted punctuation word is read-only, so R4's evidence is its unit test and the hook probe (scratchpad/qa8/probe_r4.out).
