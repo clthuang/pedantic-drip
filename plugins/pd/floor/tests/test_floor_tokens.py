@@ -346,3 +346,16 @@ def test_c4_a_repeat_or_zero_line_without_branch_still_has_the_gap(repo, home, t
     tr.usage(FRESH_BRANCH, *first, "m1", "r1", at("10:00"))
     tr.usage(None, *second, "m1", "r1", at("10:01"))
     assert tokens.token_use("unattributed")["gaps"] == [gap(at("10:01"), at("10:01"), "no gitBranch")]
+
+
+def test_a_malformed_record_raises_with_the_section_and_is_not_rewritten(repo, home, transcript, make_record, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    ref = new_task(repo, make_record, FRESH)
+    lines_c1(tr)
+    ref.record_path.write_text(ref.record_path.read_text().replace("---\n", "---\noops\n", 1))
+    broken = ref.record_path.read_text()
+    with pytest.raises(tokens.RecordUnreadable) as err:
+        tokens.write_record(ref)
+    assert err.value.section.split("\n") == C1_SECTION + ["- complete"]
+    assert ref.record_path.read_text() == broken

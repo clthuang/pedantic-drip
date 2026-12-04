@@ -279,3 +279,11 @@ def test_c7_done_succeeds_while_a_discovery_gap_stays_open(repo, home, make_reco
     persisted = record.read_text().split("## Token use\n", 1)[1].split("\n## ", 1)[0].strip().split("\n")
     assert persisted[-1] == "- gap: unknown to now: unreadable", persisted  # written by done itself
     assert reasons(tokens.token_use(FRESH)) == UNREADABLE
+
+
+def test_a_measured_subagent_report_that_disappears_is_an_unreadable_gap(repo, home, transcript, monkeypatch):
+    tr, agent = session_with_agent(repo, transcript, monkeypatch)
+    assert tokens.token_use(FRESH)["total"] == 3 and reasons(tokens.token_use(FRESH)) == []
+    agent.path.unlink()  # usage appended after the last read is lost with it
+    use = tokens.token_use(FRESH)
+    assert use["total"] == 3 and reasons(use) == UNREADABLE
