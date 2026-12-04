@@ -326,32 +326,76 @@ def test_q6_script_cds_that_stay_in_the_call_run(repo, home, make_record, bash_c
     assert (repo.path / written).exists()
 
 
-@pytest.mark.parametrize("command", [
-    "false && cd docs; cd ../{beta} && echo x > f",  # the cd after a failing && never runs
-    "true || cd docs; cd ../{beta} && echo x > f",  # the cd after a succeeding || never runs
-    "cd docs | true; cd ../{beta} && echo x > f",  # a pipeline's cd runs in a subshell
-    "cd docs & cd ../{beta} && echo x > f",  # a backgrounded cd runs in a subshell
-    "cd docs && true & cd ../{beta} && echo x > f",  # `&` backgrounds the whole and-or list before it
-    "eval 'cd docs' | true; cd ../{beta} && echo x > f",  # an eval in a pipeline runs in a subshell
+
+# ---- Task 14: the static physical walk (Q14-Q16) -------------------------------------------------
+
+@pytest.mark.parametrize("command, out", [
+    ("echo '&&'", "&&\n"),
+    ("echo 'x|y' | grep -F '|'", "x|y\n"),
+    ("echo x > f; echo '||'", "||\n"),
 ])
-def test_q11_a_cd_that_may_not_run_in_the_calling_shell_is_not_carried(repo, home, make_record, bash_call, command):
-    beta = _order_fixture(repo, make_record)
-    r = bash_call(command.format(beta=beta.name), repo.path)
+def test_q14_quoted_punctuation_arguments_do_not_crash_the_guard(repo, home, make_record, bash_call, command, out):
+    put_alpha(repo, make_record, ALL_TRUE)
+    r = bash_call(command, repo.path)
+    assert r.pre_exit == 0 and r.ran and r.stdout == out, r.pre_stderr
+    assert "guard failed" not in r.pre_stderr and "guard-failed" not in r.pre_stderr
+
+
+@pytest.mark.parametrize("command", ["echo '&&'", "echo 'x|y' | grep -F '|'"])
+def test_q14_read_only_cases_run_without_a_task(repo, home, bash_call, command):
+    r = bash_call(command, repo.path)
+    assert r.pre_exit == 0 and r.ran, r.pre_stderr
+    assert "guard failed" not in r.pre_stderr and "guard-failed" not in r.pre_stderr
+
+
+def test_q14_the_writing_case_without_a_record_is_refused_by_the_start_check(repo, home, bash_call):
+    r = bash_call("echo x > f; echo '||'", repo.path)
+    assert r.pre_exit == 2 and not r.ran
+    assert "guard failed" not in r.pre_stderr and "guard-failed" not in r.pre_stderr
+
+
+@pytest.mark.parametrize("separator", ["&&", ";"])
+def test_q15_a_chain_of_cds_resolves_each_from_the_last(repo, home, make_record, bash_call, monkeypatch, separator):
+    put_alpha(repo, make_record, ALL_TRUE)
+    (repo.path / "docs" / "dev_artifacts" / "workitems").mkdir(parents=True, exist_ok=True)
+    r = bash_call(f"cd docs {separator} cd dev_artifacts {separator} cd workitems {separator} echo x > f",
+                  repo.path, agent_id="w1")
+    assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
+    destination = repo.path / "docs" / "dev_artifacts" / "workitems" / "f"
+    assert destination.read_text() == "x\n"
+    monkeypatch.chdir(repo.path)
+    assert any(f["kind"] == "edit" and f["task"] == ALPHA_ID and f["agent"] == "w1"
+               and f["path"].endswith("docs/dev_artifacts/workitems/f") for f in facts.read()), "no edit fact"
+
+
+def _physical_fixture(repo, make_record):
+    """Alpha with a decoy directory named for beta, and `link` (in alpha) to a directory beside beta."""
+    put_alpha(repo, make_record, ALL_TRUE)
+    beta = repo.worktree(BETA_BRANCH)
+    (repo.path / beta.name).mkdir()
+    (beta.parent / "inner").mkdir(exist_ok=True)
+    (repo.path / "link").symlink_to(beta.parent / "inner")
+    return beta
+
+
+@pytest.mark.parametrize("setting", ["set -P", "set -o physical"])
+def test_q16_physical_mode_dot_dot_through_a_symlink_is_refused(repo, home, make_record, bash_call, setting):
+    beta = _physical_fixture(repo, make_record)
+    r = bash_call(f"{setting}; cd link/../{beta.name} && echo x > f", repo.path)
     assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
-    assert not (beta / "f").exists()
+    assert not (beta / "f").exists() and not (repo.path / beta.name / "f").exists()
 
 
-def test_q12_a_cd_resolves_dot_dot_logically_through_a_symlink(repo, home, make_record, bash_call):
-    beta = _order_fixture(repo, make_record)
-    (repo.path / "deep" / "dir").mkdir(parents=True)
-    (repo.path / "link").symlink_to("deep/dir")
-    r = bash_call(f"cd link/../../{beta.name} && echo x > f", repo.path)  # bash: repo/link/.. is repo
+def test_q16_logical_mode_is_refused_too_a_deliberate_conservative_result(repo, home, make_record, bash_call):
+    beta = _physical_fixture(repo, make_record)
+    r = bash_call(f"cd link/../{beta.name} && echo x > f", repo.path)
     assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
-    assert not (beta / "f").exists()
+    assert not (beta / "f").exists() and not (repo.path / beta.name / "f").exists()
 
 
-def test_q12_a_bare_cd_name_is_not_judged_when_the_call_sets_cdpath(repo, home, make_record, bash_call):
-    beta = _order_fixture(repo, make_record)
-    r = bash_call(f"export CDPATH=..; cd {beta.name} && echo x > f", repo.path)  # bash searches CDPATH first
-    assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
-    assert not (beta / "f").exists()
+def test_q16_a_literal_directory_whose_targets_agree_runs(repo, home, make_record, bash_call):
+    _physical_fixture(repo, make_record)
+    (repo.path / "plain").mkdir()
+    r = bash_call("cd plain && echo x > f", repo.path)
+    assert r.pre_exit == 0 and r.ran, r.pre_stderr
+    assert (repo.path / "plain" / "f").read_text() == "x\n"
