@@ -14,6 +14,7 @@ class Refused:
 # quoted operators are data: _prepare swaps them for these characters, _parse swaps them back in the words
 QUOTED_OPERATORS = str.maketrans(";&|()<>", "\ue000\ue001\ue002\ue003\ue004\ue005\ue006")
 UNQUOTED_OPERATORS = str.maketrans("\ue000\ue001\ue002\ue003\ue004\ue005\ue006", ";&|()<>")
+DESCRIPTOR = re.compile("[0-9]+")  # ASCII only: str.isdigit() also accepts ² and ١, which the shell reads as file names
 SHELLS = {"bash", "sh", "zsh"}
 PLAIN_READ_ONLY = set(": cd pushd popd ls cat head tail wc grep diff cut tr pwd echo printf test [ true false which stat jq".split())
 FIND_WRITERS = {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprint0", "-fprintf", "-fls"}
@@ -35,19 +36,27 @@ def joined(command):
 
 def _prepare(command):
     """Newlines outside quotes become `;`; None when a substitution can run outside single quotes."""
-    out, quote, i = [], None, 0
+    out, quote, i, boundary = [], None, 0, True  # boundary: a word may start here, so a `#` is a comment
     while i < len(command):
         c = command[i]
+        if boundary and quote is None and c == "#":  # a comment: nothing in it is read, its quotes open nothing
+            while i < len(command) and command[i] != "\n":
+                i += 1
+            continue
+        was_boundary, boundary = boundary, quote is None and c in " \t\n;&|()<>"
         if quote == "'":
             if c == "'":
                 quote = None
         elif command.startswith("\\\n", i):  # a line continuation: bash joins the lines
             i += 2
+            boundary = was_boundary
             continue
         elif c == "\\" and i + 1 < len(command):
             out.append(c)
             i += 1
             c = command[i]
+        elif quote is None and command.startswith("$'", i):  # ANSI-C quoting closes differently: unreadable
+            return None
         elif quote == '"':
             if c == '"':
                 quote = None
@@ -98,10 +107,10 @@ def _parse(command, nested=True):
         elif token and set(token) <= set("<>&|") and set(token) & set("<>"):  # a trailing | is a clobber redirection
             if "<<" in token or i + 1 >= len(tokens):
                 return None
-            if words and words[-1].isdigit():
+            if words and DESCRIPTOR.fullmatch(words[-1]):
                 words.pop()
             target = tokens[i + 1]
-            targets.append("/dev/null" if token.endswith("&") and (target.isdigit() or target == "-")
+            targets.append("/dev/null" if token.endswith("&") and (DESCRIPTOR.fullmatch(target) or target == "-")
                            else target.translate(UNQUOTED_OPERATORS))
             i += 1
         else:
