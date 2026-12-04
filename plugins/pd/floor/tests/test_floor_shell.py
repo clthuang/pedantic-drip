@@ -110,6 +110,9 @@ def test_c6_git_merge_into_base(repo):
     "echo x >& ²", "echo x >& ١", "echo x <& ²",
     "echo ${v:- #x} > f", "echo ${v:- #}; echo y > f",  # inside ${...} a word-start # is data, not a comment
     "echo a \\\n# don't\necho x > f # it's",  # a line continuation keeps the boundary before the comment
+    "echo $\\\n{v:- #x} > f", "echo $\\\n'\\'' > f #'", 'echo "$\\\n(echo z > f)"',  # the shell joins before $
+    "echo ${v:-{a} #x} > f",  # zsh nests the braces, bash doesn't: unreadable
+    'echo ${v:-"}" #x} > f',  # a quote nested in an expansion: unreadable
 ])
 def test_the_reader_never_grants_an_exemption_to_a_write_it_misreads(command):
     assert shell.read_only(command) is False
@@ -120,6 +123,10 @@ def test_the_reader_never_grants_an_exemption_to_a_write_it_misreads(command):
                                      "ls ${HOME}", "echo ${v#x} # c", 'echo "${v:-x}"'])
 def test_descriptor_duplications_and_comments_stay_read_only(command):
     assert shell.read_only(command) is True
+
+
+def test_an_unclosed_expansion_is_unreadable():
+    assert shell.simple_commands("echo ${v") is None
 
 
 def test_a_comment_is_not_a_command_and_hides_nothing():
