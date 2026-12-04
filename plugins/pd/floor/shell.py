@@ -24,6 +24,8 @@ GH_MERGE_TEXT = re.compile(r"\bgh\s+(?:(?!\bgh\b).)*?\bpr\s+merge\b")  # one mat
 # an unreadable call is refused only for these; a cd in it isn't judged (D6's stated limit)
 TASK_CHANGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?(switch|checkout|symbolic-ref)\b")
 GIT_MERGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?merge(?![\w-])")
+# shlex joins adjacent operator characters into one token (`;>`, `>>|`); this splits them, longest operator first
+OPERATOR = re.compile(r"&>>|&>\||>>\||>&\||<<<|<<-|&&|\|\||;;|\|&|>>|>\||&>|>&|<&|<>|<<|[;&|()<>]")
 
 
 def joined(command):
@@ -80,7 +82,8 @@ def _parse(command, nested=True):
     lexer.whitespace_split = True
     lexer.commenters = ""
     try:
-        tokens = list(lexer)
+        tokens = [op for token in lexer
+                  for op in (OPERATOR.findall(token) if token and set(token) <= set(";&|()<>") else [token])]
     except ValueError:
         return None
     commands, words, targets, i = [], [], [], 0
@@ -92,7 +95,7 @@ def _parse(command, nested=True):
             if words or targets:  # a redirection alone still writes: `:` stands for its missing command
                 commands.append((words or [":"], targets))
             words, targets = [], []
-        elif token == ">|" or (token and set(token) <= set("<>&") and set(token) & set("<>")):  # >| is the clobber redirection
+        elif token and set(token) <= set("<>&|") and set(token) & set("<>"):  # a trailing | is a clobber redirection
             if "<<" in token or i + 1 >= len(tokens):
                 return None
             if words and words[-1].isdigit():
