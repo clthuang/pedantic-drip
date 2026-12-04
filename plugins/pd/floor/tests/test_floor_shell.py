@@ -13,7 +13,8 @@ READ_ONLY_YES = [
 ]
 READ_ONLY_NO = [
     "sort -o out in", "sed -n 'w out' in", "git diff --output=out HEAD",
-    "echo x > f", "echo x >> f", "echo x >| f", "echo x 2>| f", "find . -delete", "find . -exec rm {} \\;", "rg --pre cat x",
+    "echo x > f", "echo x >> f", "echo x >| f", "echo x 2>| f", "echo x >>| f", "echo x &>| f", "echo x >&| f",
+    "echo x;>f", "echo x |> f", "find . -delete", "find . -exec rm {} \\;", "rg --pre cat x",
     "git branch -D x", "python3 x.py", "touch f",
     "cat $(echo f)", "ls `pwd`", "diff <(ls) f", 'echo "x',
     "bash -c 'ls'",
@@ -56,6 +57,17 @@ def test_c4_changes_task_false(command):
 def test_clobber_redirection_is_a_write():
     assert shell._parse("echo x >| a.py") == [(["echo", "x"], ["a.py"])]
     assert shell.merges_only("gh pr merge workitem/2026-01-01-alpha >| a.py") is False
+
+
+@pytest.mark.parametrize("operator", [">>|", "&>|", ">&|"])
+def test_zsh_clobber_redirections_are_writes(operator):
+    assert shell._parse(f"echo x {operator} a.py") == [(["echo", "x"], ["a.py"])]
+    assert shell.merges_only(f"gh pr merge workitem/2026-01-01-alpha {operator} a.py") is False
+
+
+def test_a_separator_joined_to_a_redirection_is_split():
+    assert shell._parse("echo x;>a.py") == [(["echo", "x"], []), ([":"], ["a.py"])]
+    assert shell._parse("echo x |> a.py") == [(["echo", "x"], []), ([":"], ["a.py"])]
 
 
 def test_c4_branch_rename_read_only():

@@ -339,6 +339,7 @@ def test_a_wrapper_or_task_change_keeps_its_own_redirection_a_write(repo, make_r
     repo.git("branch", "workitem/2026-01-01-beta")
     switch = "git switch -q workitem/2026-01-01-beta"
     for command in (f"{switch} && bash -c 'git status' > a.py", f"{switch} > a.py", f"{switch} && echo x >| a.py",
-                    f"{switch} && bash -c 'git status' >| a.py"):
+                    f"{switch} && bash -c 'git status' >| a.py", f"{switch} && echo x >>| a.py",
+                    f"{switch} && echo x &>| a.py", f"{switch} && echo x >&| a.py"):
         r = bash_call(command, repo.path)
         assert r.pre_exit == 2 and "one task per call" in r.pre_stderr, command
