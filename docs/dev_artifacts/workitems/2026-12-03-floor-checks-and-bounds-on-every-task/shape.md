@@ -226,6 +226,7 @@ flowchart LR
       - **a check's own output**, kept or committed in the same call, chains (review@2026-12-04 02:30+08:00#R7);
       - **anything else touching the path in the call** breaks the chain (that pass's QA Q9), and so does a HEAD move that rewrote a clean file (a pull, a reset: "clean" then a stamp);
       - **a path git status still lists after a moved HEAD whose diff lists it** stays an edit even when it chains: only part of it was committed, so the base would get content done never checked.
+  - **Observed by stamp:** an edit that keeps a path's mtime_ns and size (`cp -p` of an equal-length file with the same timestamp) is invisible, in a commit as in any other call: the rule above inherits the limit of the first bullet, and no content hash is taken.
   - **Why** (decision@2026-12-04 09:06+08:00, qa@2026-12-04 02:30+08:00#Q10 and #Q1): without the exception, committing after `pd-floor done`, in the same call or later, charged every committed path as an edit and no task could merge.
   - **A change between two calls in one tree** (a background command, an editor, a Bash call made from another tree) is an unattributed edit, found when the tree is next snapshotted.
   - **A task's record is the copy on its own branch:** in the tree where that branch is checked out. Copies on other branches are other files.
@@ -571,7 +572,9 @@ floor-guard.sh: set -uo pipefail; trap '' PIPE. For Write, Edit and NotebookEdit
 GuardDecision: PreToolUse exit 0 allows; exit 2 with the Verdict message on stderr refuses, and appends a refusal
   fact. PostToolUse exits 2 to report a malformed decision-log line a Bash call wrote, or a guard failure naming
   what went unrecorded (the call has run).
-  PostToolUseFailure is PostToolUse: the call ran, so its edits and record writes are recorded the same way.
+  PostToolUseFailure: for Bash it is PostToolUse (the command ran, so its edits are recorded the same way); for
+  Write, Edit and NotebookEdit it records nothing, since their failures come before the write (Codex JR3). A
+  partial write a failure leaves reaches the facts as drift at the tree's next snapshot, a stated limit.
   SessionStart always exits 0.
 guard.py, per event; each step in its own try. A failing check step refuses (fail closed); a failing register
   step never refuses (B10):
