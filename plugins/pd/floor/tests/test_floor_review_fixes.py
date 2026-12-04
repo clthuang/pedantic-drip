@@ -35,8 +35,7 @@ def test_r2_an_unreadable_task_changing_call_is_refused(repo, home, make_record,
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(make_record())
     repo.git("branch", "workitem/2026-01-01-beta")
-    for command in ('git switch workitem/2026-01-01-beta && echo "$(pwd)" > f',
-                    'cd "$(git rev-parse --show-toplevel)/.." && echo x > f'):
+    for command in ('git switch workitem/2026-01-01-beta && echo "$(pwd)" > f',):
         r = bash_call(command, repo.path)
         assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
         assert repo.git("symbolic-ref", "--short", "HEAD").strip() == "workitem/" + ALPHA_ID

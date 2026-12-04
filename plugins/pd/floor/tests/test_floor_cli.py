@@ -181,10 +181,12 @@ def test_c4_settings(floor_cli):
     code, out, err = floor_cli("settings", FLOOR_DIR)
     assert code == 0, err
     hooks = json.loads(out)["hooks"]
-    assert set(hooks) == {"SessionStart", "PreToolUse", "PostToolUse"}
-    matchers = {"SessionStart": "startup|resume|clear|compact",
-                "PreToolUse": "Write|Edit|NotebookEdit|Bash", "PostToolUse": "Write|Edit|NotebookEdit|Bash"}
+    assert set(hooks) == {"SessionStart", "PreToolUse", "PostToolUse", "PostToolUseFailure"}
+    tools = "Write|Edit|NotebookEdit|Bash"
+    matchers = {"SessionStart": "startup|resume|clear|compact", "PreToolUse": tools, "PostToolUse": tools,
+                "PostToolUseFailure": tools}
     for event, matcher in matchers.items():
         [entry] = hooks[event]
         assert entry["matcher"] == matcher
         assert [h["command"] for h in entry["hooks"]] == [f"{FLOOR_DIR}/floor-guard.sh"]
+        assert [h.get("onFailure") for h in entry["hooks"]] == (["block"] if event == "PreToolUse" else [None])
