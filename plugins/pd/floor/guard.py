@@ -183,15 +183,25 @@ def _mixes_task_change(command, cwd, root):
     others = [(w, t) for w, t in parsed if not wrappers(w) and not shell._words_change_task(w)]
     # `git worktree add` may create the directory a cd lands in as another worktree: it keeps every cd a task change
     adds_worktree = any((shell._git(w) or ("", []))[0] == "worktree" and (shell._git(w)[1][:1] == ["add"]) for w, _ in parsed)
-    directory, changing = Path(cwd), False
-    for i, (words, _) in enumerate(parsed):
-        if not shell._words_change_task(words):
-            continue
-        landing = None if adds_worktree else _cd_landing(words, directory)
-        if landing is not None and _stays_out_of_other_tasks(landing, root):
-            directory = landing
-        else:
-            changing = True
+    changing = False
+
+    def walk(command, directory):
+        """D6: each cd resolves from the earlier ones in running order; returns where the command leaves the shell."""
+        nonlocal changing
+        for words, _ in shell._parse(command, nested=False):
+            script = shell.script_of(words)
+            if script is not None:
+                landed = walk(script[0], directory)
+                directory = landed if script[1] else directory  # a `bash -c` cd stays in its own process
+            elif shell._words_change_task(words):
+                landing = None if adds_worktree else _cd_landing(words, directory)
+                if landing is not None and _stays_out_of_other_tasks(landing, root):
+                    directory = landing
+                else:
+                    changing = True
+        return directory
+
+    walk(command, Path(cwd))
     return changing and not all(
         shell._words_read_only(w) and all(x == "/dev/null" for x in t) for w, t in others)
 

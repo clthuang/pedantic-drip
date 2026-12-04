@@ -59,6 +59,15 @@ def _prepare(command):
     return None if quote else "".join(out)
 
 
+def script_of(words):
+    """(script, runs in the calling shell) of an `eval` or `<shell> -c`; None for another command."""
+    if os.path.basename(words[0]) in SHELLS and "-c" in words[1:-1]:
+        return words[words.index("-c") + 1], False
+    if words[0] == "eval":
+        return " ".join(words[1:]), True
+    return None
+
+
 def _parse(command, nested=True):
     """[(words, redirect targets)] for every simple command, or None when unreadable."""
     text = _prepare(command)
@@ -94,13 +103,9 @@ def _parse(command, nested=True):
     if not nested:
         return commands
     for words, _ in list(commands):
-        script = None
-        if os.path.basename(words[0]) in SHELLS and "-c" in words[1:-1]:
-            script = words[words.index("-c") + 1]
-        elif words[0] == "eval":
-            script = " ".join(words[1:])
+        script = script_of(words)
         if script is not None:
-            inner = _parse(script)
+            inner = _parse(script[0])
             if inner is None:
                 return None
             commands += inner

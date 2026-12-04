@@ -68,6 +68,12 @@ def _session_files(transcript):
     fails as an unreadable file, which is a gap."""
     files, unlistable = [Path(transcript)], []
     subagents = Path(transcript).with_suffix("") / "subagents"
+    try:
+        subagents.stat()  # is_dir() would read an unlistable session directory as no subagents
+    except (FileNotFoundError, NotADirectoryError):
+        return files
+    except OSError:
+        return files + [subagents]
     if subagents.is_dir():
         for directory, _, names in os.walk(subagents, onerror=lambda e: unlistable.append(Path(e.filename))):
             files += sorted(Path(directory) / n for n in names if n.startswith("agent-") and n.endswith(".jsonl"))
