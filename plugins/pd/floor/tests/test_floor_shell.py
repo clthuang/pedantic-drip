@@ -13,7 +13,7 @@ READ_ONLY_YES = [
 ]
 READ_ONLY_NO = [
     "sort -o out in", "sed -n 'w out' in", "git diff --output=out HEAD",
-    "echo x > f", "echo x >> f", "find . -delete", "find . -exec rm {} \\;", "rg --pre cat x",
+    "echo x > f", "echo x >> f", "echo x >| f", "echo x 2>| f", "find . -delete", "find . -exec rm {} \\;", "rg --pre cat x",
     "git branch -D x", "python3 x.py", "touch f",
     "cat $(echo f)", "ls `pwd`", "diff <(ls) f", 'echo "x',
     "bash -c 'ls'",
@@ -51,6 +51,11 @@ def test_c4_changes_task_true(command):
 @pytest.mark.parametrize("command", CHANGES_NO)
 def test_c4_changes_task_false(command):
     assert shell.changes_task(command) is False
+
+
+def test_clobber_redirection_is_a_write():
+    assert shell._parse("echo x >| a.py") == [(["echo", "x"], ["a.py"])]
+    assert shell.merges_only("gh pr merge workitem/2026-01-01-alpha >| a.py") is False
 
 
 def test_c4_branch_rename_read_only():
