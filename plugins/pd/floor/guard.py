@@ -158,20 +158,15 @@ def _context(data):
     return directory, root, config, task_ref, store
 
 
-def _cd_landing(words, directory, cdpath_set):
-    """The directory a `cd` or `pushd` with one literal argument lands in, if it exists now; else None. As bash
-    does: `..` drops the logical path's last part (a symlink's own name), the physical path only when that isn't
-    a directory; a bare relative name isn't judged where CDPATH may be set, as bash searches CDPATH first."""
+def _cd_landing(words, directory):
+    """The directory a `cd` or `pushd` with one literal argument lands in, if it exists now; else None."""
     if words[0] not in ("cd", "pushd") or len(words) != 2:
         return None
     target = words[1]
     if target.startswith("-") or any(c in target for c in "$*?[`"):
         return None
-    if cdpath_set and not target.startswith(("/", "~")) and target.split("/")[0] not in (".", ".."):
-        return None
     path = Path(directory) / os.path.expanduser(target)
-    logical = Path(os.path.normpath(path))
-    return logical if logical.is_dir() else path.resolve() if path.is_dir() else None
+    return path.resolve() if path.is_dir() else None
 
 
 def _stays_out_of_other_tasks(landing, root):
@@ -190,40 +185,23 @@ def _mixes_task_change(command, cwd, root):
     adds_worktree = any((shell._git(w) or ("", []))[0] == "worktree" and (shell._git(w)[1][:1] == ["add"]) for w, _ in parsed)
     changing = False
 
-    cdpath_set = "CDPATH" in command or bool(os.environ.get("CDPATH"))
-    certain_ends = (";",)  # a list ended by `&` runs in the background, in a subshell
-    joins = ("&&", "||", "|", "|&")  # and-or lists and pipelines; every other separator ends a list
-
-    def walk(command, directories):
-        """D6: each cd resolves from every directory the earlier ones may leave the shell in, in running order; a
-        cd that may not run in the calling shell (after && or ||, in a pipeline, in a list ended by &) adds its
-        landing to the possible directories instead of replacing them. Returns where the command may leave the shell."""
+    def walk(command, directory):
+        """D6: a static interpretation, not an execution: each cd resolves physically from the earlier ones in text order (eval carries its directory, a `bash -c` does not); returns where the text leaves the shell."""
         nonlocal changing
-        parsed = shell._parse(command, separators=True)
-        before = ";"
-        for i, (words, _, after) in enumerate(parsed):
-            end = next(sep for _, _, sep in parsed[i:] if sep not in joins)
-            certain = before not in joins and after not in ("|", "|&") and end in certain_ends
+        for words, _ in shell._parse(command, nested=False):
             script = shell._script_of(words)
             if script is not None:
-                inner = walk(script[0], directories)
-                landed = inner if script[1] else directories  # a `bash -c` cd stays in its own process
+                landed = walk(script[0], directory)
+                directory = landed if script[1] else directory  # a `bash -c` cd stays in its own process
             elif shell._words_change_task(words):
-                landed = set()
-                for directory in directories:
-                    landing = None if adds_worktree else _cd_landing(words, directory, cdpath_set)
-                    if landing is not None and _stays_out_of_other_tasks(landing, root):
-                        landed.add(landing)
-                    else:
-                        changing = True
-                landed = landed or directories
-            else:
-                landed = directories
-            directories = landed if certain else directories | landed
-            before = after
-        return directories
+                landing = None if adds_worktree else _cd_landing(words, directory)
+                if landing is not None and _stays_out_of_other_tasks(landing, root):
+                    directory = landing
+                else:
+                    changing = True
+        return directory
 
-    walk(command, {Path(cwd)})
+    walk(command, Path(cwd))
     return changing and not all(
         shell._words_read_only(w) and all(x == "/dev/null" for x in t) for w, t in others)
 
