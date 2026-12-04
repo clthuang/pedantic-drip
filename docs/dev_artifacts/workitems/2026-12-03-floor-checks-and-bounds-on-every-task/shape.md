@@ -220,8 +220,10 @@ flowchart LR
     - **The same rule holds for every tool.**
   - **Write, Edit and NotebookEdit:** the target path, at PostToolUse.
   - **Bash:** at PreToolUse, a snapshot of HEAD and of `git status --porcelain=v1 -z --untracked-files=all` with each listed path's mtime and size. At PostToolUse, the edits are:
-    - every path whose entry or stamp differs;
-    - every path in `git diff --name-only -z <HEAD before> <HEAD after>` when HEAD moved, so an edit committed in the same call is seen.
+    - every path whose entry or stamp differs, except one whose mtime and size are unchanged, so only its git status moved (`git add`, a commit: the content was already in the tree, and was charged or exempted when written);
+    - every path in `git diff --name-only -z <HEAD before> <HEAD after>` when HEAD moved, so an edit committed in the same call is seen, except one whose mtime and size equal its PreToolUse entry's and that git status no longer lists after the call: the commit recorded the tree as it was. A path with no PreToolUse entry (clean before: a pull or reset rewrote it) stays an edit, and so does one still listed after (only part of it was committed);
+    - not a path a done check wrote, while its entries chain unbroken: its PreToolUse entry, each check's before and after (the run fact's `wrote`), its PostToolUse entry; anything else touching it in the call breaks the chain and makes it an edit (review@2026-12-04 02:30+08:00#R7 and that pass's QA Q9).
+  - **Why the two exemptions** (decision@2026-12-04 09:06+08:00, qa@2026-12-04 02:30+08:00#Q10 and #Q1): without them, committing after `pd-floor done`, in the same call or later, charged every committed path as an edit and no task could merge.
   - **A change between two calls in one tree** (a background command, an editor, a Bash call made from another tree) is an unattributed edit, found when the tree is next snapshotted.
   - **A task's record is the copy on its own branch:** in the tree where that branch is checked out. Copies on other branches are other files.
   - **Task records produce no edit facts.**
@@ -244,6 +246,8 @@ flowchart LR
 - **D6. With no valid task, Bash runs only read-only and branch commands; and one Bash call runs under one task.**
   - **No valid task:** `shell.read_only` must hold, otherwise the call is refused (fail closed).
   - **A task-changing command** (`cd`, `pushd`, `popd`, `git switch`, `git checkout`, a writing `git symbolic-ref`) can share a call only with read-only commands, so the next call's PreToolUse checks the task it lands on. This includes a command inside a `bash -c`, `sh -c` or `zsh -c` script or an `eval`, which `shell.py` reads recursively.
+    - **Not a task change at the guard** (decision@2026-12-04 09:06+08:00): a `cd` or `pushd` whose one literal argument, resolved from the call's cwd and each earlier `cd` in the call (`~` expanded), lands in the call's own worktree or in no git worktree at all (the git toplevel of the target's nearest existing directory is the call's root, or there is none). A target the guard can't resolve (no argument, `-`, a `$`, a glob) and `popd` stay task changes. Evidence: over 12,139 real commands, the rule as first written refused 46.7%, 2,702 of 3,260 parsed refusals only for a `cd` into the call's own repository (qa@2026-12-04 02:39+08:00#Q1).
+    - **An unreadable call** (`shell.simple_commands` gives None) is refused when its joined text shows a `git switch`, `git checkout` or `git symbolic-ref` (review@2026-12-04 02:30+08:00#R2); a `cd` in it isn't judged, a stated limit.
   - **Rejected:**
     - **Refusing at PostToolUse:** the edit has already happened by then.
     - **Re-deriving the task between a command's parts:** the hook sees the call once, before it runs.
@@ -393,7 +397,8 @@ Transcript (read only): Claude Code JSONL. A usage line has message.usage{input_
   subagents, and workflow subagents under subagents/workflows/<run>/; no usage line lacked gitBranch (D9).
 register(hook_input) at SessionStart: appends session {session, transcript: transcript_path}. Store unreadable or
   unwritable -> a fallback gap {session, transcript, from: now, to: null, reason "store unreadable"} appended to
-  $TMPDIR/pd-floor-gaps.jsonl.
+  $TMPDIR/pd-floor-gaps.jsonl. Every fallback entry names its repository (the store directory's name), and only
+  this repository's entries are read back, since repositories share one $TMPDIR (review@2026-12-04 02:30+08:00#R6).
 Measurement: catch_up() runs inside one FactsStore.locked(), for every file of every known session (from session
   facts and fallback gaps), so a line is counted once even when two readouts run at once (B10). Per file:
   1. Cursor: from_byte = this file's last point's to_byte, else 0; only complete lines are read; one point appended.
@@ -449,8 +454,11 @@ Invariants: never refuses a tool call; never raises into the hook; counts each u
 modules: plugins/pd/floor/shell.py
 CommandReading:
 simple_commands(command) -> [[word]] | None   stdlib shlex (posix, punctuation_chars); splits on ; && || | & and
-  newline. None when shlex fails, or the text holds $( ` <( >( outside single quotes. The script of
-  `bash|sh|zsh -c <script>` and the words after `eval` are read as commands too, recursively.
+  newline. A backslash-newline outside single quotes is removed first, as bash joins the lines. None when shlex
+  fails, or the text holds $( ` <( >( outside single quotes. The script of `bash|sh|zsh -c <script>` and the words
+  after `eval` are read as commands too, recursively.
+joined(command) -> str                        the text with every backslash-newline removed; the text patterns
+  below (and the guard's unreadable-call rule) search it, so a split word still matches.
 read_only(command) -> bool                    D6, B3: every simple command's first word is in READ_ONLY and passes
   its argument rule, and every redirection's target is /dev/null. None -> False.
   READ_ONLY, with the options that write a file or run a command excluded:
@@ -463,7 +471,9 @@ read_only(command) -> bool                    D6, B3: every simple command's fir
         | branch -m or -M with one argument (renames the tree's own branch, as implement-tasks.js:49 does)
   (git switch, checkout -b and worktree add write committed content, which isn't an observed edit's change.)
 changes_task(command) -> bool                 D6: some simple command, at any depth simple_commands reads, is cd,
-  pushd, popd, git switch, git checkout, git symbolic-ref with two ref arguments, or git branch -m or -M with one argument.
+  pushd, popd, git switch, git checkout (not `git checkout [<tree-ish>] -- <path>...`, which restores files),
+  git symbolic-ref with two ref arguments, or git branch -m or -M with one argument. Context-free: the guard
+  narrows cd and pushd by where they land (D6).
 merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
   gh pr merge [<branch>] [flags], `pr merge` being gh's first two words once -R or --repo and its value are set
     aside (`gh pr comment 5 --body pr merge` is no merge form): the head is <branch>, or with none the branch
@@ -472,15 +482,28 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
     another repository").
   git [-C dir] merge [opts] <ref>...: only when the branch checked out in that directory is base; each ref other
     than base and <remote>/<base> is a head.
-  The text matches \bgh\s+(.*\s)?pr\s+merge\b or \bgit\s+(-C\s+\S+\s+)?merge(?![\w-]) but no top-level command of
-    either form is found -> Refused("merge: unreadable form"). git merge-base, merge-tree, merge-file and merge-index
-    are other subcommands, not merges (qa@2026-12-03 23:56+08:00#Q2).
+  Every occurrence in joined(command) of GH_MERGE_TEXT \bgh\s+(?:(?!\bgh\b).)*?\bpr\s+merge\b (one match per gh)
+    and of GIT_MERGE_TEXT \bgit\s+(-C\s+\S+\s+)?merge(?![\w-]) must be one that a top-level form above read; a read
+    git merge counts only when its own words match GIT_MERGE_TEXT (`git --no-pager merge` can't offset a nested
+    match). More occurrences than reads -> Refused("merge: unreadable form"), so a nested merge can't hide beside a
+    read one (review@2026-12-04 02:30+08:00#R3). git merge-base, merge-tree, merge-file and merge-index are other
+    subcommands, not merges (qa@2026-12-03 23:56+08:00#Q2).
 merges_only(command) -> bool                  B6: every simple command is a merge form merges reads, or read-only,
   and every redirection's target is /dev/null: a merge merges approved may then run without a task.
   Left out: git push <remote> <x>:<base> (pd merges through PRs); merges inside a script the command runs;
     GitHub web merges (the owner's own action, no hook runs); git pull (merges the branch's own upstream).
   Left out of every reading: commands that an interpreter or script runs (python3 x.py), other than the -c
   scripts above; a Bash call's writes outside cwd's tree reach the facts as that tree's drift.
+Limits (decision@2026-12-04 09:06+08:00). A misread form in "left out" is a backlog line, not a blocker
+  (backlog 2026-12-04-floor-command-reader-left-out):
+  Read: top-level simple commands and the -c and eval scripts above, as posix shlex splits them after joined().
+  Refused (fail closed): merge text no read form accounts for, an argument's or a heredoc's included (backlog
+    2026-12-04-floor-merges-merge-text-inside); an unreadable call showing git switch, checkout or symbolic-ref
+    text (the guard); a merge by number, URL or another repository.
+  Left out (not judged): words split by quotes or escapes (`g\it`, `"git"`, `git sw""itch`); a # comment ending in
+    a backslash, which this reader joins and bash doesn't; merges through --git-dir or --work-tree, and a nested
+    `git -C <dir> --no-pager merge`; base moved without a merge (git branch -f, git fetch . x:base, git update-ref,
+    git push); a cd inside an unreadable call; what an interpreter runs; writes outside cwd's tree (drift).
 ```
 
 ```text
@@ -497,12 +520,15 @@ Judgement. Derived from facts; fixtures supply the facts directly, naming their 
   capped(task, check) = its last three rounds all failed
 start(task_ref | None) -> Verdict      B3: None -> "no task"; record Unreadable -> refused; start_problems -> refused
 done(task_ref) -> Verdict              B4, B5, B11, B12, in this order:
-  1. start(task_ref) fails -> refused with its problems
+  1. start(task_ref) fails -> refused with its problems; the record has no status line -> refused, "status: the
+     record has no status line" (step 5 can only replace one: review@2026-12-04 02:30+08:00#R9)
   2. log_problems -> refused, naming the line; check_problems -> refused, naming the line
   3. no listed check -> refused, "checks: none listed"
   4. each listed check in order:
      capped -> refused, "<check>: cap: three failed rounds, no independent assessment since"
-     with a command: `bash -c <command>` in the task's root; a run fact; exit != 0 -> refused, "<check>: exit <n>"
+     with a command: `bash -c <command>` in the task's root; a run fact {check, exit, wrote: {path: [entry
+       before, entry after]}} for each path whose git status entry (facts.tree_paths) the command changed (D5's
+       check exemption reads it); exit != 0 -> refused, "<check>: exit <n>"
      without: the latest counting result for it written after max(last_edit, last_reopen):
        none -> "<check>: no result since the last edit"; fail -> "<check>: fail"; not independent -> "<check>: independence"
   5. all pass -> record status set to done, a status fact {to: done, by: done-check}, tokens.write_record
@@ -520,12 +546,17 @@ Invariants: the done check never takes an executor's result for a check with a c
 
 ```text
 modules: plugins/pd/floor/floor-guard.sh, plugins/pd/floor/guard.py
-Registration: SessionStart, matcher startup|resume|clear|compact; PreToolUse and PostToolUse, matcher
-  Write|Edit|NotebookEdit|Bash.
+Registration: SessionStart, matcher startup|resume|clear|compact; PreToolUse, PostToolUse and PostToolUseFailure,
+  matcher Write|Edit|NotebookEdit|Bash. The PreToolUse hook carries "onFailure": "block", so a hook that times out
+  or can't start refuses the call (shape.md, "Fail closed"). Probed on Claude Code 2.1.335 (qa@2026-12-04
+  02:39+08:00): a hook past its timeout, and a missing executable, let the call run without the field and refuse it
+  with it; `echo one > a.txt; false` fires PostToolUseFailure and no PostToolUse.
   pd: plugins/pd/hooks/hooks.json runs ${CLAUDE_PLUGIN_ROOT}/hooks/floor-guard.sh for each, a wrapper whose one
   command is exec "$(dirname "$0")/../floor/floor-guard.sh"; README_FOR_DEV.md's hooks table lists it (D1).
-  Standalone: the same three events and matchers in the project's .claude/settings.json, running
+  Standalone: the same four events, matchers and onFailure in the project's .claude/settings.json, running
   <floor dir>/floor-guard.sh, from `pd-floor settings`.
+  Known limit: a call that ends with no Post event at all (interrupted) leaves its pending snapshot; its edits
+  reach the facts as unattributed drift at the tree's next snapshot (backlog 2026-12-04-floor-interrupted-call-edits-bash).
 HookInput (read): hook_event_name, session_id, transcript_path, cwd, agent_id (subagents only), tool_name,
   tool_input, tool_use_id.
 floor-guard.sh: set -uo pipefail; trap '' PIPE. For Write, Edit and NotebookEdit it always runs guard.py (D11).
@@ -537,6 +568,7 @@ floor-guard.sh: set -uo pipefail; trap '' PIPE. For Write, Edit and NotebookEdit
 GuardDecision: PreToolUse exit 0 allows; exit 2 with the Verdict message on stderr refuses, and appends a refusal
   fact. PostToolUse exits 2 to report a malformed decision-log line a Bash call wrote, or a guard failure naming
   what went unrecorded (the call has run).
+  PostToolUseFailure is PostToolUse: the call ran, so its edits and record writes are recorded the same way.
   SessionStart always exits 0.
 guard.py, per event; each step in its own try. A failing check step refuses (fail closed); a failing register
   step never refuses (B10):
@@ -549,7 +581,10 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
     Bash: shell.merges -> checks.merge for each head, or the Refused part;
           checks.start fails for cwd's task, not shell.read_only, and not an approved merge (merges found heads,
           checks.merge passed each, and shell.merges_only) -> refused with start's part;
-          shell.changes_task and some other simple command not read-only -> refused, "one task per call";
+          a task-changing simple command (shell.changes_task's reading, less D6's cd and pushd that stay in the
+          call's own worktree or leave every git tree) beside some other simple command not read-only, or an
+          unreadable command whose joined text matches \bgit\s+(-C\s+\S+\s+)?(switch|checkout|symbolic-ref)\b ->
+          refused, "one task per call";
           snapshot the tree to pending/<tool_use_id>
     Write | Edit | NotebookEdit: the target's task (D2); a task record -> checks.record_write(before,
           record.apply_edit(...)); any other path -> checks.start must pass
@@ -557,7 +592,8 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
     Write | Edit | NotebookEdit: a task record -> counting write facts for new result lines and log entries,
           a status fact when status leaves done, or to open when ## Checks changes while done; an observed
           path -> an edit fact
-    Bash: observed paths that differ from pending/<tool_use_id>, or that the moved HEAD's diff lists -> edit facts
+    Bash: observed paths that differ from pending/<tool_use_id>, or that the moved HEAD's diff lists, less D5's
+          exemptions (status-only changes, committed unchanged paths, a done check's own output) -> edit facts
           (writer); differences between the tree's previous snapshot and pending/<tool_use_id> -> "unattributed"
           edit facts (none at a tree's first snapshot); each task record among the changed paths or the drift -> new result lines and entries as
           non-counting write facts, a status fact as for Write and Edit, and log_problems reported (exit 2); then
@@ -602,7 +638,7 @@ Notes without evidence yet, so no mechanism:
 
 **Cross-file invariants:**
 - **The floor imports nothing outside `plugins/pd/floor/`.** Proof: Test strategy's copy test.
-- **pd's hooks.json registers the floor on exactly the events and matchers `pd-floor settings` prints.** Proof: a test compares them.
+- **pd's hooks.json registers the floor on exactly the events, matchers and onFailure values `pd-floor settings` prints.** Proof: a test compares them.
 - **Today's code and tests are untouched.** Proof: `git diff --quiet $(git merge-base HEAD main) -- plugins/pd scripts validate.sh ':(exclude)plugins/pd/floor' ':(exclude)plugins/pd/hooks/hooks.json' ':(exclude)plugins/pd/hooks/floor-guard.sh' ':(exclude)plugins/pd/README.md'` exits 0, `git diff $(git merge-base HEAD main) -- plugins/pd/README.md` changes only the Hooks row (`| Hooks | 9 |` to `| Hooks | 10 |`, which today's `test_registration_docs.py` test_c5 requires of a new hook), and `bash scripts/test-all.sh` passes (B9).
 
 ### Test strategy
@@ -644,4 +680,4 @@ Notes without evidence yet, so no mechanism:
     - **`test_floor_installed_pd.py`:** runs the hook-driven suites, `test_floor_guard.py` and `test_floor_scenarios.py`, through each command pd's `hooks.json` registers for that event and matcher, pd's own hooks included, in order, with `CLAUDE_PLUGIN_ROOT=plugins/pd` in an active project. Every B<n> has a hook-driven case in those files, so each holds beside today's hooks.
     - **Today's checks and tests pass unchanged, proved once at Verify:** their suites pass, and `git diff --quiet $(git merge-base HEAD main) -- plugins/pd scripts validate.sh ':(exclude)plugins/pd/floor' ':(exclude)plugins/pd/hooks/hooks.json' ':(exclude)plugins/pd/hooks/floor-guard.sh' ':(exclude)plugins/pd/README.md'` exits 0, and the README's diff is its Hooks row only (the cross-file invariant).
     - **The fast path:** in a project without `floor_checks`, the hook exits 0 and no `~/.claude/pd/floor/` directory appears, a fact true only on the fast path.
-  - **The done-then-merge sequence:** `pd-floor done` run through the Bash hooks leaves no edit fact after the done status fact, and `gh pr merge <branch>` is then allowed.
+  - **The done-then-merge sequence:** `pd-floor done` run through the Bash hooks leaves no edit fact after the done status fact, and `gh pr merge <branch>` is then allowed; so does `pd-floor done` with a check that writes a non-ignored file, followed by `git add -A && git commit` through Bash, in the same call or the next.
