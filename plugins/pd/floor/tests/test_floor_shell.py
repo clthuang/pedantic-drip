@@ -108,13 +108,16 @@ def test_c6_git_merge_into_base(repo):
     "echo a # don't\necho x > f # it's",
     "echo $'\\'' > f #'",
     "echo x >& ²", "echo x >& ١", "echo x <& ²",
+    "echo ${v:- #x} > f", "echo ${v:- #}; echo y > f",  # inside ${...} a word-start # is data, not a comment
+    "echo a \\\n# don't\necho x > f # it's",  # a line continuation keeps the boundary before the comment
 ])
 def test_the_reader_never_grants_an_exemption_to_a_write_it_misreads(command):
     assert shell.read_only(command) is False
     assert shell.merges_only("gh pr merge workitem/2026-01-01-alpha\n" + command) is False
 
 
-@pytest.mark.parametrize("command", ["echo x >&2", "echo x 2>&1", "echo x >&-", "cat <&0", "ls # it's fine\nls"])
+@pytest.mark.parametrize("command", ["echo x >&2", "echo x 2>&1", "echo x >&-", "cat <&0", "ls # it's fine\nls",
+                                     "ls ${HOME}", "echo ${v#x} # c", 'echo "${v:-x}"'])
 def test_descriptor_duplications_and_comments_stay_read_only(command):
     assert shell.read_only(command) is True
 
@@ -122,3 +125,8 @@ def test_descriptor_duplications_and_comments_stay_read_only(command):
 def test_a_comment_is_not_a_command_and_hides_nothing():
     assert shell.simple_commands("echo a # don't\ngit switch b # it's") == [["echo", "a"], ["git", "switch", "b"]]
     assert shell._parse("echo a\\ #x > f") == [(["echo", "a #x"], ["f"])]  # an escaped space does not start a comment
+
+
+def test_only_an_ascii_number_before_a_redirection_is_its_descriptor():
+    assert shell._parse("echo ² > f") == [(["echo", "²"], ["f"])]
+    assert shell._parse("echo 2> f") == [(["echo"], ["f"])]

@@ -343,3 +343,12 @@ def test_a_wrapper_or_task_change_keeps_its_own_redirection_a_write(repo, make_r
                     f"{switch} && echo x &>| a.py", f"{switch} && echo x >&| a.py"):
         r = bash_call(command, repo.path)
         assert r.pre_exit == 2 and "one task per call" in r.pre_stderr, command
+
+
+def test_a_write_the_reader_could_misread_is_refused_without_a_task(repo, home, bash_call):
+    repo.git("switch", "-q", "main")
+    for command in ("echo a # don't\necho x > f # it's", "echo x >& ²", "echo ${v:- #x} > f",
+                    "echo ${v:- #}; echo y > f"):
+        r = bash_call(command, repo.path)
+        assert r.pre_exit == 2 and "no task" in r.pre_stderr and not r.ran, command
+        assert not (repo.path / "f").exists() and not (repo.path / "²").exists(), command

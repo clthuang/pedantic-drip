@@ -287,3 +287,14 @@ def test_a_measured_subagent_report_that_disappears_is_an_unreadable_gap(repo, h
     agent.path.unlink()  # usage appended after the last read is lost with it
     use = tokens.token_use(FRESH)
     assert use["total"] == 3 and reasons(use) == UNREADABLE
+
+
+def test_a_measured_subagent_report_whose_directory_becomes_a_file_is_an_unreadable_gap(
+        repo, home, transcript, monkeypatch):
+    tr, agent = session_with_agent(repo, transcript, monkeypatch)
+    assert tokens.token_use(FRESH)["total"] == 3 and reasons(tokens.token_use(FRESH)) == []
+    subagents = agent.path.parent
+    shutil.rmtree(subagents)
+    subagents.write_text("x")  # the report's path now fails with NotADirectoryError, not FileNotFoundError
+    use = tokens.token_use(FRESH)
+    assert use["total"] == 3 and reasons(use) == UNREADABLE
