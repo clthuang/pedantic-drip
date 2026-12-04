@@ -70,8 +70,8 @@ def _session_files(transcript):
     subagents = Path(transcript).with_suffix("") / "subagents"
     try:
         subagents.stat()  # is_dir() would read an unlistable session directory as no subagents
-    except (FileNotFoundError, NotADirectoryError):
-        return files, listed
+    except (FileNotFoundError, NotADirectoryError):  # no subagents: listed, as an empty directory is
+        return files, [subagents]
     except OSError:
         return files + [subagents], listed
     if subagents.is_dir():
@@ -177,12 +177,13 @@ def _catch_up(path):
         files, listed = _session_files(transcript)
         for file in files:
             _read_file(path, store, seen, session, file, known_gaps)
-        for directory in listed:  # a directory listed again closes its earlier "unreadable" gap, as a later point does
-            if ("unreadable", str(directory), 0) in known_gaps and not any(
-                    f["kind"] == "point" and f["file"] == str(directory) for f in store):
+        for directory in listed:  # a directory listed again closes its open "unreadable" gap, as a later point does
+            pts = [f for f in store if f["kind"] == "point" and f["file"] == str(directory)]
+            cursor = pts[-1]["to_byte"] if pts else 0  # each outage files its gap at the cursor, as _read_file does
+            if ("unreadable", str(directory), cursor) in known_gaps:
                 store.extend(facts.append_to(path, {"kind": "point", "session": session, "file": str(directory),
-                                                    "from_byte": 0, "to_byte": 1, "seen": {}, "tasks": [],
-                                                    "counted": {}}))
+                                                    "from_byte": cursor, "to_byte": cursor + 1, "seen": {},
+                                                    "tasks": [], "counted": {}}))
     return store
 
 
