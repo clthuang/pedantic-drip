@@ -120,6 +120,14 @@ def _run_command(command, root):
     return subprocess.run(["bash", "-c", command], cwd=root).returncode
 
 
+def _head(root):
+    """HEAD's full commit ID; a failed read is Unreadable, never an equal revision."""
+    code, out = facts._git(root, "rev-parse", "HEAD")
+    if code != 0 or not out.strip():
+        raise facts.Unreadable(f"git rev-parse HEAD failed in {root}")
+    return out.strip()
+
+
 def _check_result(task_id, check, task_facts):
     last_edit = max((i for i, f in task_facts if f["kind"] == "edit"), default=-1)
     after = max(last_edit, _last_reopen(task_facts))
@@ -158,12 +166,13 @@ def _done(task_ref):
         if _capped(task_facts, check.name, check.command is not None):
             return _refuse(task_id, CAP_PART, check.name)
         if check.command is not None:
-            before = facts.tree_paths(task_ref.root)
+            before, head_before = facts.tree_paths(task_ref.root), _head(task_ref.root)
             code = _run_command(check.command, task_ref.root)
-            after = facts.tree_paths(task_ref.root)
+            after, head_after = facts.tree_paths(task_ref.root), _head(task_ref.root)
             # what the command wrote, each path's entry before and after: its own, not an edit, while untouched since
             wrote = {p: [before.get(p), after.get(p)] for p in set(before) | set(after) if before.get(p) != after.get(p)}
-            facts.append({"kind": "run", "task": task_id, "check": check.name, "exit": code, "wrote": wrote})
+            facts.append({"kind": "run", "task": task_id, "check": check.name, "exit": code,
+                          "heads": [head_before, head_after], "wrote": wrote})
             if code != 0:
                 return _refuse(task_id, f"exit {code}", check.name)
         else:

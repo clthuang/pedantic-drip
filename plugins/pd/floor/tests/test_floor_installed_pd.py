@@ -11,16 +11,17 @@ from conftest import FLOOR_DIR
 PD_ROOT = FLOOR_DIR.parent
 REPO_ROOT = PD_ROOT.parents[1]
 WRAPPER_COMMAND = "${CLAUDE_PLUGIN_ROOT}/hooks/floor-guard.sh"
-HOOK_FILES = ["test_floor_guard.py", "test_floor_scenarios.py"]
+HOOK_FILES = ["test_floor_guard.py", "test_floor_scenarios.py", "test_floor_verify_rulings.py"]
 
 
-def matchers_by_event(config):
-    """{event: [matcher, ...]} for every hooks.json entry that runs the floor wrapper."""
+def floor_hooks(config, command):
+    """{event: [(matcher, onFailure), ...]} for every entry's hook that runs `command`."""
     found = {}
     for event, entries in config["hooks"].items():
         for entry in entries:
-            if any(h["command"] == WRAPPER_COMMAND for h in entry["hooks"]):
-                found.setdefault(event, []).append(entry.get("matcher"))
+            for h in entry["hooks"]:
+                if h["command"] == command:
+                    found.setdefault(event, []).append((entry.get("matcher"), h.get("onFailure")))
     return found
 
 
@@ -28,19 +29,20 @@ def test_c1_hooks_json_registers_what_settings_prints(floor_cli):
     pd_config = json.loads((PD_ROOT / "hooks" / "hooks.json").read_text())
     code, out, err = floor_cli("settings", FLOOR_DIR)
     assert code == 0, err
-    printed = {event: [e["matcher"] for e in entries] for event, entries in json.loads(out)["hooks"].items()}
-    registered = matchers_by_event(pd_config)
+    printed = floor_hooks(json.loads(out), f"{FLOOR_DIR}/floor-guard.sh")
+    registered = floor_hooks(pd_config, WRAPPER_COMMAND)
     assert registered == printed
-    assert printed == {"SessionStart": ["startup|resume|clear|compact"],
-                       "PreToolUse": ["Write|Edit|NotebookEdit|Bash"],
-                       "PostToolUse": ["Write|Edit|NotebookEdit|Bash"]}
+    tools = "Write|Edit|NotebookEdit|Bash"
+    assert printed == {"SessionStart": [("startup|resume|clear|compact", None)],
+                       "PreToolUse": [(tools, "block")], "PostToolUse": [(tools, None)],
+                       "PostToolUseFailure": [(tools, None)]}
     assert "Stop" not in registered and "SubagentStop" not in registered
     for script in (PD_ROOT / "hooks" / "floor-guard.sh", FLOOR_DIR / "floor-guard.sh"):
         assert script.exists() and os.access(script, os.X_OK), script
     readme = (REPO_ROOT / "README_FOR_DEV.md").read_text()
-    assert re.search(r"^\| `floor-guard` \|", readme, re.M)
+    assert re.search(r"^\| `floor-guard` \|.*PostToolUseFailure", readme, re.M)
     unreleased = (REPO_ROOT / "CHANGELOG.md").read_text().split("## [Unreleased]")[1].split("\n## [")[0]
-    assert "floor-guard" in unreleased
+    assert any("floor-guard" in line and "PostToolUseFailure" in line for line in unreleased.splitlines())
 
 
 def test_c2_hook_driven_suites_hold_beside_pds_hooks(tmp_path):

@@ -158,13 +158,43 @@ def _context(data):
     return directory, root, config, task_ref, store
 
 
-def _mixes_task_change(command):
+def _cd_landing(words, directory):
+    """The directory a `cd` or `pushd` with one literal argument lands in, if it exists now; else None."""
+    if words[0] not in ("cd", "pushd") or len(words) != 2:
+        return None
+    target = words[1]
+    if target.startswith("-") or any(c in target for c in "$*?[`"):
+        return None
+    path = Path(directory) / os.path.expanduser(target)
+    return path.resolve() if path.is_dir() else None
+
+
+def _stays_out_of_other_tasks(landing, root):
+    """D6: a landing in the call's own worktree, or in no git tree at all, changes no task."""
+    top = _toplevel(landing)
+    return top is None or Path(top).resolve() == Path(root).resolve()
+
+
+def _mixes_task_change(command, cwd, root):
     parsed = shell._parse(command)
     if parsed is None:  # unreadable: a call that may change the task can't be told apart, so it is refused
         return bool(shell.TASK_CHANGE_TEXT.search(shell.joined(command)))
     wrappers = lambda w: (os.path.basename(w[0]) in shell.SHELLS and "-c" in w[1:]) or w[0] == "eval"
     others = [(w, t) for w, t in parsed if not wrappers(w) and not shell._words_change_task(w)]
-    return any(shell._words_change_task(w) for w, _ in parsed) and not all(
+    # `git worktree add` may create the directory a cd lands in as another worktree; a script's own cds
+    # come after the outer commands in `parsed`, so their order is unknown: both keep every cd a task change
+    adds_worktree = any((shell._git(w) or ("", []))[0] == "worktree" and (shell._git(w)[1][:1] == ["add"]) for w, _ in parsed)
+    outer = len(shell._parse(command, nested=False))
+    directory, changing = Path(cwd), False
+    for i, (words, _) in enumerate(parsed):
+        if not shell._words_change_task(words):
+            continue
+        landing = None if adds_worktree or i >= outer else _cd_landing(words, directory)
+        if landing is not None and _stays_out_of_other_tasks(landing, root):
+            directory = landing
+        else:
+            changing = True
+    return changing and not all(
         shell._words_read_only(w) and all(x == "/dev/null" for x in t) for w, t in others)
 
 
@@ -181,7 +211,7 @@ def _pre_bash(data, root, config, task_ref, store):
     approved_merge = bool(found) and shell.merges_only(command)  # an approved merge needs no task on base
     if not started.ok and not approved_merge and not shell.read_only(command):
         return started
-    if _mixes_task_change(command):
+    if _mixes_task_change(command, data["cwd"], root):
         return _refusal(task_ref, "one task per call")
     snapshot = _snapshot(root, task_ref.record_path if task_ref else None)
     snapshot.update(root=str(root), task=task_ref.id if task_ref else None, facts_before=len(store),
@@ -255,12 +285,22 @@ def post_file(data):
     return 0
 
 
-def _check_output(path, runs, before, after):
-    """True when only this call's done checks changed `path`: its entries chain from before, through each check
-    that wrote it, to after, so nothing else touched it in between."""
-    states = [entries for wrote in runs for entries in [wrote.get(path)] if entries]
-    chain = [before.get(path)] + [entry for pair in states for entry in pair] + [after.get(path)]
-    return bool(states) and all(chain[i] == chain[i + 1] for i in range(0, len(chain), 2))
+def _stamp(entry):
+    """[mtime_ns, size] of a tree_paths entry, ignoring git status; None (clean) for a path status doesn't list."""
+    return entry and entry[:2]
+
+
+def _unchanged_since(path, root, runs, before, after, partly_committed):
+    """True when only this call's done checks touched `path`: its stamp chains from PreToolUse, through each
+    check that wrote it, to PostToolUse, so nothing else did in between (D5). A path a commit took in part,
+    still listed by status, is not: the commit delivered content done never checked."""
+    if partly_committed:
+        return False
+    chain = [_stamp(before.get(path))]
+    for wrote in runs:
+        chain += [_stamp(entry) for entry in wrote.get(path, [])]
+    chain.append(_stamp(after[path]) if path in after else facts._stamp(root, path))
+    return all(chain[i] == chain[i + 1] for i in range(0, len(chain), 2))
 
 
 def post_bash(data):
@@ -278,13 +318,18 @@ def post_bash(data):
     saved = _load(_tree_file(root))
     problems = []
     if task:
-        changed = _differing(pending["paths"], after["paths"])
+        changed, committed = _differing(pending["paths"], after["paths"]), []
         if after["head"] != pending["head"] and after["branch"] == pending["branch"]:
             diff = _git_required(root, "diff", "--name-only", "-z", pending["head"], after["head"])
-            changed += [p for p in diff.split("\0") if p]
-        runs = [f.get("wrote", {}) for f in store[pending["facts_before"]:] if f["kind"] == "run" and f["task"] == task]
+            committed = [p for p in diff.split("\0") if p]
+        run_facts = [f for f in store[pending["facts_before"]:] if f["kind"] == "run" and f["task"] == task]
+        # the exception holds only when every done-command run started and ended at the call's own HEAD
+        one_revision = all(f.get("heads") == [pending["head"]] * 2 for f in run_facts)
+        wrote = [f.get("wrote", {}) for f in run_facts]
         _edit_facts(data, root, writer, task,
-                    [p for p in changed if not _check_output(p, runs, pending["paths"], after["paths"])])
+                    [p for p in set(changed + committed)
+                     if not one_revision or not _unchanged_since(
+                         p, root, wrote, pending["paths"], after["paths"], p in committed and p in after["paths"])])
         if saved and saved["branch"] == pending["branch"] and saved.get("task") == task:
             _edit_facts(data, root, "unattributed", task, _differing(saved["paths"], pending["paths"]))
             _record_facts(data, "unattributed", task, saved["record"], pending["record"], False)
@@ -323,9 +368,11 @@ def main():
             return pre(data)
         if event == "PostToolUse":
             return post_file(data) if data["tool_name"] in FILE_TOOLS else post_bash(data)
+        if event == "PostToolUseFailure":  # a failed command still ran; a failed file tool wrote nothing (JR3)
+            return 0 if data["tool_name"] in FILE_TOOLS else post_bash(data)
     except Exception as e:  # fail closed before a call; after it, say what went unrecorded
         print(f"floor: no task: guard failed ({type(e).__name__}: {e})", file=sys.stderr)
-        if event in ("PreToolUse", "PostToolUse"):
+        if event in ("PreToolUse", "PostToolUse", "PostToolUseFailure"):
             return 2
     return 0
 

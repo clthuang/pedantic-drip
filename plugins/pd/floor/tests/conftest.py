@@ -367,7 +367,8 @@ def bash_call(hook):
         r = subprocess.run(["bash", "-c", command], cwd=str(cwd), env={**os.environ, "CLAUDECODE": "1"},
                            capture_output=True, text=True)
         resp = {"stdout": r.stdout, "stderr": r.stderr, "exit_code": r.returncode}
-        post = hook("PostToolUse", {**base, "tool_response": resp}, commands, cwd=cwd, agent_id=agent_id)
+        event = "PostToolUse" if r.returncode == 0 else "PostToolUseFailure"  # Claude Code's event for a failed command
+        post = hook(event, {**base, "tool_response": resp}, commands, cwd=cwd, agent_id=agent_id)
         return _result(pre, True, r.returncode, r.stdout, r.stderr, post)
     return call
 

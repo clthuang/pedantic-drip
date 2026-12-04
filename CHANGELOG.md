@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`floor-guard` hook.** pd registers the floor's hook (`plugins/pd/floor/`) through a wrapper on SessionStart, PreToolUse and PostToolUse; projects without `floor_checks` pass through.
+- **`floor-guard` hook.** pd registers the floor's hook (`plugins/pd/floor/`) through a wrapper on SessionStart, PreToolUse, PostToolUse and PostToolUseFailure; projects without `floor_checks` pass through.
 
 ### Fixed
 

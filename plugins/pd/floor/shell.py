@@ -18,7 +18,8 @@ BRANCH_WRITERS = {"-d", "-D", "-m", "-M", "-c", "-C", "--delete", "--move", "--c
 GH_VALUE_FLAGS = {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"}
 GIT_MERGE_VALUE_FLAGS = {"-m", "-s", "-X", "-F", "--into-name"}
 GH_MERGE_TEXT = re.compile(r"\bgh\s+(?:(?!\bgh\b).)*?\bpr\s+merge\b")  # one match per gh, so occurrences can be counted
-TASK_CHANGE_TEXT = re.compile(r"\b(cd|pushd|popd)\b|\bgit\b.*\b(switch|checkout|symbolic-ref|branch)\b")
+# an unreadable call is refused only for these; a cd in it isn't judged (D6's stated limit)
+TASK_CHANGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?(switch|checkout|symbolic-ref)\b")
 GIT_MERGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?merge(?![\w-])")
 
 
@@ -173,7 +174,7 @@ def _words_change_task(words):
         return False
     sub, args = git
     if sub in ("switch", "checkout"):
-        return True
+        return sub == "switch" or "--" not in args  # `git checkout [<tree-ish>] -- <path>...` restores files
     if sub == "symbolic-ref":
         return len(_positional(args)) == 2
     return sub == "branch" and bool({"-m", "-M"} & set(args)) and len(_positional(args)) == 1
