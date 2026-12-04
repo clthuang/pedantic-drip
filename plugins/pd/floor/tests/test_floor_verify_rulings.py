@@ -272,3 +272,24 @@ def test_c11_a_split_merge_inside_a_script_is_unreadable(repo):
     repo.git("switch", "-q", "main")
     for command in (f'bash -c "git \\\nmerge -q {BETA_BRANCH}"', f'bash -c "gh pr \\\nmerge {BETA_BRANCH}"'):
         assert shell.merges(command, repo.path, "main") == shell.Refused("merge: unreadable form")
+
+
+# ---- C7 extended: the same cd rule inside bash -c and eval --------------------------------------
+
+@pytest.mark.parametrize("wrapper", ["bash -c '{}'", "eval '{}'"])
+def test_c7b_a_cd_inside_a_script_that_stays_in_the_call_runs(repo, home, make_record, bash_call, wrapper):
+    put_alpha(repo, make_record, ALL_TRUE)
+    (repo.path / "sub").mkdir()
+    for script, written in (("cd . && echo x > f", repo.path / "f"), ("cd sub && echo y > g", repo.path / "sub" / "g")):
+        r = bash_call(wrapper.format(script), repo.path)
+        assert r.pre_exit == 0 and r.ran, r.pre_stderr
+        assert written.exists(), script
+
+
+@pytest.mark.parametrize("wrapper", ["bash -c '{}'", "eval '{}'"])
+def test_c8b_a_cd_inside_a_script_into_another_task_is_refused(repo, home, make_record, bash_call, wrapper):
+    put_alpha(repo, make_record, ALL_TRUE)
+    beta = repo.worktree(BETA_BRANCH)
+    r = bash_call(wrapper.format(f"cd {beta} && echo x > f"), repo.path)
+    assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
+    assert not (beta / "f").exists()
