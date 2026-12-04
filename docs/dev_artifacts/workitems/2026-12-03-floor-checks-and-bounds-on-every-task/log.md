@@ -920,3 +920,17 @@ Stage: production
 Scope: cycle 2, R1-R5 of review@2026-12-04 10:36+08:00 and the edit that answered them (git diff 475a29aa..51f35719 -- shape.md plan.md). R2-R5 resolved: shape.md:253 and plan.md:319 (an existing cd target; git worktree add keeps every cd a task change; the new-gamma case); shape.md:575 and plan.md:312 (failed file tools record nothing); shape.md:224 (C3(b) chains); plan.md:305-313 (test_c4_settings in Task 13). Carried: review@2026-12-04 10:36+08:00#R1 not resolved, because the stated limit was broader than D5's rule: a clean path overwritten with an equal stamp is still charged, only an already-listed path escapes; narrowed in the answer to this entry, and its Rejects line stands for the owner.
 - R6 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:224 — an executor's edit committed before a done check in the same call chains "clean" -> "clean" (PreToolUse, then the check's before) and goes uncharged: `printf 'value = 123\n' > a.py && git add a.py && git commit -qm edit && pd-floor done && git add -A && git commit -qm done`, with a unit check appending to a.py.
 Closes: review@2026-12-04 10:36+08:00#R2, review@2026-12-04 10:36+08:00#R3, review@2026-12-04 10:36+08:00#R4, review@2026-12-04 10:36+08:00#R5
+
+## 2026-12-04 10:46+08:00 review design scoped — codex (fallback: no)
+Verdict: changes requested (1 new blocker). Commit: 1234c377.
+Stage: production
+Scope: cycle 3 (the last), review@2026-12-04 10:42+08:00#R6 and the stamp limit's wording, against git diff 51f35719..1234c377 -- shape.md plan.md. R6 resolved: shape.md:224 compares HEAD blobs, shape.md:533 records both heads, plan.md:317 adds the exact case. The stamp limit's wording now matches D5 (shape.md:229); review@2026-12-04 10:36+08:00#R1's Rejects line stands for the owner.
+- R7 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:224 — the clean-to-clean link compares blobs only, so a committed mode change passes: `chmod +x a.py && git add a.py && git commit -qm mode && pd-floor done && git add -A && git commit -qm done` (core.filemode=true, a writing check) leaves rev with no edit fact. Probe (git 2.54.0): commit 91a69d3d changes plugins/pd/hooks/pd-stop-gate.sh 100644 -> 100755 with the same blob 6dd35bf0, and git diff lists the path.
+Closes: review@2026-12-04 10:42+08:00#R6
+
+## 2026-12-04 10:46+08:00 capped
+Deferred:
+- the Task 13 joint review's blocker R7 (review@2026-12-04 10:46+08:00) after three review cycles (5, then 1 new plus the carried stamp limit, then 1 new); each cycle's answer to D5's chain rule raised the next cycle's finding in the same rule: a status-only exemption, then a clean-to-clean link, then the identity that link compares. review@2026-12-04 10:36+08:00#R1 (equal-stamp overwrite of an already-listed path) waits on the owner's ruling on its rejection. Frozen in this commit before any reaction; an independent assessor proposes one operation, applied without the owner (decision@2026-12-03 12:07+08:00 in the roadmap).
+Follow-ups: none
+Decisions: none
+Assumptions: none
