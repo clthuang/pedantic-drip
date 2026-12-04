@@ -399,3 +399,10 @@ def test_q16_a_literal_directory_whose_targets_agree_runs(repo, home, make_recor
     r = bash_call("cd plain && echo x > f", repo.path)
     assert r.pre_exit == 0 and r.ran, r.pre_stderr
     assert (repo.path / "plain" / "f").read_text() == "x\n"
+
+
+def test_r4_quoted_punctuation_before_a_filename_is_one_argument(repo, home, bash_call):
+    assert shell.simple_commands("grep -F '|' f.py") == [["grep", "-F", "|", "f.py"]]
+    assert shell.read_only("grep -F '|' f.py") and not shell.read_only("echo x '|' > f.py")
+    r = bash_call("grep -F '|' plugins/pd/floor/shell.py", repo.path)  # no task: allowed only as read-only
+    assert r.pre_exit == 0 and r.ran, r.pre_stderr

@@ -86,3 +86,46 @@ def test_q7_an_unlistable_session_directory_is_a_gap(repo, home, transcript, mon
         session_dir.chmod(0o755)
     assert use["total"] == 1
     assert [g["reason"] for g in use["gaps"]] == ["unreadable"]
+
+
+# ---- Verify pass 4: R1-R4 -----------------------------------------------------------------------
+
+def test_r1_a_failed_branch_listing_does_not_write_the_installation_fact(repo, home, transcript, monkeypatch):
+    real_git = facts._git
+    monkeypatch.setattr(facts, "_git", lambda cwd, *a: (128, "") if a[:1] == ("for-each-ref",) else real_git(cwd, *a))
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    assert not repo.store_path.exists()  # installed is written once, so a lossy one can never be repaired
+    monkeypatch.setattr(facts, "_git", real_git)
+    use = tokens.token_use(ALPHA_ID)
+    assert "before installation" in [g["reason"] for g in use["gaps"]]
+
+
+def test_r2_invalid_utf8_in_the_store_is_unreadable(repo, home, make_record, floor_cli, monkeypatch):
+    monkeypatch.chdir(repo.path)
+    facts.append({"kind": "session", "session": "s1", "transcript": "t"})
+    repo.store_path.write_bytes(b"\xff\xfe\n")
+    with pytest.raises(facts.Unreadable):
+        facts.read()
+    put_record(repo, make_record)
+    code, out, err = floor_cli("tokens", ALPHA_ID, cwd=repo.path)
+    assert code == 1 and out.strip().split("\n")[0] == "- total: unknown"
+    assert "- total: unknown" in repo.record_path(ALPHA_ID).read_text()
+
+
+def test_r3_a_recovered_subagent_directory_closes_its_gap(repo, home, transcript, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    repo.worktree(FRESH_BRANCH)
+    tr.usage(FRESH_BRANCH, 1, 0, 0, 0, ts=at("10:00"))
+    agent = tr.agent("a1")
+    agent.usage(FRESH_BRANCH, 2, 0, 0, 0, ts=at("10:01"))
+    subagents = agent.path.parent
+    subagents.chmod(0o000)
+    try:
+        assert [g["reason"] for g in tokens.token_use(FRESH)["gaps"]] == ["unreadable"]
+    finally:
+        subagents.chmod(0o755)
+    use = tokens.token_use(FRESH)
+    assert use["total"] == 3 and use["gaps"] == []
+    assert tokens.token_use(FRESH)["gaps"] == []
