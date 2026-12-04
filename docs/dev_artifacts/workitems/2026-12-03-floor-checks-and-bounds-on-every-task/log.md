@@ -1058,3 +1058,8 @@ A (conductor): applied as the independent assessor proposed (note above): narrow
 ## 2026-12-04 17:51+08:00 phase verify -> design (back)
 Reason: the narrowing at capped@2026-12-04 17:32+08:00 changes D6, CommandReading's Limits and GuardDecision's PreToolUse Bash rule; Task 14 implements it.
 Invalidates: shape.md D6 (the cd exception's walk), CommandReading (changes_task's note, Limits), GuardDecision (PreToolUse Bash); plan.md Task 14 (new); the guarantees of test_floor_verify_rulings.py's test_q11 and test_q12 cases.
+
+## 2026-12-04 17:51+08:00 phase-2 design -> create-plan
+The narrowing and Task 14 come from the independent assessment at capped@2026-12-04 17:32+08:00, applied without the owner (decision@2026-12-04 17:51+08:00 above, as at capped@2026-12-04 10:46+08:00); Task 14's red-first proof and Verify pass 4 are its control, so no separate test-case review runs.
+
+## 2026-12-04 17:51+08:00 phase-3 create-plan -> implement
