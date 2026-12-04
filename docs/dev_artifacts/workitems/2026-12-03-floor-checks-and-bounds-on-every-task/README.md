@@ -16,9 +16,8 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 ## Now
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
-run in flight: implement-tasks session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Execute (`phase: implement`): Task 14, the narrowing to one static physical walk. Next: Verify pass 4, then Finish.
+Execute (`phase: implement`): Task 14 merged; the implement gate, then Verify pass 4 (replay first), then Finish.
 
 ## Links
 
