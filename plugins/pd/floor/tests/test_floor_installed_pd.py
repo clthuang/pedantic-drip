@@ -11,7 +11,8 @@ from conftest import FLOOR_DIR
 PD_ROOT = FLOOR_DIR.parent
 REPO_ROOT = PD_ROOT.parents[1]
 WRAPPER_COMMAND = "${CLAUDE_PLUGIN_ROOT}/hooks/floor-guard.sh"
-HOOK_FILES = ["test_floor_guard.py", "test_floor_scenarios.py", "test_floor_verify_rulings.py"]
+HOOK_FILES = ["test_floor_guard.py", "test_floor_scenarios.py", "test_floor_verify_rulings.py",
+              "test_floor_token_discovery.py"]
 
 
 def floor_hooks(config, command):

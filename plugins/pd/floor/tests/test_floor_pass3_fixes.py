@@ -114,7 +114,7 @@ def test_r2_invalid_utf8_in_the_store_is_unreadable(repo, home, make_record, flo
     assert "- total: unknown" in repo.record_path(ALPHA_ID).read_text()
 
 
-def test_r3_a_recovered_subagent_directory_closes_its_gap(repo, home, transcript, monkeypatch):
+def test_r3_a_recovered_subagent_directory_keeps_its_gap(repo, home, transcript, monkeypatch):
     tr = transcript()
     register(repo, monkeypatch, tr)
     repo.worktree(FRESH_BRANCH)
@@ -128,8 +128,8 @@ def test_r3_a_recovered_subagent_directory_closes_its_gap(repo, home, transcript
     finally:
         subagents.chmod(0o755)
     use = tokens.token_use(FRESH)
-    assert use["total"] == 3 and use["gaps"] == []
-    assert tokens.token_use(FRESH)["gaps"] == []
+    assert use["total"] == 3 and [g["reason"] for g in use["gaps"]] == ["unreadable"]
+    assert [g["reason"] for g in tokens.token_use(FRESH)["gaps"]] == ["unreadable"]
 
 
 def _gaps_while_unlistable(directory):
@@ -140,7 +140,7 @@ def _gaps_while_unlistable(directory):
         directory.chmod(0o755)
 
 
-def test_q11_a_subagent_directory_recovered_twice_closes_both_gaps(repo, home, transcript, monkeypatch):
+def test_q11_a_subagent_directory_recovered_twice_keeps_its_gap(repo, home, transcript, monkeypatch):
     tr = transcript()
     register(repo, monkeypatch, tr)
     repo.worktree(FRESH_BRANCH)
@@ -150,7 +150,7 @@ def test_q11_a_subagent_directory_recovered_twice_closes_both_gaps(repo, home, t
     for _ in range(2):
         assert [g["reason"] for g in _gaps_while_unlistable(agent.path.parent)] == ["unreadable"]
         use = tokens.token_use(FRESH)
-        assert use["total"] == 3 and use["gaps"] == []
+        assert use["total"] == 3 and [g["reason"] for g in use["gaps"]] == ["unreadable"]
 
 
 # Q14: after an outage, an absent subagents directory can't tell "never held usage" from "removed with usage unread",
