@@ -189,7 +189,7 @@ def _mixes_task_change(command, cwd, root):
         """D6: each cd resolves from the earlier ones in running order; returns where the command leaves the shell."""
         nonlocal changing
         for words, _ in shell._parse(command, nested=False):
-            script = shell.script_of(words)
+            script = shell._script_of(words)
             if script is not None:
                 landed = walk(script[0], directory)
                 directory = landed if script[1] else directory  # a `bash -c` cd stays in its own process
