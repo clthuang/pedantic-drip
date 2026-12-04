@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: implement
+phase: verify
 mode: standard
 stage: production
 risk: [security]
@@ -17,7 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Execute (`phase: implement`): Task 15, the roadmap-level narrowing of discovery-gap recovery (capped@2026-12-04 21:22+08:00). Next: Verify pass 5, then Finish.
+Verify pass 5 (`phase: verify`): the whole branch after Task 15's narrowing of discovery-gap recovery (capped@2026-12-04 21:22+08:00); qa@2026-12-04 21:22+08:00#Q15 stays open until its QA reports it fixed. Next: Finish.
 
 ## Links
 
