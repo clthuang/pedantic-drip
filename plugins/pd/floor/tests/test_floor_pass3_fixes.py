@@ -129,3 +129,36 @@ def test_r3_a_recovered_subagent_directory_closes_its_gap(repo, home, transcript
     use = tokens.token_use(FRESH)
     assert use["total"] == 3 and use["gaps"] == []
     assert tokens.token_use(FRESH)["gaps"] == []
+
+
+def _gaps_while_unlistable(directory):
+    directory.chmod(0o000)
+    try:
+        return tokens.token_use(FRESH)["gaps"]
+    finally:
+        directory.chmod(0o755)
+
+
+def test_q11_a_subagent_directory_recovered_twice_closes_both_gaps(repo, home, transcript, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    repo.worktree(FRESH_BRANCH)
+    tr.usage(FRESH_BRANCH, 1, 0, 0, 0, ts=at("10:00"))
+    agent = tr.agent("a1")
+    agent.usage(FRESH_BRANCH, 2, 0, 0, 0, ts=at("10:01"))
+    for _ in range(2):
+        assert [g["reason"] for g in _gaps_while_unlistable(agent.path.parent)] == ["unreadable"]
+        use = tokens.token_use(FRESH)
+        assert use["total"] == 3 and use["gaps"] == []
+
+
+def test_q12_a_recovered_session_directory_without_subagents_closes_its_gap(repo, home, transcript, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    repo.worktree(FRESH_BRANCH)
+    tr.usage(FRESH_BRANCH, 1, 0, 0, 0, ts=at("10:00"))
+    session_dir = Path(tr.path).with_suffix("")
+    (session_dir / "tool-results").mkdir(parents=True)
+    assert [g["reason"] for g in _gaps_while_unlistable(session_dir)] == ["unreadable"]
+    use = tokens.token_use(FRESH)
+    assert use["total"] == 1 and use["gaps"] == []
