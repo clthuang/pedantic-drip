@@ -69,3 +69,20 @@ def test_r4_a_failed_replace_leaves_the_original_and_no_stray_file(tmp_path, mon
     with pytest.raises(OSError):
         facts.write_text_atomically(target, "replacement")
     assert target.read_text() == "original" and sorted(p.name for p in tmp_path.iterdir()) == ["task.md"]
+
+
+def test_q7_an_unlistable_session_directory_is_a_gap(repo, home, transcript, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    repo.worktree(FRESH_BRANCH)
+    tr.usage(FRESH_BRANCH, 1, 0, 0, 0, ts=at("10:00"))
+    agent = tr.agent("a1")
+    agent.usage(FRESH_BRANCH, 2, 0, 0, 0, ts=at("10:01"))
+    session_dir = agent.path.parent.parent  # the transcript's stem directory, above `subagents`
+    session_dir.chmod(0o000)
+    try:
+        use = tokens.token_use(FRESH)
+    finally:
+        session_dir.chmod(0o755)
+    assert use["total"] == 1
+    assert [g["reason"] for g in use["gaps"]] == ["unreadable"]

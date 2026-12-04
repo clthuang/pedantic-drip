@@ -293,3 +293,34 @@ def test_c8b_a_cd_inside_a_script_into_another_task_is_refused(repo, home, make_
     r = bash_call(wrapper.format(f"cd {beta} && echo x > f"), repo.path)
     assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
     assert not (beta / "f").exists()
+
+
+def _order_fixture(repo, make_record):
+    """Alpha active, beta checked out beside it, and alpha's tree holding a plain directory of beta's name."""
+    put_alpha(repo, make_record, ALL_TRUE)
+    beta = repo.worktree(BETA_BRANCH)
+    for name in (beta.name, "docs", "sub"):
+        (repo.path / name).mkdir(exist_ok=True)
+    return beta
+
+
+@pytest.mark.parametrize("command", [
+    "eval 'cd ..' && cd {beta} && echo x > f",  # eval's cd runs before the outer one, in the same shell
+    "bash -c 'cd docs'; bash -c 'cd ../{beta} && echo x > f'",  # each bash -c starts from the call's directory
+])
+def test_q6_a_script_cd_is_resolved_in_running_order(repo, home, make_record, bash_call, command):
+    beta = _order_fixture(repo, make_record)
+    r = bash_call(command.format(beta=beta.name), repo.path)
+    assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
+    assert not (beta / "f").exists()
+
+
+@pytest.mark.parametrize("command, written", [
+    ("eval 'cd sub' && cd ../docs && echo x > f", "docs/f"),
+    ("bash -c 'cd sub && echo x > g' && cd docs && echo y > f", "docs/f"),  # bash -c's cd stays in its process
+])
+def test_q6_script_cds_that_stay_in_the_call_run(repo, home, make_record, bash_call, command, written):
+    _order_fixture(repo, make_record)
+    r = bash_call(command, repo.path)
+    assert r.pre_exit == 0 and r.ran, r.pre_stderr
+    assert (repo.path / written).exists()
