@@ -1,5 +1,5 @@
 ---
-from_shape: cd1d12f423d92ec534aa2668be0d597c3cf5e43d
+from_shape: 700e19f151ea598bab1f40fbf43b3eb8488bd495
 ---
 # Plan: floor checks and bounds on every task
 
@@ -86,6 +86,15 @@ Shared terms for every task:
   - **Wave 6:** Task 9 for R4-R6, R10-R13, N2, N3 and N5, with successful paths beside the refusals.
   - **Wave 7:** Task 10 replays Tasks 7 and 9 through pd's registration (B9), and Task 11 through the standalone settings block (B8).
   - **Not behavioral:** R7 and R14 are contract findings, covered at the unit level (Task 3 C5-C6, Task 6 C2). R9, two concurrent measurements, is Task 5 C9's two processes; it needs no hook. R15-R17 were diagram, rationale and probe findings. R18 is Task 10.
+
+**Verify after the fifth cap** (capped@2026-12-05 03:07+08:00, applied at decision@2026-12-05 03:19+08:00): prove the bounded redirection exemption. This operation narrows CommandReading's contract; it changes no production code or test source. Keep the behavior at a418694a, including guard.py's 1f74ce92 fix and shell.py's 90ae82f9 fix. Do not revert to 0dd17a18 or extend the operator table. The cases below are additional QA cases, run in scratch and recorded in the Verify journal. Existing task proofs and regressions remain required.
+- V1 [B3, B6]: for each of >>&, >>&| and &>>|, check both /dev/null and an ordinary file target. read_only is false, and a merge followed by the redirection has merges_only false. Through the hook, a missing task, a missing record and an empty why each refuse before execution, naming the applicable start failure. With a valid task, a parsed switch to another task followed by the command refuses with 'one task per call'. A same-task echo to /dev/null with a valid record remains allowed. Assert verdicts and refusal reasons; do not assert that the reader reproduces the shell's actual target for these unsupported forms. Execute allowed zsh controls with /bin/zsh, since bash rejects some spellings.
+- V2 [B3, B6]: retain Q13 and Q15's write refusals and their existing tests. Check the listed redirections with /dev/null and ordinary file targets, the existing descriptor-duplication controls, and ;> and |> adjacency. Supported harmless controls retain their exemption; ordinary file targets do not. Whole quoted punctuation remains data, including a quoted operator followed by another argument. Keep the wrapper-own-redirection and task-change-own-redirection regressions from review@2026-12-05 02:55+08:00#R1.
+- V3 [B3, B6]: inspect the complete operator-token path against CommandReading's closed vocabulary and conservative remainder. No unrecognized redirection-bearing operator run may become plain argument data that grants read_only or merges_only. Supplement this inspection with bounded generated runs, recording the alphabet, maximum length and results; finite enumeration is not proof of all shell syntax. Keep the existing unreadable-call and static-directory-walk limits unchanged.
+- V4 [B1-B12]: fresh whole-diff review covers every floor module and registration seam, not only shell.py. Classify findings against the retained requirements and explicit limits before proposing a fix. In particular, failed observations must not become successful empty inventories, deduplication must not erase attribution gaps, and persisted results must satisfy their existing contracts. New supported-input promises are not introduced as incidental fixes. Existing in-scope violations remain blockers; backlogged limitations remain open.
+- V5 [B7, B8, B9, B10]: run the required battery, installed-pd replay and standalone checks at the landed HEAD. Re-run the owner's required token replay, Task 15 mutation checks and scratch-task live dogfood for review@2026-12-05 02:55+08:00#R5. Check persisted Token use output where the existing cases require it. Compare the same real-command corpus with a418694a, reporting all four reader verdicts and exceptions; a contract-only change should introduce no behavioral delta. Record the exact commit, commands and results, distinguishing scratch-hook simulations, live sessions and installed-plugin evidence.
+
+Close qa@2026-12-05 02:55+08:00#Q16 only after V1-V3 confirm the revised boundary. Close R5 only through the next QA's verification evidence. Conservative refusal of another unsupported redirection spelling does not start another repair loop. A failure of a retained requirement still does; the cap and escalation rules are unchanged.
 
 ### Wave 1
 

@@ -526,6 +526,28 @@ Limits (decision@2026-12-04 09:06+08:00; narrowed at capped@2026-12-04 17:32+08:
     eval, as posix shlex splits them after joined(). Directory classification is exactly D6's static physical
     walk. Ordinary successful cd chains whose physical and shell landings agree remain covered, including
     three or more cds joined by &&. Whole quoted punctuation arguments must not crash the guard.
+  Redirection boundary (capped@2026-12-05 03:07+08:00, applied at decision@2026-12-05 03:19+08:00): the /dev/null exemption
+    above is a bounded lexical reading, not a promise to identify every shell dialect's redirection target.
+    Within Read forms, quoted punctuation remains argument data. Unquoted operator-only tokens from shlex
+    are split left to right, longest operator first, using this fixed vocabulary:
+      separators: ; && || | & ;; |&
+      redirections: < > >> >| &> &>> >>| &>| >&| >& <& <>
+      other operators: ( ) << <<< <<-
+    A token containing < or > is eligible for the harmless-target exemption only when its split consists
+    of zero or more listed separators followed by exactly one listed redirection. This includes ;> and |>.
+    The redirection consumes its following target word. A literal /dev/null is harmless; the existing
+    descriptor-duplication or close forms, >& and <& followed by digits or -, also count as harmless.
+    Every other operator-only token containing < or > is potentially writing: a following /dev/null does
+    not make read_only or merges_only true. This includes >>&, >>&| and &>>|. Their actual shell targets
+    need not be reconstructed. Parentheses, heredocs and parsing failures retain the existing unreadable
+    handling; this paragraph does not expand the set of readable commands.
+    Potentially writing is a classification, not an unconditional refusal. The existing start check,
+    merge check and D6 rule decide whether the call may run. In particular, it receives no read-only or
+    merge-only exemption without a valid task, and a parsed task change cannot discard its redirections.
+    This vocabulary is closed for this item. A further spelling that is conservatively classified as
+    potentially writing is not a missing Read case. Record requests for additional harmless exemptions in
+    the backlog rather than extending the vocabulary during Verify. Allowing a write through either
+    exemption, or breaking a listed Read form, remains a blocker even without a real-corpus occurrence.
   Refused (fail closed): merge text no read form accounts for, an argument's or a heredoc's included (backlog
     2026-12-04-floor-merges-merge-text-inside); an unreadable call showing git switch, checkout or symbolic-ref
     text (the guard); a merge by number, URL or another repository; a task change under D6's walk beside a

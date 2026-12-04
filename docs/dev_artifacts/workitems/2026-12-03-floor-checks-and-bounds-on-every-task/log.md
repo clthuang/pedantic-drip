@@ -1272,3 +1272,38 @@ Follow-ups:
 - 2026-12-05-floor-verify-pass-5-warnings — QA Q12 and Q14, review R6; Q1-Q11 carry over from 2026-12-04-floor-verify-pass-3-left and 2026-12-04-floor-verify-pass-4-warnings.
 Decisions: none
 Assumptions: none
+
+## 2026-12-05 03:19+08:00 note
+**Independent assessment at the Verify pass 5 cap** by Codex (codex-rescue, gpt-6-astra at xhigh), a fresh instance that neither wrote nor reviewed this code or its contracts. It worked read-only at the frozen commit a418694a, one level above the roadmap, its Why (brief: the session scratchpad's assess-cap-verify5.md: the trajectory, the Q13 -> Q15 -> Q16 chain, the Limits text and the conductor's verification note).
+- **Residue class:** the capped fixes kept turning partial observations into broader semantic promises, then repairing counterexamples one spelling or recovery path at a time without a complete fallback rule. Pass 5 is the same class as passes 3-4 at a higher level, though its remaining defect is a conservative over-refusal. The fresh reviews' other findings were real defects that this narrowing doesn't waive.
+- **Proposed operation:** narrow. The assessment is at the roadmap's Why; the operation acts at the work item, since the Why asks for measurable DoDs, mechanical checks and delegated decisions, not complete shell interpretation. Edits:
+  - **CommandReading:** a "Redirection boundary" paragraph. It fixes a closed operator vocabulary: a token containing < or > is harmless only as separators followed by exactly one listed redirection to /dev/null, or a descriptor duplication. Every other operator run containing < or > is potentially writing, including >>&, >>&| and &>>|. Requests for more exemptions go to the backlog, not into the reader during Verify.
+  - **plan.md:** QA cases V1-V5 for the next Verify, above Wave 1.
+  - **Backlog:** a line for further exemptions.
+  - **Code:** none. Keep a418694a's behaviour, including 1f74ce92 and 90ae82f9; don't revert to 0dd17a18 or extend the operator table.
+- **Owner question:** none. B-lines kept verbatim (B3 quoted), and no roadmap item, owner's text or decision quote changes.
+- **Why this one:** adding the three zsh operators would continue the enumeration cycle, and reverting 90ae82f9 would restore Q15's fail-open. Splitting wouldn't resolve one shared classification rule. Redesigning the Why, or deferring a roadmap item, isn't supported by an over-refusal with zero corpus hits.
+- **Its evidence:** Q16 and its controls reproduced in memory at 0dd17a18, 90ae82f9 and a418694a. A bounded enumeration of 15,702 operator runs (lengths 1-5, containing < or >) matched the proposed boundary against current code. The two saved replay outputs hold identical verdicts for 13,569 commands. These support the next QA; they don't replace it.
+- **Checked by the conductor at file:line:** shell.py:28 (OPERATOR: &>> &>| >>| >&| <<< <<- && || ;; |& >> >| &> >& <& <> << and single ; & | ( ) < >) and shell.py:94-103 (a < or > token is a redirection consuming the next word, and only a token ending in & before a digit or - counts as /dev/null) implement the vocabulary as stated. guard.py:205-207 keeps a wrapper's or task change's redirections.
+
+## 2026-12-05 03:19+08:00 decision
+answers: capped@2026-12-05 03:07+08:00
+Q: which operation settles Verify pass 5's cap?
+A (conductor): applied as the independent assessor proposed (note above), under the owner's rule that a cap's assessment is applied without the owner when the B-lines stay verbatim (decision@2026-12-03 12:07+08:00, decision-2@2026-12-03 12:07+08:00 in the roadmap's log). Edits:
+- shape.md CommandReading: the Redirection boundary paragraph after Limits' Read line.
+- plan.md: "Verify after the fifth cap", cases V1-V5, above Wave 1; from_shape 700e19f151ea598bab1f40fbf43b3eb8488bd495.
+- Backlog: 2026-12-05-floor-redirection-exemptions-beyond-commandreading.
+No code change and no new task. Q16 stays open until the next Verify's QA confirms V1-V3, and review@2026-12-05 02:55+08:00#R5 until that QA's verification evidence.
+
+## 2026-12-05 03:19+08:00 phase verify -> design (back)
+Reason: the narrowing at capped@2026-12-05 03:07+08:00 adds CommandReading's Redirection boundary, a contract change.
+Invalidates: shape.md CommandReading (redirection reading: the closed operator vocabulary and the conservative remainder); plan.md gains QA cases V1-V5, no task.
+
+## 2026-12-05 03:19+08:00 phase-2 design -> create-plan
+The narrowing comes from the independent assessment at capped@2026-12-05 03:07+08:00, applied without the owner (decision above), as at capped@2026-12-04 21:22+08:00.
+
+## 2026-12-05 03:19+08:00 phase-3 create-plan -> implement
+plan.md stands: no task's contract or cases change. Tasks 1-15 stay merged, and V1-V5 are QA cases for Verify. from_shape updated after the scoped edit (decision above).
+
+## 2026-12-05 03:19+08:00 phase-4 implement -> verify
+No task to run: every plan task is on a 'merged, proof pass' line, and the operation changes no code.
