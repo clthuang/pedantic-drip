@@ -64,20 +64,21 @@ def register(hook_input):
 
 
 def _session_files(transcript):
-    """The transcript and its subagents' files; a directory that can't be listed is returned too, and reading it
-    fails as an unreadable file, which is a gap."""
-    files, unlistable = [Path(transcript)], []
+    """(files, listed directories): the transcript and its subagents' files; a directory that can't be listed is a
+    file too, and reading it fails as an unreadable file, which is a gap."""
+    files, unlistable, listed = [Path(transcript)], [], []
     subagents = Path(transcript).with_suffix("") / "subagents"
     try:
         subagents.stat()  # is_dir() would read an unlistable session directory as no subagents
     except (FileNotFoundError, NotADirectoryError):
-        return files
+        return files, listed
     except OSError:
-        return files + [subagents]
+        return files + [subagents], listed
     if subagents.is_dir():
         for directory, _, names in os.walk(subagents, onerror=lambda e: unlistable.append(Path(e.filename))):
+            listed.append(Path(directory))
             files += sorted(Path(directory) / n for n in names if n.startswith("agent-") and n.endswith(".jsonl"))
-    return files + unlistable
+    return files + unlistable, listed
 
 
 def _seen_so_far(store):
@@ -173,8 +174,15 @@ def _catch_up(path):
     sessions |= {(g["session"], g["transcript"]) for g in _fallback_gaps() if "transcript" in g}
     known_gaps = {(f["reason"], f["file"], f["from_byte"]) for f in store if f["kind"] == "gap"}
     for session, transcript in sorted(sessions, key=str):
-        for file in _session_files(transcript):
+        files, listed = _session_files(transcript)
+        for file in files:
             _read_file(path, store, seen, session, file, known_gaps)
+        for directory in listed:  # a directory listed again closes its earlier "unreadable" gap, as a later point does
+            if ("unreadable", str(directory), 0) in known_gaps and not any(
+                    f["kind"] == "point" and f["file"] == str(directory) for f in store):
+                store.extend(facts.append_to(path, {"kind": "point", "session": session, "file": str(directory),
+                                                    "from_byte": 0, "to_byte": 1, "seen": {}, "tasks": [],
+                                                    "counted": {}}))
     return store
 
 

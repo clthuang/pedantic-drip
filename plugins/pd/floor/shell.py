@@ -11,6 +11,9 @@ class Refused:
     part: str
 
 
+# quoted operators are data: _prepare swaps them for these characters, _parse swaps them back in the words
+QUOTED_OPERATORS = str.maketrans(";&|()<>", "\ue000\ue001\ue002\ue003\ue004\ue005\ue006")
+UNQUOTED_OPERATORS = str.maketrans("\ue000\ue001\ue002\ue003\ue004\ue005\ue006", ";&|()<>")
 SHELLS = {"bash", "sh", "zsh"}
 PLAIN_READ_ONLY = set(": cd pushd popd ls cat head tail wc grep diff cut tr pwd echo printf test [ true false which stat jq".split())
 FIND_WRITERS = {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprint0", "-fprintf", "-fls"}
@@ -54,7 +57,7 @@ def _prepare(command):
             return None
         elif c == "\n":
             c = " ; "
-        out.append(c)
+        out.append(c.translate(QUOTED_OPERATORS) if quote and c != quote else c)
         i += 1
     return None if quote else "".join(out)
 
@@ -95,10 +98,11 @@ def _parse(command, nested=True):
             if words and words[-1].isdigit():
                 words.pop()
             target = tokens[i + 1]
-            targets.append("/dev/null" if token.endswith("&") and (target.isdigit() or target == "-") else target)
+            targets.append("/dev/null" if token.endswith("&") and (target.isdigit() or target == "-")
+                           else target.translate(UNQUOTED_OPERATORS))
             i += 1
         else:
-            words.append(token)
+            words.append(token.translate(UNQUOTED_OPERATORS))
         i += 1
     if not nested:
         return commands

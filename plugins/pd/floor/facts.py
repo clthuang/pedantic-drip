@@ -157,6 +157,8 @@ def read_file(path):
         lines = path.read_text().splitlines()
     except FileNotFoundError:
         return []
+    except UnicodeDecodeError as e:
+        raise Unreadable(f"{path}: {e}")
     try:
         return [json.loads(line) for line in lines]
     except ValueError as e:
@@ -170,6 +172,8 @@ def read():
 
 def _branch_ids():
     code, out = _git(Path.cwd(), "for-each-ref", "--format=%(refname)", "refs/heads/workitem", "refs/heads/pd")
+    if code != 0:  # installed is written once: a lossy inventory could never be repaired
+        raise Unreadable("branch listing failed")
     ids = (branch_task_id(r.removeprefix("refs/heads/")) for r in out.split())
     return sorted({i for i in ids if i})
 
