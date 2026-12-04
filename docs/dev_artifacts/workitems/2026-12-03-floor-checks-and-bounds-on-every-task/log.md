@@ -1038,3 +1038,8 @@ Follow-ups:
 - 2026-12-04-floor-verify-pass-3-left — the warnings Q1, Q2, Q3, Q5, Q8, Q9, Q10, Q13, review R6 and the fixer's CDPATH residual.
 Decisions: none
 Assumptions: none
+
+## 2026-12-04 17:50+08:00 decision
+Q: Hard stop: may I close the three blockers you ruled 'fix' this morning, now that QA has reported each one fixed? (review@2026-12-04 02:30+08:00#R1, #R4 and qa@2026-12-04 02:30+08:00#Q10; Task 13 fixed them, and qa@2026-12-04 17:31+08:00 confirmed each through the hook with tests and mutants.)
+A (user, verbatim): "Close all three (Recommended)"
+Closes: review@2026-12-04 02:30+08:00#R1, review@2026-12-04 02:30+08:00#R4, qa@2026-12-04 02:30+08:00#Q10
