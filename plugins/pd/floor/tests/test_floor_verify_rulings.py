@@ -324,3 +324,34 @@ def test_q6_script_cds_that_stay_in_the_call_run(repo, home, make_record, bash_c
     r = bash_call(command, repo.path)
     assert r.pre_exit == 0 and r.ran, r.pre_stderr
     assert (repo.path / written).exists()
+
+
+@pytest.mark.parametrize("command", [
+    "false && cd docs; cd ../{beta} && echo x > f",  # the cd after a failing && never runs
+    "true || cd docs; cd ../{beta} && echo x > f",  # the cd after a succeeding || never runs
+    "cd docs | true; cd ../{beta} && echo x > f",  # a pipeline's cd runs in a subshell
+    "cd docs & cd ../{beta} && echo x > f",  # a backgrounded cd runs in a subshell
+    "cd docs && true & cd ../{beta} && echo x > f",  # `&` backgrounds the whole and-or list before it
+    "eval 'cd docs' | true; cd ../{beta} && echo x > f",  # an eval in a pipeline runs in a subshell
+])
+def test_q11_a_cd_that_may_not_run_in_the_calling_shell_is_not_carried(repo, home, make_record, bash_call, command):
+    beta = _order_fixture(repo, make_record)
+    r = bash_call(command.format(beta=beta.name), repo.path)
+    assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
+    assert not (beta / "f").exists()
+
+
+def test_q12_a_cd_resolves_dot_dot_logically_through_a_symlink(repo, home, make_record, bash_call):
+    beta = _order_fixture(repo, make_record)
+    (repo.path / "deep" / "dir").mkdir(parents=True)
+    (repo.path / "link").symlink_to("deep/dir")
+    r = bash_call(f"cd link/../../{beta.name} && echo x > f", repo.path)  # bash: repo/link/.. is repo
+    assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
+    assert not (beta / "f").exists()
+
+
+def test_q12_a_bare_cd_name_is_not_judged_when_the_call_sets_cdpath(repo, home, make_record, bash_call):
+    beta = _order_fixture(repo, make_record)
+    r = bash_call(f"export CDPATH=..; cd {beta.name} && echo x > f", repo.path)  # bash searches CDPATH first
+    assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
+    assert not (beta / "f").exists()
