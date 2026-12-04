@@ -145,11 +145,11 @@ def _read_file(path, store, seen, session, file, known_gaps):
         now = [usage[k] for k in USAGE_COUNTERS]
         before = seen.get(key, [0, 0, 0, 0])
         largest = [max(a, b) for a, b in zip(before, now)]
+        if not branch:
+            new_gaps.append((start, ts, ts, "no gitBranch"))
         if largest == before:  # a repeat: it raises no counter
             continue
         seen[key] = raised[key] = largest
-        if not branch:
-            new_gaps.append((start, ts, ts, "no gitBranch"))
         total = counted.setdefault(task, {"input": 0, "output": 0, "cache_creation": 0,
                                           "cache_read": 0, "from": ts, "to": ts})
         for field, a, b in zip(("input", "output", "cache_creation", "cache_read"), largest, before):
