@@ -102,3 +102,23 @@ def test_c6_git_merge_into_base(repo):
     assert shell.merges(f"git -C {repo.path} merge origin/main workitem/x", repo.path, "main") == ["workitem/x"]
     subprocess.run(["git", "switch", ALPHA], cwd=repo.path, check=True, capture_output=True)
     assert shell.merges("git merge main", repo.path, "main") == []
+
+
+@pytest.mark.parametrize("command", [
+    "echo a # don't\necho x > f # it's",
+    "echo $'\\'' > f #'",
+    "echo x >& ²", "echo x >& ١", "echo x <& ²",
+])
+def test_the_reader_never_grants_an_exemption_to_a_write_it_misreads(command):
+    assert shell.read_only(command) is False
+    assert shell.merges_only("gh pr merge workitem/2026-01-01-alpha\n" + command) is False
+
+
+@pytest.mark.parametrize("command", ["echo x >&2", "echo x 2>&1", "echo x >&-", "cat <&0", "ls # it's fine\nls"])
+def test_descriptor_duplications_and_comments_stay_read_only(command):
+    assert shell.read_only(command) is True
+
+
+def test_a_comment_is_not_a_command_and_hides_nothing():
+    assert shell.simple_commands("echo a # don't\ngit switch b # it's") == [["echo", "a"], ["git", "switch", "b"]]
+    assert shell._parse("echo a\\ #x > f") == [(["echo", "a #x"], ["f"])]  # an escaped space does not start a comment
