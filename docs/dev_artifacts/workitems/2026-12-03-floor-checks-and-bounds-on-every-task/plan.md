@@ -1,5 +1,5 @@
 ---
-from_shape: 2bdd4e082580ebf2c433efca05610219eb4879a2
+from_shape: 316841c206c025efdc09b4253d9e2e3fa8d37d5d
 ---
 # Plan: floor checks and bounds on every task
 
@@ -303,7 +303,7 @@ Added at Verify (phase verify -> design (back) @2026-12-03 23:59+08:00); tasks 1
 
 #### Task 13: the rulings on Verify's second pass
 Added at Verify (phase verify -> design (back) @2026-12-04 09:06+08:00, the owner's ruling decision@2026-12-04 09:06+08:00); tasks 1-12 stay merged. Three of their tests change because the ruling changes what they assert: Task 10's registration map (test_floor_installed_pd.py::test_c1), the shared `bash_call` fixture's Post event, and the verify-change fixer's test_floor_review_fixes.py::test_r2, whose `cd "$(...)"` command a cd-in-an-unreadable-call limit now lets through.
-- contract: shape.md ## Design, D5 (Bash edits and their exemptions), D6 (cd, pushd and the unreadable call), plugins/pd/floor/shell.py (changes_task, joined, merges, Limits), plugins/pd/floor/checks.py (done step 4's run fact), plugins/pd/floor/floor-guard.sh and guard.py (Registration, GuardDecision, the PreToolUse and PostToolUse Bash rules), CommandLine (settings)
+- contract: shape.md ## Design, D5 (Bash edits and the done-check exception), D6 (cd, pushd and the unreadable call), plugins/pd/floor/shell.py (changes_task, joined, merges, Limits), plugins/pd/floor/checks.py (done step 4's run fact), plugins/pd/floor/floor-guard.sh and guard.py (Registration, GuardDecision, the PreToolUse and PostToolUse Bash rules), CommandLine (settings)
 - files: plugins/pd/floor/guard.py, plugins/pd/floor/shell.py, plugins/pd/floor/pd-floor, plugins/pd/hooks/hooks.json, plugins/pd/floor/tests/conftest.py, plugins/pd/floor/tests/test_floor_installed_pd.py, plugins/pd/floor/tests/test_floor_review_fixes.py, plugins/pd/floor/tests/test_floor_verify_rulings.py, README_FOR_DEV.md, CHANGELOG.md
 - uses: plugins/pd/floor/facts.py, plugins/pd/floor/checks.py, plugins/pd/floor/record.py, plugins/pd/floor/tokens.py
 - command: `uv run --project plugins/pd pytest plugins/pd/floor/tests/test_floor_verify_rulings.py plugins/pd/floor/tests/test_floor_installed_pd.py plugins/pd/floor/tests/test_floor_review_fixes.py --junitxml=agent_sandbox/junit/task-13.xml`
