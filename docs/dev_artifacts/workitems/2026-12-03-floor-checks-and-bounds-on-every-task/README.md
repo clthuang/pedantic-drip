@@ -16,9 +16,8 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 ## Now
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
-run in flight: verify-change session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Verify pass 6 (`phase: verify`): the whole branch after the contract-only narrowing at Verify pass 5's cap (capped@2026-12-05 03:07+08:00, CommandReading's Redirection boundary; QA cases V1-V5 in plan.md). Open: qa@2026-12-05 02:55+08:00#Q16 (closes when QA confirms V1-V3) and review@2026-12-05 02:55+08:00#R5 (closes on QA's V5 evidence). Next: Finish.
+Verify pass 6 capped (capped verify entry in log.md, the sixth cap at Verify): Q29 open (zsh `$[ #name]` keeps the read-only exemption on a write), with Q16, Q25 and review@2026-12-05 02:55+08:00#R5. Next: the independent assessment one level above the roadmap's Why, which reaches the owner, then the owner's ruling.
 
 ## Links
 
