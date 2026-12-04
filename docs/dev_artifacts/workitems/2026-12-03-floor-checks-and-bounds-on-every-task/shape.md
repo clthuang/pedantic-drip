@@ -278,6 +278,7 @@ flowchart LR
     - the probe `echo "${CLAUDECODE:-unset}"` inside the Bash tool prints `1`.
 - **D9. Tokens are measured at readout, from every known session's transcripts, with repeats removed; each usage line counts for the task its own `gitBranch` names.**
   - **Known sessions:** SessionStart records each session's transcript. A readout (`pd-floor tokens`, and `pd-floor done` at its step 5, once every check has passed) first catches every file of every known session up from its cursor.
+  - **Discovery recovery is left out:** failure to inspect or enumerate a session's subagent directories leaves an open discovery gap. Later readability, absence, recreation, an unchanged directory identity, or readable descendant reports cannot establish the directory's complete historical membership. This implementation never closes a discovery gap; it continues counting every usable report, once, while reporting the unresolved gap. No inventory reconstruction, directory generation tracking or spawn-log inference is added. Ordinary report-byte recovery remains supported. This does not resolve the backlogged p6c case of an unseen report deleted without an observed outage.
   - **Rejected:** reusing `pd-stop-gate.sh`'s `usage()`, which breaks B10 twice:
     - **It counts repeats:** Claude Code repeats one response's usage on each of its content-block lines. Over this session's 48 transcripts, the gate's formula gives 26,598,128 tokens counting every line and 8,681,401 counting each (`message.id`, `requestId`) once. Every repeat carried identical usage, repeats were always consecutive among usage lines, and no key appeared in two files. **Corrected at Verify** (qa@2026-12-03 23:56+08:00#Q1, note@2026-12-03 23:59+08:00): over this project's 23 sessions and 415 files, 802 of 6,736 multi-line responses carry usage that grows across their lines (Claude Code 2.1.301 and 2.1.302; the last line holds the final figure), and a fork subagent's file replays its parent's responses under the same keys (25 keys). So one response is one (`message.id`, `requestId`) across every known session (B10: count usage once across all sessions), counted at each counter's largest value across its lines, in whatever file they are (Measurement step 2).
     - **It skips unreadable lines silently** (`:58-67`).
@@ -379,7 +380,10 @@ FactsStore: ~/.claude/pd/floor/<repo_key>/facts.jsonl; repo_key = first 16 hex o
                tasks: [<task id or "unattributed">],                each task a usage line of this point names, repeats included
                counted: {<task id or "unattributed">: {input, output, cache_creation, cache_read, from, to}}}
                                                                     from, to: the first and last counted line's timestamp
-    gap       {session|null, file|null, from_byte|null, task|null, from|"unknown", to|null, reason}
+    gap       {session|null, file|null, from_byte|null, task|null, from|"unknown", to|null, reason,
+               source: report|discovery|null}                       report = a transcript-byte observation;
+                                                                    discovery = failed report enumeration;
+                                                                    absent/null = origin not established
     edit      {session, agent|"unattributed", task, path}           path is_observed; never a task record
     write     {session, writer, task, what: result|entry, check|null, verdict|null, entry_kind|null, counts}
     run       {task, check, exit, heads: [HEAD before, HEAD after], wrote: {path: [entry before, entry after]}}
@@ -418,10 +422,18 @@ Measurement: catch_up() runs inside one FactsStore.locked(), for every file of e
   3. Attribution: a usage line counts for the task its own gitBranch names (active_task's id rule). A branch naming
      no task -> unattributed, no gap. No gitBranch -> unattributed, plus a gap (reason "no gitBranch").
      gitBranch is the starting checkout's branch, whatever the line's cwd (D9's known limit).
-  4. A file that can't be read -> a gap {session, file, from_byte, reason "unreadable"} and no point, so the cursor
-     stays. A complete line that isn't JSON, or a usage line missing its timestamp, message.id, requestId or an
-     integer counter -> a gap for that line (reason "unparsable line"); the cursor passes it.
-     A last line with no newline stays unread, with a gap at its from_byte (reason "unfinished line").
+  4. Report reads and discovery failures are different observations. Every gap produced while reading a
+     transcript has source report. A report that can't be read -> a gap {session, file, from_byte, source report,
+     reason "unreadable"} and no point, so the cursor stays. A complete line that isn't JSON, or a usage line
+     missing its timestamp, message.id, requestId or an integer counter -> a gap for that line (reason
+     "unparsable line"); the cursor passes it. A last line with no newline stays unread, with a gap at its
+     from_byte (reason "unfinished line").
+     Failure to inspect or enumerate the subagents root, its parent session directory, or any directory below
+     it -> a gap {session, file: the affected discovery path, from_byte: null, task: null, from: "unknown",
+     to: null, reason: "unreadable", source: discovery}. Keep reading accessible reports and siblings.
+     A directory has no report-byte cursor and produces no point. Repeated failures at the same discovery
+     path need not duplicate its still-open gap. An absent subagents directory creates no new gap by itself
+     and clears none. All existing facts and counted usage are retained.
   5. Each task in installed.tasks has the gap (task, from "unknown", to installation, reason "before installation").
      Lines timestamped before installation, from any known session (one resumed after installation included),
      count by their gitBranch like any other. The gap's start is recorded nowhere, so no evidence covers the
@@ -430,7 +442,8 @@ Measurement: catch_up() runs inside one FactsStore.locked(), for every file of e
   Gap periods:
     - "no gitBranch": from and to the line's timestamp;
     - "unparsable line": from and to the timestamp of the file's last readable line before it, else "unknown";
-    - "unreadable" and "unfinished line": from the timestamp of the file's last counted line, else "unknown";
+    - report-source "unreadable" and "unfinished line": from the timestamp of the file's last counted line,
+      else "unknown"; a discovery gap starts at "unknown"; an older gap retains its recorded period;
     - a fallback gap: from the failed call's time;
     - an "unreadable", "unfinished line" or fallback gap keeps to null while it is open; the other reasons carry both
       endpoints from the start.
@@ -441,7 +454,11 @@ Readout: token_use(task | "unattributed") -> {total, cache_read, from, to, gaps[
   session names, a repeat included (its points' tasks), so a session holding only replayed responses still reports
   its gaps to their task.
   Closing:
-    - an "unreadable" or "unfinished line" gap closes when a later point of its file reads past its from_byte;
+    - a report-source "unreadable" or "unfinished line" gap closes when a later point of its transcript reads
+      past its integer from_byte; that point represents report bytes, never a synthetic directory cursor;
+    - a discovery gap never closes in this implementation. Gaps whose source is absent or null also remain
+      open: their origin was not recorded. Existing synthetic directory points cannot close either class.
+      Do not rewrite or delete old facts to obtain a complete mark; recovered reports still add known usage;
     - a register fallback gap closes when a point of its transcript exists;
     - a readout fallback gap closes when the store holds a point whose ts is at or after its from, at whole seconds;
     - the other reasons stay open.

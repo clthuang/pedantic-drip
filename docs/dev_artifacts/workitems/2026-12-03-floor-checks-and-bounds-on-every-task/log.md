@@ -1146,3 +1146,28 @@ Assumptions: none
 
 ## 2026-12-04 21:26+08:00 note
 **Correction to note@2026-12-04 19:00+08:00:** its "0 deltas against 2b6d5a39" held at 0b135435 only. In Verify pass 4, ab10bbe7 (review@2026-12-04 21:22+08:00#R4) changed shell.py so whole quoted punctuation before another argument stays one argument, so HEAD's command reading is no longer 2b6d5a39's. QA's replay at ab10bbe7 (verify-change journal wf_159680e9-438, the QA pass at ab10bbe7): 15,244 Bash commands, 12,968 unique, through guard._mixes_task_change at bc5a538f and at ab10bbe7: 1,085 refused and 0 crashes on both, 0 verdicts differing; through shell.read_only and changes_task, 0 differing. None of the 50 corpus commands with a lone quoted punctuation word is read-only, so R4's evidence is its unit test and the hook probe (scratchpad/qa8/probe_r4.out).
+
+## 2026-12-04 22:48+08:00 decision
+Q: Hard stop: no progress since the last check: continue or stop? (the pd gate, while the independent assessment at capped@2026-12-04 21:22+08:00 ran in the background)
+A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-04 22:48+08:00 note
+**Independent assessment at the Verify pass 4 cap** by Codex (codex-rescue, gpt-6-astra at xhigh), a fresh instance that neither wrote nor reviewed this code or its contracts, read-only at the frozen commit 36e24ce3 (brief: the item's trajectory, nine caps, three at Verify, fresh-review blockers 12, 9, 4 and 4 across modules; the closure chain d94c09fc, ab10bbe7, 545d851f, df981dd5; QA-internal Q11, Q12, Q14 and the fixer's rejection copied from the verify-change journal).
+- **Residue class:** observation failures kept becoming recovery promises stronger than the stored evidence: the directory-closure chain treated present readability as proof that missing historical usage had been recovered, and synthetic directory points made that inference look like transcript-byte recovery (tokens.py:180-186, 198-200).
+- **Proposed operation:** narrow, at the roadmap's level, one above roadmap item 1a where the last assessment operated (the escalation rule, capped@2026-12-04 21:22+08:00). Automatic recovery of failed report discovery is outside 1a-i: a discovery outage leaves a permanent observable gap while usable reports keep adding known usage; later readability, absence or recreation of a directory doesn't establish historical completeness; report-byte recovery stays. Edits: the roadmap's 1a-i token bullet; shape.md D9 (a new "Discovery recovery is left out" bullet), FactsStore's gap fact (a source field: report, discovery, or absent), tokens.py Measurement step 4, Gap periods and Closing; plan.md's wave summary and Task 15 (Wave 11). Code: remove only ab10bbe7's listed-directory recovery and 545d851f's synthetic directory cursor; keep d94c09fc's and 34005e9b's discovery-failure detection, df981dd5's refusal to close on absence, and every unrelated fix.
+- **On the fixer's rejection (Q12):** upheld; restoring Q12 would treat absence or later existence as evidence of zero lost usage. It also withdraws review@2026-12-04 21:22+08:00#R3's requirement that directory recovery alone clears the gap, and QA-internal Q11's second-recovery equivalent, keeping their recovered-usage checks; B10's "with no gap left, the mark clears" is conditional.
+- **B-lines:** kept verbatim (B1-B12 compared before and after; B10 quoted). Its evidence is bounded: in-memory reproductions of Q15 at ab10bbe7, 545d851f, df981dd5 and 36e24ce3, and nine in-memory candidate cases; no live hook, CLI persistence or battery run.
+
+## 2026-12-04 22:48+08:00 decision-2
+answers: capped@2026-12-04 21:22+08:00
+Q: which operation settles Verify pass 4's cap?
+A (conductor): applied as the independent assessor proposed (note above): narrow, with its exact text for the roadmap's 1a-i token bullet, D9's two bullets, FactsStore's gap fact, Measurement step 4, the Gap periods bullet, Closing's first bullet, plan.md's from_shape and wave summary, and Task 15. No departures: `git hash-object shape.md` gives cd1d12f4, the assessor's in-memory figure. B1-B12 unchanged, so there's no owner approval step, per decision@2026-12-03 12:07+08:00 in the roadmap. review@2026-12-04 21:22+08:00#R3 stays closed, but its fix is withdrawn by this narrowing (a recovered directory no longer closes its gap); its recovered-usage checks stay. Task 15's red-first proof and a fresh whole-diff Verify are the control. Q15 stays open until that Verify's QA reports it fixed.
+
+## 2026-12-04 22:48+08:00 phase verify -> design (back)
+Reason: the narrowing at capped@2026-12-04 21:22+08:00 changes D9, FactsStore's gap fact and tokens.py's Measurement step 4, Gap periods and Closing; Task 15 implements it.
+Invalidates: shape.md D9 (discovery recovery), FactsStore (gap), tokens.py (Measurement step 4, Gap periods, Closing); plan.md Task 15 (new); the closure expectations of test_floor_pass3_fixes.py's test_r3_a_recovered_subagent_directory_closes_its_gap and test_q11_a_subagent_directory_recovered_twice_closes_both_gaps.
+
+## 2026-12-04 22:48+08:00 phase-2 design -> create-plan
+The narrowing and Task 15 come from the independent assessment at capped@2026-12-04 21:22+08:00, applied without the owner (decision-2@2026-12-04 22:48+08:00 above, as at capped@2026-12-04 17:32+08:00); Task 15's red-first proof and Verify pass 5 are its control, so no separate test-case review runs.
+
+## 2026-12-04 22:48+08:00 phase-3 create-plan -> implement
