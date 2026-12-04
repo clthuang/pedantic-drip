@@ -83,7 +83,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/floor-guard.sh"
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/floor-guard.sh",
+            "onFailure": "block"
           }
         ]
       }
@@ -109,6 +110,17 @@
       }
     ],
     "PostToolUse": [
+      {
+        "matcher": "Write|Edit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/floor-guard.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
       {
         "matcher": "Write|Edit|NotebookEdit|Bash",
         "hooks": [

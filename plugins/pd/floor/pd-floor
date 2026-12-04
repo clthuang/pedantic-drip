@@ -19,6 +19,7 @@ SETTINGS_EVENTS = {
     "SessionStart": "startup|resume|clear|compact",
     "PreToolUse": "Write|Edit|NotebookEdit|Bash",
     "PostToolUse": "Write|Edit|NotebookEdit|Bash",
+    "PostToolUseFailure": "Write|Edit|NotebookEdit|Bash",
 }
 
 
@@ -114,7 +115,9 @@ def cmd_tokens(args):
 
 def cmd_settings(args):
     guard = f"{args[0] if args else FLOOR_DIR}/floor-guard.sh"
-    hooks = {event: [{"matcher": matcher, "hooks": [{"type": "command", "command": guard}]}]
+    # onFailure block: a PreToolUse hook that times out or can't start refuses the call
+    hooks = {event: [{"matcher": matcher, "hooks": [{"type": "command", "command": guard,
+                                                     **({"onFailure": "block"} if event == "PreToolUse" else {})}]}]
              for event, matcher in SETTINGS_EVENTS.items()}
     print(json.dumps({"hooks": hooks}, indent=2))
 
