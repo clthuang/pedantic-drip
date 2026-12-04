@@ -202,8 +202,9 @@ def _mixes_task_change(command, cwd, root):
         return directory
 
     walk(command, Path(cwd))
-    return changing and not all(
-        shell._words_read_only(w) and all(x == "/dev/null" for x in t) for w, t in others)
+    # a wrapper's or task change's own redirections are writes too: only /dev/null targets are harmless
+    return changing and (any(x != "/dev/null" for _, t in parsed for x in t)
+                         or not all(shell._words_read_only(w) for w, _ in others))
 
 
 def _pre_bash(data, root, config, task_ref, store):
