@@ -259,3 +259,21 @@ def test_c9_merge_ok(repo, alpha, make_record):
     alpha.write(all_kinds(make_record))
     alpha.facts(edit("w1"), status("done"))
     assert checks.merge(ALPHA_BRANCH).ok
+
+
+def test_c9_merge_refuses_when_the_worktree_inventory_fails(repo, alpha, make_record, monkeypatch):
+    done = all_kinds(make_record)
+    alpha.write(done)
+    repo.git("add", "-A")
+    repo.git("commit", "-q", "-m", "done record")
+    alpha.write(make_record(checks=REV))  # the checked-out record is open again; the committed one says done
+    alpha.facts(edit("w1"), status("done"))
+    real_run = checks.subprocess.run
+
+    def run(cmd, *a, **kw):
+        if cmd[:3] == ["git", "worktree", "list"]:
+            return real_run(["sh", "-c", "exit 128"], *a, **kw)
+        return real_run(cmd, *a, **kw)
+    monkeypatch.setattr(checks.subprocess, "run", run)
+    verdict = checks.merge(ALPHA_BRANCH)
+    refused(verdict, "unreadable", "worktree")

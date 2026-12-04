@@ -335,3 +335,14 @@ def test_c17_a_gap_survives_an_interrupted_measurement(repo, home, transcript, m
         tokens.token_use(tokens.UNATTRIBUTED)
     monkeypatch.setattr(facts, "append_to", real)
     assert [g["reason"] for g in tokens.token_use(tokens.UNATTRIBUTED)["gaps"]] == ["unparsable line"]
+
+
+@pytest.mark.parametrize("first, second", [((1, 0, 0, 0), (1, 0, 0, 0)), ((0, 0, 0, 0), (0, 0, 0, 0))],
+                         ids=["repeat of a counted response", "zero counters"])
+def test_c4_a_repeat_or_zero_line_without_branch_still_has_the_gap(repo, home, transcript, monkeypatch, first, second):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    repo.worktree(FRESH_BRANCH)
+    tr.usage(FRESH_BRANCH, *first, "m1", "r1", at("10:00"))
+    tr.usage(None, *second, "m1", "r1", at("10:01"))
+    assert tokens.token_use("unattributed")["gaps"] == [gap(at("10:01"), at("10:01"), "no gitBranch")]

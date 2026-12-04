@@ -276,4 +276,6 @@ def test_c7_done_succeeds_while_a_discovery_gap_stays_open(repo, home, make_reco
     code, out, err = floor_cli("done", cwd=tree)
     assert code == 0, err
     assert "status: done" in record.read_text()
+    persisted = record.read_text().split("## Token use\n", 1)[1].split("\n## ", 1)[0].strip().split("\n")
+    assert persisted[-1] == "- gap: unknown to now: unreadable", persisted  # written by done itself
     assert reasons(tokens.token_use(FRESH)) == UNREADABLE

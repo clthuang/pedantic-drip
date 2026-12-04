@@ -332,3 +332,12 @@ def test_c25_git_merge_on_base_passes_once_the_task_is_done(repo, home, make_rec
     r = bash_call(f"git merge {ALPHA_BRANCH}", repo.path)
     assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
     assert bash_call("echo x > z.txt", repo.path).pre_exit == 2
+
+
+def test_a_wrapper_or_task_change_keeps_its_own_redirection_a_write(repo, make_record, bash_call):
+    put_record(repo, make_record)
+    repo.git("branch", "workitem/2026-01-01-beta")
+    switch = "git switch -q workitem/2026-01-01-beta"
+    for command in (f"{switch} && bash -c 'git status' > a.py", f"{switch} > a.py"):
+        r = bash_call(command, repo.path)
+        assert r.pre_exit == 2 and "one task per call" in r.pre_stderr, command
