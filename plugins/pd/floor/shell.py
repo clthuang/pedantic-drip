@@ -44,6 +44,9 @@ def _prepare(command):
             while i < len(command) and command[i] != "\n":
                 i += 1
             continue
+        if quote != "'" and c in "$<>":  # the shell joins lines first, so `$\<newline>(` still opens `$(`
+            while command.startswith("\\\n", i + 1):
+                command = command[:i + 1] + command[i + 3:]
         was_boundary, boundary = boundary, quote is None and c in " \t\n;&|()<>"
         if quote == "'":
             if c == "'":
@@ -58,7 +61,8 @@ def _prepare(command):
             c = command[i]
         elif command.startswith("${", i):
             expansions += 1
-        elif expansions and c in "'\"":  # quotes nested in an expansion: unreadable
+            c, i = "${", i + 1  # the opening brace is not a nested one
+        elif expansions and c in "'\"{":  # quotes or braces nested in an expansion (zsh nests braces): unreadable
             return None
         elif expansions and c == "}":
             expansions -= 1
