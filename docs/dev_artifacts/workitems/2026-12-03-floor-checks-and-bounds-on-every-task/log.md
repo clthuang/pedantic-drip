@@ -1581,3 +1581,19 @@ Assumptions: none
 
 ## 2026-12-05 13:44+08:00 phase implement -> verify
 Next: Verify pass 7 (V1-V5), over the whole branch from 57d81b3a.
+
+## 2026-12-05 13:50+08:00 note
+Task 16 C6's figures, and the landed gate measured on real commands before Verify pass 7.
+- **First-commit split** (agent_sandbox/junit/task-16-first.xml, b8ec7413, read by the conductor): 449 tests, 275 passed, 98 assertion failures, 76 failures from the missing helper (AttributeError on shell.plain_exemption_text), 0 errors. That is 174 failures, as pd-proof reported; the implementer's prose said 172. All 275 passing node ids: agent_sandbox/2026-12-05/2026-12-03-floor-checks-and-bounds-on-every-task/task-16-first-greens.txt.
+- **Mutants:**
+  - The implementer's report gives the command (`-k "t16 or neither"` over test_floor_verify_rulings.py and test_floor_shell.py, on scratch copies), a non-zero exit and failure counts with the test functions named for each mutant (the run entry above). It doesn't list full node ids.
+  - Verify pass 7's QA reruns the three mutants at the landed code (V5) and reports them.
+- **Reader replay at the landed floor** (dc2fd1c6's plugins/pd/floor, by git archive; agent_sandbox/2026-12-05/floor-verify-pass5/reader_verdicts.py over this project's transcripts; counts in agent_sandbox/2026-12-05/2026-12-03-floor-checks-and-bounds-on-every-task/reader-replay-pass7-preflight.txt):
+  - The corpus is 14,344 unique commands, grown from 14,070.
+  - HEAD's verdicts equal the scratch gate copy's on every command, so the owner's accepted cost (decision@2026-12-05 11:53+08:00) covers the landed code.
+  - Against d5f302a6:
+    - read_only True->False: 1,661;
+    - merges_only True->False: 1,669;
+    - guard._mixes_task_change allowed->refused: 73.
+  - Every flip is on text failing plain_exemption_text, and each of the 73 refusals is a recognised task change.
+  - No other flip, 0 crashes, and 0 of the 73 is a lone simple command.

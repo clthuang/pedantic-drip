@@ -16,8 +16,9 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 ## Now
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
+run in flight: verify-change session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-At verify: every plan task merged with proof pass (Task 16 as dc2fd1c6). Next: Verify pass 7 (V1-V5) through verify-change.
+At verify: every plan task merged with proof pass (Task 16 as dc2fd1c6). Verify pass 7 (V1-V5) running in verify-change.
 
 ## Links
 
