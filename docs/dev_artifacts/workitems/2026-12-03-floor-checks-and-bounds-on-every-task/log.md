@@ -1782,3 +1782,11 @@ Prototype (the conductor's, in a scratch worktree of 0a3eefdd: guard.py's failed
 Verdict: scoped re-review of review@2026-12-06 00:38+08:00 (answer 94f52ae3..a8e356e4): R1-R4 resolved, 1 new blocker in the diff. Stage: production. Commit: a8e356e4. Answered in the next commit.
 Closes: review@2026-12-06 00:38+08:00#R1, review@2026-12-06 00:38+08:00#R2, review@2026-12-06 00:38+08:00#R3, review@2026-12-06 00:38+08:00#R4
 - N1 blocker plan.md:100 — V7's exclusive list of expected verdict changes rejects a conforming implementation: under D6's task-change rule (shape.md:250) a newly recognized rename can turn _mixes_task_change refused with no companion (`git branch --move <b> > f.txt`, its own redirection) or allowed (`git branch -m <a>; git branch --move <b>`, the second rename no longer a non-read-only companion; guard.py:223, 236-248). Checked by the conductor against shape.md:250 and guard.py:236-248. V7 now confines changes to commands holding a newly recognized rename, in either direction, and makes any other change a finding.
+
+## 2026-12-06 00:44+08:00 review design+plan — codex (fallback: no)
+Verdict: approved (scoped re-review of review@2026-12-06 00:42+08:00, answer a8e356e4..a8ae6cb2: N1 resolved, nothing new in the diff). Stage: production. Commit: a8ae6cb2. The joint design and plan review ends at this pass with no blocker, its third cycle.
+Closes: review@2026-12-06 00:42+08:00#N1
+
+## 2026-12-06 00:44+08:00 phase design -> create-plan
+
+## 2026-12-06 00:44+08:00 phase-2 create-plan -> implement
