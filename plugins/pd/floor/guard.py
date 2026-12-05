@@ -203,7 +203,8 @@ def _mixes_task_change(command, cwd, root):
 
     walk(command, Path(cwd))
     # a wrapper's or task change's own redirections are writes too: only /dev/null targets are harmless
-    return changing and (any(x != "/dev/null" for _, t in parsed for x in t)
+    return changing and (not shell.plain_exemption_text(command)
+                         or any(x != "/dev/null" for _, t in parsed for x in t)
                          or not all(shell._words_read_only(w) for w, _ in others))
 
 

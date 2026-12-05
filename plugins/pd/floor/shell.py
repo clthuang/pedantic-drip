@@ -29,6 +29,14 @@ GIT_MERGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?merge(?![\w-])")
 OPERATOR = re.compile(r"&>>|&>\||>>\||>&\||<<<|<<-|&&|\|\||;;|\|&|>>|>\||&>|>&|<&|<>|<<|[;&|()<>]")
 
 
+PLAIN_TEXT = re.compile(r"[A-Za-z0-9 _./:=@%+,|;&<>-]*")
+
+
+def plain_exemption_text(command):
+    """The raw, unpreprocessed text uses only plain characters: a necessary condition of every exemption."""
+    return PLAIN_TEXT.fullmatch(command) is not None
+
+
 def joined(command):
     """For the text matches: line continuations (backslash-newline) removed, so a split word still matches."""
     return command.replace("\\\n", "")
@@ -192,7 +200,7 @@ def _words_read_only(words):
 
 
 def read_only(command):
-    parsed = _parse(command)
+    parsed = _parse(command) if plain_exemption_text(command) else None
     if parsed is None:
         return False
     return all(_words_read_only(words) and all(t == "/dev/null" for t in targets) for words, targets in parsed)
@@ -284,7 +292,7 @@ def _git_merge(words, cwd, base):
 
 def merges_only(command):
     """True when every command is a merge or read-only: what `merges` approved may then run without a task."""
-    parsed = _parse(command, nested=False)
+    parsed = _parse(command, nested=False) if plain_exemption_text(command) else None
     is_merge = lambda w: (_git(w) or ("",))[0] == "merge" or (w[0] == "gh" and _gh_pr_args(w)[0][:2] == ["pr", "merge"])
     return bool(parsed) and all((is_merge(w) or _words_read_only(w)) and all(t == "/dev/null" for t in ts)
                                 for w, ts in parsed)
