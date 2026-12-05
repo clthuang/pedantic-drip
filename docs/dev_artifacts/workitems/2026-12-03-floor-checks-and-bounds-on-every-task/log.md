@@ -1560,3 +1560,12 @@ Applies the independent assessment (note above): B3 and B6 replaced; D6's headin
 Q: criteria signed off?
 A (user, verbatim): "Narrow and sign off (Recommended)"
 The answer above signs off B3 and B6 as shown beside the last-signed text (decision@2026-12-03 13:03+08:00), including the stated limits (calvin row 24: command forms the floor doesn't recognise can still write) and refusing a recognised task change whose text isn't plain even when it is alone (row 59).
+
+## 2026-12-05 11:54+08:00 phase specify -> design
+The owner's resolution at decision@2026-12-05 11:53+08:00 treats the accepted Requirements, Design and Task 16 as one settled handoff: the Design edits are applied, and no separate Contracts review call runs.
+
+## 2026-12-05 11:54+08:00 phase-2 design -> create-plan
+Same handoff (decision@2026-12-05 11:53+08:00): plan.md's V1 and Task 16 are applied; no separate test-case review call runs, and Task 16's proof and review carry it.
+
+## 2026-12-05 11:54+08:00 phase-3 create-plan -> implement
+Next: implement-tasks for Task 16 (Wave 12); Tasks 1-15 stay merged.

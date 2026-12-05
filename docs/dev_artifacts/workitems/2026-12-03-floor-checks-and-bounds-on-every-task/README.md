@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: specify
+phase: implement
 mode: standard
 stage: production
 risk: [security]
@@ -17,7 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Back at specify after Verify pass 6's cap: the owner chose plain-text-only Bash exemptions (decision in log.md). Next: B3/B6 and the contracts reworded, Q25's clause deleted, Task 16 in plan.md, then a scoped calvin pass, then implement-tasks for Task 16 and Verify pass 7.
+At implement after the owner resolved the calvin cap (B3/B6 signed off, one task-change rule, Task 16 with measured proof). Next: implement-tasks for Task 16 (Wave 12), then Verify pass 7 (V1-V5).
 
 ## Links
 
