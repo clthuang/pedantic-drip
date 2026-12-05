@@ -1522,3 +1522,13 @@ Follow-ups:
 - 2026-12-04-floor-command-reader-left-out — carried.
 Decisions: none
 Assumptions: none
+
+## 2026-12-05 11:35+08:00 note
+**Probes after the calvin cap** (capped@2026-12-05 11:31+08:00). Scratch copies outside the repository; the text stays frozen. All four facts went to the independent assessor (row 64's in part, while its run was still going).
+- **Row 58:** at d5f302a6, `shell.changes_task("git checkout HEAD -- a.py && echo x > g")` is False, and Task 13 C9 requires that call to run with a valid record. B3 at 99bd8924 lists `git checkout` among moves with no exception, so B3's words contradict a merged test.
+- **Row 60:** of Task 16 C1's 71 false cases (22 excluded characters at the start, middle and end of `ls a`, the three Q29 forms, and the two merge-prefixed forms), 31 are already not True under d5f302a6's read_only and 30 under its merges_only (e.g. `"ls a`, `ls a)`, `\x00ls a`). C6's "every false assertion fails at d5f302a6" doesn't hold.
+- **Row 59:** the scratch gate copy (d5f302a6 plus the gate in read_only, merges_only and guard._mixes_task_change) refuses a call holding only a recognised task change whose text fails plain_exemption_text, with "one task per call". The owner's question at decision@2026-12-05 10:45+08:00 didn't name task changes.
+- **Row 64:** test_floor_installed_pd.py on the scratch gate copy gave 2 failed, 3 passed.
+  - test_c2_hook_driven_suites_hold_beside_pds_hooks fails only through its replay of three listed ids (test_q14's two cases and test_r4).
+  - test_c1_hooks_json_registers_what_settings_prints fails because the scratch copy has no README_FOR_DEV.md, which is unrelated to the gate.
+  - The reversal list misses no other id.
