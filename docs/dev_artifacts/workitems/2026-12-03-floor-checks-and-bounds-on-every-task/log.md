@@ -1423,3 +1423,18 @@ A (user, verbatim): "Continue (Recommended)"
 ## 2026-12-05 09:44+08:00 decision-2
 Q: Hard stop: no progress since the last check: continue or stop? (the pd gate, while the independent assessment at the latest capped verify entry ran in the background)
 A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-05 09:56+08:00 note
+**Independent assessment at the Verify pass 6 cap** by Codex (codex-rescue, gpt-6-astra at xhigh), a fresh instance that neither wrote nor reviewed this code or its contracts. It worked read-only at the frozen commit 28a50ce8 (code = d5f302a6), at the owner's level, one above the roadmap's Why. Brief: the session scratchpad's assess-cap-verify6.md. Raw result: assess-result-6.txt.
+- **Residue class:** a partial reading was treated as enough evidence for an exemption, then extended one counterexample at a time. Pass 5 bounded redirection spellings but left preprocessing open, so pass 6 moved upstream into quote, comment, expansion and continuation handling. Q29 is a fail-open regression, reproduced False/False at debc89b9 and True/True at c4c5812d, dacb2942 and d5f302a6.
+- **Proposed operation:** narrow, at the owner's requirements, implemented in this item. Both Bash exemptions (read_only, merges_only) and D6's task-change companion rule require the whole original command to match a fixed ASCII character set (letters, digits, space, `_ . / : = @ % + , - | ; & < >`) before any parsing. Quotes, `$`, `#`, backslash, backtick, brackets, braces, parentheses, tabs, newlines and non-ASCII get no exemption, so _prepare's lexical branches can't grant one.
+  - **B-lines:** B3 is reworded to state its enforcement boundary; the assessor holds B3's "any edit" is already contradicted by D6's stated limits. B6 separates passing the merge check from admitting the call. B1, B2, B4, B5 and B7-B12 stay verbatim.
+  - **Code:** new Task 16, shell.plain_exemption_text gating read_only, merges_only and guard._mixes_task_change. No `$[` handling, no new quote state.
+- **Cost on real use** (re-derived by the assessor): of 599 read-only Bash calls on named no-task branches, 456 would need a valid task, a simpler command or the Read/Grep/Glob tools; across 2,393 unique read-only commands, 756 stay exempt.
+- **Options it puts to the owner:** plain commands (its recommendation); a small literal grammar (refuses 98 of the 599; a prototype, not a validated grammar); requiring a task for every Bash call; or accepting uncovered writes, with B3 and the Verify bar changed so Q29 becomes a known gap.
+- **Corrections to the brief:**
+  - passes 5 and 6 did not get the same bar: settled-5.md lacks the explicit exemption-write blocker that settled-6.md adds;
+  - "no real command contains `$[`" holds for QA's saved snapshot only; later corpus maps contain probe commands with it;
+  - QA's gap reported 2,388 read-only, while its saved map yields 2,393.
+- **Checked by the conductor at file:line:** B6 at shape.md:108 and the settled-5/settled-6 difference.
+- **Q25** stays a separate owner decision.
