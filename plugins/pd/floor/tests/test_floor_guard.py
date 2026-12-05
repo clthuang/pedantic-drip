@@ -1,6 +1,7 @@
 """Task 7: the hook, floor-guard.sh and guard.py. Cases C1-C18 of the plan."""
 import shlex
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -518,3 +519,13 @@ def test_t17_c6_a_lone_move_is_allowed(repo, home, make_record, bash_call):
     r = bash_call("git branch --move workitem/2026-01-01-gamma", repo.path)
     assert r.pre_exit == 0 and r.ran
     assert repo.git("symbolic-ref", "--short", "HEAD").strip() == "workitem/2026-01-01-gamma"
+
+
+def test_r1_a_case_variant_worktree_path_is_not_a_git_dir_and_reports_its_unobserved_edit(
+        repo, home, make_record, write_call):
+    put_record(repo, make_record)
+    variant = str(repo.path).replace(repo.path.parent.name, repo.path.parent.name.swapcase(), 1)
+    if not Path(variant).exists():
+        pytest.skip("case-sensitive filesystem")
+    r = write_call(f"{variant}/c.py", "x\n", repo.path)
+    assert r.post_exit != 0, "an observation failure on a worktree file must be reported, not discarded"
