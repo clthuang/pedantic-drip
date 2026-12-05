@@ -2,6 +2,8 @@
 import shlex
 import subprocess
 
+import pytest
+
 import facts
 
 from conftest import ALPHA_BRANCH, ALPHA_ID, FLOOR_DIR
@@ -418,3 +420,101 @@ def test_a_write_the_reader_could_misread_is_refused_without_a_task(repo, home, 
         r = bash_call(command, repo.path)
         assert r.pre_exit == 2 and "no task" in r.pre_stderr and not r.ran, command
         assert not (repo.path / "f").exists() and not (repo.path / "²").exists(), command
+
+
+# ---- Task 17: a failed git lookup is decided by the nearest configuration ------------------------
+
+CONFIG_ON = "---\nfloor_checks: on\nbase_branch: main\n---\n"
+LAYOUTS = ["E", "P", "H", "O"]
+
+
+def make_layout(kind, path, tmp_path, monkeypatch, configured=True, config=CONFIG_ON):
+    path.mkdir(parents=True)
+    if kind == "E":
+        (path / ".git").mkdir()
+    elif kind == "P":
+        (path / ".git").write_text(f"gitdir: {tmp_path}/missing\n")
+    else:
+        subprocess.run(["git", "init", "-q", str(path)], check=True)
+        if kind == "H":
+            (path / ".git" / "HEAD").write_text("junk\n")
+        else:
+            monkeypatch.setenv("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1")
+    if configured:
+        (path / ".claude").mkdir()
+        (path / ".claude" / "pd.local.md").write_text(config)
+    return path
+
+
+def both_calls(layout, bash_call, write_call):
+    return bash_call("ls", layout), write_call(layout / "a.txt", "x\n", layout)
+
+
+@pytest.mark.parametrize("kind", LAYOUTS)
+def test_t17_c1_an_unconfigured_failed_lookup_is_allowed(kind, repo, home, bash_call, write_call, tmp_path,
+                                                         monkeypatch):
+    layout = make_layout(kind, tmp_path / "layout", tmp_path, monkeypatch, configured=False)
+    bash, write = both_calls(layout, bash_call, write_call)
+    assert bash.pre_exit == 0 and bash.ran and bash.post_exit == 0
+    assert write.pre_exit == 0 and write.ran and write.post_exit == 0
+    assert (layout / "a.txt").read_text() == "x\n"
+
+
+@pytest.mark.parametrize("kind", LAYOUTS)
+def test_t17_c2_a_configured_failed_lookup_is_refused(kind, repo, home, bash_call, write_call, tmp_path,
+                                                      monkeypatch):
+    layout = make_layout(kind, tmp_path / "layout", tmp_path, monkeypatch)
+    for r in both_calls(layout, bash_call, write_call):
+        assert r.pre_exit == 2 and "repository unreadable" in r.pre_stderr
+        assert "guard failed" not in r.pre_stderr and not r.ran
+    assert not (layout / "a.txt").exists()
+
+
+def test_t17_c2_an_unreadable_configuration_is_named(repo, home, bash_call, write_call, tmp_path, monkeypatch):
+    layout = make_layout("E", tmp_path / "layout", tmp_path, monkeypatch, config="---\nfloor_checks: maybe\n---\n")
+    for r in both_calls(layout, bash_call, write_call):
+        assert r.pre_exit == 2 and "config: unreadable" in r.pre_stderr
+        assert "guard failed" not in r.pre_stderr and not r.ran
+    assert not (layout / "a.txt").exists()
+
+
+def test_t17_c3_the_nearest_git_directory_decides(repo, home, bash_call, write_call, tmp_path, monkeypatch):
+    repo.git("switch", "-q", "main")
+    unconfigured = make_layout("P", repo.path / "p", tmp_path, monkeypatch, configured=False)
+    bash, write = both_calls(unconfigured, bash_call, write_call)
+    assert bash.pre_exit == 0 and bash.ran and write.pre_exit == 0 and write.ran
+    configured = make_layout("P", repo.path / "q", tmp_path, monkeypatch)
+    for r in both_calls(configured, bash_call, write_call):
+        assert r.pre_exit == 2 and "repository unreadable" in r.pre_stderr and not r.ran
+    # git skips a corrupt nested .git and finds the outer repository: no failed lookup
+    nested = make_layout("H", repo.path / "h", tmp_path, monkeypatch, configured=False)
+    r = write_call(nested / "a.txt", "x\n", repo.path)
+    assert r.pre_exit == 2 and "no active task" in r.pre_stderr and not r.ran
+
+
+def test_t17_c4_a_separate_git_dir_with_no_dot_git_above_is_allowed(repo, home, write_call, tmp_path):
+    work = tmp_path / "wt"
+    work.mkdir()
+    (work / ".claude").mkdir()
+    (work / ".claude" / "pd.local.md").write_text(CONFIG_ON)
+    subprocess.run(["git", "init", "-q", "--separate-git-dir", str(tmp_path / "sep"), str(work)], check=True)
+    r = write_call(tmp_path / "sep" / "info" / "exclude", "x\n", work)
+    assert r.pre_exit == 0 and r.ran and r.post_exit == 0
+    assert (tmp_path / "sep" / "info" / "exclude").read_text() == "x\n"
+
+
+def test_t17_c6_every_rename_spelling_is_one_task_change(repo, home, make_record, bash_call):
+    put_record(repo, make_record)
+    for command in ("git branch --move workitem/2026-01-01-gamma; echo x > f.txt",
+                    "git branch -mf workitem/2026-01-01-gamma && echo x > f.txt"):
+        r = bash_call(command, repo.path)
+        assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
+        assert repo.git("symbolic-ref", "--short", "HEAD").strip() == ALPHA_BRANCH
+        assert not (repo.path / "f.txt").exists()
+
+
+def test_t17_c6_a_lone_move_is_allowed(repo, home, make_record, bash_call):
+    put_record(repo, make_record)
+    r = bash_call("git branch --move workitem/2026-01-01-gamma", repo.path)
+    assert r.pre_exit == 0 and r.ran
+    assert repo.git("symbolic-ref", "--short", "HEAD").strip() == "workitem/2026-01-01-gamma"

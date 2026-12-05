@@ -187,3 +187,32 @@ MERGE = "git merge --no-ff workitem/2026-01-01-alpha"
 def test_neither_classifier_grants_an_exemption_to_unplain_text(command):
     assert shell.read_only(command) is False
     assert shell.merges_only(command) is False
+
+
+RENAME_ONE_ARG = ["-m", "-M", "--move", "--mov", "--mo", "-mf", "-fm", "-Mf", "-qm", "-m -f", "--quiet --mo"]
+BETA = "workitem/2026-01-01-beta"
+
+
+@pytest.mark.parametrize("options", RENAME_ONE_ARG)
+def test_t17_c5_every_one_argument_rename_changes_the_task(options):
+    assert shell.changes_task(f"git branch {options} {BETA}") is True
+
+
+@pytest.mark.parametrize("command", [
+    f"git branch -m {ALPHA} {BETA}", f"git branch --move {ALPHA} {BETA}"])
+def test_t17_c5_a_two_argument_rename_changes_the_task(command):
+    assert shell.changes_task(command) is True
+
+
+@pytest.mark.parametrize("command", [
+    f"git branch --m {BETA}", f"git branch -c {BETA}", f"git branch -C {BETA}", f"git branch --copy {BETA}",
+    f"git branch -cf {BETA}", f"git branch -d {BETA}", "git branch"])
+def test_t17_c5_other_branch_commands_change_no_task(command):
+    assert shell.changes_task(command) is False
+
+
+@pytest.mark.parametrize("command,expected", [
+    (f"git branch --move {BETA}", False), (f"git branch -mf {BETA}", False),
+    (f"git branch -m {ALPHA} {BETA}", False), (f"git branch -m {BETA}", True)])
+def test_t17_c5_read_only_is_unchanged(command, expected):
+    assert shell.read_only(command) is expected
