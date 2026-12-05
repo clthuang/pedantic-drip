@@ -22,7 +22,7 @@ READ_ONLY_NO = [
     "git fetch --upload-pack=touch b.py", "git fetch --upload-pack touch b.py", "git -C . fetch --upload-pack=mkdir x",
     "git fetch --upl=touch b.py", "rg --hostname-bin=./h x", "rg --hostname-bin ./h x", "git --exec-path=d fetch .",
     # Q35: git accepts a prefix of a long option
-    "git branch --del --force x", "git branch --mov x", "git branch --cop a b",
+    "git branch --del --force x", "git branch --mov x", "git branch --cop a b", "git branch --m x",
 ]
 CHANGES_YES = [
     "cd ../b", "git switch x", "git checkout x", "git symbolic-ref HEAD refs/heads/x",

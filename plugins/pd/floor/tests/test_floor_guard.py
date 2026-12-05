@@ -236,13 +236,14 @@ def test_q32_a_directory_inside_a_healthy_repositorys_git_dir_is_not_a_failed_lo
     assert bash_call("touch x", bare / ".git").ran
 
 
-def test_q34_an_unwritable_store_without_a_facts_file_refuses(repo, home, make_record, bash_call):
+def test_q34_an_unwritable_store_without_a_facts_file_refuses(repo, home, make_record, bash_call, write_call):
     put_record(repo, make_record)
     assert bash_call("ls", repo.path).pre_exit == 0
     assert not repo.store_path.exists() and (repo.store_path.parent / "facts.jsonl.lock").exists()
     repo.store_path.parent.chmod(0o500)
     r = bash_call("touch b.py", repo.path)
     assert r.pre_exit == 2 and "facts store" in r.pre_stderr and not (repo.path / "b.py").exists()
+    assert write_call("c.py", "x\n", repo.path).pre_exit == 2
 
 
 def test_c14_merges_name_their_branch_and_need_done(repo, home, make_record, add_facts, fake_gh, bash_call):
