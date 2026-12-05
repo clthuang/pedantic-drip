@@ -1744,3 +1744,10 @@ Commit: 02d1bb1e
 Ran: `bash scripts/test-all.sh` -> pass
 Criteria gaps:
   The conductor's battery re-run at Finish. The docs step's CHANGELOG.md edit (02d1bb1e) counts as a source change since qa@2026-12-05 17:14's commit bc87d71b, because this repository configures no source_paths. Nothing under plugins/, scripts/ or tests changed since bc87d71b (`git diff --stat bc87d71b 02d1bb1e` lists CHANGELOG.md, docs/dev_artifacts/ and nothing else). Log: agent_sandbox/2026-12-05/2026-12-03-floor-checks-and-bounds-on-every-task/v5-pass7/battery-finish.log, ending '1167 passed in 1092.33s (0:18:12)', 'test-all: every suite passed', 'EXIT=0'. No flakes.
+
+## 2026-12-05 23:03+08:00 metrics
+Mode: standard. Tokens: 55997581 (source: ~/.claude/pd/gate/35d90c4f9cf7bb47/2026-12-03-floor-checks-and-bounds-on-every-task.json)
+Budget: workitem_token_budget=unset
+
+## 2026-12-05 23:03+08:00 replan
+Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — still holds; its ## Now moves on from this item (done, PR pending the owner's merge) to principles-method-for-every-task (1a-ii) and floor-checks-across-the-task-tree, with this item's retro proposals for the capped-loop rule (backlog 2026-12-05-capped-loop-rule-proposals-principles) as 1a-ii's input.
