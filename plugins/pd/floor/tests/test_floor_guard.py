@@ -249,6 +249,14 @@ def test_q38_a_git_dir_is_judged_as_its_work_trees_task(repo, home, make_record,
     assert bash_call("touch x", bare).ran  # a bare repository has no work tree to judge
 
 
+def test_q38_a_write_from_a_git_dir_is_charged_to_its_writer(repo, home, make_record, bash_call, write_call,
+                                                              monkeypatch):
+    put_record(repo, make_record)
+    assert bash_call("echo x > ../b.py", repo.path / ".git").pre_exit == 0
+    assert write_call("c.py", "x\n", repo.path).pre_exit == 0
+    assert edits(repo, monkeypatch, path="b.py") and not edits(repo, monkeypatch, agent="unattributed")
+
+
 def test_q34_an_unwritable_store_without_a_facts_file_refuses(repo, home, make_record, bash_call, write_call):
     put_record(repo, make_record)
     assert bash_call("ls", repo.path).pre_exit == 0
