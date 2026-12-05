@@ -238,7 +238,13 @@ def _words_change_task(words):
         return sub == "switch" or "--" not in args  # `git checkout [<tree-ish>] -- <path>...` restores files
     if sub == "symbolic-ref":
         return len(_positional(args)) == 2
-    return sub == "branch" and bool({"-m", "-M"} & set(args)) and len(_positional(args)) == 1
+    return sub == "branch" and _renames(args) and len(_positional(args)) in (1, 2)
+
+
+def _renames(args):
+    """Whether a `git branch` option renames: -m or -M alone or clustered (-mf, -qm), or a --move prefix (--mo; --m is ambiguous)."""
+    return any((a.startswith("--") and len(a) > 3 and "--move".startswith(a.split("=")[0]))
+               or (a.startswith("-") and not a.startswith("--") and set(a[1:]) & set("mM")) for a in args)
 
 
 def changes_task(command):

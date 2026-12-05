@@ -14,7 +14,7 @@ if ! printf '%s' "$input" | grep -Eq '"tool_name": *"(Write|Edit|NotebookEdit)"'
     grep -q '^floor_checks:' "$config" 2>/dev/null
     [ $? -eq 1 ] && exit 0  # grep's exit 2 (unreadable) runs guard.py, which fails closed
   else
-    # a failed lookup inside a repository runs guard.py, which refuses; only a directory with no .git above it is outside
+    # a failed lookup inside a repository runs guard.py, which decides by the nearest configuration; only a directory with no .git above it is outside
     d="$PWD"
     while [ ! -e "$d/.git" ]; do [ "$d" = / ] && exit 0; d="$(dirname "$d")"; done
   fi

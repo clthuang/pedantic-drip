@@ -180,6 +180,16 @@ def _context(data):
     try:
         root = _toplevel(directory)
     except RuntimeError as e:
+        # the nearest directory at or above holding .git decides, as floor-guard.sh finds it
+        nearest = next((d for d in (Path(directory).absolute(), *Path(directory).absolute().parents)
+                        if (d / ".git").exists()), None)
+        if nearest is None:
+            return None
+        try:
+            if not facts.active(nearest).on:
+                return None
+        except facts.Unreadable as unreadable:
+            return _refusal(None, f"config: unreadable ({unreadable})")
         return _refusal(None, f"repository unreadable ({e})")
     if root is None:
         return None
