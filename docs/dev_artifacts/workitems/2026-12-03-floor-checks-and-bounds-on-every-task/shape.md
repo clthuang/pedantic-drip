@@ -506,8 +506,12 @@ read_only(command) -> bool                    D6, B3: plain_exemption_text(comma
   (git switch, checkout -b and worktree add write committed content, which isn't an observed edit's change.)
 changes_task(command) -> bool                 D6: some simple command, at any depth simple_commands reads, is cd,
   pushd, popd, git switch, git checkout (not `git checkout [<tree-ish>] -- <path>...`, which restores files),
-  git symbolic-ref with two ref arguments, or git branch -m or -M with one argument. Context-free: the guard
-  qualifies cd and pushd using D6's static physical walk, subject to Limits.
+  git symbolic-ref with two ref arguments, or git branch with one or two arguments and a rename option: -m or -M,
+  alone or in a short-option cluster (-mf, -fm, -qm), or a prefix of --move from --mo. Probed on git 2.54.0
+  (review@2026-12-06 00:20+08:00#R2): each renames the checked-out branch with one argument, and with two when the
+  first names it (context-free, so every two-argument rename counts); --m is ambiguous to git and renames nothing;
+  -c, -C and --copy leave HEAD. read_only's branch lines above are unchanged, so a clustered or long rename stays a
+  writer there. Context-free: the guard qualifies cd and pushd using D6's static physical walk, subject to Limits.
 merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
   gh pr merge [<branch>] [flags], `pr merge` being gh's first two words once -R or --repo and its value are set
     aside (`gh pr comment 5 --body pr merge` is no merge form): the head is <branch>, or with none the branch
@@ -655,6 +659,10 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
   step never refuses (B10):
   facts.active, for the target file's tree (Write, Edit, NotebookEdit) or cwd's: a target outside any git repository, or inactive -> exit 0;
     Unreadable -> SessionStart still registers the session, and every PreToolUse call is refused
+    a failed git lookup (git can't read the repository under a .git, or a git dir's work tree can't be found): the nearest
+    directory at or above the target's holding .git decides, as floor-guard.sh finds it; facts.active there on -> refused
+    as repository unreadable; Unreadable -> refused as config unreadable; off, absent, or no such directory -> exit 0
+    (review@2026-12-06 00:20+08:00#R1: an empty .git, a broken .git file, a corrupt HEAD, a dubious-ownership checkout)
   store unreadable or unwritable -> refuse every PreToolUse call: the checks can't read or record facts
   writer = agent_id, else "main:<session_id>"
   SessionStart: tokens.register.
