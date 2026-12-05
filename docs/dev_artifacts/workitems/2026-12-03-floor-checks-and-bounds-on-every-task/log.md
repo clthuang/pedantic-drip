@@ -1765,3 +1765,7 @@ Supersedes: decision-2@2026-12-05 21:01+08:00 (Q33's fail-closed ruling). Its qu
 ## 2026-12-06 00:20+08:00 phase finish -> design (back)
 Reason: review@2026-12-06 00:20+08:00#R1. shape.md ## Requirements already says a project without the configuration is not checked (shape.md:84, :148), but ## Design is silent on a failed git lookup, which is why qa@2026-12-05 17:14+08:00#Q33 and this blocker pulled opposite ways. The owner's answer at decision@2026-12-06 00:20+08:00 sends the fix through this item.
 Invalidates: shape.md ## Design, the guard's per-event steps (facts.active line, shape.md:656) and shell.py's changes_task (shape.md:507-509); plan.md gains Task 17 and a Verify line for pass 8; the metrics entry and retro.md get addenda at the second Finish.
+
+## 2026-12-06 00:37+08:00 decision
+Q: Hard stop: no progress since the last check: continue or stop? (the stop gate fired while Codex reviewed the Task 17 design and plan edit in the background)
+A (user, verbatim): "Continue (Recommended)"
