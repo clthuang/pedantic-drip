@@ -342,10 +342,19 @@ def test_q14_quoted_punctuation_arguments_do_not_crash_the_guard(repo, home, mak
 
 
 @pytest.mark.parametrize("command", ["echo '&&'", "echo 'x|y' | grep -F '|'"])
-def test_q14_read_only_cases_run_without_a_task(repo, home, bash_call, command):
+def test_q14_quoted_read_only_cases_need_a_task_now(repo, home, bash_call, command):
+    repo.git("switch", "-q", "main")
+    r = bash_call(command, repo.path)
+    assert r.pre_exit == 2 and not r.ran and "no active task" in r.pre_stderr, r.pre_stderr
+    assert "guard failed" not in r.pre_stderr
+
+
+@pytest.mark.parametrize("command", ["echo '&&'", "echo 'x|y' | grep -F '|'"])
+def test_q14_read_only_cases_run_with_a_valid_task(repo, home, make_record, bash_call, command):
+    put_alpha(repo, make_record, ALL_TRUE)
     r = bash_call(command, repo.path)
     assert r.pre_exit == 0 and r.ran, r.pre_stderr
-    assert "guard failed" not in r.pre_stderr and "guard-failed" not in r.pre_stderr
+    assert "guard failed" not in r.pre_stderr
 
 
 def test_q14_the_writing_case_without_a_record_is_refused_by_the_start_check(repo, home, bash_call):
@@ -401,8 +410,159 @@ def test_q16_a_literal_directory_whose_targets_agree_runs(repo, home, make_recor
     assert (repo.path / "plain" / "f").read_text() == "x\n"
 
 
-def test_r4_quoted_punctuation_before_a_filename_is_one_argument(repo, home, bash_call):
+def test_r4_quoted_punctuation_before_a_filename_is_one_argument(repo, home, make_record, bash_call):
     assert shell.simple_commands("grep -F '|' f.py") == [["grep", "-F", "|", "f.py"]]
-    assert shell.read_only("grep -F '|' f.py") and not shell.read_only("echo x '|' > f.py")
-    r = bash_call("grep -F '|' plugins/pd/floor/shell.py", repo.path)  # no task: allowed only as read-only
+    assert shell.read_only("grep -F '|' f.py") is False and not shell.read_only("echo x '|' > f.py")
+    put_alpha(repo, make_record, ALL_TRUE)
+    (repo.path / "f.py").write_text("|\n")
+    repo.git("switch", "-q", "main")
+    r = bash_call("grep -F '|' f.py", repo.path)  # quoted text gets no no-task exemption
+    assert r.pre_exit == 2 and not r.ran and "no active task" in r.pre_stderr
+    repo.git("switch", "-q", ALPHA_BRANCH)
+    r = bash_call("grep -F '|' f.py", repo.path)
+    assert r.pre_exit == 0 and r.ran and r.stdout == "|\n", r.pre_stderr
+
+
+# ---- Task 16: exemptions need plain text; a task change needs it too -----------------------------
+
+Q29_FORMS = ["echo $[ #PATH] > a.py", "echo $[ #PATH]; echo y > a.py", "echo $\\\n[ #x] > a.py"]
+MERGE_CHECKS = ["- unit (test): cases 1; command: `true`", "- rev (review): cases 1", "- qa (qa): cases 1",
+                "- security (security): cases 1"]
+
+
+def _approved_alpha(repo, make_record, add_facts):
+    """alpha done and approved, the call starting on main (test_c25's setup)."""
+    put_alpha(repo, make_record, MERGE_CHECKS)
+    repo.git("switch", "-q", "main")
+    tree = repo.worktree(ALPHA_BRANCH)
+    repo.record_path(ALPHA_ID, tree).write_text(make_record(status="done", checks=MERGE_CHECKS))
+    add_facts(repo, {"kind": "status", "to": "done", "by": "done-check"})
+
+
+def _head(repo):
+    return repo.git("rev-parse", "HEAD").strip()
+
+
+def _branch(repo):
+    return repo.git("symbolic-ref", "-q", "HEAD").strip()
+
+
+def _refused(r, message):
+    assert r.pre_exit == 2 and not r.ran and "guard failed" not in r.pre_stderr and message in r.pre_stderr, r.pre_stderr
+
+
+@pytest.mark.parametrize("form", Q29_FORMS)
+@pytest.mark.parametrize("start, message", [("main", "no active task"), ("no-record", "record unreadable"),
+                                            ("empty-why", "the record needs: why")])
+def test_t16_c2_q29_forms_need_a_valid_task(repo, home, make_record, bash_call, form, start, message):
+    if start == "empty-why":
+        put_alpha(repo, make_record, ALL_TRUE)
+        repo.record_path(ALPHA_ID).write_text(make_record(checks=ALL_TRUE, why=""))
+    elif start == "main":
+        repo.git("switch", "-q", "main")
+    before = (repo.path / "a.py").read_text()
+    _refused(bash_call(form, repo.path), message)
+    assert (repo.path / "a.py").read_text() == before
+
+
+@pytest.mark.parametrize("form", Q29_FORMS)
+def test_t16_c2_q29_form_beside_a_task_switch_is_refused(repo, home, make_record, bash_call, form):
+    put_alpha(repo, make_record, ALL_TRUE)
+    repo.git("branch", BETA_BRANCH)
+    before, head = (repo.path / "a.py").read_text(), _head(repo)
+    _refused(bash_call(f"git switch -q {BETA_BRANCH} && {form}", repo.path), "one task per call")
+    assert (repo.path / "a.py").read_text() == before and _head(repo) == head
+    assert _branch(repo) == f"refs/heads/{ALPHA_BRANCH}"
+
+
+@pytest.mark.parametrize("form", Q29_FORMS)
+@pytest.mark.parametrize("merge", [f"git merge --no-ff {ALPHA_BRANCH}; ", f"gh pr merge {ALPHA_BRANCH}; "])
+def test_t16_c2_q29_form_beside_an_approved_merge_is_refused(repo, home, make_record, add_facts, fake_gh, bash_call,
+                                                              form, merge):
+    _approved_alpha(repo, make_record, add_facts)
+    before, head = (repo.path / "a.py").read_text(), _head(repo)
+    _refused(bash_call(merge + form, repo.path), "no active task")
+    assert (repo.path / "a.py").read_text() == before and _head(repo) == head
+    assert not (home.path / "gh-ran").exists()
+
+
+def test_t16_c3_plain_calls_run_on_main_without_a_task(repo, home, bash_call):
+    repo.git("switch", "-q", "main")
+    for command in ("git status", "echo x > /dev/null", "ls 2>&1"):
+        r = bash_call(command, repo.path)
+        assert r.pre_exit == 0 and r.ran and r.exit == 0, (command, r.pre_stderr)
+    r = bash_call(f"git switch -c {GAMMA_BRANCH}", repo.path)
     assert r.pre_exit == 0 and r.ran, r.pre_stderr
+    assert _branch(repo) == f"refs/heads/{GAMMA_BRANCH}"
+
+
+@pytest.mark.parametrize("command, out", [
+    ('grep -n "print" a.py', "1:print('a')\n"), ("echo ok # note", "ok\n"),
+    ("echo ${PD_FLOOR_T16_UNSET:-x}", "x\n"), ("echo one\necho two", "one\ntwo\n"),
+])
+def test_t16_c3_quoted_expansion_comment_and_newline_need_a_task(repo, home, make_record, bash_call, monkeypatch,
+                                                                  command, out):
+    monkeypatch.delenv("PD_FLOOR_T16_UNSET", raising=False)
+    put_alpha(repo, make_record, ALL_TRUE)
+    (repo.path / "a.py").write_text("print('a')\n")
+    repo.git("switch", "-q", "main")
+    _refused(bash_call(command, repo.path), "no active task")
+    repo.git("switch", "-q", ALPHA_BRANCH)
+    r = bash_call(command, repo.path)
+    assert r.pre_exit == 0 and r.ran and r.stdout == out, r.pre_stderr
+
+
+def test_t16_c4_a_quoted_merge_message_gets_no_exemption(repo, home, make_record, add_facts, fake_gh, bash_call):
+    _approved_alpha(repo, make_record, add_facts)
+    head = _head(repo)
+    _refused(bash_call(f'git merge --no-ff -m "merge alpha" {ALPHA_BRANCH}', repo.path), "no active task")
+    assert _head(repo) == head
+    r = bash_call(f"git merge --no-ff -m merge-alpha {ALPHA_BRANCH}", repo.path)
+    assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
+    assert repo.git("merge-base", "--is-ancestor", ALPHA_BRANCH, "main") == ""
+
+
+def test_t16_c4_a_task_switch_beside_a_non_plain_companion_is_refused(repo, home, make_record, bash_call):
+    put_alpha(repo, make_record, ALL_TRUE)
+    repo.git("branch", BETA_BRANCH)
+    r = bash_call(f"git switch -q {BETA_BRANCH} && ls", repo.path)
+    assert r.pre_exit == 0 and r.ran, r.pre_stderr
+    repo.git("switch", "-q", ALPHA_BRANCH)
+    (repo.path / "a.py").write_text("print('a')\n")
+    _refused(bash_call(f'git switch -q {BETA_BRANCH} && grep -n "print" a.py', repo.path), "one task per call")
+    assert _branch(repo) == f"refs/heads/{ALPHA_BRANCH}"
+
+
+@pytest.mark.parametrize("start, message", [("alpha", "one task per call"), ("main", "no active task")])
+def test_t16_c4_a_lone_quoted_switch_is_refused_and_the_plain_one_runs(repo, home, make_record, bash_call, start,
+                                                                       message):
+    put_alpha(repo, make_record, ALL_TRUE)
+    repo.git("branch", BETA_BRANCH)
+    if start == "main":
+        repo.git("switch", "-q", "main")
+    start_ref = _branch(repo)
+    _refused(bash_call(f'git switch -q "{BETA_BRANCH}"', repo.path), message)
+    assert _branch(repo) == start_ref
+    r = bash_call(f"git switch -q {BETA_BRANCH}", repo.path)
+    assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
+    assert _branch(repo) == f"refs/heads/{BETA_BRANCH}"
+
+
+@pytest.mark.parametrize("start, message", [("alpha", "one task per call"), ("main", "no active task")])
+def test_t16_c4_a_lone_quoted_cd_is_refused_and_the_plain_one_runs(repo, home, make_record, bash_call, tmp_path,
+                                                                   monkeypatch, start, message):
+    put_alpha(repo, make_record, ALL_TRUE)
+    repo.git("branch", BETA_BRANCH)
+    repo.git("worktree", "add", "-q", str(tmp_path / "wt"), BETA_BRANCH)
+    monkeypatch.setenv("S", str(tmp_path))
+    if start == "main":
+        repo.git("switch", "-q", "main")
+    _refused(bash_call('cd "$S/wt"', repo.path), message)
+    r = bash_call(f"cd {tmp_path}/wt", repo.path)
+    assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
+
+
+def test_t16_c4_a_quoted_dot_cd_is_no_task_change(repo, home, make_record, bash_call):
+    put_alpha(repo, make_record, ALL_TRUE)
+    r = bash_call('cd "."', repo.path)
+    assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr

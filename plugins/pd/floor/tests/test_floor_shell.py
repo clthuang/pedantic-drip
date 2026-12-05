@@ -119,10 +119,14 @@ def test_the_reader_never_grants_an_exemption_to_a_write_it_misreads(command):
     assert shell.merges_only("gh pr merge workitem/2026-01-01-alpha\n" + command) is False
 
 
-@pytest.mark.parametrize("command", ["echo x >&2", "echo x 2>&1", "echo x >&-", "cat <&0", "ls # it's fine\nls",
-                                     "ls ${HOME}", "echo ${v#x} # c", 'echo "${v:-x}"'])
-def test_descriptor_duplications_and_comments_stay_read_only(command):
+@pytest.mark.parametrize("command", ["echo x >&2", "echo x 2>&1", "echo x >&-", "cat <&0"])
+def test_descriptor_duplications_stay_read_only(command):
     assert shell.read_only(command) is True
+
+
+@pytest.mark.parametrize("command", ["ls # it's fine\nls", "ls ${HOME}", "echo ${v#x} # c", 'echo "${v:-x}"'])
+def test_comments_and_expansions_are_no_longer_read_only(command):
+    assert shell.read_only(command) is False
 
 
 def test_an_unclosed_expansion_is_unreadable():
@@ -137,3 +141,44 @@ def test_a_comment_is_not_a_command_and_hides_nothing():
 def test_only_an_ascii_number_before_a_redirection_is_its_descriptor():
     assert shell._parse("echo ² > f") == [(["echo", "²"], ["f"])]
     assert shell._parse("echo 2> f") == [(["echo"], ["f"])]
+
+
+PLAIN_YES = ["", "ls -la", "git status", "git log --oneline -3 | head -5", "echo x > /dev/null", "cat a.txt 2>&1",
+             "git merge --no-ff workitem/2026-01-01-alpha"]
+UNPLAIN_CHARACTERS = ['!', '"', '#', '$', "'", '(', ')', '*', '?', '[', '\\', ']', '^', '{', '}', '~', '`', '\t',
+                      '\n', '\r', '\0', '\u00b2']
+Q29_FORMS = ["echo $[ #PATH] > a.py", "echo $[ #PATH]; echo y > a.py", "echo $\\\n[ #x] > a.py"]
+UNPLAIN_COMMANDS = [("ls a"[:k] + c + "ls a"[k:]) for c in UNPLAIN_CHARACTERS for k in (0, 2, 4)]
+
+
+@pytest.mark.parametrize("command", PLAIN_YES)
+def test_plain_exemption_text_accepts_plain_commands(command):
+    assert shell.plain_exemption_text(command) is True
+
+
+@pytest.mark.parametrize("command", UNPLAIN_COMMANDS + Q29_FORMS)
+def test_plain_exemption_text_rejects_every_other_character(command):
+    assert shell.plain_exemption_text(command) is False
+
+
+def test_the_sample_holds_22_characters_at_three_places():
+    assert len(UNPLAIN_CHARACTERS) == 22 and len(UNPLAIN_COMMANDS) == 66
+
+
+@pytest.mark.parametrize("command", PLAIN_YES[1:6])
+def test_plain_read_only_controls(command):
+    assert shell.read_only(command) is True
+
+
+def test_a_plain_merge_is_merges_only():
+    assert shell.merges_only("git merge --no-ff workitem/2026-01-01-alpha") is True
+
+
+MERGE = "git merge --no-ff workitem/2026-01-01-alpha"
+
+
+@pytest.mark.parametrize("command", UNPLAIN_COMMANDS + Q29_FORMS
+                         + [MERGE + sep + form for sep in (";", "\n") for form in Q29_FORMS])
+def test_neither_classifier_grants_an_exemption_to_unplain_text(command):
+    assert shell.read_only(command) is False
+    assert shell.merges_only(command) is False
