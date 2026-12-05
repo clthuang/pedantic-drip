@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: implement
+phase: verify
 mode: standard
 stage: production
 risk: [security]
@@ -17,7 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-At implement: Task 16 merged (dc2fd1c6), every plan task merged with proof pass. Next: the implement gate, then Verify pass 7 (V1-V5).
+At verify: every plan task merged with proof pass (Task 16 as dc2fd1c6). Next: Verify pass 7 (V1-V5) through verify-change.
 
 ## Links
 
