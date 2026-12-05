@@ -1714,3 +1714,16 @@ Budget: workitem_token_budget=100000000
 ## 2026-12-05 17:40+08:00 note
 **V3 at bc87d71b, by diff** (`git diff e2e91b6a bc87d71b -- plugins/pd/floor/shell.py`): cycles 1-3 changed only _words_read_only and added _safe_git_globals and SAFE_GIT_GLOBALS (Q30, Q35). Each change narrows what reads as read-only. No hunk touches PLAIN_TEXT, plain_exemption_text, _prepare, _parse or OPERATOR, so QA's V3 inspection at e2e91b6a (500,000 generated alphabet-only commands unchanged; every branch trigger needs a character outside the alphabet, except Q31's `$<>` branch, which changes nothing) holds at the landed code.
 **Review coverage:** Codex reviewed e2e91b6a. The fixes in e2e91b6a..bc87d71b (guard.py's repository lookup and git-dir handling, facts.check_appendable, and shell.py's read-only narrowing) have had QA but no code review; the security review at Finish names that range.
+
+## 2026-12-05 21:01+08:00 decision
+Q: Hard stop: close review R5 on the conductor's V5 runs at bc87d71b (the note above: mutants killed, token replay all match, live dogfood with the quoted merge refused under the plain-text rule and the plain merge run)?
+A (user, verbatim): "Close R5 (Recommended)"
+Closes: review@2026-12-05 02:55+08:00#R5
+
+## 2026-12-05 21:01+08:00 decision-2
+Q: Hard stop: when git can't read a repository (corrupt HEAD, a stale worktree admin dir), refuse even in projects with no floor configuration (qa@2026-12-05 17:14+08:00#Q33)?
+A (user, verbatim): "Fail closed, backlog (Recommended)"
+The narrower handling (a git dir with no resolvable work tree treated as outside) stays in backlog 2026-12-05-floor-verify-pass-7-warnings.
+
+## 2026-12-05 21:01+08:00 phase verify -> finish
+Verify pass 7 passed the gate at bc87d71b's code: no open blocker (R5 closed by the owner's decision above). Next: Finish, with the security review naming the unreviewed fix range e2e91b6a..bc87d71b.
