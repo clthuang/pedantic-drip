@@ -1727,3 +1727,20 @@ The narrower handling (a git dir with no resolvable work tree treated as outside
 
 ## 2026-12-05 21:01+08:00 phase verify -> finish
 Verify pass 7 passed the gate at bc87d71b's code: no open blocker (R5 closed by the owner's decision above). Next: Finish, with the security review naming the unreviewed fix range e2e91b6a..bc87d71b.
+
+## 2026-12-05 21:15+08:00 review security — security-reviewer
+Verdict: approved (0 blocker, 1 warning, 1 note). Commit: ac3a5d1c (full branch diff from 57d81b3a, with fix-range.diff for e2e91b6a..bc87d71b; files in agent_sandbox/2026-12-05/2026-12-03-floor-checks-and-bounds-on-every-task/security/).
+- S1 warning plugins/pd/floor/floor-guard.sh:14 — The fast path greps '^floor_checks:' but facts._frontmatter strips the key (facts.py:38-41). So '  floor_checks: on' or 'floor_checks : on' makes guard.py treat the project as active (file edits refused) while every Bash call and SessionStart exits 0 before guard.py: the start, merge and task-change checks are skipped, and that session's tokens go unregistered with no gap. Only a non-canonical owner-written config triggers it. Checked by the conductor at floor-guard.sh:14 and facts.py:38-41.
+- S2 note plugins/pd/floor/guard.py:189 — A refusal _context returns before os.chdir(root) is appended to the facts store of the hook process's cwd, so an unconfigured repository can get a store and a wrong 'installed' baseline; data integrity only.
+Summary: No injection: every git and gh call uses list argv and -C, and no payload field reaches a shell. No PreToolUse path fails open on a crash, and nothing goes to stdout. The fix range holds: _toplevel and _work_tree_of_git_dir fail closed, _in_git_dir only skips record handling (checks.start still applies), check_appendable creates nothing, and shell.py now allow-lists git globals. Not run, by reading only; record.py's apply_edit and the tests were not read.
+Follow-ups: 2026-12-05-floor-security-review-warnings-review (S1, S2).
+
+## 2026-12-05 23:02+08:00 decision
+Q: Hard stop: no progress since the last check: continue or stop? (the stop gate fired while the battery re-run was going)
+A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-05 23:02+08:00 qa
+Commit: 02d1bb1e
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps:
+  The conductor's battery re-run at Finish. The docs step's CHANGELOG.md edit (02d1bb1e) counts as a source change since qa@2026-12-05 17:14's commit bc87d71b, because this repository configures no source_paths. Nothing under plugins/, scripts/ or tests changed since bc87d71b (`git diff --stat bc87d71b 02d1bb1e` lists CHANGELOG.md, docs/dev_artifacts/ and nothing else). Log: agent_sandbox/2026-12-05/2026-12-03-floor-checks-and-bounds-on-every-task/v5-pass7/battery-finish.log, ending '1167 passed in 1092.33s (0:18:12)', 'test-all: every suite passed', 'EXIT=0'. No flakes.
