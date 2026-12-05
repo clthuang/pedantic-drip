@@ -1390,3 +1390,28 @@ Follow-ups:
 - 2026-12-04-floor-verify-pass-3-left — QA Q1-Q8, Q10, Q11; carried.
 Decisions: none
 Assumptions: none
+
+## 2026-12-05 09:34+08:00 note
+**Corrections to the capped verify entry above, and the conductor's verification at 4489cb66 (code = d5f302a6)** for review@2026-12-05 02:55+08:00#R5. QA left part of it unrun this pass (its gap 8). Scripts are in agent_sandbox/2026-12-05/floor-verify-pass5/ and floor-verify-pass6/; outputs are under the session scratchpad, in p6c/ and dogfood6/.
+- **Cycle mapping, re-derived from the journal:**
+  - **Cycle 1:** c4c5812d (Q17-Q19, review R1/R2) and 4dfe6006 (review R3/R4), QA at 4dfe6006.
+  - **Cycle 2:** dacb2942 (Q21, Q22), QA at dacb2942.
+  - **Cycle 3:** d5f302a6 (Q21's remaining forms, Q26), QA at d5f302a6.
+- **Count of caps:** this is the fifth Verify cap (passes 1, 3, 4, 5 and 6; pass 2 didn't cap), not the sixth.
+- **The corpus claim:** "0 verdict deltas" in the capped entry compared d5f302a6 with dacb2942 only. The comparison with a418694a, before the pass's reader changes, is below. No real command contains `$[`.
+- **Reader replay** (reader_verdicts.py, git archive copies of a418694a and d5f302a6): 14,066 unique commands in both runs, 0 crashes. Verdicts differ on 5, all changes_task, none an exemption (0 not-exempt -> exempt flips):
+  - four calls became unreadable because c4c5812d makes ANSI-C `$'...'` unreadable, and a cd in an unreadable call isn't judged (shell.py:25, D6's stated limit);
+  - one now reads a cd that an apostrophe in a comment hid at a418694a.
+- **Task 15's two named mutants** (d5f302a6 copies, test_floor_token_discovery.py + test_floor_pass3_fixes.py + test_floor_tokens.py; unmutated: 67 passed): A, suppress recovered usage, 13 failed; B, every gap permanent, 7 failed.
+- **Real-transcript replay** (replay_tokens.py over the working tree): 8 sessions, 442 files, 9 tasks. ALL MATCH with the independent count and a second readout, 72,057,512 tokens.
+- **Live dogfood** (dogfood_run.sh: pass 5's four `claude -p` sessions, model sonnet, scratch repo with `pd-floor settings` registered):
+  - **Session 1:** hello.py, plus test_hello.py from a subagent, committed.
+  - **Session 2:** three subagents appended review, qa and security: pass; `pd-floor done` set status: done; Token use written with the 'before installation' gap only.
+  - **Session 3:** switch to main and `git merge --no-ff`, no refusal.
+  - **Session 4, on main with no task:** a Write of notes.txt and `echo x > notes2.txt` both refused with 'floor: no task: no active task: …'; no file appeared.
+  - **Tokens:** 2026-12-05-hello 290,909 = independent 290,909; unattributed 43,088 = 43,088.
+  - **Cost:** $0.33 + $0.60 + $0.18 + $0.17.
+- **Cost of a fail-closed exemption** (for the assessment, over this project's transcripts and QA's verdicts at d5f302a6, agent_sandbox/2026-12-05/floor-qa18/v_head.json): 2,393 unique read-only commands; 599 read-only Bash calls on named branches with no task id.
+  - **A strict character set** keeps 756 of the 2,393 commands exempt and would refuse 456 of the 599 calls.
+  - **Positive recognition** (single-quoted literals, double quotes without `$`, backtick, backslash or `!`, bare safe characters, a few operators) keeps 1,879 exempt and would refuse 98 of the 599.
+- **Left as before:** no session ran from the installed plugin-cache copy (B9), since the floor isn't released.
