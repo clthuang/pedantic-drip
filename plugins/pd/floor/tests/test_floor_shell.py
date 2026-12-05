@@ -9,7 +9,7 @@ READ_ONLY_YES = [
     "ls -la", "git status --porcelain", "git log --oneline -3", "cat a | grep x",
     "git diff HEAD > /dev/null", "find . -name x", "pd-floor tokens", "/abs/dir/pd-floor done",
     "git switch workitem/x", "git checkout -b workitem/x", "git worktree add ../w -b workitem/x",
-    "cd sub && ls",
+    "cd sub && ls", "git fetch origin", "git --no-pager -C . log", "rg --hyperlink-format=default x",
 ]
 READ_ONLY_NO = [
     "sort -o out in", "sed -n 'w out' in", "git diff --output=out HEAD",
@@ -18,6 +18,9 @@ READ_ONLY_NO = [
     "git branch -D x", "python3 x.py", "touch f",
     "cat $(echo f)", "ls `pwd`", "diff <(ls) f", 'echo "x',
     "bash -c 'ls'",
+    # Q30: an option that runs a program is not read-only
+    "git fetch --upload-pack=touch b.py", "git fetch --upload-pack touch b.py", "git -C . fetch --upload-pack=mkdir x",
+    "git fetch --upl=touch b.py", "rg --hostname-bin=./h x", "rg --hostname-bin ./h x", "git --exec-path=d fetch .",
 ]
 CHANGES_YES = [
     "cd ../b", "git switch x", "git checkout x", "git symbolic-ref HEAD refs/heads/x",
