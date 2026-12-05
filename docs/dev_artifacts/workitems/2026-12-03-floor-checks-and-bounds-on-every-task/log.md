@@ -1506,3 +1506,19 @@ Verdict: changes requested (10 blocker, 18 minor); of cycle 1's 36 rows, 29 reso
   - test_c14 is left unchanged.
 - **Row 57 (the conductor's, answered here):** the start check's message names the real failure (no task, or a broken record), whose remedy is a task or a fixed record. "One task per call" would send the agent to split a call that stays refused.
 - **Row 24 (the owner's):** goes to the owner with the B3/B6 sign-off.
+
+## 2026-12-05 11:31+08:00 capped
+Deferred:
+- Calvin's 5 blocker rows after three cycles on the plain-text exemption edit (cycle 1: 36 rows, 11 blockers; cycle 2: 28 open, 10 blockers; cycle 3: 18 open, 5 blockers). Ledger: agent_sandbox/2026-12-05/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-cycle-plain-3.md.
+  - **Row 43:** C4 says the quoted merge "runs first", but Task 16 defines "runs" as pre_exit 0, and C4 expects pre_exit 2.
+  - **Row 58:** B3's list of moves names `git checkout` with no exception, while changes_task excludes the restore form, and Task 13 C9's `git checkout HEAD -- a.py && echo x > g` must run.
+  - **Row 59:** whether a call holding only a task change, with text failing plain_exemption_text, is refused; no Task 16 case sends one.
+  - **Row 60:** C6 claims every false assertion in C1-C5 fails at d5f302a6.
+  - **Row 64:** the reversal list was found with test_floor_installed_pd.py ignored, but Task 16's command runs that file.
+- 13 minor rows (53, 54, 61-63, 65-71) and row 24, which is the owner's.
+- Frozen at 99bd8924 before any reaction. An independent assessor proposes one operation, per the roadmap's "When a capped loop doesn't pass".
+Follow-ups:
+- 2026-12-05-floor-richer-bash-exemptions — carried, no new line.
+- 2026-12-04-floor-command-reader-left-out — carried.
+Decisions: none
+Assumptions: none
