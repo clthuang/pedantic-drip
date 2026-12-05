@@ -9,7 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`floor-guard` hook.** pd registers the floor's hook (`plugins/pd/floor/`) through a wrapper on SessionStart, PreToolUse, PostToolUse and PostToolUseFailure; projects without `floor_checks` pass through.
+- **The floor: checks and bounds on every task** (`plugins/pd/floor/`). It acts only in a project whose `.claude/pd.local.md` sets `floor_checks: on`; projects without it pass through.
+  - **`floor-guard` hook:** pd registers it through a wrapper on SessionStart, PreToolUse, PostToolUse and PostToolUseFailure.
+  - **Start check:** no Write, Edit, NotebookEdit or writing Bash call runs until the active task's `task.md` has a why and a definition of done.
+  - **Bash exemptions:** a Bash call gets a no-task read-only or merge-only exemption only when its whole text is plain (no quotes, `$`, comments or newlines).
+  - **One task per call:** a call that changes task beside other commands is refused.
+  - **Done and merge:** `pd-floor done` sets a task done only after its checks pass, judged by agents who didn't edit the code. A merge of a root task into the base branch is refused until the task is done with no edit since.
+  - **Token use:** each task's token use is measured from the session transcripts and written into its record, with gaps stated rather than counted as zero.
+  - **`pd-floor`:** `done`, `result`, `log`, `tokens` and `settings`.
 
 ### Fixed
 
