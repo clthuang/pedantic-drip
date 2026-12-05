@@ -95,7 +95,7 @@ B1: a task record with no why, or a why that is empty or only whitespace -> the 
 
 B2: a task record with no DoD line -> the start check refuses it, naming `DoD`. A DoD line with no `->`, or with nothing but whitespace before or after its `->` -> refused, naming the line. (roadmap: the start check checks form)
 
-B3: in an active project, a Write, Edit or NotebookEdit to a file that isn't a task record, while the target tree's active task record fails the start check or no task is active -> the call is refused. A Bash call is checked against cwd's task before execution. If that start check fails, the call is refused unless CommandReading grants its read-only exemption, or every identified merge passes B6 and CommandReading grants its merge-only exemption. Both exemptions require the entire original command text to pass CommandReading's plain-exemption boundary. A task change recognized under D6 is refused when that text fails the boundary or the call contains a potentially writing companion or redirection. Task and merge recognition remain subject to CommandReading's explicit Limits; this is not a guarantee against writes caused by excluded execution semantics or unrecognized task changes. A refusal names the task, or "no task", and the failing part. (roadmap: no start without a why and a done)
+B3: in an active project, a Write, Edit or NotebookEdit to a file that isn't a task record, while the target tree's active task record fails the start check or no task is active -> the call is refused. A Bash call is checked against cwd's task before it runs. If that start check fails, the call is refused unless its entire original text passes CommandReading's plain_exemption_text and either it is read-only, or every merge in it passes B6's merge check and every other simple command in it is read-only. A Bash call that changes task (CommandReading's task-change reading) is refused unless its entire original text passes plain_exemption_text, every other simple command in it is read-only, and every redirection in it is harmless. Recognition of task changes and merges is bounded by CommandReading's Limits. A refusal names the task, or "no task", and the failing part. (roadmap: no start without a why and a done)
 
 B4: setting a task's status to `done`, unless the record lists at least one check and every listed check passes, after the task's last observed edit and its last reopen -> refused, naming the first check that fails, or independence in B5's case (roadmap: no done without an independent check result; essay, lines 398-400; today's stale-QA rule):
 - **A check with a command:** the done check runs it itself, and it exits 0.
@@ -105,7 +105,7 @@ Results for checks the record doesn't list, and results whose writer the checks 
 
 B5: setting a task's status to `done` when a listed check without a command has passing results only from the task's executors -> refused, naming independence for that check rather than a missing result. (roadmap: an independent check)
 
-B6: for a root-task merge identified by CommandReading, unless its status is `done`, it has no observed edit since it was set `done`, and its record lists a `review`, a `qa` and a `security` check -> the merge check refuses, naming `done`, the edit, or each check missing. With all three, the merge check passes; B4 has already judged each check at done. Admission of the containing Bash call remains subject to B3 and D6. Merge recognition has CommandReading's explicit Limits. (roadmap: no merge without review, QA and security)
+B6: for a root-task merge identified by CommandReading, unless its status is `done`, it has no observed edit since it was set `done`, and its record lists a `review`, a `qa` and a `security` check -> the merge check refuses, naming `done`, the edit, or each check missing. With all three, the merge check passes; B4 has already judged each check at done. Whether the Bash call containing the merge may run is B3's. Merge recognition is bounded by CommandReading's Limits. (roadmap: no merge without review, QA and security)
 
 B7: B1 to B6 and B10 to B12, run on a task record with today's work-item frontmatter (`phase:` and `mode:`) and on one without it -> each gives the same result on both. (roadmap: attached to a task at any size, not to a phase exit)
 
@@ -245,9 +245,9 @@ flowchart LR
     - probe: `-z` keeps spaces in paths and gives a rename two fields: `R  t2|t|?? d d/f 1|?? x|`;
     - `git diff --name-only -z <a> <b>` prints `s p|` for a committed file with a space;
     - `git check-ignore -q` exits 0 for an ignored path, 1 for a tracked one, and 128 for a path outside the repository (not an edit).
-- **D6. Bash exemptions require plain command text; one Bash call runs under one task, checked within CommandReading's limits** (the owner's ruling at capped@2026-12-05 06:55+08:00).
+- **D6. Bash exemptions require plain command text; one Bash call runs under one task, checked within CommandReading's limits** (the owner's ruling at decision@2026-12-05 10:45+08:00, answering capped@2026-12-05 06:55+08:00).
   - **No valid task:** after every identified merge passes its check, either `shell.read_only` or the approved-merge exemption must hold; otherwise refuse with the start check's failure (fail closed). Both exemptions require `shell.plain_exemption_text` on the entire original command.
-  - **A task-changing command** (`cd`, `pushd`, `popd`, `git switch`, `git checkout`, a writing `git symbolic-ref`, including one inside a `bash -c`, `sh -c` or `zsh -c` script or an `eval`, which `shell.py` reads recursively), qualified by the static physical walk below, can share a call only when the entire original command passes `shell.plain_exemption_text`, every companion is read-only, and every redirection is harmless under CommandReading, so the next call's PreToolUse checks the task it lands on. Otherwise refuse with `one task per call`. A caller can put a plain task switch in its own call and use richer syntax after the next call checks the destination task. This changes exemption eligibility, not the recursive reading or the static physical walk.
+  - **A task-changing command** (`cd`, `pushd`, `popd`, `git switch`, `git checkout`, a writing `git symbolic-ref`, including one inside a `bash -c`, `sh -c` or `zsh -c` script or an `eval`, which `shell.py` reads recursively), qualified by the static physical walk below, can share a call only when the entire original command passes `shell.plain_exemption_text`, every other simple command in the call is read-only, and every redirection in it is harmless (CommandReading's Redirection boundary), so the next call's PreToolUse checks the task it lands on. Otherwise refuse with `one task per call`. "Every other simple command" is every simple command CommandReading reads in the call, a wrapper's script included, except the task-changing ones. A task change inside a `-c` script or an `eval` usually arrives quoted, so it fails `shell.plain_exemption_text` and can't share a call: recursive recognition now makes such a call a refusal, never an exemption. A caller can put a plain task switch in its own call and use richer syntax after the next call checks the destination task. This changes exemption eligibility, not the recursive reading or the static physical walk.
     - **Not a task change at the guard** (decision@2026-12-04 09:06+08:00): a `cd` or `pushd` with one literal argument whose existing directory, under the static physical walk below, has the call's git toplevel or no git toplevel. Keep this exception for the call's own worktree and for directories outside every git tree. A target the walk cannot resolve (no argument, `-`, a `$`, a glob, or a directory absent at PreToolUse) and `popd` stay task changes. Every `cd` and `pushd` in a call containing a read `git worktree add` stays a task change.
     - **One static physical walk:** start at the call's cwd. Visit the simple commands in textual order; expand `~` and resolve each literal directory physically against the current walked directory, using only the filesystem at PreToolUse. Advance that directory only for a landing admitted by the preceding bullet. Walk a read `eval` in the same directory context and carry its final directory back; walk a read `bash -c`, `sh -c` or `zsh -c` in a copy and discard its final directory. Separators do not select paths through this walk. Do not simulate command success, conditional execution, pipelines, background jobs, logical PWD, shell options or CDPATH, and do not maintain sets of possible directories.
     - **The boundary is a stated limitation:** the walk is a physical interpretation, not a prediction of every Bash execution. CommandReading's Limits exclude directory effects that require execution semantics or shell state. Those calls may be allowed despite writing in another task's tree, or refused despite remaining in the original tree; they are not proved safe by this floor. Preserve their counterexamples in the backlog. This narrows the implementation promise, not the owner's same-tree/no-tree exception within that promise. Evidence for keeping the exception: its initial absence refused 46.7% of 12,139 real commands; Task 13's replay reported 8.4% of 12,359 refused (log.md, note@2026-12-04 14:03+08:00), not a guarantee for future replays.
@@ -489,7 +489,8 @@ plain_exemption_text(command) -> bool         True exactly when the entire origi
   Use a full-string match. Do not strip, join, decode, remove comments or otherwise preprocess before this test.
   Quotes, $, #, backslash, backtick, brackets, braces, parentheses, tabs, newlines and non-ASCII characters fail it,
   including when they occur in text that the existing reader would discard or regard as quoted data.
-  This is a necessary condition for an exemption, never sufficient authorization to run a command.
+  The empty string passes it. This is a necessary condition for an exemption, never sufficient authorization
+  to run a command.
 read_only(command) -> bool                    D6, B3: plain_exemption_text(command) must hold before parsing;
   then every simple command's first word must be in READ_ONLY and pass its argument rule, and every
   redirection's target must be /dev/null. None -> False.
@@ -527,15 +528,15 @@ merges_only(command) -> bool                  B6: plain_exemption_text(command) 
     GitHub web merges (the owner's own action, no hook runs); git pull (merges the branch's own upstream).
   Left out of every reading: commands that an interpreter or script runs (python3 x.py), other than the -c
   scripts above; a Bash call's writes outside cwd's tree reach the facts as that tree's drift.
-Limits (decision@2026-12-04 09:06+08:00; narrowed at capped@2026-12-04 17:32+08:00 and the owner's assessment
-  of capped@2026-12-05 06:55+08:00). These limits qualify task and merge recognition. Read describes parsing
+Limits (decision@2026-12-04 09:06+08:00; narrowed at capped@2026-12-04 17:32+08:00 and at
+  the owner's ruling at decision@2026-12-05 10:45+08:00, answering capped@2026-12-05 06:55+08:00). These limits qualify task and merge recognition. Read describes parsing
   coverage; it does not promise an exemption. Exemptions additionally require plain_exemption_text on the
-  entire original command, and that requirement takes precedence over every Read, Refused and Left-out label.
+  entire original command: no Read label grants an exemption to text that fails it.
   Granting either exemption when this predicate is false is a blocker. Within the boundary, violations of the
   listed command, argument or redirection rules remain blockers. Retained task/merge recognition promises
   remain required within their stated limits. A refusal caused by the boundary is deliberate, even for a
-  previously readable quoted command. Requests to widen the boundary and execution semantics already Left
-  out belong in the backlog; they do not extend this item's supported syntax during Verify.
+  previously readable quoted command. Requests to widen plain_exemption_text (backlog 2026-12-05-floor-richer-bash-exemptions) and execution
+  semantics already Left out belong in the backlog; they do not extend this item's supported syntax during Verify.
   Read: unprefixed top-level simple commands and the scripts of bash|sh|zsh with a separate -c argument and
     eval, as posix shlex splits them after joined(). Directory classification is exactly D6's static physical
     walk. Ordinary successful cd chains whose physical and shell landings agree remain covered, including
@@ -552,20 +553,23 @@ Limits (decision@2026-12-04 09:06+08:00; narrowed at capped@2026-12-04 17:32+08:
     or close forms, >& and <& followed by ASCII digits 0-9 or -, also count as harmless.
     Every other operator-only token containing < or > is potentially writing: a following /dev/null does
     not make read_only or merges_only true. This includes >>&, >>&| and &>>|. Their actual shell targets
-    need not be reconstructed. Heredocs and parsing failures retain their unreadable handling.
+    need not be reconstructed. Heredocs and parsing failures retain their unreadable handling. Parentheses fail plain_exemption_text, so
+    the ( ) entries matter only for task and merge reading; <<, <<< and <<- can appear in plain text and get
+    no exemption.
     The existing parser continues treating quoted punctuation as argument data for task and merge reading;
     quoted text does not qualify for either exemption. Potentially writing is a classification, not an
     unconditional refusal: the start check, merge check and D6 rule still decide whether the call may run.
     A parsed task change cannot discard its own or a wrapper's redirections.
-    Both the character boundary and this operator vocabulary are closed for this item. A conservative
-    refusal outside either boundary is not a missing Read case. Record requests for more exemptions in the
-    backlog. An exemption granted outside the character boundary, or a violation of the retained command,
+    Both plain_exemption_text and this operator vocabulary are closed for this item. A conservative
+    refusal outside either is not a missing Read case. Record requests for more exemptions in backlog
+    2026-12-05-floor-richer-bash-exemptions. An exemption granted to text failing plain_exemption_text, or a violation of the retained command,
     argument or redirection rules inside it, blocks Verify regardless of corpus frequency. General execution
     semantics and task/merge recognition retain the separately stated Limits.
   Refused (fail closed): merge text no read form accounts for, an argument's or a heredoc's included (backlog
     2026-12-04-floor-merges-merge-text-inside); an unreadable call showing git switch, checkout or symbolic-ref
     text (the guard); a merge by number, URL or another repository; a task change under D6's walk beside a
-    non-read-only command, or in a call whose text fails plain_exemption_text. The existing start and merge
+    simple command that isn't read-only or a redirection that isn't harmless, or in a call whose text fails
+    plain_exemption_text. The existing start and merge
     checks still apply independently.
   Left out (not judged): Bash execution semantics beyond that walk, including a skipped or failed command,
     pipeline or background execution, logical resolution through symlinks, PWD and directory-mode changes,
@@ -661,9 +665,12 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
           checks.merge passed each, and shell.merges_only) -> refused with start's part;
           a task-changing simple command (shell.changes_task's reading, qualified by D6's static physical walk
           and CommandReading's Limits) when the entire original command fails shell.plain_exemption_text,
-          or beside a non-read-only companion or a non-harmless redirection, -> refused, "one task per call";
+          or beside another simple command that isn't read-only or a redirection that isn't harmless, -> refused,
+          "one task per call";
           an unreadable command whose joined text matches \bgit\s+(-C\s+\S+\s+)?(switch|checkout|symbolic-ref)\b ->
           refused, "one task per call";
+          these steps run in this order, so a call that fails the start check without an exemption gets the
+          start check's part even when it also changes task;
           snapshot the tree to pending/<tool_use_id>
     Write | Edit | NotebookEdit: the target's task (D2); a task record -> checks.record_write(before,
           record.apply_edit(...)); any other path -> checks.start must pass
