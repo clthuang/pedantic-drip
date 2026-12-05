@@ -61,12 +61,18 @@ def _work_tree_of_git_dir(directory):
 
 
 def _in_git_dir(path, root):
-    """True when a file tool's target sits outside root's work tree proper: in a git dir, which holds no record
-    and nothing observed (D5)."""
+    """True when a file tool's target sits in a git dir, which holds no record and nothing observed (D5): the
+    work tree's own .git, or a git dir outside the tree (a linked worktree's or a separate one). Any other target
+    outside the tree raises, so the failure to observe it is reported."""
+    target, top = facts._resolve(path)[1], Path(root).resolve()
     try:
-        return facts._resolve(path)[1].relative_to(Path(root).resolve()).parts[:1] == (".git",)
-    except ValueError:  # a linked worktree's or a separate git dir lies outside the tree
-        return True
+        return target.relative_to(top).parts[:1] == (".git",)
+    except ValueError:
+        pass
+    for ancestor in (target, *target.parents):
+        if (ancestor / "HEAD").is_file() and (ancestor / "objects").is_dir():
+            return True
+    raise ValueError(f"{target} is outside the work tree {top} and in no git dir")
 
 
 def _writer(data):

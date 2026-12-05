@@ -528,4 +528,4 @@ def test_r1_a_case_variant_worktree_path_is_not_a_git_dir_and_reports_its_unobse
     if not Path(variant).exists():
         pytest.skip("case-sensitive filesystem")
     r = write_call(f"{variant}/c.py", "x\n", repo.path)
-    assert r.post_exit != 0, "an observation failure on a worktree file must be reported, not discarded"
+    assert r.pre_exit == 2 and not r.ran and "guard failed" in r.pre_stderr, "reported, not discarded as a git dir"
