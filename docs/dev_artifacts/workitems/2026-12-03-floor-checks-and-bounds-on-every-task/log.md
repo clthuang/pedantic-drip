@@ -1415,3 +1415,11 @@ Assumptions: none
   - **A strict character set** keeps 756 of the 2,393 commands exempt and would refuse 456 of the 599 calls.
   - **Positive recognition** (single-quoted literals, double quotes without `$`, backtick, backslash or `!`, bare safe characters, a few operators) keeps 1,879 exempt and would refuse 98 of the 599.
 - **Left as before:** no session ran from the installed plugin-cache copy (B9), since the floor isn't released.
+
+## 2026-12-05 09:44+08:00 decision
+Q: Hard stop: no progress since the last check: continue or stop? (the pd gate, while the conductor's verification at d5f302a6 ran in the background, before the note above)
+A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-05 09:44+08:00 decision-2
+Q: Hard stop: no progress since the last check: continue or stop? (the pd gate, while the independent assessment at the latest capped verify entry ran in the background)
+A (user, verbatim): "Continue (Recommended)"
