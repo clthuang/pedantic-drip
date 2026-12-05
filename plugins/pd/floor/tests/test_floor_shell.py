@@ -1,0 +1,218 @@
+"""Task 3: reading Bash command lines."""
+import subprocess
+
+import pytest
+
+import shell
+
+READ_ONLY_YES = [
+    "ls -la", "git status --porcelain", "git log --oneline -3", "cat a | grep x",
+    "git diff HEAD > /dev/null", "find . -name x", "pd-floor tokens", "/abs/dir/pd-floor done",
+    "git switch workitem/x", "git checkout -b workitem/x", "git worktree add ../w -b workitem/x",
+    "cd sub && ls", "git fetch origin", "git --no-pager -C . log", "rg --hyperlink-format=default x",
+]
+READ_ONLY_NO = [
+    "sort -o out in", "sed -n 'w out' in", "git diff --output=out HEAD",
+    "echo x > f", "echo x >> f", "echo x >| f", "echo x 2>| f", "echo x >>| f", "echo x &>| f", "echo x >&| f",
+    "echo x;>f", "echo x |> f", "find . -delete", "find . -exec rm {} \\;", "rg --pre cat x",
+    "git branch -D x", "python3 x.py", "touch f",
+    "cat $(echo f)", "ls `pwd`", "diff <(ls) f", 'echo "x',
+    "bash -c 'ls'",
+    # Q30: an option that runs a program is not read-only
+    "git fetch --upload-pack=touch b.py", "git fetch --upload-pack touch b.py", "git -C . fetch --upload-pack=mkdir x",
+    "git fetch --upl=touch b.py", "rg --hostname-bin=./h x", "rg --hostname-bin ./h x", "git --exec-path=d fetch .",
+    # Q35: git accepts a prefix of a long option
+    "git branch --del --force x", "git branch --mov x", "git branch --cop a b", "git branch --m x",
+]
+CHANGES_YES = [
+    "cd ../b", "git switch x", "git checkout x", "git symbolic-ref HEAD refs/heads/x",
+    "git branch -m pd/2026-01-01-alpha/task-1", "bash -c 'git switch x'", 'sh -c "cd /tmp"',
+    "zsh -c 'popd'", "eval 'pushd /tmp'",
+]
+CHANGES_NO = ["git symbolic-ref HEAD", "git status", "ls"]
+ALPHA = "workitem/2026-01-01-alpha"
+
+
+@pytest.mark.parametrize("command", READ_ONLY_YES)
+def test_c1_read_only_true(command):
+    assert shell.read_only(command) is True
+
+
+@pytest.mark.parametrize("command", READ_ONLY_NO)
+def test_c2_read_only_false(command):
+    assert shell.read_only(command) is False
+
+
+def test_c3_nested_scripts_are_read():
+    found = shell.simple_commands("bash -c 'git switch b && python3 e.py'")
+    assert ["git", "switch", "b"] in found and ["python3", "e.py"] in found
+    assert ["touch", "f"] in shell.simple_commands("eval 'touch f'")
+
+
+@pytest.mark.parametrize("command", CHANGES_YES)
+def test_c4_changes_task_true(command):
+    assert shell.changes_task(command) is True
+
+
+@pytest.mark.parametrize("command", CHANGES_NO)
+def test_c4_changes_task_false(command):
+    assert shell.changes_task(command) is False
+
+
+def test_clobber_redirection_is_a_write():
+    assert shell._parse("echo x >| a.py") == [(["echo", "x"], ["a.py"])]
+    assert shell.merges_only("gh pr merge workitem/2026-01-01-alpha >| a.py") is False
+
+
+@pytest.mark.parametrize("operator", [">>|", "&>|", ">&|"])
+def test_zsh_clobber_redirections_are_writes(operator):
+    assert shell._parse(f"echo x {operator} a.py") == [(["echo", "x"], ["a.py"])]
+    assert shell.merges_only(f"gh pr merge workitem/2026-01-01-alpha {operator} a.py") is False
+
+
+def test_a_separator_joined_to_a_redirection_is_split():
+    assert shell._parse("echo x;>a.py") == [(["echo", "x"], []), ([":"], ["a.py"])]
+    assert shell._parse("echo x |> a.py") == [(["echo", "x"], []), ([":"], ["a.py"])]
+
+
+def test_c4_branch_rename_read_only():
+    assert shell.read_only("git branch -m pd/2026-01-01-alpha/task-1") is True
+    assert shell.read_only("git branch -m a b") is False
+
+
+@pytest.mark.parametrize("command", [f"gh pr merge {ALPHA} --squash", "gh pr merge"])
+def test_c5_gh_names_branch(repo, command):
+    assert shell.merges(command, repo.path, "main") == [ALPHA]
+
+
+@pytest.mark.parametrize("command,part", [
+    ("gh pr merge 42", "merge: name the branch: gh pr merge <branch>"),
+    ("gh pr merge https://github.com/o/r/pull/42", "merge: name the branch: gh pr merge <branch>"),
+    ("gh -R o/r pr merge b", "merge: another repository"),
+    ("gh pr merge b --repo o/r", "merge: another repository"),
+    ('bash -c "gh pr merge x"', "merge: unreadable form"),
+    ('echo "git merge x"', "merge: unreadable form"),
+])
+def test_c5_refused(repo, command, part):
+    assert shell.merges(command, repo.path, "main") == shell.Refused(part)
+
+
+def test_c5_nothing_to_read(repo):
+    assert shell.merges("ls", repo.path, "main") == []
+
+
+def test_c6_git_merge_into_base(repo):
+    subprocess.run(["git", "switch", "main"], cwd=repo.path, check=True, capture_output=True)
+    assert shell.merges("git merge workitem/x", repo.path, "main") == ["workitem/x"]
+    assert shell.merges(f"git -C {repo.path} merge origin/main workitem/x", repo.path, "main") == ["workitem/x"]
+    subprocess.run(["git", "switch", ALPHA], cwd=repo.path, check=True, capture_output=True)
+    assert shell.merges("git merge main", repo.path, "main") == []
+
+
+@pytest.mark.parametrize("command", [
+    "echo a # don't\necho x > f # it's",
+    "echo $'\\'' > f #'",
+    "echo x >& ²", "echo x >& ١", "echo x <& ²",
+    "echo ${v:- #x} > f", "echo ${v:- #}; echo y > f",  # inside ${...} a word-start # is data, not a comment
+    "echo a \\\n# don't\necho x > f # it's",  # a line continuation keeps the boundary before the comment
+    "echo $\\\n{v:- #x} > f", "echo $\\\n'\\'' > f #'", 'echo "$\\\n(echo z > f)"',  # the shell joins before $
+    "echo ${v:-{a} #x} > f",  # zsh nests the braces, bash doesn't: unreadable
+    'echo ${v:-"}" #x} > f',  # a quote nested in an expansion: unreadable
+])
+def test_the_reader_never_grants_an_exemption_to_a_write_it_misreads(command):
+    assert shell.read_only(command) is False
+    assert shell.merges_only("gh pr merge workitem/2026-01-01-alpha\n" + command) is False
+
+
+@pytest.mark.parametrize("command", ["echo x >&2", "echo x 2>&1", "echo x >&-", "cat <&0"])
+def test_descriptor_duplications_stay_read_only(command):
+    assert shell.read_only(command) is True
+
+
+@pytest.mark.parametrize("command", ["ls # it's fine\nls", "ls ${HOME}", "echo ${v#x} # c", 'echo "${v:-x}"'])
+def test_comments_and_expansions_are_no_longer_read_only(command):
+    assert shell.read_only(command) is False
+
+
+def test_an_unclosed_expansion_is_unreadable():
+    assert shell.simple_commands("echo ${v") is None
+
+
+def test_a_comment_is_not_a_command_and_hides_nothing():
+    assert shell.simple_commands("echo a # don't\ngit switch b # it's") == [["echo", "a"], ["git", "switch", "b"]]
+    assert shell._parse("echo a\\ #x > f") == [(["echo", "a #x"], ["f"])]  # an escaped space does not start a comment
+
+
+def test_only_an_ascii_number_before_a_redirection_is_its_descriptor():
+    assert shell._parse("echo ² > f") == [(["echo", "²"], ["f"])]
+    assert shell._parse("echo 2> f") == [(["echo"], ["f"])]
+
+
+PLAIN_YES = ["", "ls -la", "git status", "git log --oneline -3 | head -5", "echo x > /dev/null", "cat a.txt 2>&1",
+             "git merge --no-ff workitem/2026-01-01-alpha"]
+UNPLAIN_CHARACTERS = ['!', '"', '#', '$', "'", '(', ')', '*', '?', '[', '\\', ']', '^', '{', '}', '~', '`', '\t',
+                      '\n', '\r', '\0', '\u00b2']
+Q29_FORMS = ["echo $[ #PATH] > a.py", "echo $[ #PATH]; echo y > a.py", "echo $\\\n[ #x] > a.py"]
+UNPLAIN_COMMANDS = [("ls a"[:k] + c + "ls a"[k:]) for c in UNPLAIN_CHARACTERS for k in (0, 2, 4)]
+
+
+@pytest.mark.parametrize("command", PLAIN_YES)
+def test_plain_exemption_text_accepts_plain_commands(command):
+    assert shell.plain_exemption_text(command) is True
+
+
+@pytest.mark.parametrize("command", UNPLAIN_COMMANDS + Q29_FORMS)
+def test_plain_exemption_text_rejects_every_other_character(command):
+    assert shell.plain_exemption_text(command) is False
+
+
+def test_the_sample_holds_22_characters_at_three_places():
+    assert len(UNPLAIN_CHARACTERS) == 22 and len(UNPLAIN_COMMANDS) == 66
+
+
+@pytest.mark.parametrize("command", PLAIN_YES[1:6])
+def test_plain_read_only_controls(command):
+    assert shell.read_only(command) is True
+
+
+def test_a_plain_merge_is_merges_only():
+    assert shell.merges_only("git merge --no-ff workitem/2026-01-01-alpha") is True
+
+
+MERGE = "git merge --no-ff workitem/2026-01-01-alpha"
+
+
+@pytest.mark.parametrize("command", UNPLAIN_COMMANDS + Q29_FORMS
+                         + [MERGE + sep + form for sep in (";", "\n") for form in Q29_FORMS])
+def test_neither_classifier_grants_an_exemption_to_unplain_text(command):
+    assert shell.read_only(command) is False
+    assert shell.merges_only(command) is False
+
+
+RENAME_ONE_ARG = ["-m", "-M", "--move", "--mov", "--mo", "-mf", "-fm", "-Mf", "-qm", "-m -f", "--quiet --mo"]
+BETA = "workitem/2026-01-01-beta"
+
+
+@pytest.mark.parametrize("options", RENAME_ONE_ARG)
+def test_t17_c5_every_one_argument_rename_changes_the_task(options):
+    assert shell.changes_task(f"git branch {options} {BETA}") is True
+
+
+@pytest.mark.parametrize("command", [
+    f"git branch -m {ALPHA} {BETA}", f"git branch --move {ALPHA} {BETA}"])
+def test_t17_c5_a_two_argument_rename_changes_the_task(command):
+    assert shell.changes_task(command) is True
+
+
+@pytest.mark.parametrize("command", [
+    f"git branch --m {BETA}", f"git branch -c {BETA}", f"git branch -C {BETA}", f"git branch --copy {BETA}",
+    f"git branch -cf {BETA}", f"git branch -d {BETA}", "git branch"])
+def test_t17_c5_other_branch_commands_change_no_task(command):
+    assert shell.changes_task(command) is False
+
+
+@pytest.mark.parametrize("command,expected", [
+    (f"git branch --move {BETA}", False), (f"git branch -mf {BETA}", False),
+    (f"git branch -m {ALPHA} {BETA}", False), (f"git branch -m {BETA}", True)])
+def test_t17_c5_read_only_is_unchanged(command, expected):
+    assert shell.read_only(command) is expected
