@@ -32,6 +32,8 @@ def _toplevel(directory):
     out = _git(directory, "rev-parse", "--show-toplevel")
     if out:
         return out.strip()
+    if (_git(directory, "rev-parse", "--is-inside-git-dir") or "").strip() == "true":
+        return None  # inside a healthy repository's git dir: no work tree, so no tree to judge
     here = Path(directory).absolute()
     if any((d / ".git").exists() for d in (here, *here.parents)):
         raise RuntimeError(f"repository lookup failed in {directory}")

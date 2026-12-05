@@ -212,10 +212,11 @@ def _words_read_only(words):
         return bool(args) and args[0] in ("-b", "-B")
     if sub == "branch":
         writers = [a for a in args if a in BRANCH_WRITERS or
-                   (a.startswith("-") and not a.startswith("--") and set(a[1:]) & set("dDmMcC"))]
+                   (a.startswith("-") and not a.startswith("--") and set(a[1:]) & set("dDmMcC")) or
+                   (len(a) > 2 and any(w.startswith(a.split("=")[0]) for w in ("--delete", "--move", "--copy")))]
         if not writers:
             return True
-        return all(set(w) <= set("-mM") for w in writers) and len(_positional(args)) == 1
+        return all(not w.startswith("--") and set(w) <= set("-mM") for w in writers) and len(_positional(args)) == 1
     return False
 
 

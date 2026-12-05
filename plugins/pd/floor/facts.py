@@ -175,6 +175,8 @@ def check_appendable():
     with locked() as path:
         if path.exists():
             open(path, "a").close()
+        elif not os.access(path.parent, os.W_OK | os.X_OK):  # the first append creates the file
+            raise Unreadable(f"{path.parent}: directory not writable")
 
 
 def _branch_ids():
