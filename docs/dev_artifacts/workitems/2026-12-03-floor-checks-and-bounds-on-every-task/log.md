@@ -1453,3 +1453,26 @@ Closes: qa@2026-12-05 06:55+08:00#Q25
 ## 2026-12-05 10:45+08:00 phase verify -> specify (back)
 Reason: the owner's ruling at decision@2026-12-05 10:45+08:00 rewords B3 and B6, which are criteria.
 Invalidates: shape.md B3 and B6; D6, CommandReading (plain_exemption_text, read_only, merges_only, Limits, Redirection boundary) and GuardDecision's task-change rule; plan.md's Verify cases V1-V5, plus a new Task 16.
+
+## 2026-12-05 11:07+08:00 review C1 plain — calvin-runner (fallback: no)
+Verdict: changes requested (11 blocker, 25 minor). Scope: commit 05b808e4's edit (B3, B6, D6, CommandReading, GuardDecision, plan.md V1-V5 and Task 16). Answered in 2b2f8742. Ledger: agent_sandbox/2026-12-05/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-cycle-plain-1.md.
+- **Rows 1-10, Task 16's cases (blockers; the conductor's):** resolved in the text.
+  - Task 16 now quotes the Q29 forms and lists every excluded character.
+  - It names each case's message substring per the Shared terms' "contains X" (no task, record unreadable, why, one task per call), and sets up the approved merge as test_c25 and test_c14.
+  - It drops the zsh driver: the hook refuses before any shell runs, and QA's V1 runs zsh.
+  - It names C3's and C4's commands, and gives test_r4 a hook refusal plus a valid-task control.
+- **Row 11, precedence (blocker; the conductor's):** guard._pre_bash checks merges, then start with its exemptions, then the task-change rule (guard.py:210-224). GuardDecision now states that order, and Task 16's terms repeat it.
+- **Row 13, C5's list (the conductor's):** derived by running the whole floor suite on a scratch copy of d5f302a6 with the gate added (8 failed, 444 passed: exactly the tests C5 names, plus the standalone copy test that replays them). The implementer re-runs the whole suite before its first commit.
+- **Rows 12, 14-22, 25-32 and 34 (wording and consistency; the conductor's):** resolved in the text.
+  - Task 16's scope now includes task changes with a valid task.
+  - Task 14 C1's single sentence is quoted; installed_pd is moved to uses.
+  - The mutant-to-case mapping and the report location are fixed, and AttributeError at first commit doesn't count toward the proof.
+  - V5's four verdicts are named, R5 closes on V5's runs, and V3's _prepare claim has an inspection and its refutation.
+  - The plan now says twelve waves.
+  - One rule wording is used across B3, D6, the Refused list and GuardDecision, and "companion" is defined.
+  - One boundary name is used (plain_exemption_text), with attributions to decision@2026-12-05 10:45+08:00 and the empty string passing.
+  - The ( ) and heredoc roles are stated, "no Read label grants an exemption" is clarified, the -c and eval consequence is stated, and the backlog id is named.
+- **Row 23 and Row 33 (the conductor's):** B3 is now self-contained, and its refusals are observable through the hook (C2-C4). The "not a guarantee" clause is replaced by "Recognition of task changes and merges is bounded by CommandReading's Limits". B6 defers to B3, not D6.
+- **Row 24 (the owner's):** whether the owner's ruling covers B3's limits sentence goes to the owner with the B3/B6 sign-off.
+- **Row 35 (the conductor's, answered here):** the gate makes preprocessing unable to grant an exemption. A hole would show as an exemption granted to text failing plain_exemption_text, or as an in-alphabet write read as harmless; V3 inspects both.
+- **Row 36 (the conductor's, answered here):** V5 counts refusals, not what agents do next. The refusal message names the remedy (a task, or a plain command); measuring agents' follow-up is out of scope.
