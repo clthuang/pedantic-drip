@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: verify
+phase: specify
 mode: standard
 stage: production
 risk: [security]
@@ -17,7 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Verify pass 6 capped (capped verify entry in log.md, the fifth Verify cap): Q29 open (zsh `$[ #name]` keeps the read-only exemption on a write), with Q16, Q25 and review@2026-12-05 02:55+08:00#R5. Next: the independent assessment one level above the roadmap's Why, which reaches the owner, then the owner's ruling.
+Back at specify after Verify pass 6's cap: the owner chose plain-text-only Bash exemptions (decision in log.md). Next: B3/B6 and the contracts reworded, Q25's clause deleted, Task 16 in plan.md, then a scoped calvin pass, then implement-tasks for Task 16 and Verify pass 7.
 
 ## Links
 

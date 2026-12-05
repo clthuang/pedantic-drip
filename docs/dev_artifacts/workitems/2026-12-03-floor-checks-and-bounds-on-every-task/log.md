@@ -1438,3 +1438,18 @@ A (user, verbatim): "Continue (Recommended)"
   - QA's gap reported 2,388 read-only, while its saved map yields 2,393.
 - **Checked by the conductor at file:line:** B6 at shape.md:108 and the settled-5/settled-6 difference.
 - **Q25** stays a separate owner decision.
+
+## 2026-12-05 10:45+08:00 decision
+answers: capped@2026-12-05 06:55+08:00
+Q: Hard stop: Verify pass 6 capped. When an agent has no valid task (e.g. on main), the floor still lets it run Bash commands it reads as read-only or as approved merges. A zsh-only form (`echo $[ #PATH] > a.py`) is misread as read-only, so it writes with no task. Each fix to the shell reader has exposed another form: four rounds. No real command uses these forms. The independent assessor recommends granting those two exemptions only to plain-text commands. B3 and B6 get reworded to state that limit, plus one small code task. Cost: of 599 real read-only calls made with no task, 456 would need a task, a simpler command or the Read/Grep tools. Which way? (options: Plain commands (Recommended); Small literal grammar; Require tasks for Bash; Accept uncovered writes)
+A (user, verbatim): "Plain commands (Recommended)"
+Applies the independent assessment (note above): B3 and B6 reworded, D6, CommandReading and GuardDecision gated on shell.plain_exemption_text, plan.md's V1-V5 replaced and Task 16 added, a roadmap sentence under 1a-i, and backlog 2026-12-05-floor-richer-bash-exemptions. Its cost not in the question, which the assessor flagged as unmeasured and V5 measures: a task change recognised under D6 beside read-only companions now also needs plain text (e.g. `cd $S/wt && ls`), and so does a quoted merge message with no task.
+
+## 2026-12-05 10:45+08:00 decision-2
+Q: Q25: CommandReading's Limits still say the reader joins 'a # comment ending in a backslash' where bash doesn't. Since c4c5812d the reader ends the comment at the newline, as bash does. Delete the stale clause?
+A (user, verbatim): "Delete it (Recommended)"
+Closes: qa@2026-12-05 06:55+08:00#Q25
+
+## 2026-12-05 10:45+08:00 phase verify -> specify (back)
+Reason: the owner's ruling at decision@2026-12-05 10:45+08:00 rewords B3 and B6, which are criteria.
+Invalidates: shape.md B3 and B6; D6, CommandReading (plain_exemption_text, read_only, merges_only, Limits, Redirection boundary) and GuardDecision's task-change rule; plan.md's Verify cases V1-V5, plus a new Task 16.
