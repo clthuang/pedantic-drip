@@ -1532,3 +1532,20 @@ Assumptions: none
   - test_c2_hook_driven_suites_hold_beside_pds_hooks fails only through its replay of three listed ids (test_q14's two cases and test_r4).
   - test_c1_hooks_json_registers_what_settings_prints fails because the scratch copy has no README_FOR_DEV.md, which is unrelated to the gate.
   - The reversal list misses no other id.
+
+## 2026-12-05 11:50+08:00 note
+**Independent assessment at the calvin cap** (capped@2026-12-05 11:31+08:00) by Codex (codex-rescue, gpt-6-astra at xhigh), a fresh instance that neither wrote nor reviewed these contracts. Frozen commit 3032bdb3. Its full JSON: scratchpad assess-result-calvin-plain.json (session 7532aef4).
+- **Residue class:** contract amplification. A bounded policy was expanded into duplicate definitions and predictions about tests, and the added text produced the next contradictions. Candidate (a), B3 restating the design, is shown by B3's checkout wording against shell.py:209 and Task 13 C9. Candidate (b), one loop gating three stages' prose, contributes.
+- **Operation: narrow, at the owner's level.** The recovery is narrowed to one accepted boundary and one executable Task 16 handoff.
+  - **B3 and B6:** they point at CommandReading and D6 instead of restating them, and state the accepted limits.
+  - **Task changes:** a recognised task change must be plain text even alone and with a valid source task.
+  - **Task 16:** red-first and reversal claims become measured per-test outcomes, not predictions.
+  - **After sign-off:** Task 16's proof and review, then Verify pass 7, replace a fourth calvin cycle.
+- **Code direction:** add plain_exemption_text; gate read_only and merges_only before parsing; in guard._mixes_task_change add the predicate's failure only after the walk finds changing. Leave _prepare, _parse, changes_task, merges, the operator vocabulary and _pre_bash's order unchanged.
+- **Conductor's checks of its claims:**
+  - The last criteria sign-off is decision@2026-12-03 13:03+08:00.
+  - shell.py:173 lists `switch` as read-only.
+  - `simple_commands('echo "<<"')` returns `[['echo', '<<']]`, and unquoted `echo <<` returns None.
+- **Cost of the task-change rule on real use** (conductor, the scratch gate copy over the d5f302a6 verdict table's 14,070 unique commands of this project's transcripts, valid task, cwd at the repository root):
+  - The gate newly refuses 73 calls the guard allows today. All 73 have other commands beside the move; 19 hold a git move form and the rest a cd.
+  - No real call is a lone non-plain task change, so refusing those costs nothing measured here.
