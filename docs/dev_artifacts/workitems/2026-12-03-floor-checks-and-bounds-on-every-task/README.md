@@ -17,7 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-At verify: every plan task merged with proof pass (Task 16 as dc2fd1c6). At finish: Verify pass 7 passed (code bc87d71b), every blocker closed. Next: the security review (risk security; name e2e91b6a..bc87d71b), docs, metrics, retro check, replan, then the PR for the owner's merge approval.
+At finish: Verify pass 7 passed (code bc87d71b), every blocker closed. Next: the security review (risk security; name e2e91b6a..bc87d71b), docs, metrics, retro check, replan, then the PR for the owner's merge approval.
 
 ## Links
 
