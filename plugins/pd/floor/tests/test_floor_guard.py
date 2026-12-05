@@ -201,6 +201,28 @@ def test_c13_unwritable_store_refuses_by_store_not_by_tokens(repo, home, make_re
     assert (repo.path / "a.py").read_text() == "print('a')\n"
 
 
+def test_r1_a_failed_repository_lookup_refuses_but_a_non_repository_does_not(
+        repo, home, make_record, hook, write_call, bash_call, tmp_path):
+    put_record(repo, make_record)
+    (repo.path / ".git" / "HEAD").write_text("garbage\n")  # a repository whose lookup fails: git exits 128
+    r = bash_call("touch b.py", repo.path)
+    assert r.pre_exit == 2 and not r.ran and not (repo.path / "b.py").exists()
+    assert write_call("b.py", "x\n", repo.path).pre_exit == 2
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    assert bash_call("touch b.py", plain).ran and write_call("c.py", "x\n", plain).ran
+
+
+def test_r2_a_readable_but_unwritable_facts_file_refuses(repo, home, make_record, bash_call, write_call):
+    put_record(repo, make_record)
+    repo.store_path.parent.mkdir(parents=True, exist_ok=True)
+    repo.store_path.write_text("")
+    repo.store_path.chmod(0o400)
+    r = bash_call("touch b.py", repo.path)
+    assert r.pre_exit == 2 and "facts store" in r.pre_stderr and not (repo.path / "b.py").exists()
+    assert write_call("b.py", "x\n", repo.path).pre_exit == 2
+
+
 def test_c14_merges_name_their_branch_and_need_done(repo, home, make_record, add_facts, fake_gh, bash_call):
     path = put_record(repo, make_record, checks=ALL_KINDS)
     ran = home.path / "gh-ran"
