@@ -28,16 +28,45 @@ def _git_required(directory, *args):
 
 
 def _toplevel(directory):
-    """The repository's top, or None for a directory in no repository; a failed lookup inside one raises."""
+    """The repository's work tree top (a git dir's own work tree), or None for a directory in no repository or a
+    bare one; a failed lookup inside one raises."""
     out = _git(directory, "rev-parse", "--show-toplevel")
     if out:
         return out.strip()
     if (_git(directory, "rev-parse", "--is-inside-git-dir") or "").strip() == "true":
-        return None  # inside a healthy repository's git dir: no work tree, so no tree to judge
+        return _work_tree_of_git_dir(directory)
     here = Path(directory).absolute()
     if any((d / ".git").exists() for d in (here, *here.parents)):
         raise RuntimeError(f"repository lookup failed in {directory}")
     return None
+
+
+def _work_tree_of_git_dir(directory):
+    """The work tree a git dir belongs to, so a call inside it is judged as that tree's; None for a bare one."""
+    if _git_required(directory, "rev-parse", "--is-bare-repository").strip() == "true":
+        return None
+    git_dir = Path(_git_required(directory, "rev-parse", "--absolute-git-dir").strip())
+    configured = (_git(directory, "config", "core.worktree") or "").strip()
+    if configured:
+        tree = git_dir / configured
+    elif (git_dir / "gitdir").is_file():  # a linked worktree's admin dir names the worktree's .git file
+        tree = Path((git_dir / "gitdir").read_text().strip()).parent
+    else:
+        tree = git_dir.parent
+    top = _git(tree, "rev-parse", "--show-toplevel") if tree.is_dir() else None
+    own = _git(tree, "rev-parse", "--absolute-git-dir") if top else None
+    if not own or Path(own.strip()).resolve() != git_dir.resolve():  # the tree found must be this git dir's
+        raise RuntimeError(f"repository lookup failed in {directory}")
+    return top.strip()
+
+
+def _in_git_dir(path, root):
+    """True when a file tool's target sits outside root's work tree proper: in a git dir, which holds no record
+    and nothing observed (D5)."""
+    try:
+        return facts._resolve(path)[1].relative_to(Path(root).resolve()).parts[:1] == (".git",)
+    except ValueError:  # a linked worktree's or a separate git dir lies outside the tree
+        return True
 
 
 def _writer(data):
@@ -163,7 +192,7 @@ def _context(data):
     os.chdir(root)  # the facts store is this repository's
     try:
         store = facts.read()
-        task_ref = facts.active_task(directory, config.artifacts_root)
+        task_ref = facts.active_task(root, config.artifacts_root)  # root, not directory: it may be a git dir
     except (facts.Unreadable, OSError) as e:
         return _refusal(None, f"facts store unreadable ({e})")
     return directory, root, config, task_ref, store
@@ -243,7 +272,7 @@ def _pre_bash(data, root, config, task_ref, store):
 
 def _pre_file(data, directory, root, config, task_ref):
     path = _target(data)
-    if data["tool_name"] != "NotebookEdit" and facts.is_record(path, config.artifacts_root):
+    if data["tool_name"] != "NotebookEdit" and not _in_git_dir(path, root) and facts.is_record(path, config.artifacts_root):
         before = _read(path) or ""
         try:
             after = record.apply_edit(before, data["tool_name"], data["tool_input"])
@@ -299,6 +328,8 @@ def post_file(data):
     if task_ref is None:
         return 0
     path, writer = _target(data), _writer(data)
+    if _in_git_dir(path, root):
+        return 0
     pending = _load(_pending_dir() / f"{data['tool_use_id']}.json")
     if data["tool_name"] != "NotebookEdit" and facts.is_record(path, config.artifacts_root):
         if pending is not None:
