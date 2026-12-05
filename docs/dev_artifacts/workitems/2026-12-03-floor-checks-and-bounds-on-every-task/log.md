@@ -1485,9 +1485,9 @@ Verdict: changes requested (10 blocker, 18 minor); of cycle 1's 36 rows, 29 reso
   - One task-change wording is used ("a simple command, other than the task-changing ones, that isn't read-only") in D6, the Refused list and GuardDecision.
   - V3 says "D6's task-change rule".
   - No bare "the boundary" is left in the changed text.
-- **Row 33 and new row 46 (the conductor's):** B3 now states the character set and what a move to another task is in its own words: a  landing in the call's own tree or in no tree isn't one, so Task 14 C2's same-tree cds still run. Its only reference to the design is the stated-limits sentence. It also says nothing in a moving call may redirect except to /dev/null or a descriptor.
+- **Row 33 and new row 46 (the conductor's):** B3 now states the character set and what a move to another task is in its own words: a `cd` landing in the call's own tree or in no tree isn't one, so Task 14 C2's same-tree cds still run. Its only reference to the design is the stated-limits sentence. It also says nothing in a moving call may redirect except to /dev/null or a descriptor.
 - **New rows 37-45 (blockers; the conductor's):** Task 16 now does the following.
-  - It asserts the start check's own text (, , ) and the absence of .
+  - It asserts the start check's own text (`no active task`, `record unreadable`, `the record needs: why`) and the absence of `guard failed`.
   - It fixes each case's starting state: alpha with a valid record or main with no task, a switch back after a call that moves, beta a bare branch as in test_c8.
   - It orders C4's quoted merge before the plain one.
   - It uses a.py and commands with fixed stdout.
