@@ -28,8 +28,14 @@ def _git_required(directory, *args):
 
 
 def _toplevel(directory):
+    """The repository's top, or None for a directory in no repository; a failed lookup inside one raises."""
     out = _git(directory, "rev-parse", "--show-toplevel")
-    return out.strip() if out else None
+    if out:
+        return out.strip()
+    here = Path(directory).absolute()
+    if any((d / ".git").exists() for d in (here, *here.parents)):
+        raise RuntimeError(f"repository lookup failed in {directory}")
+    return None
 
 
 def _writer(data):
@@ -140,7 +146,10 @@ def _context(data):
         directory = Path(data["cwd"])
     else:
         directory = facts._resolve(_target(data))[0]
-    root = _toplevel(directory)
+    try:
+        root = _toplevel(directory)
+    except RuntimeError as e:
+        return _refusal(None, f"repository unreadable ({e})")
     if root is None:
         return None
     try:
@@ -253,6 +262,10 @@ def pre(data):
     if isinstance(context, checks.Verdict):
         return _refuse(data, context)
     directory, root, config, task_ref, store = context
+    try:
+        facts.check_appendable()
+    except facts.Unreadable as e:
+        return _refuse(data, _refusal(task_ref, f"facts store unwritable ({e})"))
     if data["tool_name"] == "Bash":
         verdict = _pre_bash(data, root, config, task_ref, store)
     else:

@@ -170,6 +170,13 @@ def read():
         return read_file(path)
 
 
+def check_appendable():
+    """Raises Unreadable unless the store file can be appended to."""
+    with locked() as path:
+        if path.exists():
+            open(path, "a").close()
+
+
 def _branch_ids():
     code, out = _git(Path.cwd(), "for-each-ref", "--format=%(refname)", "refs/heads/workitem", "refs/heads/pd")
     if code != 0:  # installed is written once: a lossy inventory could never be repaired

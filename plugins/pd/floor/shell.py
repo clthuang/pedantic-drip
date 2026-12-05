@@ -162,6 +162,22 @@ def _git(words):
     return (rest[0], rest[1:]) if rest else None
 
 
+SAFE_GIT_GLOBALS = {"--no-pager", "-P", "--no-optional-locks", "--no-replace-objects", "--literal-pathspecs"}
+
+
+def _safe_git_globals(words):
+    """True when every option before the subcommand only reads: -C <dir> or one of SAFE_GIT_GLOBALS."""
+    rest = words[1:]
+    while rest and rest[0].startswith("-"):
+        if rest[0] == "-C":
+            rest = rest[2:]
+        elif rest[0] in SAFE_GIT_GLOBALS:
+            rest = rest[1:]
+        else:
+            return False
+    return True
+
+
 def _positional(args):
     return [a for a in args if not a.startswith("-")]
 
@@ -171,14 +187,18 @@ def _words_read_only(words):
     if name in PLAIN_READ_ONLY or os.path.basename(name) == "pd-floor":
         return True
     if name == "rg":
-        return not any(a == "--pre" or a.startswith("--pre=") for a in words)
+        return not any(a.split("=")[0] in ("--pre", "--hostname-bin") for a in words)
     if name == "find":
         return not FIND_WRITERS & set(words)
     git = _git(words)
     if git is None:
         return False
     sub, args = git
-    if sub in ("status", "rev-parse", "ls-files", "merge-base", "remote", "fetch", "switch"):
+    if not _safe_git_globals(words):
+        return False
+    if sub == "fetch":  # git accepts any unambiguous prefix of a long option
+        return not any(len(o) > 2 and "--upload-pack".startswith(o) for o in (a.split("=")[0] for a in args))
+    if sub in ("status", "rev-parse", "ls-files", "merge-base", "remote", "switch"):
         return True
     if sub == "worktree":
         return bool(args) and args[0] in ("list", "add")

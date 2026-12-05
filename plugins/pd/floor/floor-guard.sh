@@ -8,11 +8,16 @@ input="$(cat)"
 
 # Write, Edit and NotebookEdit always start python: the target file's tree decides (D11).
 if ! printf '%s' "$input" | grep -Eq '"tool_name": *"(Write|Edit|NotebookEdit)"'; then
-  top="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
-  config="$top/.claude/pd.local.md"
-  [ -e "$config" ] || exit 0
-  grep -q '^floor_checks:' "$config" 2>/dev/null
-  [ $? -eq 1 ] && exit 0  # grep's exit 2 (unreadable) runs guard.py, which fails closed
+  if top="$(git rev-parse --show-toplevel 2>/dev/null)"; then
+    config="$top/.claude/pd.local.md"
+    [ -e "$config" ] || exit 0
+    grep -q '^floor_checks:' "$config" 2>/dev/null
+    [ $? -eq 1 ] && exit 0  # grep's exit 2 (unreadable) runs guard.py, which fails closed
+  else
+    # a failed lookup inside a repository runs guard.py, which refuses; only a directory with no .git above it is outside
+    d="$PWD"
+    while [ ! -e "$d/.git" ]; do [ "$d" = / ] && exit 0; d="$(dirname "$d")"; done
+  fi
 fi
 
 printf '%s' "$input" | python3 "$here/guard.py"
