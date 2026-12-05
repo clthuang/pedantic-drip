@@ -1549,3 +1549,14 @@ Assumptions: none
 - **Cost of the task-change rule on real use** (conductor, the scratch gate copy over the d5f302a6 verdict table's 14,070 unique commands of this project's transcripts, valid task, cwd at the repository root):
   - The gate newly refuses 73 calls the guard allows today. All 73 have other commands beside the move; 19 hold a git move form and the rest a cd.
   - No real call is a lone non-plain task change, so refusing those costs nothing measured here.
+
+## 2026-12-05 11:53+08:00 decision
+answers: capped@2026-12-05 11:31+08:00
+Q: Hard stop: calvin capped on the text applying your 'Plain commands' ruling (11, 10, then 5 blockers). The independent assessor says each answer kept restating design details in B3, which produced the next contradictions. It proposes narrowing: B3/B6 point at the design's single definition and state the accepted limits; a call that moves to another task must be plain text even alone (no real command of 14,070 has that shape); Task 16's predicted results become measured ones; then Task 16 and Verify pass 7, with no fourth calvin cycle. The browser page owner-question-calvin-cap.html shows your last-signed B3/B6 beside the proposed text. Which way? (options: Narrow and sign off (Recommended); Allow quoted lone moves; Reject the bounded promise)
+A (user, verbatim): "Narrow and sign off (Recommended)"
+Applies the independent assessment (note above): B3 and B6 replaced; D6's heading and first two bullets replaced (one task-change rule, lone changes included); CommandReading's simple_commands and Redirection boundary `<<` wording, Limits blocker sentences and Refused clause; GuardDecision's task-change step; plan.md's V1 and Task 16 replaced; the roadmap's 1a-i sentence. The page shown: agent_sandbox/2026-12-05/2026-12-03-floor-checks-and-bounds-on-every-task/owner-question-calvin-cap.md. This assessment and the owner's sign-off resolve the capped calvin loop; Task 16's proof and review, then Verify pass 7, judge the implementation.
+
+## 2026-12-05 11:53+08:00 decision-2
+Q: criteria signed off?
+A (user, verbatim): "Narrow and sign off (Recommended)"
+The answer above signs off B3 and B6 as shown beside the last-signed text (decision@2026-12-03 13:03+08:00), including the stated limits (calvin row 24: command forms the floor doesn't recognise can still write) and refusing a recognised task change whose text isn't plain even when it is alone (row 59).
