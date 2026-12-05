@@ -1751,3 +1751,17 @@ Budget: workitem_token_budget=unset
 
 ## 2026-12-05 23:03+08:00 replan
 Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — still holds; its ## Now moves on from this item (done, PR pending the owner's merge) to principles-method-for-every-task (1a-ii) and floor-checks-across-the-task-tree, with this item's retro proposals for the capped-loop rule (backlog 2026-12-05-capped-loop-rule-proposals-principles) as 1a-ii's input.
+
+## 2026-12-06 00:20+08:00 review pr — claude-review (github-actions, PR #53)
+Verdict: changes requested (1 blocker, 1 warning). Commit: 42eee661 (PR #53's head; the CI `review` check passed while posting the blocker).
+- R1 blocker plugins/pd/floor/guard.py:183 — _context refuses with 'repository unreadable' whenever the git lookup fails under a .git, before reading any configuration. floor-guard.sh:17-19 sends Bash calls the same way, and hooks.json registers the hook in every pd project, so a project that never set floor_checks has every Bash, Write and Edit call refused: an empty .git/, a broken .git file pointer, a corrupt HEAD, a dubious-ownership checkout. That contradicts shape.md:84 and :148 (a project without the configuration: nothing is checked). Reproduced by the conductor at 42eee661 in scratch repos for all four, plus dubious ownership with floor_checks on (GIT_TEST_ASSUME_DIFFERENT_OWNER=1): each PreToolUse call exits 2 with 'floor: no task: repository unreadable (repository lookup failed in …)'.
+- R2 warning plugins/pd/floor/shell.py:241 — _words_change_task counts a rename of the tree's own branch only for the exact flags -m and -M. Probed on git 2.54.0, each of these renamed the checked-out branch with one argument: --move, --mov, --mo, -mf, -fm, -Mf, -fM, -qm, -mq, '-m -f', '--move --force', '--quiet --mo'. ('--m' is ambiguous to git and renames nothing; -c, -C and --copy leave HEAD where it is.) So `git branch --move workitem/<other>; echo x > f` changes task and writes in one call (qa@2026-12-05 17:14+08:00#Q36's class, in changes_task rather than read_only).
+
+## 2026-12-06 00:20+08:00 decision
+Q: Hard stop: PR #53's CI review raised a blocker (review@2026-12-06 00:20+08:00#R1): when git can't read a repository, the floor refuses every Bash, Write and Edit call, even in projects that never set floor_checks (a dubious-ownership checkout, a broken .git pointer, an empty .git). How should we handle it? (Options: merge now and fix before release; fix on this PR first; merge and keep fail closed.)
+A (user, verbatim): "Fix on this PR first"
+Supersedes: decision-2@2026-12-05 21:01+08:00 (Q33's fail-closed ruling). Its question named only a corrupt HEAD and a stale worktree admin dir, so the owner ruled without the dubious-ownership, broken-pointer and empty-.git cases.
+
+## 2026-12-06 00:20+08:00 phase finish -> design (back)
+Reason: review@2026-12-06 00:20+08:00#R1. shape.md ## Requirements already says a project without the configuration is not checked (shape.md:84, :148), but ## Design is silent on a failed git lookup, which is why qa@2026-12-05 17:14+08:00#Q33 and this blocker pulled opposite ways. The owner's answer at decision@2026-12-06 00:20+08:00 sends the fix through this item.
+Invalidates: shape.md ## Design, the guard's per-event steps (facts.active line, shape.md:656) and shell.py's changes_task (shape.md:507-509); plan.md gains Task 17 and a Verify line for pass 8; the metrics entry and retro.md get addenda at the second Finish.
