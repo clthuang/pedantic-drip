@@ -157,3 +157,48 @@ Each lesson changes pd itself and needs its own review, so none lands on this br
 - **This item's own token total by the floor's count:** not in log.md.
 - **Codex's wrapper tokens:** whether they fall inside the Stop gate's count.
 - **Earlier retros:** only the five dated 2026-11-03 and later were read.
+
+## Addendum: PR #53's review and Verify pass 8 (2026-12-06)
+
+<!-- Written by the conductor at the second Finish, from log.md's 2026-12-06 entries; figures cite their entries. -->
+
+**Trigger, again**
+- **An eighth backward move:** phase@2026-12-06 00:20 `finish -> design (back)`, the seventh marked `(back)`.
+- **The cause:** the CI review on PR #53 (review@2026-12-06 00:20#R1). A failed git lookup refused every Bash, Write and Edit call even in projects that never set `floor_checks`. That covered an empty `.git/`, a broken `.git` file, a corrupt HEAD and a dubious-ownership checkout. pd registers the hook for every project, so it would have hit any pd user's container checkout.
+- **The owner's answer:** "Fix on this PR first" (decision@2026-12-06 00:20). It supersedes decision-2@2026-12-05 21:01.
+
+**What the earlier passes saw**
+- **Q33 was graded a warning.** qa@2026-12-05 17:14#Q33 flagged this very case.
+- **The hard-stop question named too little.** It listed only a corrupt HEAD and a stale worktree admin dir, so the owner ruled "fail closed" without the dubious-ownership, broken-pointer and empty-`.git` layouts (decision@2026-12-06 00:20, `Supersedes:`).
+- **The security review approved the range.** It approved e2e91b6a..bc87d71b (review@2026-12-05 21:15) and read the raise as "fail closed".
+- **The second warning-turned-blocker:** pass 8's review R1 (review@2026-12-06 03:29) was qa@2026-12-05 17:14's Q39, also graded a warning.
+
+**Outcomes**
+- **Design and plan:** one joint Codex review, three cycles:
+  - 4 blockers (review@2026-12-06 00:38);
+  - 1 new blocker, N1 (review@2026-12-06 00:42);
+  - approved (review@2026-12-06 00:44).
+- **Task 17:** merged with proof pass and 0 fix cycles (run@2026-12-06 01:40):
+  - 19 test_t17 nodes red at the first commit, 20 green;
+  - the merger again passed no greens, so the conductor read them from the JUnit;
+  - the implementer ran no mutants, so QA ran them at Verify.
+- **Verify pass 8:** passed (qa@2026-12-06 03:29, commit 17a8f282, the battery at 1208 passed).
+  - **Review R1:** fixed in one cycle.
+  - **PR review findings:** R1 and R2 closed, on V6 at 17a8f282 plus V7 and Task 17's mutants at ee0bcf27.
+- **Q1, measured live:** SessionStart still writes 'guard failed' to stderr in failed-lookup layouts. A `claude -p` session showed it reaches neither the model nor the reply (note-2@2026-12-06 03:29). Backlogged.
+- **Cost:** the Stop gate's count rose from 55,997,581 (metrics@2026-12-05 23:02) to 60,529,589 (metrics@2026-12-06 03:38+08:00). The two pd workflow runs report 24,841 and 107,132 output tokens (run@2026-12-06 01:40, run@2026-12-06 03:29).
+
+- **Security review, second Finish:** approved (review@2026-12-06 03:38+08:00) over bc87d71b..071b62c7: S1 unchanged as a warning, S2-S5 notes. S3 and S4 are the pass-through zones Task 17's C3 and C4 sanction inside an active tree (backlog 2026-12-06-floor-second-security-review-notes).
+
+**Reflections**
+1. **A warning on a refusal or observation seam doesn't stay a warning.** Q33 and Q39 were both graded warnings in pass 7, and the next reviewer made each a blocker. The grade measured how often a layout occurs. It didn't measure the hook's reach: every pd project, every container checkout.
+2. **A ruling is only as good as the cases its question names.** The Q33 question was decision-ready in form but listed two rare layouts. The layouts that made the CI review a blocker were the common ones.
+3. **The rule was pinned where the design reviewer looked, not where the code branches.** Task 17 pinned the failed-lookup rule at `_context`. `session_start` calls `_toplevel` itself, so SessionStart still reports the failure (Q1). The advisor's earlier brief named `_context` alone.
+
+**Takeaways** (each lands as one backlog line; none edits pd on this branch)
+- **Lesson:** in a `risk: security` item, a QA warning on a refusal or observation seam goes to the owner as a hard stop, with every layout it hits, before Finish.
+  - **Backlog:** 2026-12-06-pd-verifying-hard-stop-questions.
+- **Lesson:** a hard-stop question about a refusal rule lists the layouts the rule hits, the common ones first, each probed.
+  - **Backlog:** 2026-12-06-pd-verifying-hard-stop-questions.
+- **Lesson:** a rule pinned at one call site lists every caller of the function it guards.
+  - **Backlog:** 2026-12-06-pd-verifying-hard-stop-questions.

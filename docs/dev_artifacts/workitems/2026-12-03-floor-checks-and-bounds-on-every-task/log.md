@@ -1847,3 +1847,21 @@ Flaky: plugins/pd/scripts/test_stage_lint_gate.py::test_c14_existing_suites[pd-l
 Q1 measured live by the conductor: an unconfigured empty-.git layout with the floor registered through `pd-floor settings` (scratch, outside every repository), one `claude -p` session (sonnet, stream-json --verbose) running `ls -a`. The floor's SessionStart hook_response reads exit_code 0, outcome success, stderr 'floor: no task: guard failed (RuntimeError: repository lookup failed in …)', stdout empty. The model, asked to quote every hook or system message it saw, quoted the other SessionStart hooks' stdout and nothing from the floor; `ls -a` ran. So Q1's message reaches neither the model nor the reply; it shows only in the stream's hook record. Backlogged with Q3 (agent_sandbox/2026-12-06/2026-12-03-floor-checks-and-bounds-on-every-task/v6-pass8/live-E.jsonl).
 
 ## 2026-12-06 03:30+08:00 phase verify -> finish
+
+## 2026-12-06 03:38+08:00 review security — security-reviewer
+Verdict: approved (0 blocker, 1 warning, 4 notes). Commit: 071b62c7 (source diff bc87d71b..071b62c7 under plugins/, the range since the first security review: Task 17 and pass 8's _in_git_dir fix; agent_sandbox/2026-12-06/2026-12-03-floor-checks-and-bounds-on-every-task/security/finish2-source.diff).
+- S1 warning plugins/pd/floor/floor-guard.sh:14 — Unchanged by this range: the Bash and SessionStart fast path greps '^floor_checks:' while facts._frontmatter strips the key, so a non-canonical owner-written config fails open for Bash. The new failed-lookup branch always hands off to guard.py, so the range adds no divergence.
+- S2 note plugins/pd/floor/guard.py:198 — The same class as before with more sites (198, 199, 205): a refusal before os.chdir(root) is appended to the hook process's cwd store; data integrity only, the refusal always happens, and the range makes it rarer.
+- S3 note plugins/pd/floor/guard.py:188 — Inside an active tree, a nested directory whose .git file names a missing gitdir and that has no configuration is a pass-through zone (Task 17's C3, shape.md's failed-lookup sentence). It adds no capability a healthy unconfigured nested repository didn't have (guard.py:200-207), and creating it first takes a write that passes checks.start.
+- S4 note plugins/pd/floor/guard.py:192 — A --separate-git-dir git dir with no .git above it is writable with no check (C4), where an in-tree .git needs checks.start; low reachability.
+- S5 note plugins/pd/floor/guard.py:72 — _in_git_dir's HEAD-and-objects ancestor match (qa Q6) fails open on record_write only; done and merge still need facts (checks.py:82-84, 131-139); narrower than before 17a8f282.
+Summary: No blocker. Fail closed holds for the active project itself; pass-through widens only where shape.md's failed-lookup sentence sanctions it. No injection (facts._git uses list argv with -C); new exceptions reach main's except and refuse at PreToolUse; nothing new on stdout. Notes: shell._renames over-matches (-umain reads as a rename); the fallback walk uses logical parents. Not run: nothing executed (code read only).
+Follow-ups: 2026-12-06-floor-second-security-review-notes (S3-S5 and the notes); S1 and S2 stay on 2026-12-05-floor-security-review-warnings-review.
+
+## 2026-12-06 03:38+08:00 metrics
+Mode: standard. Tokens: 60529589 (source: ~/.claude/pd/gate/35d90c4f9cf7bb47/2026-12-03-floor-checks-and-bounds-on-every-task.json)
+Budget: workitem_token_budget=unset
+Second metrics entry, at the second Finish after phase@2026-12-06 00:20+08:00 (back); metrics@2026-12-05 23:02+08:00 read 55997581 at the first close.
+
+## 2026-12-06 03:38+08:00 replan
+Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — still holds; its ## Now returns to this item done, PR #53 re-pushed for the owner's merge, then principles-method-for-every-task (1a-ii) and floor-checks-across-the-task-tree. Backlog 2026-12-06-pd-verifying-hard-stop-questions joins 2026-12-05-capped-loop-rule-proposals-principles as input to 1a-ii.
