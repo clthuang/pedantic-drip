@@ -1678,3 +1678,35 @@ Still open: review@2026-12-05 02:55+08:00#R5. No QA pass ran the token replay, T
 Q: Hard stop: budget spent: continue or stop? (the pd stop gate counted 53,684,293 tokens against workitem_token_budget 50,000,000)
 A (user, verbatim): "Continue (Recommended)"
 Budget: workitem_token_budget=100000000
+
+## 2026-12-05 17:37+08:00 note
+**The conductor's V5 runs at bc87d71b** (Verify pass 7's landed code), for review@2026-12-05 02:55+08:00#R5. No QA pass this run made them. Outputs are in agent_sandbox/2026-12-05/2026-12-03-floor-checks-and-bounds-on-every-task/v5-pass7/; scripts are in agent_sandbox/2026-12-05/floor-verify-pass5/ and floor-verify-pass6/.
+- **Task 15's two named mutants** (git archive copies of bc87d71b; tokens.py and these tests are unchanged since d5f302a6, so the mutants are pass 6's; test_floor_token_discovery.py + test_floor_pass3_fixes.py + test_floor_tokens.py):
+  - unmutated: 67 passed;
+  - **A, suppress recovered usage:** 13 failed: C1 (x3), C2, C3, C4 (x3, the unread-report case included), C6[discovery], C7[recreated subagents] (x2), test_r3_a_recovered_subagent_directory_keeps_its_gap and test_q11_a_subagent_directory_recovered_twice_keeps_its_gap;
+  - **B, every gap permanent:** 7 failed: C5 (x2), C7[restored report] (x2), and test_floor_tokens.py's test_c5_unreadable_agent_file_is_a_gap_until_read, test_c11_unfinished_line_is_a_gap_until_completed and test_c15_a_missing_transcript_is_a_gap.
+- **Task 16's three gate mutants** (each gate removed in turn from a bc87d71b copy; `-k "t16 or neither"` over test_floor_verify_rulings.py and test_floor_shell.py; unmutated: 134 passed):
+  - **read_only's gate removed** (shell.py:224): EXIT 1, 56 failed, among them test_t16_c2_q29_forms_need_a_valid_task (18), the C3 quoted cases (8), the C4 lone quoted cd and switch from main (2 each), and test_neither_classifier_grants_an_exemption_to_unplain_text (26);
+  - **merges_only's gate removed** (shell.py:316): EXIT 1, 45 failed, among them test_t16_c2_q29_form_beside_an_approved_merge_is_refused (12), test_t16_c4_a_quoted_merge_message_gets_no_exemption (2), and the classifier test (31);
+  - **the task-change gate removed** (guard.py:246): EXIT 1, 12 failed: test_t16_c2_q29_form_beside_a_task_switch_is_refused (6), the lone quoted cd and switch (2 each) and the non-plain companion case (2).
+  - These match the implementer's report and QA's run at e2e91b6a; full node ids are in m16_*.out.
+- **Real-transcript token replay** (replay_tokens.py from a bc87d71b copy):
+  - **First run:** every task's floor total equals the independent count. This work item's second readout drifted by 1,138 tokens, because this live session grew during the run.
+  - **Re-run:** ALL MATCH, 8 sessions, 457 files, 76,566,783 tokens, no gaps.
+- **Live dogfood** (pass 6's dogfood_run.sh against the working tree's floor, code = bc87d71b; 4 `claude -p` sessions, model sonnet):
+  - **Session 1:** hello.py, plus test_hello.py from a subagent, committed; no refusal.
+  - **Session 2:** three subagents appended review, qa and security: pass; `pd-floor done` printed 'floor: 2026-12-05-hello: done'; the record committed with Token use '- total: 299413 tokens …' and only the 'before installation' gap.
+  - **Session 3:** `git switch main` ran.
+    - `git merge --no-ff -m 'merge hello' workitem/2026-12-05-hello` was refused with 'floor: no task: no active task: git switch -c workitem/<id>, then write task.md', and the merge didn't run.
+    - This is the signed-off plain-text rule: the quoted message fails plain_exemption_text, so the merge gets no merge-only exemption (Task 16 C4's test_t16_c4_a_quoted_merge_message_gets_no_exemption). Passes 5 and 6 ran this prompt before the rule.
+    - **Re-run in plain text (session 3b):** `git merge --no-ff -m merge-hello workitem/2026-12-05-hello` merged with no refusal.
+  - **Session 4, on main with no task:** a Write of notes.txt and `echo x > notes2.txt` were both refused with 'floor: no task: no active task: …'; no file appeared.
+  - **Tokens** (dogfood_count.py, 5 sessions, 9 files, 4 subagent reports): 2026-12-05-hello 346,986 = independent 346,986, with only the 'before installation' gap; unattributed 95,898 = 95,898.
+  - **Cost:** $0.38 + $0.68 + $0.20 + $0.20 + $0.20 (3b).
+- **What the merge rule costs on real commands** (the p7 replay tables at the landed floor, over 14,344 unique commands):
+  - 363 commands hold git-merge or gh-pr-merge text;
+  - 17 of them were merge-only exempt at d5f302a6;
+  - 15 of those 17 are not exempt now, 8 of them because of a quoted message, subject or body option.
+  - So with no task, about nine in ten of the merges the exemption used to admit now need plain text.
+  - The refusal names the start check's 'no active task', not the quoting. Backlog: 2026-12-05-floor-plain-text-refusal-names.
+- **Left as before:** no session ran from an installed plugin-cache copy (B9), since the floor isn't released.
