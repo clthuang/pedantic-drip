@@ -510,8 +510,9 @@ changes_task(command) -> bool                 D6: some simple command, at any de
   alone or in a short-option cluster (-mf, -fm, -qm), or a prefix of --move from --mo. Probed on git 2.54.0
   (review@2026-12-06 00:20+08:00#R2): each renames the checked-out branch with one argument, and with two when the
   first names it (context-free, so every two-argument rename counts); --m is ambiguous to git and renames nothing;
-  -c, -C and --copy leave HEAD. read_only's branch lines above are unchanged, so a clustered or long rename stays a
-  writer there. Context-free: the guard qualifies cd and pushd using D6's static physical walk, subject to Limits.
+  -c, -C and --copy leave HEAD. read_only's branch lines above are unchanged: there a one-argument cluster of only m
+  and M (-mM) reads as -m, as before, while a cluster with another letter and every long form stay writers.
+  Context-free: the guard qualifies cd and pushd using D6's static physical walk, subject to Limits.
 merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
   gh pr merge [<branch>] [flags], `pr merge` being gh's first two words once -R or --repo and its value are set
     aside (`gh pr comment 5 --body pr merge` is no merge form): the head is <branch>, or with none the branch

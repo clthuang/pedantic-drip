@@ -1769,3 +1769,11 @@ Invalidates: shape.md ## Design, the guard's per-event steps (facts.active line,
 ## 2026-12-06 00:37+08:00 decision
 Q: Hard stop: no progress since the last check: continue or stop? (the stop gate fired while Codex reviewed the Task 17 design and plan edit in the background)
 A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-06 00:38+08:00 review design+plan — codex (fallback: no)
+Verdict: changes requested (4 blocker). Stage: production. Commit: 94f52ae3 (scope: 0a3eefdd..94f52ae3, the Design sentences for a failed git lookup and changes_task, plan.md's V6/V7 block and Task 17; one joint call carrying the designing and planning checklists). Answered in the next commit.
+- R1 blocker plan.md:420 — C7 lists all of C2 as baseline greens, but C2's `floor_checks: maybe` case expects 'config: unreadable' and the baseline refuses with 'repository unreadable' before facts.active runs (guard.py:180-182). Checked by the conductor at guard.py:180-182; C7 now lists it among the expected failures.
+- R2 blocker plan.md:100 — V7 expects only changes_task flips, but reader_verdicts.py also reports guard._mixes_task_change, which turns to refused for a rename with a refused companion (C6's command). V7 now expects both.
+- R3 blocker plan.md:407 — "no floor: line on stderr" can't be observed: HookRunner returns (0, '') for every allowed call (conftest.py:327, checked). Allowed now asserts pre_exit 0, ran true, a post exit of 0 and the Write's file.
+- R4 blocker shape.md:513 — "a clustered or long rename stays a writer" in read_only contradicts shell.py:219, which already reads a one-argument cluster of only m and M (-mM, -mm) as -m (checked at shell.py:214-219). The sentence now says so; read_only is unchanged.
+Prototype (the conductor's, in a scratch worktree of 0a3eefdd: guard.py's failed-lookup rule and the one-argument rename spellings): the whole floor suite passed, '705 passed in 1175.61s', so no existing expectation changes. Task 17's C1-C4 scenarios, run through the prototype's floor-guard.sh in scratch (scratchpad/p8/cases.sh), each gave the outcome Task 17 states.
