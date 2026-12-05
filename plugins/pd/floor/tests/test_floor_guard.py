@@ -236,6 +236,19 @@ def test_q32_a_directory_inside_a_healthy_repositorys_git_dir_is_not_a_failed_lo
     assert bash_call("touch x", bare / ".git").ran
 
 
+def test_q38_a_git_dir_is_judged_as_its_work_trees_task(repo, home, make_record, bash_call, write_call, tmp_path):
+    repo.git("switch", "-q", "main")
+    git_dir = repo.path / ".git"
+    r = write_call(str(git_dir / "config"), "x\n", repo.path)
+    assert r.pre_exit == 2 and "no active task" in r.pre_stderr, r.pre_stderr
+    r = bash_call("echo x > ../b.py", git_dir)
+    assert r.pre_exit == 2 and "no active task" in r.pre_stderr and not (repo.path / "b.py").exists()
+    assert bash_call("echo x > b.py", git_dir / "objects").pre_exit == 2
+    bare = tmp_path / "bare.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True)
+    assert bash_call("touch x", bare).ran  # a bare repository has no work tree to judge
+
+
 def test_q34_an_unwritable_store_without_a_facts_file_refuses(repo, home, make_record, bash_call, write_call):
     put_record(repo, make_record)
     assert bash_call("ls", repo.path).pre_exit == 0
