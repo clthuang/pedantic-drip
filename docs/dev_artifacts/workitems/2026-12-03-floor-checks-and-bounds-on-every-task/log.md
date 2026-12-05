@@ -1476,3 +1476,33 @@ Verdict: changes requested (11 blocker, 25 minor). Scope: commit 05b808e4's edit
 - **Row 24 (the owner's):** whether the owner's ruling covers B3's limits sentence goes to the owner with the B3/B6 sign-off.
 - **Row 35 (the conductor's, answered here):** the gate makes preprocessing unable to grant an exemption. A hole would show as an exemption granted to text failing plain_exemption_text, or as an in-alphabet write read as harmless; V3 inspects both.
 - **Row 36 (the conductor's, answered here):** V5 counts refusals, not what agents do next. The refusal message names the remedy (a task, or a plain command); measuring agents' follow-up is out of scope.
+
+## 2026-12-05 11:18+08:00 review C2 plain — calvin-runner (fallback: no)
+Verdict: changes requested (10 blocker, 18 minor); of cycle 1's 36 rows, 29 resolved in the text. Scope: cycle 1's rows and the edit 2b2f8742. Answered in 27f615cc. Ledger: agent_sandbox/2026-12-05/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-cycle-plain-2.md.
+- **Carried rows 2, 13 and 25-27 (FLAG-CONFLICT; the conductor's):** resolved in the text.
+  - V1 now names /bin/zsh through floor-guard.
+  - Task 16 lists the 8 failing ids.
+  - One task-change wording is used ("a simple command, other than the task-changing ones, that isn't read-only") in D6, the Refused list and GuardDecision.
+  - V3 says "D6's task-change rule".
+  - No bare "the boundary" is left in the changed text.
+- **Row 33 and new row 46 (the conductor's):** B3 now states the character set and what a move to another task is in its own words: a  landing in the call's own tree or in no tree isn't one, so Task 14 C2's same-tree cds still run. Its only reference to the design is the stated-limits sentence. It also says nothing in a moving call may redirect except to /dev/null or a descriptor.
+- **New rows 37-45 (blockers; the conductor's):** Task 16 now does the following.
+  - It asserts the start check's own text (, , ) and the absence of .
+  - It fixes each case's starting state: alpha with a valid record or main with no task, a switch back after a call that moves, beta a bare branch as in test_c8.
+  - It orders C4's quoted merge before the plain one.
+  - It uses a.py and commands with fixed stdout.
+  - It defines "runs".
+  - It lists the positive controls under greens for the first-commit proof.
+  - It names C1's read_only controls, with the empty string's read_only and merges_only not asserted.
+- **Rows 47-56 (the conductor's):** resolved in the text.
+  - merges_only judges words alone.
+  - read_only and merges_only now say "harmless" redirections, as the Redirection boundary defines.
+  - The Limits blocker covers a task change admitted beside other commands.
+  - A token holding << makes the call unreadable (shell.py:119), now stated in simple_commands and the Redirection boundary.
+  - V5 reruns Task 16's mutants.
+  - C2 sends all three Q29 forms through the hook with no task.
+  - C1 adds carriage return and NUL.
+  - The nested-shell controls are named (test_c7b_…, test_q6_script_cds_that_stay_in_the_call_run).
+  - test_c14 is left unchanged.
+- **Row 57 (the conductor's, answered here):** the start check's message names the real failure (no task, or a broken record), whose remedy is a task or a fixed record. "One task per call" would send the agent to split a call that stays refused.
+- **Row 24 (the owner's):** goes to the owner with the B3/B6 sign-off.
