@@ -2197,3 +2197,7 @@ The program-name reading left one seam, found by a hook-level probe before revie
 ## 2026-12-06 22:31+08:00 decision
 Q: Hard stop: no progress since the last check: continue or stop? (the pd gate, while two floor-suite runs were going; the drafted design was committed at 3e0e595d)
 A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-06 22:40+08:00 decision
+Q: Hard stop: no progress since the last check: continue or stop? (the pd gate, while the Codex design+plan review of 4be81c00..8840784e was running)
+A (user, verbatim): "Continue (Recommended)"
