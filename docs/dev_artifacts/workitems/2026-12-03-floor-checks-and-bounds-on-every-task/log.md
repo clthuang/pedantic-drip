@@ -2160,3 +2160,12 @@ Criteria gaps:
 Closes: qa@2026-12-06 16:02+08:00#Q1, qa@2026-12-06 16:02+08:00#Q2, qa@2026-12-06 16:02+08:00#Q3, qa@2026-12-06 16:02+08:00#Q7
 Closing evidence for qa@2026-12-06 16:02+08:00#Q1-#Q3: plan.md's close line (V12 passes and V13 shows no unexpected change), both measured above at d5be8fba: V12's three reproductions refused at HEAD and run at 4eb4c828; V13 changed 70 of 15,092 (1 mixes, 69 merges), all toward refusal, none released, 0 crashes, matching the prototype. For #Q7: p11/count_value_globals.py printed 'With -C: 63', the figure plan.md now cites.
 Still open, carried: this entry's Q4 and Q5 are pass 10's Q4 and Q6 (review R2 restates them); Q3 is pass 10's Q5; Q6 is pass 10's Q8; review R3 and R4 restate 2026-12-05-floor-verify-pass-5-warnings. New: review R1 (the text-backstop table's rows have no case of their own) and R5 (plan wording); QA's Q1 and Q2, pre-existing at 4eb4c828.
+
+## 2026-12-06 19:30+08:00 decision
+Q: Hard stop: Verify pass 11 passed; QA found two more pre-existing ways around the text checks (qa@2026-12-06 19:23+08:00#Q1: a redirection, or a quoted value holding a space, between `git` and its subcommand hides a task change in a call that doesn't parse and a nested merge into base; #Q2: `git branch -m` beside a heredoc write renames the task's branch unrefused), the third pass in a row to find a sibling of this class. Finish and backlog the class, or fix the class on this PR?
+A (user, verbatim): "Fix the class on this PR"
+Implications: a fifth reopen. The option-by-option text match is replaced, where text stands unproven (a call that doesn't parse, and for merges a call that isn't plain), by a looser rule: a `git` word followed anywhere later by a task-change or merge word. The refusal cost is measured on the corpus first.
+
+## 2026-12-06 19:30+08:00 phase verify -> design (back)
+Reason: decision@2026-12-06 19:30+08:00: fix the text-check class behind qa@2026-12-06 19:23+08:00#Q1 and #Q2 on this PR.
+Invalidates: shape.md's CommandReading text backstops (GIT_GLOBALS_TEXT, TASK_CHANGE_TEXT, GIT_MERGE_TEXT where text is unproven) and the unreadable-call rule's subcommand list; a new Task 21; Verify pass 12
