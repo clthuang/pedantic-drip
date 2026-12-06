@@ -1879,3 +1879,9 @@ A (user, verbatim): "Fix the warning first"
 ## 2026-12-06 09:27+08:00 phase finish -> design (back)
 Reason: the owner's answer at decision@2026-12-06 09:27+08:00: fix review@2026-12-06 09:27+08:00#W1 (and the N1 read-only note) on this PR.
 Invalidates: shape.md ## Design, CommandReading's read_only symbolic-ref line and changes_task's symbolic-ref clause; plan.md gains Task 18 and a Verify line for pass 9; the metrics entry and retro.md get addenda at the third Finish.
+
+## 2026-12-06 10:28+08:00 review design+plan — codex (fallback: no)
+Verdict: changes requested (1 blocker). Commit: ebde2ee8 (scope ec13d475..ebde2ee8: the counted-words Design, Task 18, V8 and V9).
+Stage: production
+- R1 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:438 — C2 does not prove the closed reading-option set: its non-delete negatives already fail the word count, and it omits the permitted --recurse. A delete-only mutant passed all 28 planned C1/C2 assertions while returning read_only true for `git symbolic-ref -md HEAD` (shape.md names it); removing --recurse from the set also passed. Checked by the conductor: at shell.py:181 `_positional` drops `-md` and `-mwhy`, so each has one word and only the option test decides.
+Summary: One plan-coverage blocker; no other scoped checklist failure at ebde2ee8. The prototype matches the planned outcomes, and permitted refusal-to-allowance changes follow D6. Codex's fresh comparison over all 15,092 corpus commands found zero changes or crashes. Hook tests not run.
