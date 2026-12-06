@@ -513,7 +513,9 @@ read_only(command) -> bool                    D6, B3: plain_exemption_text(comma
   `git --namespace -C -C <dir> merge` reads <dir> and `git -C <a> -C <b>` reads <a>/<b>. A git line in READ_ONLY, and a git merge merges_only admits, allows only -C
   and --no-pager, -P, --no-optional-locks, --no-replace-objects, --literal-pathspecs before its subcommand: any
   other global makes the command a writer, and a merge behind one runs only with a valid task, since
-  `git -c core.hooksPath=<dir> merge <done head>` would run that directory's hooks (qa@2026-12-06 16:02+08:00#Q3). changes_task and
+  `git -c core.hooksPath=<dir> merge <done head>` would run that directory's hooks (qa@2026-12-06 16:02+08:00#Q3); a hook already
+  installed in the repository, or set by its persistent configuration, still runs on an approved merge (review@2026-12-06 16:25+08:00#R3,
+  a stated limit). changes_task and
   merges read the subcommand behind any global, so `git -c a=b switch <b>` is a task change and `git -c a=b merge
   <head>` on base is a merge checks.merge judges. The text backstops read the same globals: GIT_GLOBALS_TEXT is
   `git`, then any run of a value global followed by its value word or of another dash word, matched lazily, so an
@@ -546,11 +548,14 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
     another repository").
   git [-C dir] merge [opts] <ref>...: only when the branch checked out in that directory is base; each ref other
     than base and <remote>/<base> is a head.
-  Every occurrence in joined(command) of GH_MERGE_TEXT \bgh\s+(?:(?!\bgh\b).)*?\bpr\s+merge\b (one match per gh)
-    and of GIT_MERGE_TEXT, GIT_GLOBALS_TEXT then merge(?![\w-]), must be one that a top-level form above read; a read
-    git merge counts only when its own words match GIT_MERGE_TEXT, so a read form the text doesn't match can't
-    offset a nested match. More occurrences than reads -> Refused("merge: unreadable form"), so a nested merge can't hide beside a
-    read one (review@2026-12-04 02:30+08:00#R3). git merge-base, merge-tree, merge-file and merge-index are other
+  The occurrences of GH_MERGE_TEXT \bgh\s+(?:(?!\bgh\b).)*?\bpr\s+merge\b (one match per gh) and of
+    GIT_MERGE_TEXT, GIT_GLOBALS_TEXT then merge(?![\w-]), are counted in each top-level simple command's own words
+    (joined by spaces, its redirections set aside): each must be the one form read from that command. Any other
+    occurrence, or any in an unreadable command's joined(command), -> Refused("merge: unreadable form"), so a nested
+    merge (bash -c, eval, xargs, a quoted argument) can't hide beside a read one in another command
+    (review@2026-12-04 02:30+08:00#R3; review@2026-12-06 16:25+08:00#R1: `git > /dev/null merge HEAD; bash -c "git -C <dir> merge <head>"`
+    and `gh "pr" merge <b>; bash -c "gh pr merge <head>"` hid their nested merge at 4eb4c828). Text only in a comment
+    is not counted: comments never run, and the parse every reading uses drops them. git merge-base, merge-tree, merge-file and merge-index are other
     subcommands, not merges (qa@2026-12-03 23:56+08:00#Q2).
 merges_only(command) -> bool                  B6: plain_exemption_text(command) must hold before parsing;
   then every simple command must be, by its words alone, a merge form merges reads with only -C and the
