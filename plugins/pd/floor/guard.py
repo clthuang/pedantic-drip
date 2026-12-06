@@ -69,9 +69,13 @@ def _in_git_dir(path, root):
         return target.relative_to(top).parts[:1] == (".git",)
     except ValueError:
         pass
-    for ancestor in (target, *target.parents):
-        if (ancestor / "HEAD").is_file() and (ancestor / "objects").is_dir():
+    for git_dir in (_git_required(root, "rev-parse", "--absolute-git-dir"),
+                    _git_required(root, "rev-parse", "--path-format=absolute", "--git-common-dir")):
+        try:  # this repository's own git dirs; the common one holds a linked worktree's admin dirs
+            target.relative_to(Path(git_dir.strip()).resolve())
             return True
+        except ValueError:
+            pass
     raise ValueError(f"{target} is outside the work tree {top} and in no git dir")
 
 
