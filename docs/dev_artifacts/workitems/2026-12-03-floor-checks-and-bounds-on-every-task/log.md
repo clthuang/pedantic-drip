@@ -1895,3 +1895,13 @@ Closes: review@2026-12-06 10:28+08:00#R1
 ## 2026-12-06 10:32+08:00 phase design -> create-plan
 
 ## 2026-12-06 10:32+08:00 phase-2 create-plan -> implement
+
+## 2026-12-06 11:27+08:00 run implement-tasks — finished
+Session: 7532aef4-05ce-47f6-8491-9e326e1062f9  Agents: 2. Tokens: 14187 (the result's tokens, output tokens from budget.spent(); the harness counted 99184 subagent tokens, input included, 38 tool uses, 3,212 s). Run: wf_c0913c31-d8d, with tasks 1-17 as merged.
+- task 18: merged, proof pass, cycles 0, branch pd/2026-12-03-floor-checks-and-bounds-on-every-task/task-18
+  case_map: C1=test_floor_shell.py::test_t18_c1_symbolic_ref_with_two_words_changes_the_task + test_t18_c1_branch_rename_counts_option_values_as_words + test_t18_c1_reads_change_no_task, C2=test_floor_shell.py::test_t18_c2_a_delete_option_makes_symbolic_ref_a_writer + test_t18_c2_other_options_make_symbolic_ref_a_writer + test_t18_c2_the_reading_form_is_read_only, C3=test_floor_guard.py::test_t18_c3_a_symbolic_ref_move_is_one_task_change + test_t18_c3_a_lone_symbolic_ref_move_is_allowed, C4=test_floor_guard.py::test_t18_c4_deleting_a_symbolic_ref_needs_a_task, C5=C3 and C4 in test_floor_guard.py, replayed by HOOK_FILES; greens: the 20 test_t18 nodes passing in task-18-first.xml (below); skipped: none
+  runs: first commit 62384699 adds only lines to test_floor_shell.py and test_floor_guard.py; agent_sandbox/junit/task-18-first.xml: 405 tests, 18 failures (pd-proof first ok). The 18 are 16 test_t18 nodes and the two replay aggregates (test_floor_installed_pd::test_c2_hook_driven_suites_hold_beside_pds_hooks, test_floor_standalone::test_c1_copy_passes_alone). The 16 match C5's red list: C1's `-m why HEAD <ref>`, `-qm why`, trailing `-m why`, `-m why --` and `--sort refname -m <a> <b>`; C2's six delete spellings, `-md HEAD` and `-mwhy HEAD`; C3's refusal (both variants); C4's refusal. Head 52209f0d touches only shell.py; task-18-head.xml: 405 tests, 0 failures; all 36 test_t18 nodes pass. After the merge (3e84d865) the merger re-ran tasks 1-17's commands, all passing (task-<n>-post18.xml).
+  greens source: the merger passed none (it put the 387 first-commit greens in agent_sandbox/junit/t18-first-proof.json); the conductor read the 20 passing test_t18 nodes from task-18-first.xml, matching C5's green list (C1's `-mwhy`, `-qmwhy`, `-mq`, `-m -x`, `-m why HEAD` and `--format` trues and its three falses; C2's two `-m why` falses and seven reading-form trues; C3's lone call, both variants). C4's `-q` read sits inside C4's one test, red as a whole.
+  not run: C5's mutants; V9 re-runs them at Verify.
+
+## 2026-12-06 11:27+08:00 phase implement -> verify

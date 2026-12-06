@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: implement
+phase: verify
 mode: standard
 stage: production
 risk: [security]
@@ -17,9 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-run in flight: implement-tasks session 7532aef4-05ce-47f6-8491-9e326e1062f9
-
-In implement: Task 18 (count words in git symbolic-ref and branch renames, review@PR #53's second review W1 and N1) runs through implement-tasks. Next: record it, then Verify pass 9, Finish again, re-push.
+In verify: Task 18 merged (proof pass, cycles 0). Next: Verify pass 9 over ee0bcf27..HEAD (V8, V9), then Finish again and re-push PR #53.
 
 ## Links
 
