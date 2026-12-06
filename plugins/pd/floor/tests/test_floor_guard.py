@@ -557,3 +557,60 @@ def test_t18_c4_deleting_a_symbolic_ref_needs_a_task(repo, home, bash_call):
     assert repo.git("symbolic-ref", "refs/remotes/origin/HEAD").strip() == "refs/heads/main"
     r = bash_call("git symbolic-ref -q refs/remotes/origin/HEAD", repo.path)
     assert r.pre_exit == 0 and r.ran
+
+
+# ---- Task 19: git's value-taking global options hide neither a task change nor a merge's directory ----
+
+GAMMA_BRANCH = "workitem/2026-01-01-gamma"
+
+
+def test_t19_c2_a_value_global_does_not_hide_a_task_change(repo, home, make_record, bash_call):
+    put_record(repo, make_record)
+    repo.git("branch", GAMMA_BRANCH).strip()
+    r = bash_call(f"git -c a.b=c switch -q {GAMMA_BRANCH}; echo x > f.txt", repo.path)
+    assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
+    assert repo.git("symbolic-ref", "-q", "HEAD").strip() == f"refs/heads/{ALPHA_BRANCH}"
+    assert not (repo.path / "f.txt").exists()
+
+
+def test_t19_c2_a_lone_switch_with_a_value_global_is_allowed(repo, home, make_record, bash_call):
+    put_record(repo, make_record)
+    repo.git("branch", GAMMA_BRANCH).strip()
+    r = bash_call(f"git -c a.b=c switch -q {GAMMA_BRANCH}", repo.path)
+    assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
+    assert repo.git("symbolic-ref", "-q", "HEAD").strip() == f"refs/heads/{GAMMA_BRANCH}"
+
+
+def merge_setup(repo, make_record):
+    put_record(repo, make_record, checks=ALL_KINDS)
+    repo.git("add", "-A").strip()
+    repo.git("commit", "-q", "-m", "record").strip()
+    repo.git("switch", "-q", "main").strip()
+    return repo.worktree(ALPHA_BRANCH)
+
+
+def test_t19_c3_a_value_global_does_not_hide_a_merge_on_base(repo, home, make_record, bash_call):
+    merge_setup(repo, make_record)
+    head = repo.git("rev-parse", "HEAD").strip()
+    r = bash_call(f"git -c a.b=c merge {ALPHA_BRANCH}", repo.path)
+    assert r.pre_exit == 2 and "done" in r.pre_stderr and not r.ran
+    assert repo.git("rev-parse", "HEAD").strip() == head
+
+
+def test_t19_c3_a_merge_directory_is_read_through_every_dash_c(repo, home, make_record, bash_call):
+    tree = merge_setup(repo, make_record)
+    head = repo.git("rev-parse", "main").strip()
+    main = shlex.quote(str(repo.path))
+    for command in (f"git --namespace -C -C {main} merge {ALPHA_BRANCH}",
+                    f"git -C {shlex.quote(str(repo.path.parent))} -C {shlex.quote(repo.path.name)} merge {ALPHA_BRANCH}"):
+        r = bash_call(command, tree)
+        assert r.pre_exit == 2 and "done" in r.pre_stderr and not r.ran, command
+        assert repo.git("rev-parse", "main").strip() == head, command
+
+
+def test_t19_c3_a_done_task_merges_with_a_value_global(repo, home, make_record, add_facts, bash_call):
+    tree = merge_setup(repo, make_record)
+    repo.record_path(ALPHA_ID, tree).write_text(make_record(status="done", checks=ALL_KINDS))
+    add_facts(repo, {"kind": "status", "to": "done", "by": "done-check"})
+    r = bash_call(f"git -c a.b=c merge {ALPHA_BRANCH}", repo.path)
+    assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
