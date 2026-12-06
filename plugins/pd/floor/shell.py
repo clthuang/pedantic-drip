@@ -21,13 +21,13 @@ FIND_WRITERS = {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fp
 BRANCH_WRITERS = {"-d", "-D", "-m", "-M", "-c", "-C", "--delete", "--move", "--copy"}
 GH_VALUE_FLAGS = {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"}
 GIT_MERGE_VALUE_FLAGS = {"-m", "-s", "-X", "-F", "--into-name"}
-GH_MERGE_TEXT = re.compile(r"\bgh\s+(?:(?!\bgh\b).)*?\bpr\s+merge\b")  # one match per gh, so occurrences can be counted
+GH_MERGE_TEXT = re.compile(r"\b(?i:gh)\s+(?:(?!\b(?i:gh)\s).)*?\bpr\s+merge\b")  # one match per gh that starts one, so occurrences can be counted
 # an unreadable call is refused only for these; a cd in it isn't judged (D6's stated limit)
 SYMBOLIC_REF_READERS = {"-q", "--quiet", "--short", "--recurse", "--no-recurse"}
 # `git`, then lazily any run of a value global with its value word or of another dash word (a value word is never
 # the subcommand: the lookahead keeps a bare value global from also matching as a plain dash word)
 _GIT_VALUE_GLOBAL_TEXT = r"(?:-C|-c|--config-env|--git-dir|--work-tree|--namespace|--attr-source|--shallow-file)"
-GIT_GLOBALS_TEXT = (r"\bgit\s+(?:(?:" + _GIT_VALUE_GLOBAL_TEXT + r"\s+\S+|(?!" + _GIT_VALUE_GLOBAL_TEXT
+GIT_GLOBALS_TEXT = (r"\b(?i:git)\s+(?:(?:" + _GIT_VALUE_GLOBAL_TEXT + r"\s+\S+|(?!" + _GIT_VALUE_GLOBAL_TEXT
                     + r"(?:\s|$))-\S*)\s+)*?")
 TASK_CHANGE_TEXT = re.compile(GIT_GLOBALS_TEXT + r"(switch|checkout|symbolic-ref)\b")
 GIT_MERGE_TEXT = re.compile(GIT_GLOBALS_TEXT + r"merge(?![\w-])")
@@ -98,6 +98,11 @@ def _prepare(command):
     return None if quote or expansions else "".join(out)
 
 
+def _named(word):
+    """The program a command's first word names: a path or another case still names it (macOS disks ignore case)."""
+    return os.path.basename(word).lower()
+
+
 def _script_of(words):
     """(script, runs in the calling shell) of an `eval` or `<shell> -c`; None for another command."""
     if os.path.basename(words[0]) in SHELLS and "-c" in words[1:-1]:
@@ -164,7 +169,7 @@ GIT_VALUE_GLOBALS = {"-C", "-c", "--config-env", "--git-dir", "--work-tree", "--
 
 def _git(words):
     """(subcommand, args) of a git command, after global options; None for another command."""
-    if words[0] != "git":
+    if _named(words[0]) != "git":
         return None
     rest = words[1:]
     while rest and rest[0].startswith("-"):
@@ -200,7 +205,7 @@ def _words_read_only(words):
         return not any(a.split("=")[0] in ("--pre", "--hostname-bin") for a in words)
     if name == "find":
         return not FIND_WRITERS & set(words)
-    git = _git(words)
+    git = _git(words) if name == "git" else None  # an exemption takes git as written
     if git is None:
         return False
     sub, args = git
@@ -329,10 +334,101 @@ def _git_merge(words, cwd, base):
     return [r for r in refs if r != base and not any(r == f"{x}/{base}" for x in remotes)]
 
 
+# Text the parser can't read (a call that doesn't parse; for merges, also one that isn't plain) is read failing closed:
+# a git or gh word with a task-change or merge word anywhere after it counts, found with quotes and backslashes
+# dropped, unless that git's or gh's own words, read as written, are plain words, each ending at a space or a
+# separator, that reach a subcommand outside the set under git's or gh's own option rules; a subcommand word that goes
+# on past its plain start is known by that start, and clears only when no subcommand in the set begins with it.
+_TASK_WORD = re.compile(r"\b(?:switch|checkout|symbolic-ref)\b"
+                        r"|\bbranch\b.*?(?<![\w-])(?:-[A-Za-z]*[mM][A-Za-z]*|--mo(?:ve?)?)\b", re.S)
+_MERGE_WORD = re.compile(r"\bmerge(?![\w-])")
+_PR_MERGE_WORDS = re.compile(r"\bpr\b.*?\bmerge\b", re.S)
+_PROGRAM = re.compile(r"(?i)(?<![\w.-])(git|gh)(?![\w.,/:=@%+~#-])")  # x.git, my-git and "git", are other words
+_PLAIN_WORD = re.compile(r"[ \t]+([A-Za-z0-9_./:=@%+,~-]+)(?=[ \t;&|\n)]|$)")
+_WORD_START = re.compile(r"[ \t]+([A-Za-z0-9_./:=@%+,~-]+)(?![A-Za-z0-9_./:=@%+,~<>-])")  # not 2> or x<: a redirection
+_COMMAND_END = re.compile(r"[ \t]*(?:[;|\n)]|&(?!>)|$)")  # &> and &>> redirect
+
+
+def _unquoted(command):
+    """The text with quotes (also $'...', $"..."), backslashes and continuations dropped, and where each kept char stood."""
+    kept, where, i = [], [], 0
+    while i < len(command):
+        if command.startswith("\\\n", i) or (command[i] == "$" and command[i + 1:i + 2] in ("'", '"')):
+            i += 1 if command[i] == "$" else 2  # $'...' and $"..." quote too
+            continue
+        if command[i] not in "'\"\\":
+            kept.append(command[i])
+            where.append(i)
+        i += 1
+    return "".join(kept), where
+
+
+def _plain_subcommand(command, end, program):
+    """(subcommand, whole) for the plain words after the git or gh ending at command[:end]. A subcommand word that
+    goes on past its plain start (a quote, a $, a glob) is known by that start only: whole is False. git's branch is
+    read to the command's end ("branch-rename" for a rename); gh's is "pr <word>" or its first word. ("", True) when
+    the command ends first; None when the words reach neither."""
+    words = []
+    while (m := _PLAIN_WORD.match(command, end) or _WORD_START.match(command, end)):
+        whole = m.re is _PLAIN_WORD
+        words.append(m.group(1))
+        end = m.end()
+        if program == "git":
+            git = _git(["git"] + words)
+            if git is None:
+                continue  # an option or its value; after one that goes on, nothing more matches
+            if not whole:
+                return (git[0], False)
+            if git[0] != "branch":
+                return (git[0], True)
+            while (m := _PLAIN_WORD.match(command, end)):
+                words.append(m.group(1))
+                end = m.end()
+            if not _COMMAND_END.match(command, end):
+                return None
+            return ("branch-rename" if _renames(_git(["git"] + words)[1]) else "branch", True)
+        rest, _ = _gh_pr_args(["gh"] + words)
+        if rest and rest[0].startswith("-"):
+            return None  # an option gh's rules here don't read
+        if len(rest) == 1 and (rest[0] != "pr" or not whole):
+            return (rest[0], whole)
+        if len(rest) >= 2:
+            return None if rest[1].startswith("-") else ("pr " + rest[1], whole)
+    return ("", True) if _COMMAND_END.match(command, end) else None
+
+
+def _shows(command, kind):
+    bare, where = _unquoted(command)
+    for m in _PROGRAM.finditer(bare):
+        program, after, end = m.group(1).lower(), bare[m.end():], where[m.end() - 1] + 1
+        if kind == "task" and program == "git" and _TASK_WORD.search(after):
+            names = ("switch", "checkout", "symbolic-ref", "branch-rename")
+        elif kind == "merge" and program == "git" and _MERGE_WORD.search(after):
+            names = ("merge",)
+        elif kind == "merge" and program == "gh" and _PR_MERGE_WORDS.search(after):
+            names = ("pr merge",)
+        else:
+            continue
+        read = _plain_subcommand(command, end, program)
+        if read is None or (read[0] in names if read[1] else any(name.startswith(read[0]) for name in names)):
+            return True
+    return False
+
+
+def shows_task_change(command):
+    """True when text the parser can't read may change the task: what the unreadable-call rule refuses."""
+    return bool(TASK_CHANGE_TEXT.search(command)) or _shows(command, "task")
+
+
+def shows_merge(command):
+    """True when unproven text may merge: what merges refuses as an unreadable form."""
+    return bool(GH_MERGE_TEXT.search(command) or GIT_MERGE_TEXT.search(command)) or _shows(command, "merge")
+
+
 def merges_only(command):
     """True when every command is a merge or read-only: what `merges` approved may then run without a task."""
     parsed = _parse(command, nested=False) if plain_exemption_text(command) else None
-    is_merge = lambda w: ((_git(w) or ("",))[0] == "merge" and _safe_git_globals(w)) or (w[0] == "gh" and _gh_pr_args(w)[0][:2] == ["pr", "merge"])
+    is_merge = lambda w: (w[0] == "git" and (_git(w) or ("",))[0] == "merge" and _safe_git_globals(w)) or (w[0] == "gh" and _gh_pr_args(w)[0][:2] == ["pr", "merge"])
     return bool(parsed) and all((is_merge(w) or _words_read_only(w)) and all(t == "/dev/null" for t in ts)
                                 for w, ts in parsed)
 
@@ -340,16 +436,15 @@ def merges_only(command):
 def merges(command, cwd, base):
     shown = lambda pattern, text: len(list(pattern.finditer(text)))
     top = _parse(command, nested=False)
-    if (top is None or not plain_exemption_text(command)) and (
-            shown(GH_MERGE_TEXT, joined(command)) or shown(GIT_MERGE_TEXT, joined(command))):
+    if (top is None or not plain_exemption_text(command)) and shows_merge(joined(command)):
         # outside plain text, or in text that doesn't parse, the parser can drop or move text: no read offsets a match
         return Refused("merge: unreadable form")
     heads = []
     for words, _ in top or []:
-        found_gh = _gh_merge(words, cwd) if words[0] == "gh" else None
+        found_gh = _gh_merge(words, cwd) if _named(words[0]) == "gh" else None
         if isinstance(found_gh, Refused):
             return found_gh
-        found_git = _git_merge(words, cwd, base) if words[0] == "git" else None
+        found_git = _git_merge(words, cwd, base) if _named(words[0]) == "git" else None
         heads += ([found_gh] if found_gh is not None else []) + (found_git or [])
         # each command's own words are counted on their own: a read merge accounts for at most one occurrence there
         own = " ".join(words)

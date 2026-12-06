@@ -672,3 +672,81 @@ def test_t20_c3_a_merge_behind_a_value_global_runs_only_with_a_task(repo, home, 
     assert repo.git("rev-parse", "HEAD").strip() == head and not marker.exists()
     r = bash_call(f"git merge {ALPHA_BRANCH}", repo.path)
     assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
+
+
+# ---- Task 21: unproven text read failing closed; git and gh by any spelling ----
+
+NEXT_BRANCH = "workitem/2026-01-01-delta"
+
+
+def _on_alpha(repo):
+    return repo.git("symbolic-ref", "-q", "HEAD").strip() == f"refs/heads/{ALPHA_BRANCH}"
+
+
+def _refused_for_one_task_per_call(repo, bash_call, command):
+    r = bash_call(command, repo.path)
+    assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran, command
+    assert _on_alpha(repo), command
+    assert not (repo.path / "f.txt").exists(), command
+
+
+def test_t21_c3_an_unreadable_call_spelling_a_task_change_is_refused(repo, home, make_record, bash_call, tmp_path):
+    put_record(repo, make_record)
+    repo.git("branch", GAMMA_BRANCH)
+    other = tmp_path / "other-repo"
+    subprocess.run(["git", "init", "-q", str(other)], check=True)
+    renamed = "workitem/2026-01-01-renamed"
+    for change in (f"git > /dev/null switch -q {GAMMA_BRANCH}", f"git -c 'x.y=a b' switch -q {GAMMA_BRANCH}",
+                   f"git &>> /dev/null switch -q {GAMMA_BRANCH}", f"git branch -m {renamed}",
+                   f"git -c a.b=c branch -m {renamed}"):
+        _refused_for_one_task_per_call(repo, bash_call, f"{change}; {HEREDOC_WRITE}")
+    for command in (f'git sw$"itch" -q {GAMMA_BRANCH}; echo x > f.txt', f'$"git" switch -q {GAMMA_BRANCH}; echo x > f.txt',
+                    f'$"cd" {other}; echo x > f.txt', 'cd -; echo $"x" > f.txt', 'popd; echo $"x" > f.txt',
+                    'cd $"."; echo x > f.txt', 'pushd $"."; echo x > f.txt',
+                    "cd -; $\"bash\" -c 'echo $(true) > f.txt'", "popd; $\"eval\" 'echo $(true) > f.txt'",
+                    "cd -; BASH -c 'echo $(true) > f.txt'", "popd; /bin/SH -c 'echo $(true) > f.txt'",
+                    f'git "sw$"itch -q {GAMMA_BRANCH}; echo x > f.txt'):
+        _refused_for_one_task_per_call(repo, bash_call, command)
+
+
+def test_t21_c3_an_unreadable_call_with_switch_only_in_a_heredoc_body_is_allowed(repo, home, make_record, bash_call):
+    put_record(repo, make_record)
+    r = bash_call("git status; cat <<EOF > f.txt\nswitch\nEOF", repo.path)
+    assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
+    assert (repo.path / "f.txt").exists() and _on_alpha(repo)
+
+
+def test_t21_c4_a_merge_shown_by_unproven_text_is_unreadable(repo, home, make_record, bash_call):
+    tree = merge_setup(repo, make_record)
+    head = repo.git("rev-parse", "main").strip()
+    main = str(repo.path)
+    for command in (f'bash -c "git -C {main} > /dev/null merge {ALPHA_BRANCH}"',
+                    f"bash -c \"git -c 'x.y=a b' -C {main} merge {ALPHA_BRANCH}\""):
+        r = bash_call(command, tree)
+        assert r.pre_exit == 2 and "merge: unreadable form" in r.pre_stderr and not r.ran, command
+        assert repo.git("rev-parse", "main").strip() == head, command
+    r = bash_call(f"git -C {main} log -1 --format=%h # merge", tree)
+    assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
+    assert repo.git("rev-parse", "main").strip() == head
+
+
+def test_t21_c6_a_task_change_spelled_by_path_or_case_is_one_task_per_call(repo, home, make_record, bash_call):
+    import shutil
+    git_path = shutil.which("git")
+    put_record(repo, make_record)
+    repo.git("branch", GAMMA_BRANCH)
+    for command in (f"GIT switch -q {GAMMA_BRANCH}; echo x > f.txt", f"{git_path} switch -q {GAMMA_BRANCH}; echo x > f.txt",
+                    f"GIT switch -q {GAMMA_BRANCH}", f"{git_path} checkout -q {GAMMA_BRANCH}",
+                    f"git switch -q {GAMMA_BRANCH}; GIT switch -q {NEXT_BRANCH}"):
+        _refused_for_one_task_per_call(repo, bash_call, command)
+
+
+def test_t21_c6_a_merge_spelled_by_case_is_read(repo, home, make_record, bash_call):
+    tree = merge_setup(repo, make_record)
+    head = repo.git("rev-parse", "main").strip()
+    main = shlex.quote(str(repo.path))
+    for command, said in ((f"GIT -C {main} merge {ALPHA_BRANCH}", "done"),
+                          (f"env GIT -C {main} merge {ALPHA_BRANCH}", "merge: unreadable form")):
+        r = bash_call(command, tree)
+        assert r.pre_exit == 2 and said in r.pre_stderr and not r.ran, command
+        assert repo.git("rev-parse", "main").strip() == head, command

@@ -236,11 +236,17 @@ def _stays_out_of_other_tasks(landing, root):
 
 
 def _mixes_task_change(command, cwd, root):
+    """D6: bash reads $"..." as "..." (without a message catalog), the parser as $ then a quoted word: judge both."""
+    return _judged_task_change(command, cwd, root) or ('$"' in command and _judged_task_change(command.replace('$"', '"'), cwd, root))
+
+
+def _judged_task_change(command, cwd, root):
     parsed = shell._parse(command)
     if parsed is None:  # unreadable: a call that may change the task can't be told apart, so it is refused
-        return bool(shell.TASK_CHANGE_TEXT.search(shell.joined(command)))
+        return shell.shows_task_change(shell.joined(command))
     wrappers = lambda w: (os.path.basename(w[0]) in shell.SHELLS and "-c" in w[1:]) or w[0] == "eval"
-    others = [(w, t) for w, t in parsed if not wrappers(w) and not shell._words_change_task(w)]
+    # a task change spelled by a path or another case stays a companion: a spelling never earns an exemption
+    others = [(w, t) for w, t in parsed if not wrappers(w) and not (shell._words_change_task(w) and w[0] == shell._named(w[0]))]
     # `git worktree add` may create the directory a cd lands in as another worktree: it keeps every cd a task change
     adds_worktree = any((shell._git(w) or ("", []))[0] == "worktree" and (shell._git(w)[1][:1] == ["add"]) for w, _ in parsed)
     changing = False
