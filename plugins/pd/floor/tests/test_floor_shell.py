@@ -259,3 +259,40 @@ def test_t18_c2_other_options_make_symbolic_ref_a_writer(words):
     "-q --short refs/remotes/origin/HEAD"])
 def test_t18_c2_the_reading_form_is_read_only(words):
     assert shell.read_only(f"git symbolic-ref {words}") is True
+
+
+# ---- Task 19: the subcommand behind git's value-taking global options ----------------------------
+
+VALUE_GLOBALS = ["-c a.b=c", "--config-env a.b=HOME", "--git-dir .git", "--work-tree .", "--namespace n",
+                 "--attr-source HEAD", "--shallow-file /dev/null", "-c a.b=c -C ."]
+BETA = "workitem/2026-01-01-beta"
+
+
+@pytest.mark.parametrize("option", VALUE_GLOBALS)
+def test_t19_c1_a_value_global_does_not_hide_a_task_change(option):
+    assert shell.changes_task(f"git {option} switch {BETA}") is True
+
+
+@pytest.mark.parametrize("command", [
+    f"git -c a.b=c symbolic-ref HEAD refs/heads/{BETA}", f"git --git-dir .git branch -m {BETA}"])
+def test_t19_c1_a_value_global_does_not_hide_a_ref_move(command):
+    assert shell.changes_task(command) is True
+
+
+@pytest.mark.parametrize("command", ["git -c a.b=c status", "git --namespace n log", "git --namespace switch status"])
+def test_t19_c1_a_value_global_before_a_reader_changes_no_task(command):
+    assert shell.changes_task(command) is False
+
+
+def test_t19_c1_the_value_word_is_no_merge():
+    assert shell.merges_only("git --namespace merge status") is False
+
+
+@pytest.mark.parametrize("command", ["git -c a.b=c status", "git --git-dir .git status", "git --work-tree . log"])
+def test_t19_c1_a_value_global_is_not_read_only(command):
+    assert shell.read_only(command) is False
+
+
+@pytest.mark.parametrize("command", ["git -C . status", "git --no-pager log"])
+def test_t19_c1_safe_globals_stay_read_only(command):
+    assert shell.read_only(command) is True

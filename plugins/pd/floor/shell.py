@@ -153,13 +153,17 @@ def simple_commands(command):
     return None if parsed is None else [words for words, _ in parsed]
 
 
+GIT_VALUE_GLOBALS = {"-C", "-c", "--config-env", "--git-dir", "--work-tree", "--namespace", "--attr-source",
+                     "--shallow-file"}  # each takes the next word as its value
+
+
 def _git(words):
     """(subcommand, args) of a git command, after global options; None for another command."""
     if words[0] != "git":
         return None
     rest = words[1:]
     while rest and rest[0].startswith("-"):
-        rest = rest[2:] if rest[0] == "-C" else rest[1:]
+        rest = rest[2:] if rest[0] in GIT_VALUE_GLOBALS else rest[1:]
     return (rest[0], rest[1:]) if rest else None
 
 
@@ -301,9 +305,11 @@ def _git_merge(words, cwd, base):
     """The heads a `git merge` brings into base ([] when another branch is checked out), None if not a merge."""
     if _git(words) is None or _git(words)[0] != "merge":
         return None
-    where = cwd
-    if "-C" in words[1:]:
-        where = os.path.join(str(cwd), words[words.index("-C") + 1])
+    where, rest = str(cwd), words[1:]
+    while rest and rest[0].startswith("-"):
+        if rest[0] == "-C":
+            where = os.path.join(where, rest[1])
+        rest = rest[2:] if rest[0] in GIT_VALUE_GLOBALS else rest[1:]
     if _checked_out(where) != base:
         return []
     args, refs, i = _git(words)[1], [], 0
