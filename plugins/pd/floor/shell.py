@@ -23,6 +23,7 @@ GH_VALUE_FLAGS = {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", 
 GIT_MERGE_VALUE_FLAGS = {"-m", "-s", "-X", "-F", "--into-name"}
 GH_MERGE_TEXT = re.compile(r"\bgh\s+(?:(?!\bgh\b).)*?\bpr\s+merge\b")  # one match per gh, so occurrences can be counted
 # an unreadable call is refused only for these; a cd in it isn't judged (D6's stated limit)
+SYMBOLIC_REF_READERS = {"-q", "--quiet", "--short", "--recurse", "--no-recurse"}
 TASK_CHANGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?(switch|checkout|symbolic-ref)\b")
 GIT_MERGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?merge(?![\w-])")
 # shlex joins adjacent operator characters into one token (`;>`, `>>|`); this splits them, longest operator first
@@ -206,8 +207,8 @@ def _words_read_only(words):
         return "--get" in args or "--list" in args
     if sub in ("log", "diff", "show"):
         return not any(a.startswith("--output") for a in args)
-    if sub == "symbolic-ref":
-        return len(_positional(args)) == 1
+    if sub == "symbolic-ref":  # -d deletes; an unlisted option (-m's value counts as a word) makes it a writer
+        return len(_positional(args)) == 1 and all(a in SYMBOLIC_REF_READERS for a in args if a.startswith("-"))
     if sub == "checkout":
         return bool(args) and args[0] in ("-b", "-B")
     if sub == "branch":
@@ -236,9 +237,9 @@ def _words_change_task(words):
     sub, args = git
     if sub in ("switch", "checkout"):
         return sub == "switch" or "--" not in args  # `git checkout [<tree-ish>] -- <path>...` restores files
-    if sub == "symbolic-ref":
-        return len(_positional(args)) == 2
-    return sub == "branch" and _renames(args) and len(_positional(args)) in (1, 2)
+    if sub == "symbolic-ref":  # words are counted, not parsed: an option's value counts as a word
+        return len(_positional(args)) >= 2
+    return sub == "branch" and _renames(args) and len(_positional(args)) >= 1
 
 
 def _renames(args):
