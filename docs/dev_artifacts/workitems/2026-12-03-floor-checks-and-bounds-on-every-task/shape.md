@@ -622,8 +622,9 @@ Limits (decision@2026-12-04 09:06+08:00; narrowed at capped@2026-12-04 17:32+08:
     readings; words split by quotes or escapes
     (`g\it`, `"git"`, `git sw""itch`);
     a merge into base through --git-dir or --work-tree from another checkout (checks.merge reads the directory from
-    cwd and -C only); a merge in a call whose text isn't plain (quotes, a comment, a continuation, a tab or
-    newline), refused whole even when it's a real merge (`git merge -m "x" <b>`; use `-m x-y` or --no-edit);
+    cwd and -C only); a call whose text isn't plain (quotes, a comment, a continuation, a tab or newline) and
+    whose joined text shows merge-looking text is refused whole, even when that text is a real merge (`git merge
+    -m "x" <b>`; use `-m x-y` or --no-edit); one showing none is read as a plain one is (review@2026-12-06 17:05+08:00#R1);
     richer forms stay in backlog 2026-12-05-floor-richer-bash-exemptions; base moved without a
     merge (git branch -f, git fetch . x:base, git update-ref, git push); a cd inside an unreadable call; what an
     interpreter runs; writes outside cwd's tree (drift). Counterexamples stay in backlog

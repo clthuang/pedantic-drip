@@ -2085,3 +2085,11 @@ answers: capped@2026-12-06 16:41+08:00
 Q: which operation settles Task 20's design cap?
 A (conductor): applied as the independent assessor proposed (note@2026-12-06 16:54+08:00): narrow, with its rule for merges' backstop, its never-run envelope, and its Task 20 cases, red and green lists and mutants. There's no owner approval step, per decision@2026-12-03 12:07+08:00 in the roadmap. No signed-off Requirements text changed. The control is Task 20's tests-first proof and one review call over this revision.
 Closes: review@2026-12-06 16:41+08:00#N1
+
+## 2026-12-06 17:05+08:00 review design+plan — codex (fallback: no)
+Verdict: changes requested (1 blocker). Commit: 9a1d5dce (scope 855c8605..9a1d5dce: the assessor's operation; the one review call after the cap).
+Stage: production
+- R1 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:625 — The Limits line promises whole-call refusal for any non-plain merge, but the contract and prototype refuse only when joined(command) shows merge-looking text: `git > /dev/null merge workitem/2026-01-01-beta # comment` (no raw match, the redirection between git and merge) reads ['workitem/2026-01-01-beta'] at 4eb4c828 and on shell-proto4.py, and with a valid task and an approved head guard.py:273-285 allows it. Qualify the Limits line and pin this control in Task 20.
+Summary: One wording blocker. The capped bypass reproductions refuse; C1's red/green classes and all eight mutants matched the plan in isolated probes; the saved corpus verdicts reconcile to 70 changes toward refusal; no unexpected relaxation in 2,096 composed classifier inputs. Integration tests not rerun.
+Closes: review@2026-12-06 16:25+08:00#R1, review@2026-12-06 16:25+08:00#R2, review@2026-12-06 16:35+08:00#N1, review@2026-12-06 16:35+08:00#N2
+Closing evidence: R1's pair and N1's input refuse on shell-proto4.py (p11/cases4.txt) and in this review's probes; R2's exact [] and N2's red/green classes are in Task 20 as rewritten at 9a1d5dce, and this review matched them. The re-reviews at 16:35 and 16:41 had found R1, R2 and N2 resolved without closing them.
