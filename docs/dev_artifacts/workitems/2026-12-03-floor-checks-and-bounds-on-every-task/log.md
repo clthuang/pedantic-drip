@@ -1942,3 +1942,16 @@ Closing evidence for review@2026-12-06 09:27+08:00#W1 and #N1: V8 at 32686f48 th
 Still open, carried: R3 and R4 restate 2026-12-05-floor-verify-pass-5-warnings. Q1 is the Limit at shape.md:591 ('git global-option forms beyond the documented readings'), on 2026-12-04-floor-verify-pass-3-left.
 
 ## 2026-12-06 13:18+08:00 phase verify -> finish
+
+## 2026-12-06 13:26+08:00 review security — security-reviewer
+Verdict: approved (0 blocker, 1 warning, 7 notes). Commit: 3f57327b (source diff 17d120ac..3f57327b under plugins/: Task 18 and pass 9's _in_git_dir fix; agent_sandbox/2026-12-06/2026-12-03-floor-checks-and-bounds-on-every-task/security/finish3-source.diff).
+- S1 warning plugins/pd/floor/floor-guard.sh:14 — Unchanged and outside this range: the fast path greps '^floor_checks:' while facts._frontmatter strips the key, so a non-canonical owner-written config fails open for Bash.
+- S2 note plugins/pd/floor/guard.py:202 — Unchanged (lines moved by 4): a refusal before os.chdir(root) is appended to the hook process's cwd store; data integrity only.
+- S3 note plugins/pd/floor/guard.py:192 — Unchanged: a nested directory whose .git names a missing gitdir is a pass-through zone.
+- S4 note plugins/pd/floor/guard.py:196 — Unchanged: a --separate-git-dir git dir with no .git above it is writable with no check.
+- S5 note plugins/pd/floor/guard.py:72 — Fixed for standard layouts by 9a7bf712: a lookalike ancestor holding HEAD and objects/ no longer counts; only this repository's --absolute-git-dir and --git-common-dir do. Residual in S6.
+- S6 note plugins/pd/floor/guard.py:73 — In a bare-clone layout the common git dir is an ancestor of the work tree, so on a case-insensitive filesystem a case-variant target below it misses relative_to(top) yet matches the common dir, and the edit goes unrecorded. Not a regression (the old ancestor match accepted it), needs a started task and a deliberate case variant; uncommon layout.
+- S7 note plugins/pd/floor/tests/test_floor_guard.py:525 — The hook-level case-variant test was replaced by a unit test of the lookalike branch; nothing drives a case-variant Write to 'guard failed' through the hook (qa Q4 of pass 9).
+- S8 note plugins/pd/floor/guard.py:295 — Pre-existing: NotebookEdit short-circuits before _in_git_dir at PreToolUse, so an outside target is reported only at PostToolUse.
+Summary: No blocker. (a) The counted-words rule fails open nowhere against 17d120ac: read_only only gained a conjunct and changes_task only widened; a newly recognized form beside other task changes is allowed, the class the two-word form already had, and with no task the start check still refuses. The `git -c a=b switch x` Limit can stay (shape.md:590-592 leaves out global-option forms, prefixes and quote-split words; fixing -c alone closes no class); optional hardening: make shell._git consume the value after -c, --git-dir, --work-tree, --namespace and --config-env. (b) A target inside the work tree is decided before the new git calls; the two rev-parse calls fail closed (a raise reaches main's exit 2). (d) No injection; nothing on stdout. Nothing executed.
+Follow-ups: 2026-12-06-floor-third-security-review-notes (S6-S8 and the sub-threshold notes); S1 and S2 stay on 2026-12-05-floor-security-review-warnings-review; S3 and S4 on 2026-12-06-floor-second-security-review-notes.
