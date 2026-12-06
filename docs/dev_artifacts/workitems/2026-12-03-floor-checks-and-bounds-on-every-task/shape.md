@@ -554,8 +554,11 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
     occurrence, or any in an unreadable command's joined(command), -> Refused("merge: unreadable form"), so a nested
     merge (bash -c, eval, xargs, a quoted argument) can't hide beside a read one in another command
     (review@2026-12-04 02:30+08:00#R3; review@2026-12-06 16:25+08:00#R1: `git > /dev/null merge HEAD; bash -c "git -C <dir> merge <head>"`
-    and `gh "pr" merge <b>; bash -c "gh pr merge <head>"` hid their nested merge at 4eb4c828). Text only in a comment
-    is not counted: comments never run, and the parse every reading uses drops them. git merge-base, merge-tree, merge-file and merge-index are other
+    and `gh "pr" merge <b>; bash -c "gh pr merge <head>"` hid their nested merge at 4eb4c828). The text the parser
+    drops as a comment counts like an unreadable command's joined(command): the parser finds a comment, it doesn't
+    prove one (review@2026-12-06 16:35+08:00#N1: `echo $[ #PATH]; git -C <dir> merge <head>` runs its merge). Text that never runs as
+    a command isn't counted, so a redirection target's name (`: >"git merge x"`) and a GH_MERGE_TEXT match spanning
+    two simple commands (`echo gh x; echo pr merge y`) no longer refuse (#N3). git merge-base, merge-tree, merge-file and merge-index are other
     subcommands, not merges (qa@2026-12-03 23:56+08:00#Q2).
 merges_only(command) -> bool                  B6: plain_exemption_text(command) must hold before parsing;
   then every simple command must be, by its words alone, a merge form merges reads with only -C and the
