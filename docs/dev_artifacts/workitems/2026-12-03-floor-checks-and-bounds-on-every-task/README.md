@@ -17,9 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-run in flight: implement-tasks session 7532aef4-05ce-47f6-8491-9e326e1062f9
-
-In implement: Task 19 (read the subcommand behind git's value-taking global options) runs through implement-tasks. Next: record it, then Verify pass 10, Finish again, re-push.
+In implement: Task 19 merged (4acf3b57). Next: Verify pass 10 over the whole branch, Finish again, re-push.
 
 ## Links
 
