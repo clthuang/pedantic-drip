@@ -2093,3 +2093,13 @@ Stage: production
 Summary: One wording blocker. The capped bypass reproductions refuse; C1's red/green classes and all eight mutants matched the plan in isolated probes; the saved corpus verdicts reconcile to 70 changes toward refusal; no unexpected relaxation in 2,096 composed classifier inputs. Integration tests not rerun.
 Closes: review@2026-12-06 16:25+08:00#R1, review@2026-12-06 16:25+08:00#R2, review@2026-12-06 16:35+08:00#N1, review@2026-12-06 16:35+08:00#N2
 Closing evidence: R1's pair and N1's input refuse on shell-proto4.py (p11/cases4.txt) and in this review's probes; R2's exact [] and N2's red/green classes are in Task 20 as rewritten at 9a1d5dce, and this review matched them. The re-reviews at 16:35 and 16:41 had found R1, R2 and N2 resolved without closing them.
+
+## 2026-12-06 17:07+08:00 review design+plan — codex (fallback: no)
+Verdict: approved (scoped re-review; R1 resolved, nothing new in the diff). Commit: bc358a63 (range 9a1d5dce..bc358a63).
+Stage: production
+- R1 resolved — shape.md:625-627 limits the whole-call refusal to non-plain calls whose joined text shows merge-looking text, matching the contract at shape.md:551-559; Task 20 C1 (plan.md:478) pins `git > /dev/null merge B # comment` -> [B], and C5 counts seven head-list greens; plan.md's from_shape matches shape.md.
+Closes: review@2026-12-06 17:05+08:00#R1
+
+## 2026-12-06 17:07+08:00 phase design -> create-plan
+
+## 2026-12-06 17:07+08:00 phase-2 create-plan -> implement
