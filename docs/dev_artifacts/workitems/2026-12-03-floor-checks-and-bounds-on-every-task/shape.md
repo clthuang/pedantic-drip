@@ -505,6 +505,15 @@ read_only(command) -> bool                    D6, B3: plain_exemption_text(comma
         | switch | checkout -b | checkout -B | branch (without -d -D -m -M -c -C --delete --move --copy)
         | branch -m or -M with one argument (renames the tree's own branch, as implement-tasks.js:49 does)
   (git switch, checkout -b and worktree add write committed content, which isn't an observed edit's change.)
+  Git's global options, for every git reading here (read_only, changes_task, merges, merges_only): the subcommand
+  is the first word after them, and -C, -c, --config-env, --git-dir, --work-tree, --namespace and --attr-source
+  each take the next word as their value. A git line in READ_ONLY allows only -C and --no-pager, -P,
+  --no-optional-locks, --no-replace-objects, --literal-pathspecs before its subcommand, so any other global makes
+  the command a writer; changes_task and merges read the subcommand behind it, so `git -c a=b switch <b>` is a
+  task change and `git -c a=b merge <head>` on base is a merge checks.merge judges. Probed on git 2.54.0
+  (qa@2026-12-06 13:18+08:00#Q1; agent_sandbox/2026-12-06/2026-12-03-floor-checks-and-bounds-on-every-task/p10/
+  probes.txt): each of the seven, with its value as a separate word, still runs `switch other`; git takes no
+  prefix of them (--git-d, --work-t: unknown option), and --exec-path takes a value only after =.
 changes_task(command) -> bool                 D6: some simple command, at any depth simple_commands reads, is cd,
   pushd, popd, git switch, git checkout (not `git checkout [<tree-ish>] -- <path>...`, which restores files),
   git symbolic-ref with two or more words without a dash, or git branch with one or more words without a dash and a
