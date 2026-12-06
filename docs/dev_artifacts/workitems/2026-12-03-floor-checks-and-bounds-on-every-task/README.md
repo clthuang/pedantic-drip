@@ -17,9 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-run in flight: verify-change session 7532aef4-05ce-47f6-8491-9e326e1062f9
-
-In verify: pass 10 over 32686f48..HEAD (Task 19 and pass 9's fixer), closing qa Q1 on V10 and V11. Next: Finish again, re-push.
+In verify: pass 10 passed (qa at 4eb4c828, 0 blockers). Next: the owner's ruling on QA's Q1-Q3 (the global-option class on the unreadable and nested paths, and merges_only's new hooksPath allowance), then Finish or a fourth reopen.
 
 ## Links
 
