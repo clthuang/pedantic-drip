@@ -24,8 +24,13 @@ GIT_MERGE_VALUE_FLAGS = {"-m", "-s", "-X", "-F", "--into-name"}
 GH_MERGE_TEXT = re.compile(r"\bgh\s+(?:(?!\bgh\b).)*?\bpr\s+merge\b")  # one match per gh, so occurrences can be counted
 # an unreadable call is refused only for these; a cd in it isn't judged (D6's stated limit)
 SYMBOLIC_REF_READERS = {"-q", "--quiet", "--short", "--recurse", "--no-recurse"}
-TASK_CHANGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?(switch|checkout|symbolic-ref)\b")
-GIT_MERGE_TEXT = re.compile(r"\bgit\s+(-C\s+\S+\s+)?merge(?![\w-])")
+# `git`, then lazily any run of a value global with its value word or of another dash word (a value word is never
+# the subcommand: the lookahead keeps a bare value global from also matching as a plain dash word)
+_GIT_VALUE_GLOBAL_TEXT = r"(?:-C|-c|--config-env|--git-dir|--work-tree|--namespace|--attr-source|--shallow-file)"
+GIT_GLOBALS_TEXT = (r"\bgit\s+(?:(?:" + _GIT_VALUE_GLOBAL_TEXT + r"\s+\S+|(?!" + _GIT_VALUE_GLOBAL_TEXT
+                    + r"(?:\s|$))-\S*)\s+)*?")
+TASK_CHANGE_TEXT = re.compile(GIT_GLOBALS_TEXT + r"(switch|checkout|symbolic-ref)\b")
+GIT_MERGE_TEXT = re.compile(GIT_GLOBALS_TEXT + r"merge(?![\w-])")
 # shlex joins adjacent operator characters into one token (`;>`, `>>|`); this splits them, longest operator first
 OPERATOR = re.compile(r"&>>|&>\||>>\||>&\||<<<|<<-|&&|\|\||;;|\|&|>>|>\||&>|>&|<&|<>|<<|[;&|()<>]")
 
@@ -327,28 +332,28 @@ def _git_merge(words, cwd, base):
 def merges_only(command):
     """True when every command is a merge or read-only: what `merges` approved may then run without a task."""
     parsed = _parse(command, nested=False) if plain_exemption_text(command) else None
-    is_merge = lambda w: (_git(w) or ("",))[0] == "merge" or (w[0] == "gh" and _gh_pr_args(w)[0][:2] == ["pr", "merge"])
+    is_merge = lambda w: ((_git(w) or ("",))[0] == "merge" and _safe_git_globals(w)) or (w[0] == "gh" and _gh_pr_args(w)[0][:2] == ["pr", "merge"])
     return bool(parsed) and all((is_merge(w) or _words_read_only(w)) and all(t == "/dev/null" for t in ts)
                                 for w, ts in parsed)
 
 
 def merges(command, cwd, base):
+    shown = lambda pattern, text: len(list(pattern.finditer(text)))
     top = _parse(command, nested=False)
-    heads, read_gh, read_git = [], 0, 0
-    for words, _ in top or []:
-        found = _gh_merge(words, cwd) if words[0] == "gh" else None
-        if isinstance(found, Refused):
-            return found
-        if found is not None:
-            read_gh += 1
-            heads.append(found)
-        found = _git_merge(words, cwd, base) if words[0] == "git" else None
-        if found is not None:
-            heads += found
-            # a form the text doesn't match (`git --no-pager merge`) can't offset a match elsewhere
-            read_git += bool(GIT_MERGE_TEXT.search(" ".join(words)))
-    # every merge-looking occurrence must be one that was read, or a nested one hides behind a read one
-    if (len(list(GH_MERGE_TEXT.finditer(joined(command)))) > read_gh
-            or len(list(GIT_MERGE_TEXT.finditer(joined(command)))) > read_git):
+    if (top is None or not plain_exemption_text(command)) and (
+            shown(GH_MERGE_TEXT, joined(command)) or shown(GIT_MERGE_TEXT, joined(command))):
+        # outside plain text, or in text that doesn't parse, the parser can drop or move text: no read offsets a match
         return Refused("merge: unreadable form")
+    heads = []
+    for words, _ in top or []:
+        found_gh = _gh_merge(words, cwd) if words[0] == "gh" else None
+        if isinstance(found_gh, Refused):
+            return found_gh
+        found_git = _git_merge(words, cwd, base) if words[0] == "git" else None
+        heads += ([found_gh] if found_gh is not None else []) + (found_git or [])
+        # each command's own words are counted on their own: a read merge accounts for at most one occurrence there
+        own = " ".join(words)
+        if (shown(GH_MERGE_TEXT, own) > (found_gh is not None)
+                or shown(GIT_MERGE_TEXT, own) > (found_git is not None)):
+            return Refused("merge: unreadable form")
     return heads
