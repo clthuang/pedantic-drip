@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: create-plan
+phase: implement
 mode: standard
 stage: production
 risk: [security]
@@ -16,8 +16,9 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 ## Now
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
+run in flight: implement-tasks session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-In create-plan after Task 21's design cap: the assessor's narrowing is applied (git and gh by any spelling; shells keep 731798c1's -c rule) and the post-cap review approved it. Next: fill plan.md's PROTO15_ figures from p12/proto15-suite.log, re-confirm the plan, implement Task 21, Verify pass 12, Finish, re-push.
+Implementing Task 21 (read unproven text failing closed in the text backstops; read git and gh by any spelling), Tasks 1-20 merged. Next: record the run, remove the task worktrees, Verify pass 12 (V14, V15 and differential.py), Finish, re-push.
 
 ## Links
 

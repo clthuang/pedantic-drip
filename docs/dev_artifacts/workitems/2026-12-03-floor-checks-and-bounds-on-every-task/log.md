@@ -2326,3 +2326,20 @@ A (user, verbatim): "Continue (Recommended)"
 ## 2026-12-07 00:23+08:00 decision
 Q: Hard stop: no progress since the last check: continue or stop? (the pd gate, as the proto15 suite ended)
 A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-07 00:26+08:00 decision
+Q: Hard stop: no progress since the last check: continue or stop? (the pd gate, as the proto15 suite ended)
+A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-07 00:26+08:00 note
+proto15's evidence is complete:
+- Floor suite (p12/proto15-suite.log): 3 failed, 849 passed, the same three as proto14's run (C7's row, its standalone replay, README_FOR_DEV.md missing from the copy).
+- Hook probe (spelling-probe-proto15.txt): of 76 hook-level calls, none refused at 731798c1 is allowed, and 15 allowed at 731798c1 are refused.
+- Corpus (corpus-proto15.txt): verdicts identical to proto14's except 4 commands that crash with "repository lookup failed". Re-judged with no suite running, 731798c1's guard, proto14 and proto15 all crash on the same 4: each names a path under this session's temp tree beside a .git git can't read, so it's filesystem state, not code.
+plan.md's PROTO15_ placeholders are filled from these.
+
+## 2026-12-07 00:26+08:00 decision-2
+Q: does plan.md stand for Task 21 after the cap's narrowing?
+A (conductor): yes. The post-cap design+plan review (review@2026-12-07 00:19+08:00) approved shape.md and plan.md together, its two warnings fixed, and plan.md carries its calvin ledger (plan.md:502). from_shape matches shape.md. Task 21 re-runs as written; Tasks 1-20 stay merged.
+
+## 2026-12-07 00:26+08:00 phase create-plan -> implement
