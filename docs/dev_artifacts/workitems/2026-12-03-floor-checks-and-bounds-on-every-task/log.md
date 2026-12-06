@@ -2396,3 +2396,23 @@ Implications: a sixth reopen. Task 22 refuses any `gh api` call whose text shows
 ## 2026-12-07 02:11+08:00 phase verify -> design (back)
 Reason: decision@2026-12-07 02:11+08:00: fix qa@2026-12-07 02:08+08:00#Q1 and #Q2 on this PR.
 Invalidates: shape.md's merges contract (gh api) and the token Readout's gap attribution; a new Task 22; Verify pass 13
+
+## 2026-12-07 02:38+08:00 note
+Task 22's prototype (agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p13/, proto17 = p13-patch2.py on a copy of HEAD; HEAD's plugin code is 2f021811's):
+- **Q1, gh api merges:** 44 named cases as intended (cases-proto17.txt: 28 refused, all read as no merge at HEAD; 16 reads unchanged). Through floor-guard.sh with a fake gh (drive_api.py, drive-api-base-proto17.txt), four merge forms are refused `merge: unreadable form` from alpha's tree (valid, not done), from main with no task and from main once alpha is done; at HEAD they run from alpha's tree. The reads still run from alpha's tree.
+- **Narrowing measured:** over the fixed corpus (15,092 commands, 139 holding `gh api`), refusing any `merge` substring after `gh api` newly refuses 35 calls against HEAD, standalone merge words 21, and the merge paths and mutations 2, both `gh api -X PUT .../pulls/<n>/merge` (corpus-proto17.txt). The four reader verdicts don't change.
+- **Advisor-found forms, fixed before the prototype was kept:** a GraphQL query across lines and a `gh ` word inside an argument (`-H 'X-From: gh cli'`) both escaped the first prototype (proto16's pattern stopped at newlines and at gh words); proto17 reads across both. Quote-split spellings (`g''h`, `a''pi`, `mer''ge`, `"merge"`) are cases.
+- **Differential** (p13/differential.py: p12's 2,476 calls plus gh api bodies, 2,908): 0 releases outside V15's allowed one.
+- **Q2, the gap rule:** the first prototype filed a no-task gap under every task when no point of its session names one; rejected, since a registered session whose transcript never appears, or a task-less session's transcript deleted later, would leave every later task incomplete for good. proto17 files it under each task an edit, write or refusal fact of its session names. Probes (q2-probe-base-proto17.txt, q2-probe3-base-proto17.txt): each of the three fact kinds, the register fallback and the hook path give the acted-under task the "unreadable" gap (HEAD gives none); a session that never acted stays "unattributed"; an old deleted transcript or one that never appears leaves a new task complete.
+- **Mutants:** 16 killed, 12 on shell.py and 4 on tokens.py (plan-mutants22-proto17.txt).
+- **Correction:** decision@2026-12-07 00:26+08:00-2 says plan.md carries its calvin ledger at plan.md:502. It doesn't: that line is Task 21's C1, and plan.md holds no ledger.
+
+## 2026-12-07 02:38+08:00 decision
+Q: how do Task 22's two rules read the owner's ruling ("refuse any `gh api` call whose text shows a merge … and file an unreadable transcript's gap under the task active at the time")?
+A (conductor, on the user's behalf): a `gh api` call shows a merge when its text holds a REST merge path (/merge, /merges, /merge-upstream) or merge_method, or a GraphQL mutation naming merge or enqueue. "The task active at the time" is each task an edit, write or refusal fact of the gap's session names, found at each readout.
+Session: 7532aef4-05ce-47f6-8491-9e326e1062f9
+Stage: design (sixth reopen, after Verify pass 12)
+Pros/cons: the merge-text reading keeps every corpus read running (2 new refusals, both real merges) but leaves a merge whose endpoint or query comes from a file or a variable unread (a Left-out line); the acted-under reading pins each gap to tasks the session demonstrably worked on, but a session that only read a task's tree and never acted stays "unattributed".
+Trade-off: refusing any `merge` substring would refuse 35 corpus calls, nearly all reads; filing under every task would make every later task incomplete for good after any session whose transcript never appears.
+Implications: Task 22 (Wave 18) and Verify pass 13; shape.md D7, CommandReading's merges contract and Left-out, and the Readout paragraph change.
+Premortem: if a real merge reaches GitHub through gh api text the rule misses, the cause is a new endpoint or mutation name outside merge or enqueue; Verify's QA re-drives the forms through the hook, and the Left-out names what stays unread.

@@ -263,6 +263,10 @@ flowchart LR
     - **A number or URL is refused,** with the remedy.
     - **`-R` or `--repo` is refused:** another repository's PR has no task here.
   - **Any other merge-looking form is refused,** and the forms left out are listed in `shell.py`'s contract.
+  - **A merge through `gh api` is refused as an unreadable form** (the owner's ruling at decision@2026-12-07 02:11+08:00, answering qa@2026-12-07 02:08+08:00#Q1): the floor reads no head from it, so no task can merge that way; `gh pr merge <branch>` is the read form. A `gh api` call shows a merge when its text holds a REST merge path or `merge_method`, or a GraphQL mutation naming merge or enqueue (GH_API_MERGE_TEXT in `shell.py`'s contract).
+    - **Rejected: reading the head from the endpoint,** which takes a network call per merge, as resolving a number would.
+    - **Rejected: refusing every `gh api` call,** or every one naming merge. Over the fixed corpus (`agent_sandbox/2026-12-06/floor-qa-pass8/v_head.json`, 15,092 commands, 139 holding `gh api`), any `merge` substring newly refuses 35 calls against HEAD and standalone merge words 21, nearly all reads (`--jq .mergeable`, `merged`, `merge_commit_sha`); the merge paths and mutations refuse 2, both `gh api -X PUT .../pulls/<n>/merge` (`agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p13/corpus-proto17.txt`).
+    - **Rejected: listing the GraphQL merge mutations by name,** which fails open on one not listed; any mutation naming merge or enqueue is refused, a query never.
   - **Rejected:**
     - **Resolving a number through `gh pr view`:** a network call in every merge, and a second output format to probe.
     - **Catching every way to move commits onto the base branch:** pd merges through PRs (CLAUDE.md "Branches merge to main through PRs").
@@ -450,9 +454,15 @@ Measurement: catch_up() runs inside one FactsStore.locked(), for every file of e
 Readout: token_use(task | "unattributed") -> {total, cache_read, from, to, gaps[{from, to, reason}]}: catch_up(), then
   total = sum of input + output + cache_creation over the points' counted[task]; from and to = the earliest and
   latest timestamp of those counted figures, null when there are none; incomplete while any gap is open.
-  A gap belongs to its task; a gap with no task belongs to "unattributed" and to every task a usage line in its
+  A gap belongs to its task; a gap with no task belongs to "unattributed", to every task a usage line in its
   session names, a repeat included (its points' tasks), so a session holding only replayed responses still reports
-  its gaps to their task.
+  its gaps to their task, and to every task an edit, write or refusal fact of its session names (the task active
+  when the session acted), so a transcript unreadable from its start still leaves those tasks incomplete
+  (decision@2026-12-07 02:11+08:00, answering qa@2026-12-07 02:08+08:00#Q2). The tasks are found at each
+  readout, never stamped on the gap. A register fallback gap belongs the same way.
+  Left out: a session that never acted under a task and whose transcript is unreadable from its start reports its
+  gap to "unattributed" only. Its usage could be any task's, and filing it under every task would leave every
+  later task incomplete for good (a registered session whose transcript never appears).
   Closing:
     - a report-source "unreadable" or "unfinished line" gap closes when a later point of its transcript reads
       past its integer from_byte; that point represents report bytes, never a synthetic directory cursor;
@@ -594,7 +604,12 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
   Merge-looking text: GH_MERGE_TEXT \b(?i:gh)\s+(?:(?!\b(?i:gh)\s).)*?\bpr\s+merge\b (one match per gh that starts one:
     the scan stops only at a gh word followed by a space or tab, so `--repo gh/r` or `--repo GH/r` doesn't end it;
     review R1 of the design+plan review after 8840784e) and
-    GIT_MERGE_TEXT, GIT_GLOBALS_TEXT then merge(?![\w-]). When plain_exemption_text fails on the original
+    GIT_MERGE_TEXT, GIT_GLOBALS_TEXT then merge(?![\w-]); and GH_API_MERGE_TEXT, \b(?i:gh)\s+api\s then, read across
+    lines and past any other gh word, a REST merge path (/merge, /merges or /merge-upstream, not followed by a word
+    character or -) or the word merge_method, or a GraphQL mutation: the word mutation and a merge or enqueue, both
+    after api, in any case (D7; gh takes no flag before api: `gh -R o/r api user` -> "unknown shorthand flag: 'R' in
+    -R", gh 2.106.0). It counts nothing: any match in a command's own words refuses, shows_merge includes it, and
+    _shows reads gh's api subcommand under the same text. When plain_exemption_text fails on the original
     command, before any parsing, shows_merge(joined(command)) -> Refused("merge: unreadable form"), and
     no read form offsets it: outside plain text the parser can drop or move text (a comment, quotes, a
     continuation), so it proves nothing (note@2026-12-06 16:54+08:00, answering capped@2026-12-06 16:41+08:00). In a plain
@@ -613,7 +628,10 @@ merges_only(command) -> bool                  B6: plain_exemption_text(command) 
   read-safe globals before its subcommand (as READ_ONLY's git lines), or read-only, and every
   redirection must be harmless (the Redirection boundary). Only then may a merge whose heads all passed checks.merge run without a valid task.
   Left out: git push <remote> <x>:<base> (pd merges through PRs); merges inside a script the command runs;
-    GitHub web merges (the owner's own action, no hook runs); git pull (merges the branch's own upstream).
+    GitHub web merges (the owner's own action, no hook runs); git pull (merges the branch's own upstream); a gh api
+    merge whose text doesn't show it (an endpoint or query from a file, `-F query=@f` or --input, or from a
+    variable or other expansion), a gh alias, another client (curl); a gh api write to git/refs (a base move, as
+    git push).
   Left out of every reading: commands that an interpreter or script runs (python3 x.py), other than the -c
   scripts above; a Bash call's writes outside cwd's tree reach the facts as that tree's drift.
 Limits (decision@2026-12-04 09:06+08:00; narrowed at capped@2026-12-04 17:32+08:00 and at
@@ -812,7 +830,7 @@ Written as if the item had already failed.
 | **A self-review passes as independent:** an agent's edit isn't observed, so it isn't an executor (D5) | B5 | `git status` omits ignored files by default (https://git-scm.com/docs/git-status, `--ignored`); an edit committed in one call leaves the status unchanged | D5's HEAD diff; fixtures: a Bash write, and a Bash write plus commit in one call, each make the agent an executor |
 | **Bash edits attributed to the wrong agent** when two agents write in one tree during one call (D5) | B4's last edit, B5's executors | implement-tasks gives each task its own worktree (CLAUDE.md, "Worktree directory") | one snapshot per tree; a fixture with two trees keeps their edits apart |
 | **Done can't finish** because a check command runs past the Bash tool's limit | B4 for long batteries | the Bash tool's foreground maximum is 600000 ms (its tool description) | `pd-floor done` runs as an ordinary process, so `run_in_background` and the owner's terminal both work |
-| **A merge passes unchecked** through a form `shell.merges` doesn't read (D7) | B6 | the forms left out are listed in `shell.py`'s contract | merge-looking text in an unread form is refused; fixtures for each form read, and for `bash -c "gh pr merge x"`, `gh pr merge 42` and `gh -R o/r pr merge b` refused |
+| **A merge passes unchecked** through a form `shell.merges` doesn't read (D7) | B6 | the forms left out are listed in `shell.py`'s contract | merge-looking text in an unread form is refused; fixtures for each form read, and for `bash -c "gh pr merge x"`, `gh pr merge 42`, `gh -R o/r pr merge b` and `gh api -X PUT repos/o/r/pulls/5/merge` refused |
 | **The owner reads the floor's totals against the 50M cap** and they disagree about threefold (D12) | the owner's cap calibration | probe above; `pd-stop-gate.sh:58-67` | the record names its formula; backlog `2026-12-03-pd-stop-gate-sh-s` fixes the gate and re-sets the cap together |
 
 Notes without evidence yet, so no mechanism:
