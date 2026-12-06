@@ -266,7 +266,7 @@ flowchart LR
   - **A merge through `gh api` is refused as an unreadable form** (the owner's ruling at decision@2026-12-07 02:11+08:00, answering qa@2026-12-07 02:08+08:00#Q1): the floor reads no head from it, so no task can merge that way; `gh pr merge <branch>` is the read form. A `gh api` call shows a merge when the word `api` follows gh anywhere and the text after gh holds a REST merge path or `merge_method`, or the whole word `mutation` with merge or enqueue (GH_API_MERGE_TEXT in `shell.py`'s contract). Order is free: gh reads its flags before its subcommand words, so `gh -X PUT api repos/o/r/pulls/5/merge` and `gh -f merge_method=squash api -X PUT "$U"` merge (probe: `gh -X PUT api` and `gh --method=PUT api` print "accepts 1 arg(s), received 0", api's own error, gh 2.106.0; review@2026-12-07 03:10+08:00#R1).
     - **The same class in `gh pr merge`:** `gh pr --squash=true merge <branch>` reaches merge (probe: `gh pr --squash=true merge --help` prints merge's help, gh 2.106.0), and `merges` read no merge from it (`[]` at eed0d7c0). GH_MERGE_TEXT therefore allows option words, each with at most one value, between `pr` and `merge`; merges still reads only `pr merge` as gh's first two words, so the occurrence is unread and refuses as an unreadable form.
     - **Rejected: reading the head from the endpoint,** which takes a network call per merge, as resolving a number would.
-    - **Rejected: refusing every `gh api` call,** or every one naming merge. Over the fixed corpus (`agent_sandbox/2026-12-06/floor-qa-pass8/v_head.json`, 15,092 commands, 139 holding `gh api`), any `merge` substring newly refuses 35 calls against HEAD and standalone merge words 21, nearly all reads (`--jq .mergeable`, `merged`, `merge_commit_sha`); the merge paths and mutations refuse 2, both `gh api -X PUT .../pulls/<n>/merge`, with or without flags before `api` and option words before `merge` (`agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p13/corpus-proto18.txt`).
+    - **Rejected: refusing every `gh api` call,** or every one naming merge. Over the fixed corpus (`agent_sandbox/2026-12-06/floor-qa-pass8/v_head.json`, 15,092 commands, 139 holding `gh api`), any `merge` substring newly refuses 35 calls against HEAD and standalone merge words 21, nearly all reads (`--jq .mergeable`, `merged`, `merge_commit_sha`); the merge paths and mutations refuse 2, both `gh api -X PUT .../pulls/<n>/merge`, with or without flags before `api` and option words before `merge` (`agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p13/corpus-proto18.txt`; proto18, proto19 and proto20 share one shell.py).
     - **Rejected: listing the GraphQL merge mutations by name,** which fails open on one not listed; the whole word `mutation` with merge or enqueue anywhere after gh refuses. A read can be refused too, when its other text holds both words (`gh api graphql -f query='query { viewer { login } }' -f note='mutation merged'`), which fails toward refusal; `mutation` inside a longer word (`permutation`) is no mutation (review@2026-12-07 03:10+08:00#R5).
   - **Rejected:**
     - **Resolving a number through `gh pr view`:** a network call in every merge, and a second output format to probe.
@@ -288,12 +288,13 @@ flowchart LR
     - **It counts repeats:** Claude Code repeats one response's usage on each of its content-block lines. Over this session's 48 transcripts, the gate's formula gives 26,598,128 tokens counting every line and 8,681,401 counting each (`message.id`, `requestId`) once. Every repeat carried identical usage, repeats were always consecutive among usage lines, and no key appeared in two files. **Corrected at Verify** (qa@2026-12-03 23:56+08:00#Q1, note@2026-12-03 23:59+08:00): over this project's 23 sessions and 415 files, 802 of 6,736 multi-line responses carry usage that grows across their lines (Claude Code 2.1.301 and 2.1.302; the last line holds the final figure), and a fork subagent's file replays its parent's responses under the same keys (25 keys). So one response is one (`message.id`, `requestId`) across every known session (B10: count usage once across all sessions), counted at each counter's largest value across its lines, in whatever file they are (Measurement step 2).
     - **It skips unreadable lines silently** (`:58-67`).
   - **Rejected:** attributing a span of lines to the task observed at hook points around it. `pd-stop-gate.sh:95-97` charges a whole turn to the branch checked out at stop time, and each design review cycle found an interleaving that bracketing misattributed: R10 (a subagent's interval) and N3 (a move between trees). The session_task facts below attribute gaps only, never usage.
-  - **A transcript unreadable from its start still leaves the session's tasks incomplete** (the owner's ruling at decision@2026-12-07 02:11+08:00, answering qa@2026-12-07 02:08+08:00#Q2). The guard appends a session_task fact the first time a session calls into a task's tree (PreToolUse, refused calls included). A gap whose start is unknown also belongs to each task those facts name (Readout). A bounded gap keeps to the usage-line rule.
+  - **A transcript unreadable from its start still leaves the session's tasks incomplete** (the owner's ruling at decision@2026-12-07 02:11+08:00, answering qa@2026-12-07 02:08+08:00#Q2). The guard appends a session_task fact the first time a session calls into a task's tree (PreToolUse, refused calls included). A gap with no task whose reason is "unreadable" and whose from is "unknown" (a transcript or subagent directory unreadable from its start) also belongs to each task those facts name (Readout). Every other gap keeps to the usage-line rule.
     - **Rejected: the tasks named by a session's edit, write and refusal facts** (eed0d7c0's rule). A refusal fact names the refused merge's target, not the active task (review@2026-12-07 03:10+08:00#R2: a refused `gh pr merge workitem/<beta>` filed alpha's gap under beta). A record-only edit writes no edit fact (#R3). Timeless attribution spread a bounded gap to a task the session acted under later (#R4).
-    - **Rejected: a session_task fact at SessionStart** (proto18). A registered session whose transcript never appears, one started and never prompted, would leave its starting task incomplete for good. A session that made a call has written its transcript.
-    - **Rejected: comparing a gap's times with the fact's.** Every one-sided time test leaves a mirrored case. Bounding the rule to unknown starts leaves R4's bounded gap on the usage-line rule.
+    - **Rejected: a session_task fact at SessionStart** (proto18). A registered session whose transcript never appears, one started and never prompted, would leave its starting task incomplete for good. A session never prompted makes no call, so it writes no session_task fact.
+    - **Rejected: comparing a gap's times with the fact's.** Every one-sided time test leaves a mirrored case, and none is needed: an "unreadable" gap from an unknown start spans its session from the start until the file is read, so the task each call ran under (the owner's "the task active at the time") falls inside it. R4's gap had a known start and keeps to the usage-line rule.
+    - **Rejected: every gap from an unknown start** (proto19). An unparsable first line is stored from "unknown" too, and would spread one line's gap to every task the session called into, one called into days later included (calvin cycle 2, review@2026-12-07 07:50+08:00-2 row 40; `agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p13/row40-probe.txt`). The owner's ruling names an unreadable transcript's gap.
     - **Rejected: every task** (proto16): it leaves every later task incomplete for good (`agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p13/q2-probe-proto16-everytask.txt`).
-    - **Evidence:** `agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p13/q2-probe4-base-proto18.txt` and `q2-probe4-proto19.txt`: at eed0d7c0's base, a read-only call, a refused cross-task merge and a record-only edit each leave alpha complete. On proto19 each leaves `unreadable` from `unknown`. R4's bounded gap stays FRESH's only, and a session whose transcript never appears stays "unattributed".
+    - **Evidence:** `agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p13/q2-probe4-base-proto18.txt` and `q2-probe4-proto19.txt`: at eed0d7c0's base, a read-only call, a refused cross-task merge and a record-only edit each leave alpha complete. On proto19 each leaves `unreadable` from `unknown`. R4's gap (an unparsable line at 09:00) stays with the task its usage lines name, and a session whose transcript never appears stays "unattributed". On proto20 (`p13/row40-probe-proto20.txt`) an unparsable first line stays with the task its usage lines name.
   - **Rejected:** measuring at each hook point. With per-line attribution a point's timing decides nothing, and a session's last reply after its last tool call would wait for an end-of-turn hook pd can't register (D1, `validate.sh:770`).
   - **Evidence:** the probe `python3 docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/probes/transcript_gitbranch.py ~/.claude/projects/-Users-terry-projects-pedantic-drip 7532aef4-05ce-47f6-8491-9e326e1062f9`, over transcripts that Claude Code 2.1.300 to 2.1.334 wrote (each line's `version`):
     - **Subagents:** all 8,237 usage lines in the 354 subagent files it samples carry `gitBranch`.
@@ -405,7 +406,10 @@ FactsStore: ~/.claude/pd/floor/<repo_key>/facts.jsonl; repo_key = first 16 hex o
     refusal   {session, agent, task|null, check, part}
     session_task {session, task}                                     the first PreToolUse call of a session in a
                                                                     task's tree (the call's task, D2), refused calls
-                                                                    included; one per pair (D9)
+                                                                    included (D9); the guard skips a pair the store
+                                                                    it read holds, so two first calls at once can
+                                                                    both append, and a duplicate changes nothing:
+                                                                    the Readout reads these facts as a set (review@2026-12-07 07:50+08:00#R7)
   Probed: the for-each-ref prefixes list refs/heads/pd/<id>/task-1 and refs/heads/workitem/<id>, not
   refs/heads/workitemx; with no match it prints nothing, exit 0.
   Snapshots for Bash calls: pending/<tool_use_id>.json and trees/<sha256 of root>.json include
@@ -466,13 +470,15 @@ Readout: token_use(task | "unattributed") -> {total, cache_read, from, to, gaps[
   latest timestamp of those counted figures, null when there are none; incomplete while any gap is open.
   A gap belongs to its task; a gap with no task belongs to "unattributed", to every task a usage line in its
   session names, a repeat included (its points' tasks), so a session holding only replayed responses still reports
-  its gaps to their task. A gap with no task whose from is "unknown" also belongs to every task a session_task
-  fact of its session names, so a transcript unreadable from its start still leaves those tasks incomplete (D9;
-  decision@2026-12-07 02:11+08:00, answering qa@2026-12-07 02:08+08:00#Q2). Any reason counts: an
-  "unreadable" gap whose file was never read, and an open discovery gap, which never closes, so that task stays
-  incomplete for good. A gap with a known from keeps to the usage-line rule, and so does a register fallback gap
-  (its from is the failed register's time); with its transcript unreadable, the store's "unreadable" gap for
-  that transcript carries the session's tasks. The tasks are found at each readout, never stamped on the gap.
+  its gaps to their task. A gap with no task whose reason is "unreadable" and whose from is "unknown" also belongs
+  to every task a session_task fact of its session names, so a transcript unreadable from its start still leaves
+  those tasks incomplete (D9; decision@2026-12-07 02:11+08:00, answering qa@2026-12-07 02:08+08:00#Q2). Two such
+  gaps: a transcript never read, and an open discovery gap, which never closes (D9's discovery recovery is left
+  out), so a task its session called into stays incomplete for good. Every other gap keeps to the usage-line rule:
+  a gap with a known from, an unparsable line (a file's first is stored from "unknown" too), and a register
+  fallback gap (its from is the failed register's time; with its transcript unreadable, the store's "unreadable"
+  gap for that transcript carries the session's tasks). The tasks are found at each readout, never stamped on
+  the gap.
   Left out: a session with no session_task fact reports such a gap to "unattributed" only: one that called into
   no task's tree (only Read or Grep, which the guard doesn't see; a registered session whose transcript never
   appears) or whose every call was refused before its task was known (config, repository or facts store
@@ -562,7 +568,7 @@ read_only(command) -> bool                    D6, B3: plain_exemption_text(comma
   case-sensitive basename rule: a path ending in bash, sh or zsh is read, while BASH, SH, ZSH and other cases stay
   outside recursive reading, because recognising them let an unreadable script hide a preceding cd or popd
   (`cd -; BASH -c 'echo $(true) > f.txt'`, refused at 731798c1; the independent assessor at capped@2026-12-06 23:54+08:00). The landed
-  patterns (TASK_CHANGE_TEXT, GIT_MERGE_TEXT, GH_MERGE_TEXT) read their git or gh word in any case, so merges'
+  patterns (TASK_CHANGE_TEXT, GIT_MERGE_TEXT, GH_MERGE_TEXT, GH_API_MERGE_TEXT) read their git or gh word in any case, so merges'
   own-words count refuses `env GIT -C <main> merge <alpha>` as it refuses `env git …`. Subcommands keep their case:
   git and gh refuse other-case ones (probed 2026-12-06: `git Switch other` prints `fatal: cannot handle Switch as a
   builtin`, `gh PR --help` prints `unknown command "PR" for "gh"`). A task change so named stays one of D6's
@@ -624,9 +630,10 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
     across lines and past any other gh word:
       \b(?i:gh)\s(?=.*?(?<![\w./-])api(?![\w./-]))(?:(?=.*?(?:/(?i:merge(?:s|-upstream)?)(?![\w-])
       |(?<![\w-])(?i:merge_method)(?![\w-])))|(?=.*?(?<![\w-])(?i:mutation)(?![\w-]))(?=.*?(?i:merge|enqueue)))
-    (one pattern; the line break is layout): after a gh word, the word api anywhere, and anywhere after gh a REST
-    merge path (/merge, /merges or /merge-upstream, not followed by a word character or -) or the word
-    merge_method, or the word mutation and a merge or enqueue, in any case (D7). It counts nothing: any match in a
+    (one pattern; the line break is layout): after a gh word in any case, the word api as written (gh's subcommand
+    words are lower case only), and anywhere after gh, in any case, a REST merge path (/merge, /merges or
+    /merge-upstream, not followed by a word character or -) or the word merge_method, or the word mutation and,
+    anywhere, merge or enqueue as part of a word (mergePullRequest) (D7). It counts nothing: any match in a
     command's own words refuses, and shows_merge includes it. When plain_exemption_text fails on the original
     command, before any parsing, shows_merge(joined(command)) -> Refused("merge: unreadable form"), and
     no read form offsets it: outside plain text the parser can drop or move text (a comment, quotes, a
@@ -796,9 +803,10 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
   writer = agent_id, else "main:<session_id>"
   SessionStart: tokens.register.
   PreToolUse:
-    every tool: after the store check, the call's task (cwd's for Bash, the target's for Write, Edit and
-          NotebookEdit; D2), when there is one, gets a session_task fact unless the store holds one for that
-          session and task; a failed append refuses as the store unwritable; then
+    every tool the matcher names: after the store check, the call's task (cwd's for Bash, the target's for
+          Write, Edit and NotebookEdit; D2), when there is one, gets a session_task fact unless the store the
+          guard read holds one for that session and task (two calls at once may both append; the kinds above);
+          a failed append refuses as the store unwritable; then
     Bash: shell.merges -> checks.merge for each head, or the Refused part;
           checks.start fails for cwd's task, not shell.read_only, and not an approved merge (merges found heads,
           checks.merge passed each, and shell.merges_only) -> refused with start's part;
@@ -853,6 +861,7 @@ Written as if the item had already failed.
 | **Done can't finish** because a check command runs past the Bash tool's limit | B4 for long batteries | the Bash tool's foreground maximum is 600000 ms (its tool description) | `pd-floor done` runs as an ordinary process, so `run_in_background` and the owner's terminal both work |
 | **A merge passes unchecked** through a form `shell.merges` doesn't read (D7) | B6 | the forms left out are listed in `shell.py`'s contract | merge-looking text in an unread form is refused; fixtures for each form read, and for `bash -c "gh pr merge x"`, `gh pr merge 42`, `gh -R o/r pr merge b`, `gh api -X PUT repos/o/r/pulls/5/merge`, `gh -X PUT api repos/o/r/pulls/5/merge` and `gh pr --squash=true merge b` refused |
 | **A task reads complete though its session's transcript was unreadable** (D9's session_task rule broke) | B10's incomplete flag | eed0d7c0's rule left alpha complete after a refused `gh pr merge workitem/<beta>` and after a record-only edit (review@2026-12-07 03:10+08:00#R2, #R3; `p13/q2-probe4-base-proto18.txt`) | Task 23's cases: a read-only call, a refused cross-task merge and a record-only edit each leave the active task incomplete; a bounded gap stays on its usage tasks; a session that never calls stays "unattributed" |
+| **A task stays incomplete for good** after a session that called into it loses its subagent directory (D9's discovery recovery is left out) | B10's incomplete flag on that task | Task 15's ruling: a discovery gap never closes (D9); proto19 files it under the task the session called into (`p13/task22-23-cases-base-proto19.txt`, C4) | the gap reaches only the tasks its session called into, never every task (rejected in D9); Task 23 C4 pins it |
 | **The owner reads the floor's totals against the 50M cap** and they disagree about threefold (D12) | the owner's cap calibration | probe above; `pd-stop-gate.sh:58-67` | the record names its formula; backlog `2026-12-03-pd-stop-gate-sh-s` fixes the gate and re-sets the cap together |
 
 Notes without evidence yet, so no mechanism:
