@@ -2276,3 +2276,16 @@ Answered in proto14 (p12/p12-patch12.py), on the class (replacing the parser's r
 - differential.py gained the cycle-2 forms ($" naming a directory target, a wrapper or a program): 1,300 calls. Releases: proto14 0, proto11 12, proto12 60, proto13 18.
 - Corpus verdicts are identical to proto12's (corpus-proto14.txt); 32 mutants killed, with the two parser $" mutants replaced by two guard ones (plan-mutants-proto14.txt); hook probe spelling-probe-proto14.txt.
 - shape.md (simple_commands back to 731798c1's $" reading, D6's second reading, the catalog Limit) and plan.md (V15, C3, C5, C8, pointers) revised. The proto14 suite is running.
+
+## 2026-12-06 23:54+08:00 review design — codex (fallback: no)
+Scoped re-review, cycle 3 of 3, of review@2026-12-06 22:48+08:00#R2 and the edit that answered it (088ebdc8..4b606ee3).
+- R2 open, through N2 only. The runtime repair passes: the parser's $" reading equals 731798c1's, the second reading only adds refusals, the seven named inputs are refused, both new mutants fail their cases, and the 1,300-call differential shows 0 releases (rechecked by the reviewer with exact merge results).
+- N2 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:483 — cycle 2's edit deleted `$' outside quotes (ANSI-C quoting closes differently)` from simple_commands' None list, while shell-proto14.py:83-84 and 731798c1's shell.py:83-84 still return None for it.
+Verified by the conductor: shape.md at 088ebdc8 holds the clause (line 483) and at 4b606ee3 lacks it; shell-proto14.py:83-84 returns None at `$'` outside quotes.
+
+## 2026-12-06 23:54+08:00 capped
+Deferred:
+- Task 21's design review's open blockers after three scoped re-review cycles: review@2026-12-06 22:48+08:00#R2, open only through review@2026-12-06 23:54+08:00#N2 (the `$'` clause cycle 2's edit dropped from simple_commands' contract). The cycles: R1-R3 (3 blockers); R2 (reading $"…" as unreadable released cd and popd); R2 (bash's reading released four refusals, review@2026-12-06 23:47+08:00); N2 (a doc clause the edit dropped). Each replacement of the $" reading raised the next finding; cycle 3 found the added reading sound. Frozen in this commit before any reaction; an independent assessor proposes one operation, applied without the owner (decision@2026-12-03 12:07+08:00 in the roadmap).
+Follow-ups: none
+Decisions: none
+Assumptions: none
