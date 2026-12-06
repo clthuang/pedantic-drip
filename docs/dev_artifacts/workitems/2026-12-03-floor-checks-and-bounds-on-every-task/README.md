@@ -16,9 +16,8 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 ## Now
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
-run in flight: implement-tasks session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Implementing Task 21 (read unproven text failing closed in the text backstops; read git and gh by any spelling), Tasks 1-20 merged. Next: record the run, remove the task worktrees, Verify pass 12 (V14, V15 and differential.py), Finish, re-push.
+Task 21 merged (7600ac26), proof pass; Tasks 1-21 merged. Next: remove the task worktrees, Verify pass 12 (V14, V15 and differential.py), Finish, re-push.
 
 ## Links
 
