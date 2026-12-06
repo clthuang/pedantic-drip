@@ -2201,3 +2201,43 @@ A (user, verbatim): "Continue (Recommended)"
 ## 2026-12-06 22:40+08:00 decision
 Q: Hard stop: no progress since the last check: continue or stop? (the pd gate, while the Codex design+plan review of 4be81c00..8840784e was running)
 A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-06 22:48+08:00 review design — codex (fallback: no)
+Joint design+plan review (Contracts and Plan checklists) of 4be81c00..8840784e, at 8840784e. Verdict: not approved, 3 blockers.
+- R1 blocker shape.md:537 — Making GH_MERGE_TEXT's stop condition any-case releases refused merges: `env gh --repo GH/repo pr merge <alpha>` is Refused("merge: unreadable form") at 731798c1 and [] on proto11, because the scan stops at `GH/repo`, which can't start a match.
+- R2 blocker plan.md:500 — The parser reads `$"…"` as text: `git sw$"itch" <gamma>; echo x > f.txt` parses (word `sw$itch`), so the guard never consults shows_task_change, and with a valid task the switch and the write run.
+- R3 blocker plan.md:120 — Reading a spelled git as git drops a spelled task change from D6's companions, releasing `git switch <gamma>; /usr/bin/git switch <alpha>` and `git switch <gamma>; GIT switch <alpha>` (refused at 731798c1).
+Verified by the conductor before acting, each reproduced on p12/base and proto11:
+- R1: base Refused, proto11 []. A lowercase sibling, `env gh --repo gh/r pr merge <alpha>`, is already [] at 731798c1.
+- R2: both parse `['git', 'sw$itch', <gamma>]` and give mixes false. `git() { printf "<%s>" "$@"; }; git sw$"itch" x` prints `<switch><x>`.
+- R3: _mixes_task_change true at base, false on proto11, for both calls.
+Assessment (the owner asked, at this review, for the issues to be weighed together and a decision made on fixing them now):
+- R1 and R3 break this reopen's own invariants: no refusal released, and a spelling never grants an exemption (decision@2026-12-06 20:23+08:00). Verify would block on them.
+- R2 is pre-existing, but it is the very `$"…"` form shape.md claims the text rule covers.
+- Each fix is one line and fails toward refusal. All three are fixed now; none goes to the backlog.
+- Class: the no-release evidence was the corpus and named cases, and both releases are constructed inputs. A generated base-vs-prototype differential check over every verdict now backs the invariant (p12/differential.py: 1,056 calls; proto11 12 releases, all R1 and R3 forms; proto12 0).
+Fixes, in proto12 (p12/p12-patch10.py):
+- R1: GH_MERGE_TEXT stops only at a gh followed by a space or tab. That also closes the lowercase sibling.
+- R2: simple_commands is None for $' or $" outside quotes.
+- R3: a task change whose program word isn't written as its own name stays a companion, so a lone spelled task change is refused too, as the owner's option text expected ("start being refused").
+Evidence:
+- Corpus: +2 mixes refusals over proto11, both the path-named `git checkout -q` calls (corpus-proto12.txt).
+- Mutants: 29 killed, 5 of them new (plan-mutants-proto12.txt).
+- Hook probe: spelling-probe-proto12.txt.
+- shape.md (D6's Task-change rule, simple_commands, merges' merge-looking text, program names) and plan.md (V15, Task 21's C3, C5, C6 and C8) revised; the whole-suite run on proto12 is pending.
+
+## 2026-12-06 22:49+08:00 decision
+Q: Fix review@2026-12-06 22:48+08:00#R1, #R2 and #R3 on this PR now, or backlog any?
+Owner's instruction (verbatim): "Review these issues holistically, assess their risks and implications. Then make a intelligent decision on if they are worth fixing now"
+A (conductor, on the owner's behalf, per that instruction): fix all three now, in Task 21, and back the no-release invariant with a generated differential check.
+Session: 7532aef4-05ce-47f6-8491-9e326e1062f9
+Stage: design (fifth reopen), first review pass
+Pros/cons:
+- Fixing now keeps the item's two invariants: no refusal released, and no exemption by spelling. The cost is one line each, plus 5 cases and 3 mutants.
+- Deferring would ship two releases this change introduces (R1, R3) and a known task-change bypass inside the class this reopen exists to close (R2).
+Trade-off: a lone task change naming git by a path or another case (`GIT switch -q <gamma>`) is now refused `one task per call`, a message that fits it loosely. That is fail-closed, the owner's option text expected it, and the corpus has 2 such calls.
+Implications:
+- Task 21 grows by three one-line rules.
+- V15 also runs p12/differential.py.
+- The scoped re-review covers the three fixes and the edit that answers them.
+Premortem: the differential generator samples forms. A release outside its templates (another prefix, wrapper or spelling) could remain; Verify pass 12 re-runs it against the landed code, and QA probes beyond it.
