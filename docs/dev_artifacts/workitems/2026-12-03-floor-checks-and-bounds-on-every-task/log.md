@@ -2103,3 +2103,7 @@ Closes: review@2026-12-06 17:05+08:00#R1
 ## 2026-12-06 17:07+08:00 phase design -> create-plan
 
 ## 2026-12-06 17:07+08:00 phase-2 create-plan -> implement
+
+## 2026-12-06 17:12+08:00 phase implement -> create-plan (back)
+Reason: the gate prototype's whole floor suite (agent_sandbox/2026-12-06/2026-12-03-floor-checks-and-bounds-on-every-task/p11/proto4-suite.log: 21 failed, 789 passed) fails 12 cases Task 20's C4 doesn't name. They are test_floor_verify_rulings.py::test_t16_c2_q29_form_beside_an_approved_merge_is_refused, every parametrization (3 forms x git and gh merges x both record variants). The calls are still refused, with a.py and HEAD unchanged, but now by "merge: unreadable form" instead of "no active task": each holds `$[`, so its text isn't plain and shows a merge. The other 9 failures are the ones the plan expects. The implement-tasks run (wf_c16761b1-984) was stopped minutes after launch, before any commit; its worktree, holding an uncommitted shell.py edit, and its branch were removed.
+Invalidates: Task 20's C4 and C5 (the existing assertions that change, and the red list)
