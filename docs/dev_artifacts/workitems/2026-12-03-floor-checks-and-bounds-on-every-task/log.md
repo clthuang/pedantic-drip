@@ -2058,3 +2058,17 @@ Stage: production
 - N1 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:558 — Dropping everything _prepare takes for a comment can discard executable merge text: `echo $[ #PATH]; git -C /main merge workitem/2026-01-01-alpha` is Refused("merge: unreadable form") at 4eb4c828 but [] on the prototype, because _prepare tracks ${...} and not $[...]; a zsh -f probe with git replaced by a printing function ran the merge, and _pre_bash with a valid task allows it without checks.merge. Checked by the conductor (p11/cases3.txt): base Refused, shell-proto2.py []; and `git > /dev/null merge HEAD; echo $[ #x]; git -C /m merge workitem/2026-01-01-alpha` is [] at 4eb4c828 too.
 - N2 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:481 — C4 lists as red two cases already passing at 4eb4c828: C1's `--no-pager >` pair and C3's second nested refusal both return Refused("merge: unreadable form") there (p11/cases2.txt).
 - N3 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:115 — Per-command counting turns two more inputs from refused to read outside comments: `: >"git merge alpha"` (a redirection target) and `echo gh x; echo pr merge alpha` (a GH_MERGE_TEXT match across two commands). Neither runs a merge; preserve them or state the envelope and its cases.
+
+## 2026-12-06 16:41+08:00 review design+plan — codex (fallback: no)
+Verdict: changes requested (scoped re-review, cycle 3 of 3: N2 and N3 resolved, N1 open; nothing new in the diff). Commit: d9542f81 (range 7f8d7024..d9542f81).
+Stage: production
+- N1 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:558 — Still open: executable text escapes across a line continuation. `echo $[ #PATH]; git -C /main \<newline>merge workitem/2026-01-01-alpha` is Refused("merge: unreadable form") at 4eb4c828 but [] on p11/shell-proto3.py: the dropped comment ends before the newline, so its fragment holds `git -C /main` and the parsed words `merge workitem/2026-01-01-alpha`; neither matches, and the whole joined text is skipped because parsing succeeded. A zsh -f probe with a printing git function ran the merge; _pre_bash with a valid task allowed it without checks.merge.
+- N2 resolved — C4's lists match 4eb4c828: all 18 C1 expectations and the C2/C3 guard probes matched their red/green classes.
+- N3 resolved — shape.md:560-561 and plan.md:115 state the redirection-target and cross-command gh exceptions, with cases.
+
+## 2026-12-06 16:41+08:00 capped
+Deferred:
+- Task 20's design review's 1 blocker (review@2026-12-06 16:41+08:00#N1) after three review cycles (2 blockers and 1 note, then 2 blockers and 1 warning, then 1 blocker); each cycle's fix to the merge-text backstop raised the next cycle's bypass (R1 a read form offsetting a nested occurrence, N1 text the parser drops as a comment, N1 again across a line continuation). Frozen in this commit before any reaction; an independent assessor proposes one operation, applied without the owner (decision@2026-12-03 12:07+08:00 in the roadmap).
+Follow-ups: none
+Decisions: none
+Assumptions: none
