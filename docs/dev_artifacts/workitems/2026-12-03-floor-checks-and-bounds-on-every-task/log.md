@@ -1971,3 +1971,16 @@ Stage: production
 - R2 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:509 — The seven-option list is not exhaustive for git 2.54.0: --shallow-file consumes the next word (git.c v2.54.0 lines 294-299), so `git --shallow-file /dev/null switch other; echo x > f` still mixes unseen. Probed: `git --shallow-file /dev/null rev-parse --abbrev-ref HEAD` prints the branch.
 - R3 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:110 — V11 names only newly recognized task changes and merges, not the inverse: `git --namespace switch status; echo x > f` turns changes_task true -> false (status changes no task) and `git --namespace merge status` turns merges_only true -> false. Add such values and their outcomes.
 Summary: One blocker in Task 19's merge-directory handling. The approved `git -c … merge` no-task allowance matches B3/B6 and merges_only; --git-dir/--work-tree directory resolution stays excluded. Read-only git probes and in-memory simulations; live hook tests not run.
+
+## 2026-12-06 14:28+08:00 review design+plan — codex (fallback: no)
+Verdict: approved (scoped re-review; 0 blockers, 1 warning in the diff). Commit: 8d1d0c11 (range 0a9fac0c..8d1d0c11).
+Stage: production
+- R1 resolved — shape.md:510-512 consumes values once and applies successive -C values in order; plan.md adds both reproductions with unchanged-HEAD assertions and the first--C mutant; Codex's fresh probes on p10/merge-probe-1 returned ['workitem/2026-01-01-alpha'] for both forms at the prototype, [] at the baseline.
+- R2 resolved — --shallow-file is in shape.md, Task 19's C1 and its mutants; `git --shallow-file /dev/null switch other; echo x > f` turns changes_task false -> true at the prototype.
+- R3 resolved — V11 allows changes in either direction and C1 requires both inverse cases (each true -> false, confirmed fresh); neither inverse command is in the corpus.
+- N1 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:461 — C4 put C1's two inverse falses both in the red list and, as "C1's falses", in the greens. Fixed in this entry's commit as the reviewer suggested: the greens name only the two pre-existing falses.
+Closes: review@2026-12-06 14:21+08:00#R1, review@2026-12-06 14:21+08:00#R2, review@2026-12-06 14:21+08:00#R3
+
+## 2026-12-06 14:28+08:00 phase design -> create-plan
+
+## 2026-12-06 14:28+08:00 phase-2 create-plan -> implement

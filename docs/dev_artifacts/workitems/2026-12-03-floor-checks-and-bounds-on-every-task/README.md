@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: design
+phase: implement
 mode: standard
 stage: production
 risk: [security]
@@ -17,7 +17,9 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Back in design for qa@2026-12-06 13:18+08:00#Q1 (the owner chose to fix it on this PR): git global options that take a value hide a task change. Next: pin _git's value globals in ## Design, add Task 19, review, implement, Verify pass 10, Finish again, re-push.
+run in flight: implement-tasks session 7532aef4-05ce-47f6-8491-9e326e1062f9
+
+In implement: Task 19 (read the subcommand behind git's value-taking global options) runs through implement-tasks. Next: record it, then Verify pass 10, Finish again, re-push.
 
 ## Links
 
