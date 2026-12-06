@@ -500,17 +500,24 @@ read_only(command) -> bool                    D6, B3: plain_exemption_text(comma
     pd-floor (matched by basename, at any path)
     rg (no --pre)   find (no -delete -exec -execdir -ok -okdir -fprint -fprint0 -fprintf -fls)
     git status | rev-parse | ls-files | merge-base | remote | fetch | worktree list | worktree add | config --get | config --list
-        | log, diff, show (no --output) | symbolic-ref (one ref argument: the reading form)
+        | log, diff, show (no --output) | symbolic-ref (the reading form: one word without a dash, and every option
+          one of -q --quiet --short --recurse --no-recurse; -d, -m and any other spelling make it a writer)
         | switch | checkout -b | checkout -B | branch (without -d -D -m -M -c -C --delete --move --copy)
         | branch -m or -M with one argument (renames the tree's own branch, as implement-tasks.js:49 does)
   (git switch, checkout -b and worktree add write committed content, which isn't an observed edit's change.)
 changes_task(command) -> bool                 D6: some simple command, at any depth simple_commands reads, is cd,
   pushd, popd, git switch, git checkout (not `git checkout [<tree-ish>] -- <path>...`, which restores files),
-  git symbolic-ref with two ref arguments, or git branch with one or two arguments and a rename option: -m or -M,
-  alone or in a short-option cluster (-mf, -fm, -qm), or a prefix of --move from --mo. Probed on git 2.54.0
-  (review@2026-12-06 00:20+08:00#R2): each renames the checked-out branch with one argument, and with two when the
-  first names it (context-free, so every two-argument rename counts); --m is ambiguous to git and renames nothing;
-  -c, -C and --copy leave HEAD. read_only's branch lines above are unchanged: there a one-argument cluster of only m
+  git symbolic-ref with two or more words without a dash, or git branch with one or more words without a dash and a
+  rename option: -m or -M, alone or in a short-option cluster (-mf, -fm, -qm), or a prefix of --move from --mo.
+  Probed on git 2.54.0 (review@2026-12-06 00:20+08:00#R2): each renames the checked-out branch with one argument,
+  and with two when the first names it (context-free, so every rename counts); --m is ambiguous to git and renames
+  nothing; -c, -C and --copy leave HEAD. Words are counted, not parsed: an option's value (symbolic-ref's
+  -m <reason>, branch's --sort <key> or --format <f>) counts as a word, so a misread lands on a task change or a
+  writer, never on a read. Probed on git 2.54.0 (review@2026-12-06 09:27+08:00#W1 and #N1): symbolic-ref's `-m why HEAD <ref>`,
+  `-qm why`, `-mwhy`, `-qmwhy`, `-mq` (reason q), `-m -x` and a trailing `-m why` each move HEAD, `-m why HEAD` and
+  `-md HEAD` read, and -d, --delete, --de, --d, -qd and -dq delete any symbolic ref but HEAD (git refuses HEAD);
+  `git branch --sort refname -m main <new>` renames the checked-out branch (agent_sandbox/2026-12-06/
+  2026-12-03-floor-checks-and-bounds-on-every-task/p9/probes.txt). read_only's branch lines above are unchanged: there a one-argument cluster of only m
   and M (-mM) reads as -m, as before, while a cluster with another letter and every long form stay writers.
   Context-free: the guard qualifies cd and pushd using D6's static physical walk, subject to Limits.
 merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
