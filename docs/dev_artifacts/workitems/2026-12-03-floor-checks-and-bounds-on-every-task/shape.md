@@ -548,17 +548,20 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
     another repository").
   git [-C dir] merge [opts] <ref>...: only when the branch checked out in that directory is base; each ref other
     than base and <remote>/<base> is a head.
-  The occurrences of GH_MERGE_TEXT \bgh\s+(?:(?!\bgh\b).)*?\bpr\s+merge\b (one match per gh) and of
-    GIT_MERGE_TEXT, GIT_GLOBALS_TEXT then merge(?![\w-]), are counted in each top-level simple command's own words
-    (joined by spaces, its redirections set aside): each must be the one form read from that command. Any other
-    occurrence, or any in an unreadable command's joined(command), -> Refused("merge: unreadable form"), so a nested
-    merge (bash -c, eval, xargs, a quoted argument) can't hide beside a read one in another command
-    (review@2026-12-04 02:30+08:00#R3; review@2026-12-06 16:25+08:00#R1: `git > /dev/null merge HEAD; bash -c "git -C <dir> merge <head>"`
-    and `gh "pr" merge <b>; bash -c "gh pr merge <head>"` hid their nested merge at 4eb4c828). The text the parser
-    drops as a comment counts like an unreadable command's joined(command): the parser finds a comment, it doesn't
-    prove one (review@2026-12-06 16:35+08:00#N1: `echo $[ #PATH]; git -C <dir> merge <head>` runs its merge). Text that never runs as
-    a command isn't counted, so a redirection target's name (`: >"git merge x"`) and a GH_MERGE_TEXT match spanning
-    two simple commands (`echo gh x; echo pr merge y`) no longer refuse (#N3). git merge-base, merge-tree, merge-file and merge-index are other
+  Merge-looking text: GH_MERGE_TEXT \bgh\s+(?:(?!\bgh\b).)*?\bpr\s+merge\b (one match per gh) and
+    GIT_MERGE_TEXT, GIT_GLOBALS_TEXT then merge(?![\w-]). When plain_exemption_text fails on the original
+    command, before any parsing, a match of either in joined(command) -> Refused("merge: unreadable form"), and
+    no read form offsets it: outside plain text the parser can drop or move text (a comment, quotes, a
+    continuation), so it proves nothing (note@2026-12-06 16:54+08:00, answering capped@2026-12-06 16:41+08:00). In a plain
+    command that doesn't parse, any match refuses. Otherwise each top-level simple command's own words (joined by
+    spaces, its redirections set aside) are counted on their own: a read git merge accounts for at most one
+    GIT_MERGE_TEXT occurrence there (also when _git_merge returns []), a read gh merge for at most one GH_MERGE_TEXT
+    occurrence, and any other occurrence refuses; credits never cross commands or patterns, so a nested merge
+    (bash -c, eval, xargs) can't hide beside a read one (review@2026-12-04 02:30+08:00#R3; review@2026-12-06
+    16:25+08:00#R1: `git > /dev/null merge HEAD; bash -c "git -C <dir> merge <head>"` hid its nested merge at
+    4eb4c828). The one relaxation against 4eb4c828: in an entirely plain command, merge-looking text that is no
+    command-word occurrence, spanning two simple commands or with redirection syntax as a word (`echo gh x; echo
+    pr merge y`, `git -C repo; merge y`, `gh >pr merge y`), reads no merge. git merge-base, merge-tree, merge-file and merge-index are other
     subcommands, not merges (qa@2026-12-03 23:56+08:00#Q2).
 merges_only(command) -> bool                  B6: plain_exemption_text(command) must hold before parsing;
   then every simple command must be, by its words alone, a merge form merges reads with only -C and the
@@ -619,7 +622,9 @@ Limits (decision@2026-12-04 09:06+08:00; narrowed at capped@2026-12-04 17:32+08:
     readings; words split by quotes or escapes
     (`g\it`, `"git"`, `git sw""itch`);
     a merge into base through --git-dir or --work-tree from another checkout (checks.merge reads the directory from
-    cwd and -C only); base moved without a
+    cwd and -C only); a merge in a call whose text isn't plain (quotes, a comment, a continuation, a tab or
+    newline), refused whole even when it's a real merge (`git merge -m "x" <b>`; use `-m x-y` or --no-edit);
+    richer forms stay in backlog 2026-12-05-floor-richer-bash-exemptions; base moved without a
     merge (git branch -f, git fetch . x:base, git update-ref, git push); a cd inside an unreadable call; what an
     interpreter runs; writes outside cwd's tree (drift). Counterexamples stay in backlog
     2026-12-04-floor-command-reader-left-out and 2026-12-04-floor-verify-pass-3-left.

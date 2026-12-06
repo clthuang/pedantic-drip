@@ -2072,3 +2072,16 @@ Deferred:
 Follow-ups: none
 Decisions: none
 Assumptions: none
+
+## 2026-12-06 16:54+08:00 note
+**Independent assessment at the Task 20 design cap** (capped@2026-12-06 16:41+08:00) by Codex (codex-rescue, gpt-6-astra at xhigh), a fresh instance that neither wrote nor reviewed the design. It read the three review entries, the design's diff aca58fba..855c8605, shell.py at 4eb4c828, the three prototypes with their case checks, and the fixed corpus.
+- **Residue class:** loss of source text and occurrence identity across parser transformations. Cycle 1 let reconstructed words credit an unrelated raw-text occurrence; cycle 2 discarded executable text as a comment; cycle 3 split one occurrence across the discarded fragment and the kept words. These follow from using a partial shell parser to prove merge-looking text is accounted for, not from missing regex cases.
+- **Proposed operation:** narrow. Outside plain_exemption_text (judged on the original command, before any parsing), any GIT_MERGE_TEXT or GH_MERGE_TEXT match in joined(command) refuses "merge: unreadable form", and no read form offsets it. Inside it, per-command accounting as cycle 1's fix: a recognized merge accounts for at most one occurrence of its pattern in its own words, credits never transfer between commands or patterns, and _prepare gets no comments output. The only permitted relaxation against 4eb4c828 is merge-looking text in an entirely plain command that is no command-word occurrence (`echo gh x; echo pr merge alpha`, `git -C repo; merge alpha`, `gh >pr merge alpha` return []); `: >"git merge alpha"` stays refused. GH_MERGE_TEXT, GIT_GLOBALS_TEXT, TASK_CHANGE_TEXT and merges_only's read-safe rule stay as Task 20 has them. The cost, stated in Limits: a merge in a non-plain call (quotes, a comment, a continuation) is refused whole.
+- **Checked by the assessor:** each cycle's inputs and their cancellation variants refuse; Q1-Q3 close; the value-word controls stay []; the saved cases replay with 0 mismatches; the corpus (sha256 4573435...c75d2) changes 70 commands, all toward refusal (mixes 1, merges 321 -> 390), none released, 0 crashes, every changed merge command failing plainness.
+- **Re-derived by the conductor** (agent_sandbox/2026-12-06/2026-12-03-floor-checks-and-bounds-on-every-task/p11/shell-proto4.py, cases4.txt, v_proto4.json, m_proto4.json): the same figures (390 refused, 69 read -> refused, 0 refused -> read, union 70, every changed merge command non-plain; by first non-plain trait 51 quotes, 17 `#`, 1 other); 59 of the 69 hold a parsed top-level git merge, the stated cost. floor_checks is not set in this repository, so pd's own merges here are not refused.
+
+## 2026-12-06 16:54+08:00 decision
+answers: capped@2026-12-06 16:41+08:00
+Q: which operation settles Task 20's design cap?
+A (conductor): applied as the independent assessor proposed (note@2026-12-06 16:54+08:00): narrow, with its rule for merges' backstop, its never-run envelope, and its Task 20 cases, red and green lists and mutants. There's no owner approval step, per decision@2026-12-03 12:07+08:00 in the roadmap. No signed-off Requirements text changed. The control is Task 20's tests-first proof and one review call over this revision.
+Closes: review@2026-12-06 16:41+08:00#N1
