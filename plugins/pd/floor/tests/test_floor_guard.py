@@ -609,8 +609,66 @@ def test_t19_c3_a_merge_directory_is_read_through_every_dash_c(repo, home, make_
 
 
 def test_t19_c3_a_done_task_merges_with_a_value_global(repo, home, make_record, add_facts, bash_call):
+    # Task 20 supersedes this test's closing sentence: a merge behind a value global needs a valid task
     tree = merge_setup(repo, make_record)
     repo.record_path(ALPHA_ID, tree).write_text(make_record(status="done", checks=ALL_KINDS))
     add_facts(repo, {"kind": "status", "to": "done", "by": "done-check"})
+    head = repo.git("rev-parse", "HEAD").strip()
     r = bash_call(f"git -c a.b=c merge {ALPHA_BRANCH}", repo.path)
+    assert r.pre_exit == 2 and "no active task" in r.pre_stderr and not r.ran
+    assert repo.git("rev-parse", "HEAD").strip() == head
+
+
+# ---- Task 20: merge text outside plain text is refused; a value global hides neither a task change nor a merge ----
+
+HEREDOC_WRITE = "cat <<EOF > f.txt\nx\nEOF"
+
+
+def test_t20_c2_an_unreadable_call_holding_a_value_global_task_change_is_refused(repo, home, make_record, bash_call):
+    put_record(repo, make_record)
+    repo.git("branch", GAMMA_BRANCH)
+    tree = shlex.quote(str(repo.path))
+    for change in (f"git -c a.b=c switch -q {GAMMA_BRANCH}",
+                   f"git --namespace -C -C {tree} checkout -q {GAMMA_BRANCH}"):
+        r = bash_call(f"{change}; {HEREDOC_WRITE}", repo.path)
+        assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran, change
+        assert repo.git("symbolic-ref", "-q", "HEAD").strip() == f"refs/heads/{ALPHA_BRANCH}"
+        assert not (repo.path / "f.txt").exists()
+
+
+def test_t20_c2_an_unreadable_call_holding_a_value_global_reader_is_allowed(repo, home, make_record, bash_call):
+    put_record(repo, make_record)
+    r = bash_call(f"git -c a.b=c status; {HEREDOC_WRITE}", repo.path)
+    assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
+    assert (repo.path / "f.txt").read_text() == "x\n"
+
+
+def test_t20_c3_a_merge_shown_by_text_outside_plain_text_is_unreadable(repo, home, make_record, bash_call):
+    tree = merge_setup(repo, make_record)
+    head = repo.git("rev-parse", "main").strip()
+    main = str(repo.path)
+    for command in (f'bash -c "git -c a.b=c -C {main} merge {ALPHA_BRANCH}"',
+                    f'git > /dev/null merge HEAD; bash -c "git -C {main} merge {ALPHA_BRANCH}"',
+                    f'git --no-pager > /dev/null merge HEAD; bash -c "git -C {main} merge {ALPHA_BRANCH}"',
+                    f"echo $[ #PATH]; git -C {main} merge {ALPHA_BRANCH}",
+                    f"echo $[ #PATH]; git -C {main} \\\nmerge {ALPHA_BRANCH}",
+                    f"git > /dev/null merge HEAD; echo $[ #PATH]; git -C {main} \\\nmerge {ALPHA_BRANCH}"):
+        r = bash_call(command, tree)
+        assert r.pre_exit == 2 and "merge: unreadable form" in r.pre_stderr and not r.ran, command
+        assert repo.git("rev-parse", "main").strip() == head, command
+
+
+def test_t20_c3_a_merge_behind_a_value_global_runs_only_with_a_task(repo, home, make_record, add_facts, bash_call, tmp_path):
+    tree = merge_setup(repo, make_record)
+    repo.record_path(ALPHA_ID, tree).write_text(make_record(status="done", checks=ALL_KINDS))
+    add_facts(repo, {"kind": "status", "to": "done", "by": "done-check"})
+    hooks, marker = tmp_path / "hooks", tmp_path / "hook-ran"
+    hooks.mkdir()
+    (hooks / "post-merge").write_text(f"#!/bin/sh\ntouch {marker}\n")
+    (hooks / "post-merge").chmod(0o755)
+    head = repo.git("rev-parse", "HEAD").strip()
+    r = bash_call(f"git -c core.hooksPath={hooks} merge {ALPHA_BRANCH}", repo.path)
+    assert r.pre_exit == 2 and "no active task" in r.pre_stderr and not r.ran
+    assert repo.git("rev-parse", "HEAD").strip() == head and not marker.exists()
+    r = bash_call(f"git merge {ALPHA_BRANCH}", repo.path)
     assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
