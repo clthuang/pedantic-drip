@@ -2351,3 +2351,5 @@ Session: 7532aef4-05ce-47f6-8491-9e326e1062f9  Agents: 2. Tokens: 20131 (the res
   runs: first commit b7bd14bf touches test_floor_guard.py and test_floor_shell.py only (163 added, 3 changed); ff717fe9 touches guard.py and shell.py only. agent_sandbox/junit/task-21-first.xml: 579 tests, 105 failures, 0 errors (pd-proof first ok); task-21-head.xml: 579 tests, 0 failures, 0 errors, 0 skipped (pd-proof head ok); the merger's whole-floor run after the merge, task-21-post-merge.xml: 956 tests, 0 failures, 0 errors, 0 skipped.
   greens source: the conductor read the passing t21 nodes from task-21-first.xml: 2 of 104. C8's other greens (C3's eight stay-refused lines, C4's `log # merge` call, C5's simple_commands, read_only and merges_only lines) share test nodes with reds, so no node of theirs is green at the first commit, as for Task 20.
   conductor's check: plugins/pd/floor/shell.py and guard.py at 7600ac26 are byte-identical to p12/shell-proto15.py and guard-proto15.py. The merger's pd-lint --isolation printed the isolation-skipped warning, as for Tasks 19 and 20.
+
+## 2026-12-07 01:30+08:00 phase implement -> verify
