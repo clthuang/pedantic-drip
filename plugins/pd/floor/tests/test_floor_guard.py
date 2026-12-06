@@ -521,13 +521,13 @@ def test_t17_c6_a_lone_move_is_allowed(repo, home, make_record, bash_call):
     assert repo.git("symbolic-ref", "--short", "HEAD").strip() == "workitem/2026-01-01-gamma"
 
 
-def test_r1_a_case_variant_worktree_path_is_not_a_git_dir_and_reports_its_unobserved_edit(
-        repo, home, make_record, write_call):
+def test_r1_a_target_under_an_ancestor_that_looks_like_a_git_dir_is_not_a_git_dir(
+        repo, home, make_record, write_call, tmp_path):
     put_record(repo, make_record)
-    variant = str(repo.path).replace(repo.path.parent.name, repo.path.parent.name.swapcase(), 1)
-    if not Path(variant).exists():
-        pytest.skip("case-sensitive filesystem")
-    r = write_call(f"{variant}/c.py", "x\n", repo.path)
+    ancestor = tmp_path / "lookalike"
+    (ancestor / "objects").mkdir(parents=True)
+    (ancestor / "HEAD").write_text("ref: refs/heads/main\n")
+    r = write_call(ancestor / "elsewhere" / "c.py", "x\n", repo.path)
     assert r.pre_exit == 2 and not r.ran and "guard failed" in r.pre_stderr, "reported, not discarded as a git dir"
 
 
