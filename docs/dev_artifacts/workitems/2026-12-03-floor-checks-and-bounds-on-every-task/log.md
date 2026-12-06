@@ -1885,3 +1885,13 @@ Verdict: changes requested (1 blocker). Commit: ebde2ee8 (scope ec13d475..ebde2e
 Stage: production
 - R1 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:438 — C2 does not prove the closed reading-option set: its non-delete negatives already fail the word count, and it omits the permitted --recurse. A delete-only mutant passed all 28 planned C1/C2 assertions while returning read_only true for `git symbolic-ref -md HEAD` (shape.md names it); removing --recurse from the set also passed. Checked by the conductor: at shell.py:181 `_positional` drops `-md` and `-mwhy`, so each has one word and only the option test decides.
 Summary: One plan-coverage blocker; no other scoped checklist failure at ebde2ee8. The prototype matches the planned outcomes, and permitted refusal-to-allowance changes follow D6. Codex's fresh comparison over all 15,092 corpus commands found zero changes or crashes. Hook tests not run.
+
+## 2026-12-06 10:32+08:00 review design+plan — codex (fallback: no)
+Verdict: approved (scoped re-review; 0 new issues in the diff). Commit: 0f361ace (range ebde2ee8..0f361ace).
+Stage: production
+- R1 resolved — plan.md:438 adds the `-md HEAD` and `-mwhy HEAD` negatives that satisfy the one-word condition and the `--recurse HEAD` positive; line 441 requires their baseline failures and mutants. Codex's in-memory check passed all 31 planned C1/C2 assertions against the prototype: the delete-only mutant failed exactly the two added negatives, and removing --recurse failed exactly the added positive. Hook tests not run.
+Closes: review@2026-12-06 10:28+08:00#R1
+
+## 2026-12-06 10:32+08:00 phase design -> create-plan
+
+## 2026-12-06 10:32+08:00 phase-2 create-plan -> implement
