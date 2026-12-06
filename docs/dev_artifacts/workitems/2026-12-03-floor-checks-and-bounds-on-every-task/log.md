@@ -2258,3 +2258,21 @@ Answered in proto13 (p12/p12-patch11.py):
 - 32 mutants killed, including one reading $" as unreadable, which fails the new cd and popd cases (plan-mutants-proto13.txt). Hook outcomes: spelling-probe-proto13.txt.
 - N1: plan.md cites proto13's suite run, to be filled when it ends.
 - Not changed: `cd -; echo $'x' > f.txt` is allowed at 731798c1 already. It is D6's stated limit for an unreadable call, and this item doesn't widen it.
+
+## 2026-12-06 23:40+08:00 decision
+Q: Hard stop: no progress since the last check: continue or stop? (the pd gate, while the cycle-2 scoped re-review and the proto13 suite ran)
+A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-06 23:47+08:00 review design — codex (fallback: no)
+Scoped re-review, cycle 2 of 3, of review@2026-12-06 22:48+08:00#R2 and review@2026-12-06 23:04+08:00#N1 and the edit that answered them (510d7fd5..088ebdc8).
+- N1 closed: plan.md cites proto13's run with placeholders and claims no tally.
+- R2 open: the reported inputs are refused, but reading $"…" as bash does released four calls refused at 731798c1: `cd -; $"bash" -c 'echo $(true) > f.txt'`, `popd; $"eval" 'echo $(true) > f.txt'`, `cd $"."; echo x > f.txt` and `pushd $"."; echo x > f.txt`. A recognised wrapper's unreadable script made the call unreadable, so cd went unjudged; a resolved target landed in the own worktree. The differential lacked these forms.
+Closes: review@2026-12-06 23:04+08:00#N1
+Verified by the conductor: all four give _mixes_task_change true at 731798c1 and false on proto13. Each matches what 731798c1 gives the call's "…" twin, but that twin rule would relax refusals outside plain text, which the assessor's operation (note@2026-12-06 16:54+08:00) doesn't permit. It is not adopted.
+Answered in proto14 (p12/p12-patch12.py), on the class (replacing the parser's reading released refusals twice; an added reading can't):
+- The parser reads $" as 731798c1 does. shell-proto14.py differs from shell-proto11.py only in R1's stop.
+- D6 judges a call holding $" twice, as written and with each $" read as ", and refuses if either reading is refused.
+- Newly refused: `git sw$"itch" <gamma>; echo x > f.txt`, `$"git" switch …` and `$"cd" <another repository>; echo x > f.txt`, all three run at 731798c1 (spelling-probe-base.txt). Merges need nothing more: `git me$"rge" A` is refused by the fail-closed text rule, and `$"git" merge A` and `$"gh" pr merge B` already were.
+- differential.py gained the cycle-2 forms ($" naming a directory target, a wrapper or a program): 1,300 calls. Releases: proto14 0, proto11 12, proto12 60, proto13 18.
+- Corpus verdicts are identical to proto12's (corpus-proto14.txt); 32 mutants killed, with the two parser $" mutants replaced by two guard ones (plan-mutants-proto14.txt); hook probe spelling-probe-proto14.txt.
+- shape.md (simple_commands back to 731798c1's $" reading, D6's second reading, the catalog Limit) and plan.md (V15, C3, C5, C8, pointers) revised. The proto14 suite is running.
