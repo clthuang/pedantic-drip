@@ -2387,3 +2387,12 @@ Criteria gaps:
 - Q5 note plugins/pd/floor/tests/test_floor_guard.py:525 — Still open (was qa@2026-12-06 19:23+08:00#Q5). The R1 test calls guard._in_git_dir directly, so no write_call-level test covers the lookalike-ancestor case. test_r1_a_target_under_an_ancestor_that_looks_like_a_git_dir_is_not_a_git_dir is still at line 525. grep finds no other _in_git_dir reference in the tests. Q4's surviving mutant is consistent with this.
 - Q6 note docs/dev_artifacts/backlog.md:60 — Still open (was qa@2026-12-06 19:23+08:00#Q6), and narrower now. Backlog item 2026-12-04-floor-verify-pass-3-left still lists 'Q1 git -c values before merge; Q2 prefixes or git global options before switch' as open. Tasks 19-21 now refuse the -c, redirection and quoted-value forms. What remains is prefixes, assignments, aliases and expansion-produced words. `grep -n 'git -c values before merge' docs/dev_artifacts/backlog.md` -> line 60. The range's only backlog change adds 2026-12-07-floor-guard-read-shell-c at line 79. V14's and V12's -c forms were refused at HEAD (drive.py F5, drive2.py).
 Still open, carried: Q3 is pass 11's Q3; Q4 and Q5 are pass 11's Q4 and Q5 (2026-12-06-floor-verify-pass-9-notes); Q6 is pass 11's Q6 (backlog line 60's wording). New: Q1 and Q2, both in code that predates this range.
+
+## 2026-12-07 02:11+08:00 decision
+Q: Hard stop: Verify pass 12 passed; QA found two warnings in code that predates this PR (qa@2026-12-07 02:08+08:00#Q1: a PR merge through `gh api` isn't recognised, so it runs from a task that isn't done; #Q2: a transcript unreadable from its start leaves the task's token record "- complete" with 0 tokens, its gap filed under no task). Fix them on this PR, or finish and backlog them?
+A (user, verbatim): "Fix both on this PR (Recommended)"
+Implications: a sixth reopen. Task 22 refuses any `gh api` call whose text shows a merge (refusals only added) and files an unreadable transcript's gap under the task active when it was observed, so that task's record reads incomplete. Verify pass 13 follows.
+
+## 2026-12-07 02:11+08:00 phase verify -> design (back)
+Reason: decision@2026-12-07 02:11+08:00: fix qa@2026-12-07 02:08+08:00#Q1 and #Q2 on this PR.
+Invalidates: shape.md's merges contract (gh api) and the token Readout's gap attribution; a new Task 22; Verify pass 13
