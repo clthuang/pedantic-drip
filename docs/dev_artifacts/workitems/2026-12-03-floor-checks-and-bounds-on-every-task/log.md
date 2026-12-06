@@ -1865,3 +1865,17 @@ Second metrics entry, at the second Finish after phase@2026-12-06 00:20+08:00 (b
 
 ## 2026-12-06 03:38+08:00 replan
 Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — still holds; its ## Now returns to this item done, PR #53 re-pushed for the owner's merge, then principles-method-for-every-task (1a-ii) and floor-checks-across-the-task-tree. Backlog 2026-12-06-pd-verifying-hard-stop-questions joins 2026-12-05-capped-loop-rule-proposals-principles as input to 1a-ii.
+
+## 2026-12-06 09:27+08:00 review pr — claude-review (github-actions, PR #53)
+Verdict: approved by grade (0 blocker, 1 warning, 2 notes). Commit: 17d120ac (PR #53's head after the fix; comment posted 2026-12-05T19:41:08Z; checks validate and review passed).
+- W1 warning plugins/pd/floor/shell.py:239 — _words_change_task counts every word not starting with '-' as a ref argument, so `-m <reason>`'s value makes three and `git symbolic-ref -m why HEAD refs/heads/workitem/<other>; echo x > f` switches task and writes in one call. Checked by the conductor at shell.py:239 (_positional) and probed on git 2.54.0: `-m why`, `-mwhy`, `-qm why`, `-mq` (reason 'q'), `-qmwhy`, `-m -x` (reason '-x') and a trailing `-m why` each switch HEAD; `--m` is unknown to git.
+- N1 note plugins/pd/floor/shell.py:209 — `git symbolic-ref -d HEAD` and `--delete HEAD` read as read-only (one argument), though shape.md grants only the reading form. Checked: _words_read_only returns True for them. Its claim that this deletes HEAD is wrong: git 2.54.0 answers 'fatal: deleting 'HEAD' is not allowed'. -d, --de, --d and -qd do delete any other symbolic ref (probed on refs/remotes/origin/HEAD), so the reading-form exemption still over-grants.
+- N2 note plugins/pd/floor/guard.py:349 — post_file loads pending/<tool_use_id>.json and never deletes it, so each allowed Write or Edit of a task.md leaves a file in the store's pending/ dir. Not checked by the conductor; backlogged.
+
+## 2026-12-06 09:27+08:00 decision
+Q: Hard stop: ready to merge PR #53? (The CI review at 17d120ac has no blocker: one warning, `git symbolic-ref -m <reason> HEAD <ref>` not seen as a task switch, and two notes. Options: merge and backlog; fix the warning first; don't merge yet.)
+A (user, verbatim): "Fix the warning first"
+
+## 2026-12-06 09:27+08:00 phase finish -> design (back)
+Reason: the owner's answer at decision@2026-12-06 09:27+08:00: fix review@2026-12-06 09:27+08:00#W1 (and the N1 read-only note) on this PR.
+Invalidates: shape.md ## Design, CommandReading's read_only symbolic-ref line and changes_task's symbolic-ref clause; plan.md gains Task 18 and a Verify line for pass 9; the metrics entry and retro.md get addenda at the third Finish.
