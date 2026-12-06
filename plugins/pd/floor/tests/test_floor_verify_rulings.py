@@ -481,7 +481,7 @@ def test_t16_c2_q29_form_beside_an_approved_merge_is_refused(repo, home, make_re
                                                               form, merge):
     _approved_alpha(repo, make_record, add_facts)
     before, head = (repo.path / "a.py").read_text(), _head(repo)
-    _refused(bash_call(merge + form, repo.path), "no active task")
+    _refused(bash_call(merge + form, repo.path), "merge: unreadable form")
     assert (repo.path / "a.py").read_text() == before and _head(repo) == head
     assert not (home.path / "gh-ran").exists()
 
@@ -515,7 +515,7 @@ def test_t16_c3_quoted_expansion_comment_and_newline_need_a_task(repo, home, mak
 def test_t16_c4_a_quoted_merge_message_gets_no_exemption(repo, home, make_record, add_facts, fake_gh, bash_call):
     _approved_alpha(repo, make_record, add_facts)
     head = _head(repo)
-    _refused(bash_call(f'git merge --no-ff -m "merge alpha" {ALPHA_BRANCH}', repo.path), "no active task")
+    _refused(bash_call(f'git merge --no-ff -m "merge alpha" {ALPHA_BRANCH}', repo.path), "merge: unreadable form")
     assert _head(repo) == head
     r = bash_call(f"git merge --no-ff -m merge-alpha {ALPHA_BRANCH}", repo.path)
     assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr

@@ -296,3 +296,59 @@ def test_t19_c1_a_value_global_is_not_read_only(command):
 @pytest.mark.parametrize("command", ["git -C . status", "git --no-pager log"])
 def test_t19_c1_safe_globals_stay_read_only(command):
     assert shell.read_only(command) is True
+
+
+# ---- Task 20: git's global options in merges_only and the text backstops; merge text outside plain text ----
+
+BETA_BRANCH = "workitem/2026-01-01-beta"
+NEWLINE_CONTINUATION = "\\\n"
+GAMMA_BRANCH = "workitem/2026-01-01-gamma"
+
+
+@pytest.mark.parametrize("command", [f"git -c core.hooksPath=/d merge {ALPHA}", f"git --git-dir .git merge {ALPHA}",
+                                     f"git --namespace n merge {ALPHA}"])
+def test_t20_c1_merges_only_refuses_a_merge_behind_an_unsafe_global(command):
+    assert shell.merges_only(command) is False
+
+
+@pytest.mark.parametrize("command", [f"git -C /m merge {ALPHA}", f"git --no-pager merge {ALPHA}",
+                                     f"git -P -C /m merge {ALPHA}"])
+def test_t20_c1_merges_only_admits_a_merge_behind_safe_globals(command):
+    assert shell.merges_only(command) is True
+
+
+@pytest.mark.parametrize("command", [
+    "git -c merge.ff=false status", "git --namespace merge status",
+    f"echo gh x; echo pr merge {ALPHA}", f"git -C repo; merge {ALPHA}", f"gh >pr merge {ALPHA}"])
+def test_t20_c1_a_value_word_or_plain_never_run_text_reads_no_merge(tmp_path, command):
+    assert shell.merges(command, tmp_path, "main") == []
+
+
+@pytest.mark.parametrize("command", [
+    f'bash -c "git -c a.b=c -C /m merge {ALPHA}"', f'bash -c "git --namespace -C -C /m merge {ALPHA}"',
+    f'bash -c "git -C /m --no-pager merge {ALPHA}"',
+    f'git --no-pager > /dev/null merge HEAD; bash -c "git -C /m merge {ALPHA}"',
+    f'git > /dev/null merge HEAD; bash -c "git -C /m merge {ALPHA}"',
+    f'gh "pr" merge {BETA_BRANCH}; bash -c "gh pr merge {ALPHA}"',
+    f"git > /dev/null merge HEAD; echo {ALPHA} | xargs git -C /m merge",
+    f"gh > /dev/null pr merge {BETA_BRANCH}; echo {ALPHA} | xargs gh pr merge",
+    f"git status # git merge {ALPHA}",
+    f"echo $[ #PATH]; git -C /m merge {ALPHA}",
+    f"echo $[ #PATH]; git -C /m {NEWLINE_CONTINUATION}merge {ALPHA}",
+    f"git > /dev/null merge HEAD; echo $[ #PATH]; git -C /m {NEWLINE_CONTINUATION}merge {ALPHA}",
+    f': >"git merge {ALPHA}"',
+    f"git {NEWLINE_CONTINUATION}merge {ALPHA}", f'git merge -m "merge alpha" {ALPHA}', f"git merge {ALPHA} # comment"])
+def test_t20_c1_merge_text_outside_plain_text_or_beside_a_nested_one_is_refused(tmp_path, command):
+    assert shell.merges(command, tmp_path, "main") == shell.Refused("merge: unreadable form")
+
+
+@pytest.mark.parametrize("command, heads", [
+    (f"git merge {BETA_BRANCH}", [BETA_BRANCH]), (f"git --no-pager merge {BETA_BRANCH}", [BETA_BRANCH]),
+    (f"git merge --no-ff -m merge-b {BETA_BRANCH}", [BETA_BRANCH]), (f"git > /dev/null merge {BETA_BRANCH}", [BETA_BRANCH]),
+    # the second head is gamma, not A: A is the checked-out base here, and a merge of base into itself is no head
+    (f"git merge {BETA_BRANCH}; git merge {GAMMA_BRANCH}", [BETA_BRANCH, GAMMA_BRANCH]),
+    (f"gh pr merge {BETA_BRANCH}", [BETA_BRANCH]),
+    (f"git > /dev/null merge {BETA_BRANCH} # comment", [BETA_BRANCH])])
+def test_t20_c1_head_list_controls(repo, command, heads):
+    base = repo.git("symbolic-ref", "--short", "HEAD").strip()
+    assert shell.merges(command, repo.path, base) == heads

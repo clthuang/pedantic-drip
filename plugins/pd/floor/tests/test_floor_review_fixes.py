@@ -189,4 +189,4 @@ def test_q12_a_line_continuation_hides_no_task_change_or_merge(repo, home, make_
         assert repo.git("symbolic-ref", "--short", "HEAD").strip() == ALPHA_BRANCH
         assert not (repo.path / "f").exists()
     base = repo.git("symbolic-ref", "--short", "HEAD").strip()
-    assert shell.merges(f"git \\\nmerge {beta}", repo.path, base) == [beta]
+    assert shell.merges(f"git \\\nmerge {beta}", repo.path, base) == shell.Refused("merge: unreadable form")
