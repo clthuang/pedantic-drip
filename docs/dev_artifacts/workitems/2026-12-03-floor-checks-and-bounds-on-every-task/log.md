@@ -2123,3 +2123,5 @@ Session: 7532aef4-05ce-47f6-8491-9e326e1062f9  Agents: 2. Tokens: 33362 (the res
   greens source: the conductor read the 20 passing C1 and C2 nodes from task-20-first.xml, matching C5's green list. C3's greens (its `--no-pager >`, `$[ #PATH]` and continuation refusals, its closing plain merge) share test nodes with C3's reds, so no C3 node is green at the first commit.
   not run: C5's mutants; V13 re-runs them at Verify. The merger's pd-lint --isolation printed the isolation-skipped warning, as for Task 19.
   conductor's reading of the diff, for Verify: shell.py:27-33 lists the eight value globals again in _GIT_VALUE_GLOBAL_TEXT instead of deriving the pattern from GIT_VALUE_GLOBALS (shell.py near 161, which _git reads), so a global added to one list would be missed by the other; the plan's prototype derived it.
+
+## 2026-12-06 18:46+08:00 phase implement -> verify
