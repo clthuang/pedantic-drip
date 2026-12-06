@@ -251,7 +251,7 @@ flowchart LR
     - **Not a task change at the guard** (decision@2026-12-04 09:06+08:00): a `cd` or `pushd` with one literal argument whose existing directory, under the static physical walk below, has the call's git toplevel or no git toplevel. Keep this exception for the call's own worktree and for directories outside every git tree. A target the walk cannot resolve (no argument, `-`, a `$`, a glob, or a directory absent at PreToolUse) and `popd` stay task changes. Every `cd` and `pushd` in a call containing a read `git worktree add` stays a task change.
     - **One static physical walk:** start at the call's cwd. Visit the simple commands in textual order; expand `~` and resolve each literal directory physically against the current walked directory, using only the filesystem at PreToolUse. Advance that directory only for a landing admitted by the preceding bullet. Walk a read `eval` in the same directory context and carry its final directory back; walk a read `bash -c`, `sh -c` or `zsh -c` in a copy and discard its final directory. Separators do not select paths through this walk. Do not simulate command success, conditional execution, pipelines, background jobs, logical PWD, shell options or CDPATH, and do not maintain sets of possible directories.
     - **The boundary is a stated limitation:** the walk is a physical interpretation, not a prediction of every Bash execution. CommandReading's Limits exclude directory effects that require execution semantics or shell state. Those calls may be allowed despite writing in another task's tree, or refused despite remaining in the original tree; they are not proved safe by this floor. Preserve their counterexamples in the backlog. This narrows the implementation promise, not the owner's same-tree/no-tree exception within that promise. Evidence for keeping the exception: its initial absence refused 46.7% of 12,139 real commands; Task 13's replay reported 8.4% of 12,359 refused (log.md, note@2026-12-04 14:03+08:00), not a guarantee for future replays.
-    - **An unreadable call** (`shell.simple_commands` gives None) is refused when its joined text shows a `git switch`, `git checkout` or `git symbolic-ref` (review@2026-12-04 02:30+08:00#R2); a `cd` in it isn't judged, a stated limit.
+    - **An unreadable call** (`shell.simple_commands` gives None) is refused when its joined text shows a `git switch`, `git checkout` or `git symbolic-ref`, behind any global options as GIT_GLOBALS_TEXT reads them (review@2026-12-04 02:30+08:00#R2; qa@2026-12-06 16:02+08:00#Q1); a `cd` in it isn't judged, a stated limit.
   - **Rejected:**
     - **Refusing at PostToolUse:** the edit has already happened by then.
     - **Re-deriving the task between a command's parts:** the hook sees the call once, before it runs.
@@ -505,14 +505,20 @@ read_only(command) -> bool                    D6, B3: plain_exemption_text(comma
         | switch | checkout -b | checkout -B | branch (without -d -D -m -M -c -C --delete --move --copy)
         | branch -m or -M with one argument (renames the tree's own branch, as implement-tasks.js:49 does)
   (git switch, checkout -b and worktree add write committed content, which isn't an observed edit's change.)
-  Git's global options, for every git reading here (read_only, changes_task, merges, merges_only): the subcommand
+  Git's global options, for every git reading here (read_only, changes_task, merges, merges_only and the two text
+  backstops): the subcommand
   is the first word after them, and -C, -c, --config-env, --git-dir, --work-tree, --namespace, --attr-source and
   --shallow-file each take the next word as their value; a word taken as a value is never itself an option. A
   git merge's directory is cwd joined in turn with each -C value this walk reads (git applies them in order), so
-  `git --namespace -C -C <dir> merge` reads <dir> and `git -C <a> -C <b>` reads <a>/<b>. A git line in READ_ONLY allows only -C and --no-pager, -P,
-  --no-optional-locks, --no-replace-objects, --literal-pathspecs before its subcommand, so any other global makes
-  the command a writer; changes_task and merges read the subcommand behind it, so `git -c a=b switch <b>` is a
-  task change and `git -c a=b merge <head>` on base is a merge checks.merge judges. Probed on git 2.54.0
+  `git --namespace -C -C <dir> merge` reads <dir> and `git -C <a> -C <b>` reads <a>/<b>. A git line in READ_ONLY, and a git merge merges_only admits, allows only -C
+  and --no-pager, -P, --no-optional-locks, --no-replace-objects, --literal-pathspecs before its subcommand: any
+  other global makes the command a writer, and a merge behind one runs only with a valid task, since
+  `git -c core.hooksPath=<dir> merge <done head>` would run that directory's hooks (qa@2026-12-06 16:02+08:00#Q3). changes_task and
+  merges read the subcommand behind any global, so `git -c a=b switch <b>` is a task change and `git -c a=b merge
+  <head>` on base is a merge checks.merge judges. The text backstops read the same globals: GIT_GLOBALS_TEXT is
+  `git`, then any run of a value global followed by its value word or of another dash word, matched lazily, so an
+  unreadable call holding `git -c a=b switch` and a nested `git -c a=b -C <dir> merge` are refused, and a value
+  word is never the subcommand (`git -c merge.ff=false status` holds no merge; qa@2026-12-06 16:02+08:00#Q1, #Q2). Probed on git 2.54.0
   (qa@2026-12-06 13:18+08:00#Q1; agent_sandbox/2026-12-06/2026-12-03-floor-checks-and-bounds-on-every-task/p10/
   probes.txt): each of the seven before --shallow-file, with its value as a separate word, still runs `switch
   other`; git takes no prefix of them (--git-d, --work-t: unknown option), and --exec-path takes a value only after
@@ -541,13 +547,14 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
   git [-C dir] merge [opts] <ref>...: only when the branch checked out in that directory is base; each ref other
     than base and <remote>/<base> is a head.
   Every occurrence in joined(command) of GH_MERGE_TEXT \bgh\s+(?:(?!\bgh\b).)*?\bpr\s+merge\b (one match per gh)
-    and of GIT_MERGE_TEXT \bgit\s+(-C\s+\S+\s+)?merge(?![\w-]) must be one that a top-level form above read; a read
-    git merge counts only when its own words match GIT_MERGE_TEXT (`git --no-pager merge` can't offset a nested
-    match). More occurrences than reads -> Refused("merge: unreadable form"), so a nested merge can't hide beside a
+    and of GIT_MERGE_TEXT, GIT_GLOBALS_TEXT then merge(?![\w-]), must be one that a top-level form above read; a read
+    git merge counts only when its own words match GIT_MERGE_TEXT, so a read form the text doesn't match can't
+    offset a nested match. More occurrences than reads -> Refused("merge: unreadable form"), so a nested merge can't hide beside a
     read one (review@2026-12-04 02:30+08:00#R3). git merge-base, merge-tree, merge-file and merge-index are other
     subcommands, not merges (qa@2026-12-03 23:56+08:00#Q2).
 merges_only(command) -> bool                  B6: plain_exemption_text(command) must hold before parsing;
-  then every simple command must be, by its words alone, a merge form merges reads, or read-only, and every
+  then every simple command must be, by its words alone, a merge form merges reads with only -C and the
+  read-safe globals before its subcommand (as READ_ONLY's git lines), or read-only, and every
   redirection must be harmless (the Redirection boundary). Only then may a merge whose heads all passed checks.merge run without a valid task.
   Left out: git push <remote> <x>:<base> (pd merges through PRs); merges inside a script the command runs;
     GitHub web merges (the owner's own action, no hook runs); git pull (merges the branch's own upstream).
@@ -600,9 +607,11 @@ Limits (decision@2026-12-04 09:06+08:00; narrowed at capped@2026-12-04 17:32+08:
     and on nested scripts. These can cause missed task changes or conservative refusals; neither outcome is
     promised. The reader does not detect these conditions to refuse every such call.
     Also left out: command prefixes, assignments, wrappers and shell keywords; combined shell flags such as
-    -lc and -ec; git global-option forms beyond the documented readings; words split by quotes or escapes
+    -lc and -ec; git aliases (`git -c alias.s=switch s`) and other git global-option forms beyond the documented
+    readings; words split by quotes or escapes
     (`g\it`, `"git"`, `git sw""itch`);
-    merges through --git-dir or --work-tree, and a nested `git -C <dir> --no-pager merge`; base moved without a
+    a merge into base through --git-dir or --work-tree from another checkout (checks.merge reads the directory from
+    cwd and -C only); base moved without a
     merge (git branch -f, git fetch . x:base, git update-ref, git push); a cd inside an unreadable call; what an
     interpreter runs; writes outside cwd's tree (drift). Counterexamples stay in backlog
     2026-12-04-floor-command-reader-left-out and 2026-12-04-floor-verify-pass-3-left.
