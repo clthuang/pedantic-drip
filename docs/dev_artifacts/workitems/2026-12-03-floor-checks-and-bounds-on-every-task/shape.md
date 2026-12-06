@@ -251,7 +251,7 @@ flowchart LR
     - **Not a task change at the guard** (decision@2026-12-04 09:06+08:00): a `cd` or `pushd` with one literal argument whose existing directory, under the static physical walk below, has the call's git toplevel or no git toplevel. Keep this exception for the call's own worktree and for directories outside every git tree. A target the walk cannot resolve (no argument, `-`, a `$`, a glob, or a directory absent at PreToolUse) and `popd` stay task changes. Every `cd` and `pushd` in a call containing a read `git worktree add` stays a task change.
     - **One static physical walk:** start at the call's cwd. Visit the simple commands in textual order; expand `~` and resolve each literal directory physically against the current walked directory, using only the filesystem at PreToolUse. Advance that directory only for a landing admitted by the preceding bullet. Walk a read `eval` in the same directory context and carry its final directory back; walk a read `bash -c`, `sh -c` or `zsh -c` in a copy and discard its final directory. Separators do not select paths through this walk. Do not simulate command success, conditional execution, pipelines, background jobs, logical PWD, shell options or CDPATH, and do not maintain sets of possible directories.
     - **The boundary is a stated limitation:** the walk is a physical interpretation, not a prediction of every Bash execution. CommandReading's Limits exclude directory effects that require execution semantics or shell state. Those calls may be allowed despite writing in another task's tree, or refused despite remaining in the original tree; they are not proved safe by this floor. Preserve their counterexamples in the backlog. This narrows the implementation promise, not the owner's same-tree/no-tree exception within that promise. Evidence for keeping the exception: its initial absence refused 46.7% of 12,139 real commands; Task 13's replay reported 8.4% of 12,359 refused (log.md, note@2026-12-04 14:03+08:00), not a guarantee for future replays.
-    - **An unreadable call** (`shell.simple_commands` gives None) is refused when its joined text shows a `git switch`, `git checkout` or `git symbolic-ref`, behind any global options as GIT_GLOBALS_TEXT reads them (review@2026-12-04 02:30+08:00#R2; qa@2026-12-06 16:02+08:00#Q1); a `cd` in it isn't judged, a stated limit.
+    - **An unreadable call** (`shell.simple_commands` gives None) is refused when `shell.shows_task_change` holds on its joined text: a `git switch`, `git checkout`, `git symbolic-ref` or `git branch` rename that the text reading can't rule out (review@2026-12-04 02:30+08:00#R2; qa@2026-12-06 16:02+08:00#Q1; qa@2026-12-06 19:23+08:00#Q1, #Q2; decision@2026-12-06 20:06+08:00); a `cd` in it isn't judged, a stated limit.
   - **Rejected:**
     - **Refusing at PostToolUse:** the edit has already happened by then.
     - **Re-deriving the task between a command's parts:** the hook sees the call once, before it runs.
@@ -484,6 +484,30 @@ simple_commands(command) -> [[word]] | None   stdlib shlex (posix, punctuation_c
   after `eval` are read as commands too, recursively.
 joined(command) -> str                        the text with every backslash-newline removed; the text patterns
   below (and the guard's unreadable-call rule) search it, so a split word still matches.
+shows_task_change(text) -> bool, shows_merge(text) -> bool   the text backstops, for text the parser can't read:
+  the guard's unreadable call (D6) and merges' unproven text, each given joined(command). Each holds when its
+  landed pattern matches (TASK_CHANGE_TEXT; GH_MERGE_TEXT or GIT_MERGE_TEXT, as merges reads them below) or when
+  the fail-closed rule does, so it refuses all the landed patterns refuse, and more (qa@2026-12-06 19:23+08:00#Q1,
+  #Q2; decision@2026-12-06 20:06+08:00; note@2026-12-06 20:28+08:00). The fail-closed rule reads the text with
+  quotes (a $ just before one included: $'…', $"…"), backslashes and backslash-newlines dropped: a git followed
+  anywhere by switch, checkout or symbolic-ref, or by branch and later a rename option (-m or -M alone or in a
+  cluster, or a prefix of --move from --mo), shows a task change; a git followed anywhere by merge(?![\w-]), or a
+  gh followed anywhere by pr and later merge, shows a merge. A git or gh, in any case (`GIT`, `Gh`; see the
+  program-name paragraph below), counts only as a whole word: not after a letter, digit, _, . or -, and not before a letter, digit or one of
+  _ . , / : = @ % + ~ # - (x.git, my-git and code's "git", are other words to this rule; the landed patterns
+  still match `x.git switch` and `my-git switch`). An occurrence clears only when the
+  words after that git or gh, read as written, are plain words that reach, under _git's or _gh_pr_args' option
+  rules, a subcommand outside the set (switch, checkout, symbolic-ref, or a branch rename read whole to the
+  command's end; merge; pr merge), or that reach the command's end first. A plain word is letters, digits and
+  _ . / : = @ % + , ~ -, ending at a space, a tab, ; & | ) or a newline. The command ends at ; | ) a newline,
+  the text's end, or an & that isn't &> or &>>. A subcommand word whose plain start goes on (a quote, a $, a
+  backtick, a glob) is known by that start, and clears only when no subcommand in the set begins with it:
+  `run("git status")` clears; `git sw"itch"` and `gh pr me"rge"` don't. A start followed by < or > is a
+  redirection (`2>/dev/null`, `0<x`), not a word, so it leaves the occurrence unread. Anything else between the
+  program and its subcommand (a redirection, a quoted or substituted value, a comment, a continuation) leaves the
+  occurrence unread, and an unread occurrence counts. Corpus cost against the 731798c1-era code (the fixed corpus;
+  agent_sandbox/2026-12-06/2026-12-03-floor-checks-and-bounds-on-every-task/p12/corpus-proto8.txt, before the
+  program-name reading): mixes refused 1,305 -> 1,429 and merges refused 390 -> 428 of 15,092, none released.
 plain_exemption_text(command) -> bool         True exactly when the entire original string consists only of
   ASCII letters A-Z and a-z, ASCII digits 0-9, space U+0020, and these literal characters: _ . / : = @ % + , - | ; & < >.
   Use a full-string match. Do not strip, join, decode, remove comments or otherwise preprocess before this test.
@@ -505,6 +529,20 @@ read_only(command) -> bool                    D6, B3: plain_exemption_text(comma
         | switch | checkout -b | checkout -B | branch (without -d -D -m -M -c -C --delete --move --copy)
         | branch -m or -M with one argument (renames the tree's own branch, as implement-tasks.js:49 does)
   (git switch, checkout -b and worktree add write committed content, which isn't an observed edit's change.)
+  Program names (decision@2026-12-06 20:23+08:00): a command's first word names its program by its basename in
+  lower case, so `/usr/bin/git`, `GIT` and `Git` are git, and `/bin/bash` and `BASH` are bash, whose -c script
+  is read. macOS's default APFS volume ignores case: probed 2026-12-06, `GIT --version` and `Git --version` print
+  `git version 2.54.0 (Apple Git-157)`, `GH --version` prints gh 2.106.0, and `BASH -c 'echo bash-ran'` runs bash
+  3.2.57. changes_task, merges and the -c script reading take such a name as git, gh or the shell, and the landed
+  patterns (TASK_CHANGE_TEXT, GIT_MERGE_TEXT, GH_MERGE_TEXT) read their git or gh word in any case, so merges'
+  own-words count refuses `env GIT -C <main> merge <alpha>` as it refuses `env git …`. Subcommands keep their case:
+  git and gh refuse other-case ones (probed 2026-12-06: `git Switch other` prints `fatal: cannot handle Switch as a
+  builtin`, `gh PR --help` prints `unknown command "PR" for "gh"`). An exemption
+  takes the word as written: read_only's git lines and merges_only admit only `git` and `gh`, so `/usr/bin/git
+  status` gets no exemption. guard.py's wrapper test (D6's companions) matches the basename as written, so a
+  `BASH -c` stays a companion, which only refuses more. eval, cd, pushd and popd are builtins, read as written:
+  bash matches builtins by case, so `CD` runs /usr/bin/cd in its own process and `EVAL` finds no program (probed
+  2026-12-06: /usr/bin/cd exists, /usr/bin/eval doesn't).
   Git's global options, for every git reading here (read_only, changes_task, merges, merges_only and the two text
   backstops): the subcommand
   is the first word after them, and -C, -c, --config-env, --git-dir, --work-tree, --namespace, --attr-source and
@@ -517,10 +555,12 @@ read_only(command) -> bool                    D6, B3: plain_exemption_text(comma
   installed in the repository, or set by its persistent configuration, still runs on an approved merge (review@2026-12-06 16:25+08:00#R3,
   a stated limit). changes_task and
   merges read the subcommand behind any global, so `git -c a=b switch <b>` is a task change and `git -c a=b merge
-  <head>` on base is a merge checks.merge judges. The text backstops read the same globals: GIT_GLOBALS_TEXT is
-  `git`, then any run of a value global followed by its value word or of another dash word, matched lazily, so an
-  unreadable call holding `git -c a=b switch` and a nested `git -c a=b -C <dir> merge` are refused, and a value
-  word is never the subcommand (`git -c merge.ff=false status` holds no merge; qa@2026-12-06 16:02+08:00#Q1, #Q2). Probed on git 2.54.0
+  <head>` on base is a merge checks.merge judges. The text backstops read the same globals: the landed GIT_GLOBALS_TEXT is
+  `git`, then any run of a value global followed by its value word or of another dash word, matched lazily, and
+  the fail-closed rule reads plain words with _git, so an unreadable call holding `git -c a=b switch` and a nested
+  `git -c a=b -C <dir> merge` are refused, and a value word read is never the subcommand (`git -c merge.ff=false
+  status # x` shows no merge; qa@2026-12-06 16:02+08:00#Q1, #Q2); a quoted value isn't read, so `git -c
+  'merge.ff=false' status # x` shows merge text. Probed on git 2.54.0
   (qa@2026-12-06 13:18+08:00#Q1; agent_sandbox/2026-12-06/2026-12-03-floor-checks-and-bounds-on-every-task/p10/
   probes.txt): each of the seven before --shallow-file, with its value as a separate word, still runs `switch
   other`; git takes no prefix of them (--git-d, --work-t: unknown option), and --exec-path takes a value only after
@@ -550,10 +590,10 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
     than base and <remote>/<base> is a head.
   Merge-looking text: GH_MERGE_TEXT \bgh\s+(?:(?!\bgh\b).)*?\bpr\s+merge\b (one match per gh) and
     GIT_MERGE_TEXT, GIT_GLOBALS_TEXT then merge(?![\w-]). When plain_exemption_text fails on the original
-    command, before any parsing, a match of either in joined(command) -> Refused("merge: unreadable form"), and
+    command, before any parsing, shows_merge(joined(command)) -> Refused("merge: unreadable form"), and
     no read form offsets it: outside plain text the parser can drop or move text (a comment, quotes, a
     continuation), so it proves nothing (note@2026-12-06 16:54+08:00, answering capped@2026-12-06 16:41+08:00). In a plain
-    command that doesn't parse, any match refuses. Otherwise each top-level simple command's own words (joined by
+    command that doesn't parse, shows_merge refuses. Otherwise each top-level simple command's own words (joined by
     spaces, its redirections set aside) are counted on their own: a read git merge accounts for at most one
     GIT_MERGE_TEXT occurrence there (also when _git_merge returns []), a read gh merge for at most one GH_MERGE_TEXT
     occurrence, and any other occurrence refuses; credits never cross commands or patterns, so a nested merge
@@ -609,8 +649,8 @@ Limits (decision@2026-12-04 09:06+08:00; narrowed at capped@2026-12-04 17:32+08:
     argument or redirection rules inside it, blocks Verify regardless of corpus frequency. General execution
     semantics and task/merge recognition retain the separately stated Limits.
   Refused (fail closed): merge text no read form accounts for, an argument's or a heredoc's included (backlog
-    2026-12-04-floor-merges-merge-text-inside); an unreadable call showing git switch, checkout or symbolic-ref
-    text (the guard); a merge by number, URL or another repository; a call refused by D6's task-change rule. The existing
+    2026-12-04-floor-merges-merge-text-inside); an unreadable call whose joined text
+    shows_task_change (the guard); a merge by number, URL or another repository; a call refused by D6's task-change rule. The existing
     start and merge checks still apply independently.
   Left out (not judged): Bash execution semantics beyond that walk, including a skipped or failed command,
     pipeline or background execution, logical resolution through symlinks, PWD and directory-mode changes,
@@ -619,12 +659,14 @@ Limits (decision@2026-12-04 09:06+08:00; narrowed at capped@2026-12-04 17:32+08:
     promised. The reader does not detect these conditions to refuse every such call.
     Also left out: command prefixes, assignments, wrappers and shell keywords; combined shell flags such as
     -lc and -ec; git aliases (`git -c alias.s=switch s`) and other git global-option forms beyond the documented
-    readings; words split by quotes or escapes
-    (`g\it`, `"git"`, `git sw""itch`);
+    readings; a program or subcommand word that an expansion produces (a variable, a glob, brace expansion, a
+    substitution's output: `$g switch`, `git sw*`, `git me{r,}ge`), which neither the parser nor the text
+    backstops see;
     a merge into base through --git-dir or --work-tree from another checkout (checks.merge reads the directory from
     cwd and -C only); a call whose text isn't plain (quotes, a comment, a continuation, a tab or newline) and
-    whose joined text shows merge-looking text is refused whole, even when that text is a real merge (`git merge
-    -m "x" <b>`; use `-m x-y` or --no-edit); one showing none is read as a plain one is (review@2026-12-06 17:05+08:00#R1);
+    whose joined text shows_merge is refused whole, even when that text is a real merge (`git merge
+    -m "x" <b>`; use `-m x-y` or --no-edit) or a merge word beside a git whose words the fail-closed rule can't
+    read (`git -C "$d" log | grep merge`); one showing none is read as a plain one is (review@2026-12-06 17:05+08:00#R1);
     richer forms stay in backlog 2026-12-05-floor-richer-bash-exemptions; base moved without a
     merge (git branch -f, git fetch . x:base, git update-ref, git push); a cd inside an unreadable call; what an
     interpreter runs; writes outside cwd's tree (drift). Counterexamples stay in backlog
