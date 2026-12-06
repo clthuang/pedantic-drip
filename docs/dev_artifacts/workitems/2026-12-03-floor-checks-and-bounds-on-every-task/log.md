@@ -2316,3 +2316,5 @@ Stage: production
 - R2 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:507 — check_plan_mutants.py checked the unmutated prototype only for the kinds in EXPECTED; its shows_task_change and shows_merge claims bypassed that check. No false kill found.
 Summary: no scoped blockers. The changed contracts match proto15; the Limits and backlog examples match both 731798c1 and proto15. No unexpected release over the 2,476 generated calls and 4,896 more of the reviewer's; 93 text cases pass; 23 distinct mutations killed over 33 checks.
 Fixed by the conductor: R1, C5's simple_commands line added to C8's greens; R2, the checker now checks each shows_* claim on the unmutated prototype too (33 killed, 0 failing unmutated; plan-mutants-proto15.txt).
+
+## 2026-12-07 00:20+08:00 phase design -> create-plan
