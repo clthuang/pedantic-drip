@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: verify
+phase: design
 mode: standard
 stage: production
 risk: [security]
@@ -17,7 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-In verify: pass 10 passed (qa at 4eb4c828, 0 blockers). Next: the owner's ruling on QA's Q1-Q3 (the global-option class on the unreadable and nested paths, and merges_only's new hooksPath allowance), then Finish or a fourth reopen.
+Back in design for qa@2026-12-06 16:02+08:00#Q1-Q3 (the owner chose to fix them on this PR): merges_only takes only read-safe globals, and the two text backstops read any global options. Next: Task 20, Verify pass 11, Finish, re-push.
 
 ## Links
 

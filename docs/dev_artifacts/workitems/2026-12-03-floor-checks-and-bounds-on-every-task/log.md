@@ -2032,3 +2032,11 @@ Criteria gaps:
 Closes: qa@2026-12-06 13:18+08:00#Q1
 Closing evidence for qa@2026-12-06 13:18+08:00#Q1: plan.md's close line (V10 passes and V11 shows no unexpected change), both measured above at 4eb4c828: V10's three groups refused at HEAD and run at 9a7bf712; V11 0 changed of 15,092 with a positive control. The class goes on in this entry's Q1 (unreadable path) and Q2 (nested merge).
 Still open, carried: review R1 is the pass-9 Q2 class (this entry's Q4), R2 and R3 restate 2026-12-05-floor-verify-pass-5-warnings; Q5 and Q6 are on 2026-12-06-floor-verify-pass-9-notes.
+
+## 2026-12-06 16:09+08:00 decision
+Q: Hard stop: Verify pass 10 passed and closes the git-global-option gap on the main reading path; QA found the class still open on three paths, all probed through the hook (qa@2026-12-06 16:02+08:00#Q1: an unreadable call holding `git -c a.b=c switch x` moves HEAD and writes, TASK_CHANGE_TEXT knowing only `git -C`; #Q2: `bash -c "git -c a.b=c -C <main> merge <not-done task>"` from a task's worktree moves main, GIT_MERGE_TEXT likewise; #Q3, new in this PR: Task 19 lets `git -c core.hooksPath=<dir> merge <done task>` run on base with no task, running a hook without a task, refused 'no active task' before). Fix all three here, or merge and backlog them? Options: Fix on this PR (Recommended); Fix Q3 only; Merge, backlog all.
+A (user, verbatim): "Fix on this PR (Recommended)"
+
+## 2026-12-06 16:09+08:00 phase verify -> design (back)
+Reason: the owner's answer at decision@2026-12-06 16:09+08:00: fix qa@2026-12-06 16:02+08:00#Q1, #Q2 and #Q3 on this PR.
+Invalidates: shape.md ## Design, CommandReading's global-options sentence (merges_only takes only read-safe globals) and the two text backstops TASK_CHANGE_TEXT and GIT_MERGE_TEXT (any global options before the subcommand), with the Limits line naming a nested `git -C <dir> --no-pager merge`; plan.md gains Task 20 (including Task 19 C3's done-task merge with -c, which turns refused) and a Verify line for pass 11; metrics and retro.md get their addenda at Finish.
