@@ -3,7 +3,7 @@ id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
 status: active
-phase: finish
+phase: design
 mode: standard
 stage: production
 risk: [security]
@@ -17,7 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-At finish (third time): Verify pass 9 passed (qa at 9a7bf712); PR #53's second review W1 and N1 closed. Next: security review over 17d120ac..HEAD, metrics, retro addendum, replan, close, re-push PR #53, then the merge question.
+Back in design for qa@2026-12-06 13:18+08:00#Q1 (the owner chose to fix it on this PR): git global options that take a value hide a task change. Next: pin _git's value globals in ## Design, add Task 19, review, implement, Verify pass 10, Finish again, re-push.
 
 ## Links
 

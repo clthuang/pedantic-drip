@@ -1955,3 +1955,11 @@ Verdict: approved (0 blocker, 1 warning, 7 notes). Commit: 3f57327b (source diff
 - S8 note plugins/pd/floor/guard.py:295 — Pre-existing: NotebookEdit short-circuits before _in_git_dir at PreToolUse, so an outside target is reported only at PostToolUse.
 Summary: No blocker. (a) The counted-words rule fails open nowhere against 17d120ac: read_only only gained a conjunct and changes_task only widened; a newly recognized form beside other task changes is allowed, the class the two-word form already had, and with no task the start check still refuses. The `git -c a=b switch x` Limit can stay (shape.md:590-592 leaves out global-option forms, prefixes and quote-split words; fixing -c alone closes no class); optional hardening: make shell._git consume the value after -c, --git-dir, --work-tree, --namespace and --config-env. (b) A target inside the work tree is decided before the new git calls; the two rev-parse calls fail closed (a raise reaches main's exit 2). (d) No injection; nothing on stdout. Nothing executed.
 Follow-ups: 2026-12-06-floor-third-security-review-notes (S6-S8 and the sub-threshold notes); S1 and S2 stay on 2026-12-05-floor-security-review-warnings-review; S3 and S4 on 2026-12-06-floor-second-security-review-notes.
+
+## 2026-12-06 13:31+08:00 decision
+Q: Hard stop: keep the git-global-option gap (qa@2026-12-06 13:18+08:00#Q1: a value-taking git global option hides a task change, e.g. `git -c a=b switch other; echo x > f`) as a documented limit, or fix it on PR #53? (Asked before close under addendum 1's lesson: a QA warning on a refusal seam goes to the owner before Finish. Options: keep as limit (recommended; the security reviewer agreed); fix on this PR, Task 19.)
+A (user, verbatim): "Fix on this PR"
+
+## 2026-12-06 13:31+08:00 phase finish -> design (back)
+Reason: the owner's answer at decision@2026-12-06 13:31+08:00: fix qa@2026-12-06 13:18+08:00#Q1 on this PR.
+Invalidates: shape.md ## Design, CommandReading's reading of git global options (and the Limits line naming them); plan.md gains Task 19 and a Verify line for pass 10; metrics and retro.md get their addenda at the fourth Finish.

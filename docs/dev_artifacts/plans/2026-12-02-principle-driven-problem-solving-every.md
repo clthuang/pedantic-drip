@@ -39,7 +39,7 @@ roadmap:
 
 ## Now
 
-1a is split in three (decision@2026-12-03 04:15+08:00 and decision@2026-12-03 09:50+08:00 in `principles-method-for-every-task`'s log). `floor-checks-and-bounds-on-every-task` (1a-i) is back in design for PR #53's second review warning (that item's log). Next: `principles-method-for-every-task` (1a-ii) re-runs its Criteria on the method text, taking backlogs 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions (the floor's retro) as input to its capped-loop rule; `floor-checks-across-the-task-tree` is ready beside it; `method-probes-gate-the-trial` (1a-iii) follows both. The trial's picks are made and sealed (that item's log).
+1a is split in three (decision@2026-12-03 04:15+08:00 and decision@2026-12-03 09:50+08:00 in `principles-method-for-every-task`'s log). `floor-checks-and-bounds-on-every-task` (1a-i) is back in design to fix a git-global-option gap on PR #53 (that item's log). Next: `principles-method-for-every-task` (1a-ii) re-runs its Criteria on the method text, taking backlogs 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions (the floor's retro) as input to its capped-loop rule; `floor-checks-across-the-task-tree` is ready beside it; `method-probes-gate-the-trial` (1a-iii) follows both. The trial's picks are made and sealed (that item's log).
 
 ## Links
 
