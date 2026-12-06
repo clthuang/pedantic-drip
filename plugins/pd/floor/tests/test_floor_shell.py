@@ -337,7 +337,8 @@ def test_t20_c1_a_value_word_or_plain_never_run_text_reads_no_merge(tmp_path, co
     f"echo $[ #PATH]; git -C /m {NEWLINE_CONTINUATION}merge {ALPHA}",
     f"git > /dev/null merge HEAD; echo $[ #PATH]; git -C /m {NEWLINE_CONTINUATION}merge {ALPHA}",
     f': >"git merge {ALPHA}"',
-    f"git {NEWLINE_CONTINUATION}merge {ALPHA}", f'git merge -m "merge alpha" {ALPHA}', f"git merge {ALPHA} # comment"])
+    f"git {NEWLINE_CONTINUATION}merge {ALPHA}", f'git merge -m "merge alpha" {ALPHA}', f"git merge {ALPHA} # comment",
+    f"git > /dev/null merge {BETA_BRANCH} # comment"])
 def test_t20_c1_merge_text_outside_plain_text_or_beside_a_nested_one_is_refused(tmp_path, command):
     assert shell.merges(command, tmp_path, "main") == shell.Refused("merge: unreadable form")
 
@@ -347,8 +348,89 @@ def test_t20_c1_merge_text_outside_plain_text_or_beside_a_nested_one_is_refused(
     (f"git merge --no-ff -m merge-b {BETA_BRANCH}", [BETA_BRANCH]), (f"git > /dev/null merge {BETA_BRANCH}", [BETA_BRANCH]),
     # the second head is gamma, not A: A is the checked-out base here, and a merge of base into itself is no head
     (f"git merge {BETA_BRANCH}; git merge {GAMMA_BRANCH}", [BETA_BRANCH, GAMMA_BRANCH]),
-    (f"gh pr merge {BETA_BRANCH}", [BETA_BRANCH]),
-    (f"git > /dev/null merge {BETA_BRANCH} # comment", [BETA_BRANCH])])
+    (f"gh pr merge {BETA_BRANCH}", [BETA_BRANCH])])
 def test_t20_c1_head_list_controls(repo, command, heads):
     base = repo.git("symbolic-ref", "--short", "HEAD").strip()
     assert shell.merges(command, repo.path, base) == heads
+
+
+# ---- Task 21: unproven text read failing closed in the text backstops; git and gh by any spelling ----
+
+TASK_CHANGE_SHOWN = [
+    "git > /dev/null switch -q G", "git 2>/dev/null switch -q G", "git 2>&1 switch G", "git 0<x switch G",
+    "git -C /m 3>x switch G", "git status>x; echo switch", "git &>> /dev/null switch -q G",
+    "git {fd}> /dev/null switch -q G", "git -C x&>/dev/null switch G", "git -c 'x.y=a b' switch -q G",
+    "git -c x=$(echo $(true)) switch -q G", "git --namespace -C -C /m checkout -q G",
+    'git -C "/a b" symbolic-ref HEAD refs/heads/x', "git \\\nswitch G", 'git "switch" G', "git sw''itch G",
+    "g''it switch G", "git s\\witch G", "git'' switch G", '"/usr/bin/git" switch G', "git`true` switch G",
+    "git$x switch G", "git>/dev/null switch G", 'git sw"itch" G', "git sw$'itch' G", "g$'it' switch G",
+    'git sw$"itch" G', "GIT > /dev/null switch -q G", 'run("git switch G")', "git branch -m G",
+    "git -c a.b=c branch -m G", "git branch -qM x G", "git bra'nch' -m G", "git branch -m G 'x y'",
+    "git -c 'merge.ff=false' status; git switch G", "x.git switch y # z",
+    "cat <<'EOF'\nusing git\nswitch later\nEOF"]
+TASK_CHANGE_NOT_SHOWN = [
+    "git --namespace switch status", "git log -- switch.py", 'repo.git("switch", x)', '["git", "switch", "G"]',
+    "subprocess.run(['git', '-C', d, 'checkout', b])", "git add plugins/pd/skills/finishing-branch",
+    "git branch --show-current", "BR=$(git branch --show-current)",
+    "git commit -F - <<'EOF'\nswitch the floor to the new branch\nEOF", "ls .git/hooks/post-checkout",
+    "git; switch x", "echo $(git) switch", 'run("git status")  # switch', "git log --format=%h; echo checkout",
+    "git -c a=b status &> /dev/null; echo switch"]
+MERGE_SHOWN = [
+    'bash -c "git -C /m > /dev/null merge A"', 'bash -c "git -c \'x.y=a b\' -C /m merge A"',
+    'bash -c "git -C > /dev/null /m merge A"', 'bash -c "git -c a.b=c -C /m merge A"', 'eval "git -C /m merge A"',
+    "echo $(git -C /m merge A)", 'git merge -m "merge alpha" A', "git \\\nmerge A", "git merge A # comment",
+    'git merge "A"', '"git" merge A', "\\git merge A", "git me''rge A", 'g""it merge A', 'git -C x"y" merge A',
+    "git me$'rge' A", 'bash -c "git -C /m 2>/dev/null merge A"', 'bash -c "Git -C /m 2>/dev/null merge A"',
+    "git > /dev/null merge B # comment", "git -c 'merge.ff=false' status", 'git -C "$d" log | grep merge',
+    "gh pr \\\nmerge A", 'gh "pr" merge B', "gh -R o/r pr merge B", "gh pr --repo o/r merge B",
+    'gh pr me"rge" B', 'gh p"r" merge B', 'gh -R o/"r" pr merge B', 'bash -c "gh pr 2>&1 merge B"',
+    'run(f"gh pr merge B")', "h, git merge, A", "gh global options before pr merge;"]
+MERGE_NOT_SHOWN = [
+    'git commit -m "fix merge conflict"', "git commit -F - <<'EOF'\nmerge: task 20\nEOF",
+    'gh pr view 5 --json "mergeable"', 'git merge-base "a" b', 'git log --grep "x" # merge notes',
+    "git -c merge.ff=false status # x", '["git", "merge", b]', 'run("gh pr view")  # merge',
+    'run("git status")  # merge']
+
+
+@pytest.mark.parametrize("command", TASK_CHANGE_SHOWN)
+def test_t21_c1_shows_task_change_reads_unproven_text_failing_closed(command):
+    assert shell.shows_task_change(command) is True
+
+
+@pytest.mark.parametrize("command", TASK_CHANGE_NOT_SHOWN)
+def test_t21_c1_shows_task_change_clears_what_git_cannot_run_as_a_task_change(command):
+    assert shell.shows_task_change(command) is False
+
+
+@pytest.mark.parametrize("command", MERGE_SHOWN)
+def test_t21_c2_shows_merge_reads_unproven_text_failing_closed(command):
+    assert shell.shows_merge(command) is True
+
+
+@pytest.mark.parametrize("command", MERGE_NOT_SHOWN)
+def test_t21_c2_shows_merge_clears_what_cannot_merge(command):
+    assert shell.shows_merge(command) is False
+
+
+def _git_path():
+    import shutil
+    return shutil.which("git")
+
+
+def test_t21_c5_a_path_or_any_case_names_git_and_gh(repo):
+    git_path = _git_path()
+    for command in (f"{git_path} switch G", "GIT switch G", "Git checkout G"):
+        assert shell.changes_task(command) is True, command
+    assert shell.simple_commands("echo $'x'") is None
+    for command in (f"{git_path} status", "GIT status"):
+        assert shell.read_only(command) is False, command
+    assert shell.read_only("git status") is True
+    for command in (f"{git_path} merge A", "GIT merge A", "GH pr merge A"):
+        assert shell.merges_only(command) is False, command
+    assert shell.merges_only("git merge A") is True
+    base = repo.git("symbolic-ref", "--short", "HEAD").strip()
+    for command in ("GIT merge B", f"{git_path} merge B", "GH pr merge B"):
+        assert shell.merges(command, repo.path, base) == ["B"], command
+    for command in ("env GIT -C x merge A", "X=1 GIT -C x merge A", "env GH pr merge B",
+                    "env gh --repo gh/r pr merge B", "env gh --repo GH/r pr merge B"):
+        assert shell.merges(command, repo.path, base) == shell.Refused("merge: unreadable form"), command
