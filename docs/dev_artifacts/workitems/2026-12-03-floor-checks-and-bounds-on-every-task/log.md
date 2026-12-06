@@ -2308,3 +2308,11 @@ answers: capped@2026-12-06 23:54+08:00
 Q: which operation settles Task 21's design cap?
 A (conductor): applied as the independent assessor proposed (note@2026-12-07 00:12+08:00): narrow, with its shape.md and plan.md edits and its checker changes. There's no owner approval step, per decision@2026-12-03 12:07+08:00 in the roadmap. No signed-off Requirements text changed, and the narrowing stays inside the owner's ruling on program names (decision@2026-12-06 20:23+08:00), which named git and gh only. The control is Task 21's tests-first proof and one review call over this revision.
 Closes: review@2026-12-06 22:48+08:00#R2, review@2026-12-06 23:54+08:00#N2
+
+## 2026-12-07 00:19+08:00 review design+plan — codex (fallback: no)
+Verdict: approved (2 warnings). Commit: f6a39565 (scope dbfc8351..f6a39565: the assessor's narrowing; the one review call after the cap).
+Stage: production
+- R1 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:507 — C8 omits C5's new simple_commands line (`echo $'x'` is None) from its greens; it already holds at 731798c1 (shell.py:83-84).
+- R2 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:507 — check_plan_mutants.py checked the unmutated prototype only for the kinds in EXPECTED; its shows_task_change and shows_merge claims bypassed that check. No false kill found.
+Summary: no scoped blockers. The changed contracts match proto15; the Limits and backlog examples match both 731798c1 and proto15. No unexpected release over the 2,476 generated calls and 4,896 more of the reviewer's; 93 text cases pass; 23 distinct mutations killed over 33 checks.
+Fixed by the conductor: R1, C5's simple_commands line added to C8's greens; R2, the checker now checks each shows_* claim on the unmutated prototype too (33 killed, 0 failing unmutated; plan-mutants-proto15.txt).
