@@ -480,8 +480,12 @@ modules: plugins/pd/floor/shell.py
 CommandReading:
 simple_commands(command) -> [[word]] | None   stdlib shlex (posix, punctuation_chars); splits on ; && || | & and
   newline. A backslash-newline outside single quotes is removed first, as bash joins the lines. None when shlex
-  fails, the text holds $( ` <( >( outside single quotes, $' or $" outside quotes (ANSI-C and locale quoting, which bash
-  reads differently: `git sw$"itch"` runs `git switch`; review R2 of the design+plan review after 8840784e), or an unquoted redirection operator token holds << (a heredoc or here-string). The script of `bash|sh|zsh -c <script>` and the words
+  fails, the text holds $( ` <( >( outside single quotes, $' outside quotes (ANSI-C quoting closes differently), or an
+  unquoted redirection operator token holds << (a heredoc or here-string). A $" outside quotes opens a double-quoted
+  string, as bash reads it without a message catalog: `git sw$"itch" x` is git, switch, x (probed 2026-12-06: bash
+  3.2.57 passes `<switch><x>` to a function named git; review R2 of the design+plan review after 8840784e). It
+  isn't unreadable: an unreadable call doesn't judge cd, pushd or popd (D6), so that reading released
+  `cd -; echo $"x" > f.txt` (R2 of the scoped re-review). The script of `bash|sh|zsh -c <script>` and the words
   after `eval` are read as commands too, recursively.
 joined(command) -> str                        the text with every backslash-newline removed; the text patterns
   below (and the guard's unreadable-call rule) search it, so a split word still matches.
@@ -665,7 +669,8 @@ Limits (decision@2026-12-04 09:06+08:00; narrowed at capped@2026-12-04 17:32+08:
     -lc and -ec; git aliases (`git -c alias.s=switch s`) and other git global-option forms beyond the documented
     readings; a program or subcommand word that an expansion produces (a variable, a glob, brace expansion, a
     substitution's output: `$g switch`, `git sw*`, `git me{r,}ge`), which neither the parser nor the text
-    backstops see;
+    backstops see; a $"…" that a message catalog the call's environment names (TEXTDOMAIN, TEXTDOMAINDIR)
+    translates to other words, read as its untranslated text;
     a merge into base through --git-dir or --work-tree from another checkout (checks.merge reads the directory from
     cwd and -C only); a call whose text isn't plain (quotes, a comment, a continuation, a tab or newline) and
     whose joined text shows_merge is refused whole, even when that text is a real merge (`git merge

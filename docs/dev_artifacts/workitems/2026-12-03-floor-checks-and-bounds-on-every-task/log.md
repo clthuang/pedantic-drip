@@ -2241,3 +2241,20 @@ Implications:
 - V15 also runs p12/differential.py.
 - The scoped re-review covers the three fixes and the edit that answers them.
 Premortem: the differential generator samples forms. A release outside its templates (another prefix, wrapper or spelling) could remain; Verify pass 12 re-runs it against the landed code, and QA probes beyond it.
+
+## 2026-12-06 23:04+08:00 review design — codex (fallback: no)
+Scoped re-review, cycle 1 of 3, of review@2026-12-06 22:48+08:00#R1-R3 and the edit that answered them (8840784e..510d7fd5).
+- R1 closed: the stop matches the contract. 720 probe combinations released nothing; the mutant fails both named cases.
+- R3 closed: 240 probe combinations of spelled task changes were refused; the mutant fails the mixed and lone cases.
+- R2 open: the reported input is closed, but making $"…" unreadable released `cd -; echo $"x" > f.txt` and `popd; echo $"x" > f.txt` (refused at 731798c1 and on proto11). An unreadable call doesn't judge cd, pushd or popd (D6, shape.md:254), and the differential generator had no directory commands.
+- N1 warning plan.md:493 — The prototype pointer attributed proto11's suite tally to the unfinished proto12 run.
+Closes: review@2026-12-06 22:48+08:00#R1, review@2026-12-06 22:48+08:00#R3
+Verified by the conductor: _mixes_task_change is true, true, false for both calls on 731798c1, proto11 and proto12. N1 is true: proto12-suite.log had no summary line.
+Answered in proto13 (p12/p12-patch11.py):
+- $"…" outside quotes opens a double-quoted string, as bash reads it without a message catalog, instead of being unreadable. Its calls parse as before, so cd stays judged, and `git sw$"itch"` reads as git switch.
+- A message catalog that translates $"…" to other words is a new Limit line.
+- differential.py gained cd, pushd and popd beside $"…" and $'…' data: 1,216 calls; proto12 24 releases, all directory commands; proto13 0.
+- Corpus verdicts are identical to proto12's (corpus-proto13.txt; 204 corpus commands hold $").
+- 32 mutants killed, including one reading $" as unreadable, which fails the new cd and popd cases (plan-mutants-proto13.txt). Hook outcomes: spelling-probe-proto13.txt.
+- N1: plan.md cites proto13's suite run, to be filled when it ends.
+- Not changed: `cd -; echo $'x' > f.txt` is allowed at 731798c1 already. It is D6's stated limit for an unreadable call, and this item doesn't widen it.
