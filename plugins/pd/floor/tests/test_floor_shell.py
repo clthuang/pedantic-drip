@@ -216,3 +216,46 @@ def test_t17_c5_other_branch_commands_change_no_task(command):
     (f"git branch -m {ALPHA} {BETA}", False), (f"git branch -m {BETA}", True)])
 def test_t17_c5_read_only_is_unchanged(command, expected):
     assert shell.read_only(command) is expected
+
+
+# ---- Task 18: words are counted, not parsed, in git symbolic-ref and git branch renames -----------
+
+SYMREF_TARGET = "refs/heads/workitem/2026-01-01-beta"
+
+
+@pytest.mark.parametrize("words", [
+    f"-m why HEAD {SYMREF_TARGET}", f"-mwhy HEAD {SYMREF_TARGET}", f"-qm why HEAD {SYMREF_TARGET}",
+    f"-qmwhy HEAD {SYMREF_TARGET}", f"-mq HEAD {SYMREF_TARGET}", f"-m -x HEAD {SYMREF_TARGET}",
+    f"HEAD {SYMREF_TARGET} -m why", f"-m why -- HEAD {SYMREF_TARGET}", "-m why HEAD"])
+def test_t18_c1_symbolic_ref_with_two_words_changes_the_task(words):
+    assert shell.changes_task(f"git symbolic-ref {words}") is True
+
+
+@pytest.mark.parametrize("command", [
+    f"git branch --sort refname -m {ALPHA} {BETA}", f"git branch --format x -m {BETA}"])
+def test_t18_c1_branch_rename_counts_option_values_as_words(command):
+    assert shell.changes_task(command) is True
+
+
+@pytest.mark.parametrize("command", [
+    "git symbolic-ref HEAD", "git symbolic-ref -q HEAD", "git branch --sort refname"])
+def test_t18_c1_reads_change_no_task(command):
+    assert shell.changes_task(command) is False
+
+
+@pytest.mark.parametrize("option", ["-d", "--delete", "--de", "--d", "-qd", "-dq"])
+def test_t18_c2_a_delete_option_makes_symbolic_ref_a_writer(option):
+    assert shell.read_only(f"git symbolic-ref {option} refs/remotes/origin/HEAD") is False
+
+
+@pytest.mark.parametrize("words", [
+    "-m why HEAD", f"-m why HEAD {SYMREF_TARGET}", "-md HEAD", "-mwhy HEAD"])
+def test_t18_c2_other_options_make_symbolic_ref_a_writer(words):
+    assert shell.read_only(f"git symbolic-ref {words}") is False
+
+
+@pytest.mark.parametrize("words", [
+    "HEAD", "-q HEAD", "--quiet HEAD", "--short HEAD", "--recurse HEAD", "--no-recurse HEAD",
+    "-q --short refs/remotes/origin/HEAD"])
+def test_t18_c2_the_reading_form_is_read_only(words):
+    assert shell.read_only(f"git symbolic-ref {words}") is True

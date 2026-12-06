@@ -529,3 +529,32 @@ def test_r1_a_case_variant_worktree_path_is_not_a_git_dir_and_reports_its_unobse
         pytest.skip("case-sensitive filesystem")
     r = write_call(f"{variant}/c.py", "x\n", repo.path)
     assert r.pre_exit == 2 and not r.ran and "guard failed" in r.pre_stderr, "reported, not discarded as a git dir"
+
+
+# ---- Task 18: words are counted, not parsed, in git symbolic-ref ---------------------------------
+
+def test_t18_c3_a_symbolic_ref_move_is_one_task_change(repo, home, make_record, bash_call):
+    put_record(repo, make_record)
+    repo.git("branch", "workitem/2026-01-01-gamma")
+    r = bash_call("git symbolic-ref -m why HEAD refs/heads/workitem/2026-01-01-gamma; echo x > f.txt", repo.path)
+    assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
+    assert repo.git("symbolic-ref", "--short", "HEAD").strip() == ALPHA_BRANCH
+    assert not (repo.path / "f.txt").exists()
+
+
+def test_t18_c3_a_lone_symbolic_ref_move_is_allowed(repo, home, make_record, bash_call):
+    put_record(repo, make_record)
+    repo.git("branch", "workitem/2026-01-01-gamma")
+    r = bash_call("git symbolic-ref -m why HEAD refs/heads/workitem/2026-01-01-gamma", repo.path)
+    assert r.pre_exit == 0 and r.ran
+    assert repo.git("symbolic-ref", "--short", "HEAD").strip() == "workitem/2026-01-01-gamma"
+
+
+def test_t18_c4_deleting_a_symbolic_ref_needs_a_task(repo, home, bash_call):
+    repo.git("switch", "-q", "main")
+    repo.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/heads/main")
+    r = bash_call("git symbolic-ref -d refs/remotes/origin/HEAD", repo.path)
+    assert r.pre_exit == 2 and "no active task" in r.pre_stderr and not r.ran
+    assert repo.git("symbolic-ref", "refs/remotes/origin/HEAD").strip() == "refs/heads/main"
+    r = bash_call("git symbolic-ref -q refs/remotes/origin/HEAD", repo.path)
+    assert r.pre_exit == 0 and r.ran
