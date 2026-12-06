@@ -2228,8 +2228,8 @@ Evidence:
 
 ## 2026-12-06 22:49+08:00 decision
 Q: Fix review@2026-12-06 22:48+08:00#R1, #R2 and #R3 on this PR now, or backlog any?
+A (conductor, on the user's behalf): fix all three now, in Task 21, and back the no-release invariant with a generated differential check.
 Owner's instruction (verbatim): "Review these issues holistically, assess their risks and implications. Then make a intelligent decision on if they are worth fixing now"
-A (conductor, on the owner's behalf, per that instruction): fix all three now, in Task 21, and back the no-release invariant with a generated differential check.
 Session: 7532aef4-05ce-47f6-8491-9e326e1062f9
 Stage: design (fifth reopen), first review pass
 Pros/cons:
