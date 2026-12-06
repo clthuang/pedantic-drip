@@ -2289,3 +2289,22 @@ Deferred:
 Follow-ups: none
 Decisions: none
 Assumptions: none
+
+## 2026-12-07 00:12+08:00 note
+**Independent assessment at the Task 21 design cap** (capped@2026-12-06 23:54+08:00) by Codex (codex-rescue, gpt-6-astra at xhigh), a fresh thread that neither wrote nor reviewed the design. It read the review entries from review@2026-12-06 22:48+08:00 on, the design's diff 8840784e..dbfc8351, the prototypes proto11-14 and their evidence, and 731798c1's code.
+- **Residue class:** replacing a partial shell reading is not monotone toward refusal: recognising more syntax can make the whole call unreadable, and an unreadable call skips the directory-command check. Cycles 1 and 2 showed this for $"; proto14 keeps the original reading and adds refusals, but the same defect remains in reading shells by any spelling. Contract drift remains beyond N2: three cycle-2 sentences described a context-blind string replacement as bash's reading.
+- **Found beyond N2:** `cd -; BASH -c 'echo $(true) > f.txt'` and `popd; /bin/SH -c 'echo $(true) > f.txt'` are refused at 731798c1 and allowed on proto14 (shell-proto14.py:108 recognises BASH, the nested script is unreadable, guard-proto14.py:245-246 then judges only shows_task_change). A matrix of directory commands beside a shell -c script, the shell spelled seven ways, adds 1,176 generated calls; proto14 releases 128 of them.
+- **Proposed operation:** narrow. Shell -c recursion keeps 731798c1's case-sensitive basename rule (shell._script_of keeps `os.path.basename(words[0]) in SHELLS`); git and gh keep any spelling. Restore N2's clause; describe D6's second judgment as the literal replacement it is, conservative and not bash's reading; remove `BASH -c "git switch G"` from C5; replace the shell mutant with its inverse; add the two directory calls and `git "sw$"itch G` (conservatively refused) to C3, and `simple_commands("echo $'x'") is None` to C5. The differential compares merges exactly and gains the matrix; the mutant checker dispatches merges_only to merges_only and checks each expectation on the unmutated prototype before crediting a kill.
+- **Re-derived by the conductor** on proto15 (p12/p12-patch13.py: proto14 with that one line; guard unchanged):
+  - The two directory calls are refused at 731798c1 and on proto15, and allowed on proto14.
+  - differential.py, 2,476 calls, merges compared exactly (a release is a base refusal that stops being one, or a head base reads that goes unread): proto15 0; proto11 140, proto12 188, proto13 146, proto14 128. Two proto15 calls change only their refusal's part, "another repository" to "unreadable form".
+  - Mutants: 33 killed, none failing on the unmutated prototype (plan-mutants-proto15.txt). Plan cases 93/93; named cases 89/89.
+  - Corpus: identical to proto14's except 4 commands that crashed with "repository lookup failed" while the proto15 suite created and removed repositories under the session's temp directory, re-run below.
+  - Hook probe at 731798c1: the two directory calls are refused; `git "sw$"itch -q G; echo x > f.txt` and `BASH -c 'git switch -q G'; echo x > f.txt` run.
+- **Left as at 731798c1:** `BASH -c 'git switch -q G'; echo x > f.txt` switches task on macOS's case-insensitive disk; a Limits line in shape.md and backlog 2026-12-07-floor-guard-read-shell-c.
+
+## 2026-12-07 00:12+08:00 decision
+answers: capped@2026-12-06 23:54+08:00
+Q: which operation settles Task 21's design cap?
+A (conductor): applied as the independent assessor proposed (note@2026-12-07 00:12+08:00): narrow, with its shape.md and plan.md edits and its checker changes. There's no owner approval step, per decision@2026-12-03 12:07+08:00 in the roadmap. No signed-off Requirements text changed, and the narrowing stays inside the owner's ruling on program names (decision@2026-12-06 20:23+08:00), which named git and gh only. The control is Task 21's tests-first proof and one review call over this revision.
+Closes: review@2026-12-06 22:48+08:00#R2, review@2026-12-06 23:54+08:00#N2
