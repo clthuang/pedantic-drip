@@ -2692,3 +2692,18 @@ Pros/cons: refusing the fragments would close the form at a cost of 3 corpus com
 Trade-off: the form runs until the backlog line lands.
 Implications: shape.md's D7 Rejected entry (3 commands); no case or code change.
 Premortem: the next review finds another spelling outside both readings and both Left outs; the cap then goes to the independent assessor, as the standing ruling has it.
+
+## 2026-12-07 19:32+08:00 review design+plan — codex (fallback: no)
+Verdict: changes requested (1 blocker). Commit: 06ce76fa (scope 69a19fb2..06ce76fa: the answer to review@2026-12-07 19:01+08:00; fix cycle 3 of 3).
+Stage: production
+- R11 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:665 — (carries #R9's class) the runner's second reading misses ANSI-C two ways: the fallback for a call that doesn't parse drops quoting before the `$'` check (`(true); echo merge | xargs -I X bash -c "\$'\\x67h' pr X <b>"` gives [] on proto6; proto6 shell.py:497 before :465), and an escaped marker one eval deeper (`xargs -I X bash -c "eval \\\$\\'\\\\x67h\\' pr X b"`) shows no contiguous `$'`. Both run `gh pr merge` (reproduced by the conductor against a fake gh, non-login bash).
+- R12 note docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:132 — V19 still says 1,484 Task 24 forms; the matrix is now 1,492 (differential14-proto6.txt).
+Summary: R10 resolved (fragment_cost.py: 8 hits, 5 already refused, 3 new); no release against proto5 or d087d058 over the generated calls, the Task 24 forms and the corpus; proto6 adds no corpus refusal beyond the 22. Hook, installed, standalone, mutant and suite results inspected as saved evidence.
+Closes: review@2026-12-07 19:01+08:00#R9, review@2026-12-07 19:01+08:00#R10
+
+## 2026-12-07 19:32+08:00 capped
+Deferred:
+- Task 24's design+plan review's open blocker after three fix cycles: review@2026-12-07 19:32+08:00#R11. The cycles: R1-R5 (5 findings) at ded3d8fe; R6-R8 (3 blockers) at eca98665; R9 (1 blocker) and R10 at 69a19fb2; R11 at 06ce76fa. The runner thread ran R1 -> R6 -> R9 -> R11: each answer read one more spelling of the runner's template (replace options in clusters, the quote-blind fallback, a second unquoting, ANSI-C), and the next review found a spelling one layer past it (data-built fragments, shell quoting, ANSI-C through the fallback or one eval deeper). The redirection and walk threads closed (R2 -> R7, R4 -> R8). Frozen in this commit before any reaction; an independent assessor proposes one operation, applied without the owner (decision@2026-12-03 12:07+08:00 in the roadmap).
+Follow-ups: none
+Decisions: none
+Assumptions: none
