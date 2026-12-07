@@ -750,3 +750,22 @@ def test_t21_c6_a_merge_spelled_by_case_is_read(repo, home, make_record, bash_ca
         r = bash_call(command, tree)
         assert r.pre_exit == 2 and said in r.pre_stderr and not r.ran, command
         assert repo.git("rev-parse", "main").strip() == head, command
+
+
+# ---- Task 22: gh api merges and gh's leading flags ----
+
+def test_t22_c4_a_gh_api_merge_is_refused_unreadable(repo, home, make_record, add_facts, fake_gh, bash_call):
+    tree = merge_setup(repo, make_record)
+    ran = home.path / "gh-ran"
+    q_lines = '\nmutation {\n  mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId }\n}'
+    for command in ("gh api -X PUT repos/o/r/pulls/5/merge", f"gh api graphql -f query='{q_lines}'",
+                    "gh -X PUT api repos/o/r/pulls/5/merge", f"gh pr --squash=true merge {ALPHA_BRANCH}"):
+        r = bash_call(command, tree)
+        assert r.pre_exit == 2 and "merge: unreadable form" in r.pre_stderr and not r.ran, command
+        assert not ran.exists(), command
+    r = bash_call("gh api repos/o/r/pulls/5 --jq .mergeable", tree)
+    assert r.pre_exit == 0 and r.ran, r.pre_stderr
+    assert len(ran.read_text().splitlines()) == 1
+    r = bash_call("gh api -X PUT repos/o/r/pulls/5/merge", repo.path)
+    assert r.pre_exit == 2 and "merge: unreadable form" in r.pre_stderr and not r.ran
+    assert len(ran.read_text().splitlines()) == 1
