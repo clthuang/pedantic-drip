@@ -16,9 +16,8 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 ## Now
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
-run in flight: implement-tasks session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Implementing Tasks 22 (refuse a `gh api` merge and a merge behind gh's leading flags) and 23 (a gap its session's lines can't place also counts against each task the session called into), after three design review cycles (the last approved at 3e3d185c). Next: record the run, Verify pass 13, Finish, re-push PR #53.
+Tasks 22 (refuse a `gh api` merge and a merge behind gh's leading flags) and 23 (a gap its session's lines can't place also counts against each task the session called into) are merged, proofs red-first then green. Next: Verify pass 13, Finish, re-push PR #53.
 
 ## Links
 
