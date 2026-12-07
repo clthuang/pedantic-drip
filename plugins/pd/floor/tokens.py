@@ -202,7 +202,12 @@ def _catch_up(path):
 def _open_gaps(task, store):
     points = [(i, f) for i, f in enumerate(store) if f["kind"] == "point"]
     with_usage = {p["session"] for _, p in points if task in p["tasks"]}
-    belongs = lambda g: g["task"] == task if g.get("task") else task == UNATTRIBUTED or g["session"] in with_usage
+    worked = {f["session"] for f in store if f["kind"] == "session_task" and f["task"] == task}
+    placed = {p["session"] for _, p in points if any(t != UNATTRIBUTED for t in p["tasks"])}
+    # a gap its session's own lines can't place may hold any of its usage: each task the session called into
+    belongs = lambda g: g["task"] == task if g.get("task") else (
+        task == UNATTRIBUTED or g["session"] in with_usage
+        or (g["session"] in worked and (g["from"] == "unknown" or g["session"] not in placed)))
     out = []
     for i, g in enumerate(store):
         if g["kind"] != "gap" or not belongs(g):

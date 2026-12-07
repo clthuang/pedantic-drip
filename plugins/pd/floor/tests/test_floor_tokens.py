@@ -359,3 +359,170 @@ def test_a_malformed_record_raises_with_the_section_and_is_not_rewritten(repo, h
         tokens.write_record(ref)
     assert err.value.section.split("\n") == C1_SECTION + ["- complete"]
     assert ref.record_path.read_text() == broken
+
+
+# ---- Task 23: a gap its session's lines can't place belongs to each task the session called into ----
+
+UNREADABLE = {"from": "unknown", "to": None, "reason": "unreadable"}
+
+
+def note(session, task):
+    return {"kind": "session_task", "session": session, "task": task}
+
+
+def test_t23_c1_a_session_task_fact_files_an_unknown_start_gap(repo, home, transcript, add_facts, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    repo.worktree(FRESH_BRANCH)
+    repo.worktree(OTHER_BRANCH)
+    tr.usage(FRESH_BRANCH, 5, 0, 0, 0, ts=at("10:00"))
+    tr.path.chmod(0o000)
+    add_facts(repo, note("s1", FRESH), note("s1", FRESH))  # a duplicate, as two first calls at once can write
+    try:
+        assert tokens.token_use(FRESH)["gaps"] == [UNREADABLE]
+        assert tokens.token_use(OTHER)["gaps"] == []
+    finally:
+        tr.path.chmod(0o600)
+    use = tokens.token_use(FRESH)
+    assert (use["total"], use["gaps"]) == (5, [])
+
+
+def test_t23_c2_a_gap_a_usage_line_places_keeps_to_it(repo, home, transcript, add_facts, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    repo.worktree(FRESH_BRANCH)
+    repo.worktree(OTHER_BRANCH)
+    tr.usage(FRESH_BRANCH, 1, 0, 0, 0, ts=at("09:00")).raw("not json")
+    tr.usage(FRESH_BRANCH, 2, 0, 0, 0, ts=at("09:02"))
+    add_facts(repo, note("s1", FRESH), note("s1", OTHER))
+    assert tokens.token_use(FRESH)["gaps"] == [gap(at("09:00"), at("09:00"), "unparsable line")]
+    assert tokens.token_use(OTHER)["gaps"] == []
+
+
+def test_t23_c3_an_unreadable_gap_a_usage_line_places_keeps_to_it(repo, home, transcript, add_facts, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    repo.worktree(FRESH_BRANCH)
+    repo.worktree(OTHER_BRANCH)
+    tr.usage(FRESH_BRANCH, 1, 0, 0, 0, ts=at("09:00"))
+    assert tokens.token_use(FRESH)["total"] == 1
+    tr.usage(FRESH_BRANCH, 2, 0, 0, 0, ts=at("09:05"))
+    tr.path.chmod(0o000)
+    add_facts(repo, note("s1", OTHER))
+    try:
+        assert tokens.token_use(FRESH)["gaps"] == [{"from": at("09:00"), "to": None, "reason": "unreadable"}]
+        assert tokens.token_use(OTHER)["gaps"] == []
+    finally:
+        tr.path.chmod(0o600)
+
+
+def test_t23_c4_an_unparsable_first_line_reaches_the_session_tasks(repo, home, transcript, add_facts, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    repo.worktree(FRESH_BRANCH)
+    repo.worktree(OTHER_BRANCH)
+    tr.raw("not json")
+    tr.usage(FRESH_BRANCH, 2, 0, 0, 0, ts=at("09:02"))
+    add_facts(repo, note("s1", OTHER))
+    assert tokens.token_use(FRESH)["gaps"] == [{"from": "unknown", "to": None, "reason": "unparsable line"}]
+    assert tokens.token_use(OTHER)["gaps"] == [{"from": "unknown", "to": None, "reason": "unparsable line"}]
+
+
+def test_t23_c5_a_transcript_read_later_stays_incomplete(repo, home, transcript, add_facts, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    repo.worktree(FRESH_BRANCH)
+    tr.raw("not json")
+    tr.path.chmod(0o000)
+    add_facts(repo, note("s1", FRESH))
+    try:
+        assert tokens.token_use(FRESH)["gaps"] == [UNREADABLE]
+    finally:
+        tr.path.chmod(0o600)
+    use = tokens.token_use(FRESH)
+    assert (use["total"], use["gaps"]) == (0, [{"from": "unknown", "to": None, "reason": "unparsable line"}])
+
+
+def test_t23_c6_a_gap_no_usage_line_places_reaches_the_session_tasks(repo, home, transcript, add_facts, monkeypatch):
+    for session, first in (("s1", lambda tr: tr.raw(json.dumps({"type": "user", "message": {"content": "hi"}, "timestamp": at("09:00")}))),
+                           ("s2", lambda tr: tr.usage("worktree-x", 1, 0, 0, 0, ts=at("09:00")))):
+        tr = transcript(session)
+        register(repo, monkeypatch, tr, session=session)
+        first(tr)
+        tr.raw("not json")
+    repo.worktree(FRESH_BRANCH)
+    repo.worktree(OTHER_BRANCH)
+    add_facts(repo, note("s1", FRESH), note("s2", FRESH))
+    assert tokens.token_use(FRESH)["gaps"] == [{"from": at("09:00"), "to": at("09:00"), "reason": "unparsable line"}] * 2
+    assert tokens.token_use(OTHER)["gaps"] == []
+
+
+def test_t23_c7_a_gap_on_another_tasks_branch_keeps_to_that_task(repo, home, transcript, add_facts, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    repo.worktree(FRESH_BRANCH)
+    repo.worktree(OTHER_BRANCH)
+    tr.usage(OTHER_BRANCH, 1, 0, 0, 0, ts=at("09:00"))
+    tr.raw("not json")
+    add_facts(repo, note("s1", FRESH))
+    assert tokens.token_use(FRESH)["gaps"] == []
+    assert tokens.token_use(OTHER)["gaps"] == [{"from": at("09:00"), "to": at("09:00"), "reason": "unparsable line"}]
+
+
+def test_t23_c8_a_register_fallback_gap_keeps_to_its_usage_tasks(repo, home, transcript, add_facts, monkeypatch):
+    register(repo, monkeypatch, transcript("s0"), session="s0")  # the first append, store up
+    repo.worktree(FRESH_BRANCH)
+    repo.worktree(OTHER_BRANCH)
+    tr = transcript()
+    home.store_down()
+    register(repo, monkeypatch, tr)
+    home.store_up()
+    tr.usage(FRESH_BRANCH, 5, 0, 0, 0, ts=at("10:00"))
+    tr.path.chmod(0o000)
+    add_facts(repo, note("s1", FRESH))
+    try:
+        assert tokens.token_use(FRESH)["gaps"] == [UNREADABLE]
+        assert [g["reason"] for g in tokens.token_use(tokens.UNATTRIBUTED)["gaps"]].count("store unreadable") == 1
+        assert tokens.token_use(OTHER)["gaps"] == []
+    finally:
+        tr.path.chmod(0o600)
+    use = tokens.token_use(FRESH)
+    assert (use["total"], use["gaps"]) == (5, [])
+
+
+def test_t23_c9_an_open_discovery_gap_reaches_the_session_tasks(repo, home, transcript, add_facts, monkeypatch):
+    tr = transcript()
+    register(repo, monkeypatch, tr)
+    repo.worktree(FRESH_BRANCH)
+    repo.worktree(OTHER_BRANCH)
+    tr.usage(OTHER_BRANCH, 1, 0, 0, 0, ts=at("10:00"))
+    subagents = tr.agent("a1").path.parent
+    add_facts(repo, note("s1", FRESH))
+    subagents.chmod(0o000)
+    try:
+        assert tokens.token_use(FRESH)["gaps"] == [UNREADABLE]
+        assert tokens.token_use(OTHER)["gaps"] == [UNREADABLE]
+    finally:
+        subagents.chmod(0o755)
+
+
+def test_t23_c10_a_session_with_no_session_task_stays_unattributed(repo, home, transcript, add_facts, monkeypatch):
+    never = transcript("s0")
+    register(repo, monkeypatch, never, session="s0")
+    never.path.unlink(missing_ok=True)
+    silent = transcript("s2")
+    register(repo, monkeypatch, silent, session="s2")
+    repo.worktree(FRESH_BRANCH)
+    silent.usage(FRESH_BRANCH, 7, 0, 0, 0, ts=at("09:30"))
+    silent.path.chmod(0o000)
+    tr = transcript("s1")
+    register(repo, monkeypatch, tr, session="s1")
+    tr.usage(FRESH_BRANCH, 2, 0, 0, 0, ts=at("10:00"))
+    add_facts(repo, note("s1", FRESH))
+    try:
+        use = tokens.token_use(FRESH)
+        assert (use["total"], use["gaps"]) == (2, [])
+        assert tokens.token_use(tokens.UNATTRIBUTED)["gaps"].count(UNREADABLE) == 2
+    finally:
+        silent.path.chmod(0o600)
+
