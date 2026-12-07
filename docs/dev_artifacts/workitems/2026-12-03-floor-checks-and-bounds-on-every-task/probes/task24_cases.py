@@ -58,10 +58,12 @@ C1 += [f"{sh} 'echo pr merge {B} | xargs gh'" for sh in ("ksh -c", "dash -c", "c
 C1 += [f"echo x | xargs git log -i {B}", "echo x | xargs grep -l gh", "echo xargs gh", "echo x | xargs /usr/local/bin/ZSH"]
 # ANSI-C after xargs in a call that doesn't parse (note@2026-12-08 00:05+08:00, decision@2026-12-08 00:05+08:00): the text runs read as written too
 C1 += [f"echo pr merge {B} | xargs $'\\x67h'", f"echo merge | xargs -I X $'\\x67h' pr X {B}", 'eval "echo pr merge ' + B + ' | xargs \\$\'\\\\x67h\'"']
+# the xargs name and the $' mark in one reading, a redirection ending a word (review@2026-12-08 00:27+08:00#R1, #R2; decision@2026-12-08 00:44+08:00)
+C1 += [f"echo pr merge {B} | 'xargs' $'\\x67h'", f"echo pr merge {B} | x''args $'\\x67h'", f"ksh -c 'echo pr merge {B} | /usr/bin/xargs<&0 gh'"]
 C2_RUN = ["git ls-files | xargs git add", "git ls-files | xargs wc -l", "echo 5 | xargs gh pr view", "git ls-files | xargs grep -l merge",
           "git diff --name-only | xargs git checkout --", "echo x | xargs echo", "find . -name x -exec rm {} +",
           "echo x | xargs printf -c", "echo x | xargs ssh -c aes128-ctr host true",
-          "echo x | xargs zshrc", "git commit -m 'use xargs git add'",
+          "echo x | xargs zshrc", "git commit -m 'use xargs git add'", "echo b | xargs git branch -d 2>&1 | cat", "grep -v 'x$' f | xargs echo",
           f"parallel git ::: merge {B}", "find merge -exec git {} +"]  # the last two: d087d058's outcome, outside the xargs rule
 C2_REFUSED = f"echo {B} | xargs git merge"
 C6 = [

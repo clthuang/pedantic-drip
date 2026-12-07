@@ -2815,3 +2815,17 @@ Two of prototype 11's mutants fail no case (agent_sandbox/2026-12-07/2026-12-03-
 ## 2026-12-08 00:05+08:00 decision
 Q: Hard stop: one more spelling gets past Task 24's xargs rule (note@2026-12-08 00:05+08:00: `echo pr merge b | xargs $'\x67h'` runs gh pr merge b; the fallback's text runs drop the $ before a quote): fix it with prototype 12 (each text run also read as written; 29 corpus refusals), leave it as a stated limit, or stop?
 A (user, verbatim): "Fix it (Recommended)"
+
+## 2026-12-08 00:27+08:00 review design+plan Task 24 — codex (scoped re-review, gpt-6-astra xhigh)
+Verdict: changes requested (2 blocker, 2 warning, 1 note). Commit: badddee3. Stage: production. Scope: the edits cb7ce3d5..badddee3 (calvin's two cycles, decision@2026-12-07 23:43+08:00, decision@2026-12-08 00:05+08:00); C11 and V19's counts excluded.
+- R1 blocker shape.md:685 — `echo pr merge b | 'xargs' $'\x67h'` (and `x''args`) gives [] on proto12: the quote-blind run loses the $' mark and the as-written run doesn't name xargs, so no one reading holds both.
+- R2 blocker shape.md:668 — `ksh -c 'echo pr merge b | /usr/bin/xargs<&0 gh'` gives [] on proto12: the text runs split at whitespace only, so `/usr/bin/xargs<&0` names no xargs.
+- R3 warning shape.md:692 — not every value letter's rest is refused: `xargs -EI` sets the end-of-file string to I and exits 0.
+- R4 warning shape.md:750 — _parse's order: the nested scripts' commands follow both outer readings (`eval echo a 2 >/dev/null; echo c`).
+- R5 note log.md:2801 — row 21's answer wrongly said 18 had no measurement.
+Summary: the authoritative lists match the prototype's tests (68, 1, 13, 7); all C1 forms give [] at d087d058; corpus 24/28/29 reproduce.
+Verified by the conductor: R1 and R2 each run `gh pr merge b` under fake gh (non-login bash, which runs ksh's script too), and proto12's merges gives [] for each; `echo hello | /usr/bin/xargs -EI /usr/bin/printf '<%s>\n'` prints <hello> and exits 0; proto12's simple_commands gives R4's order; R5 is corrected in calvin's cycle-2 entry. R1 and R2 are one class: in the text runs the xargs name and the $' mark are judged in different readings, and a redirection joined to a word hides it. Prototype 13 (agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p14/p14-patch13.py over proto12): in each text run a redirection character ends a word, and the quote-blind reading keeps each $' mark as a word where it stood. It refuses R1's two forms, R2's and its `>/dev/null` and dash variants; `git ls-files | xargs git add`, `echo $'a' | xargs echo` and `echo x | xargs echo 2>/dev/null` run; Task 24's 89 cases pass; the corpus goes from 29 to 27 (the 2 `xargs git branch -d 2>&1` false matches go, as `2>` no longer reads as a word). Per log.md:2743, a spelling the signature misses goes to the owner.
+
+## 2026-12-08 00:44+08:00 decision
+Q: Hard stop: the scoped re-review found 2 more spellings past Task 24's xargs rule (review@2026-12-08 00:27+08:00#R1, #R2: `echo pr merge b | 'xargs' $'\x67h'`, `ksh -c 'echo pr merge b | /usr/bin/xargs<&0 gh'`), one class: adopt prototype 13 (a redirection character ends a word in the text runs; each $' mark kept where it stood; 27 corpus refusals; a further miss goes to the independent assessor's one operation, not to the owner), keep them as stated limits, or stop?
+A (user, verbatim): "Adopt prototype 13 (Recommended)"
