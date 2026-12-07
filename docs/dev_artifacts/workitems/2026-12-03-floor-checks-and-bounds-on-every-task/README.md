@@ -17,7 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Back in design for the fourth security review's S9-S11. Task 24's design+plan review capped after three fix cycles (capped@2026-12-07 19:32+08:00, R11 open); the independent assessor's narrowing is applied (xargs only; a shell -c script xargs starts is refused whatever it holds; prototype 7, 17 corpus refusals). The control review (review@2026-12-07 21:08+08:00) found R1, a -c option spelling the shell rule missed; prototype 8 widens the option and shell patterns. Next: one scoped re-review of that fix, then implement, Verify pass 14, the security re-check, Finish, re-push PR #53.
+Back in design for the fourth security review's S9-S11. Task 24's design+plan review capped after three fix cycles (capped@2026-12-07 19:32+08:00, R11 open); the independent assessor's narrowing is applied (xargs only; a shell -c script xargs starts is refused whatever it holds; prototype 7, 17 corpus refusals). The control review (review@2026-12-07 21:08+08:00) found R1, a -c option spelling the shell rule missed; prototype 8 widens the option and shell patterns. Its re-review found R2 (ksh --c=1); by the owner's ruling, prototype 9 counts -- options too. Next: one scoped re-review of R2's fix, then implement, Verify pass 14, the security re-check, Finish, re-push PR #53.
 
 ## Links
 
