@@ -17,7 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Back in design for the fourth security review's S9-S11. Task 24's design+plan review capped after three fix cycles (capped@2026-12-07 19:32+08:00, R11 open); the independent assessor's narrowing is applied (xargs only; a shell -c script xargs starts is refused whatever it holds; prototype 7, 17 corpus refusals). The control review (review@2026-12-07 21:08+08:00) found R1, a -c option spelling the shell rule missed; prototype 8 widens the option and shell patterns. Its re-reviews found R2 (ksh --c=1) and R3 (ksh -o c, and options from xargs's data); by the owner's rulings, prototype 10 refuses any shell named after xargs (24 corpus refusals). Next: one scoped re-review of R3's fix, then implement, Verify pass 14, the security re-check, Finish, re-push PR #53.
+Back in design for the fourth security review's S9-S11. Task 24's rule: xargs only (the assessor's narrowing at capped@2026-12-07 19:32+08:00); any shell named after xargs refused (decision@2026-12-07 23:05+08:00; approved at review@2026-12-07 23:34+08:00). Calvin's cycle on Task 24 (30 rows, 7 blockers) is answered; its row 23 found an xargs inside a script no reading parses, and by the owner's ruling (decision@2026-12-07 23:43+08:00) prototype 11 also searches the call's text read quote-blind. Next: calvin's scoped cycle 2 and a scoped re-review of patch 11, then implement, Verify pass 14, the security re-check, Finish, re-push PR #53.
 
 ## Links
 
