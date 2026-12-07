@@ -271,6 +271,7 @@ flowchart LR
   - **A merge a runner completes from data is refused as an unreadable form** (the owner's ruling at decision@2026-12-07 13:32+08:00, answering review@2026-12-07 13:03+08:00#S9): xargs, parallel and find's -exec family run a command partly built from data (stdin, a replace string, a found path), so `echo pr merge <b> | xargs gh` and `echo gh | xargs -I X X pr merge <b>` merge though no command's own words show a merge (both ran at d087d058: `agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/security/test_sec4_hook_probe.py`). The runner rule (`shell.py`'s contract) judges what the runner can complete: after parallel, an -exec or an xargs replace option any later word may be data, so a git, gh or merge word after the runner refuses; after a plain xargs data only follows the written words, so a git or gh after it refuses unless a plain subcommand other than merge or pr merge follows it, and `xargs git add` and `xargs gh pr view` run.
     - **Rejected: a runner beside git, gh or the word merge anywhere in its command, or anywhere in a call that doesn't parse** (prototype 1): it newly refuses 142 of the 15,092 corpus commands, most of them calls that don't parse (a substitution or heredoc elsewhere) where the runner runs `git add` or `parallel` is a word of prose. The runner rule refuses 22: 15 `xargs -I… git …`, 2 `-exec git`, 4 `parallel` beside git or merge, and 1 plain `xargs` before a git whose subcommand it can't read (`agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p14/differential14-proto1.txt`, `differential14-proto3.txt`, `newly22.py`).
     - **Rejected: reading the command a runner builds,** which takes its stdin or the filesystem.
+    - **Rejected: exempting a replace runner whose program and subcommand words are fixed** (`git ls-files | xargs -I X git add X`, `find . -type d -exec git -C {} status --short \;`; review@2026-12-07 16:26+08:00#R5): a replace string may sit inside any word (`Xh`, `sw{}`), so telling fixed words from data takes each runner's option grammar (-I, -i and -J with their attached and clustered forms, --replace=, parallel's {}, {.} and {1}). That parser would release at most 21 of the 22 corpus refusals (0.14% of 15,092 commands), and each has a form that runs (`git ls-files -z | xargs -0 git add`, a plain xargs).
   - **Rejected:**
     - **Resolving a number through `gh pr view`:** a network call in every merge, and a second output format to probe.
     - **Catching every way to move commits onto the base branch:** pd merges through PRs (CLAUDE.md "Branches merge to main through PRs").
@@ -655,10 +656,12 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
     subcommands, not merges (qa@2026-12-03 23:56+08:00#Q2).
     A runner completes the command after it from data (D7). Before the per-command count, each simple command of
     the call, the parsed scripts of -c and eval included (when that reading fails: each run of the joined text
-    between |, ;, &, (, ) and newlines outside quotes, its quotes and backslashes dropped, split at whitespace), is
+    between |, ;, &, (, ) and newlines outside quotes, and each run between them quoted or not (`(true); bash -c
+    'echo pr merge b|xargs gh'`, review@2026-12-07 16:26+08:00#R1), its quotes and backslashes dropped, split at whitespace), is
     searched for a word naming xargs or parallel (_named) or one of find's -exec, -execdir, -ok and -okdir. The
     words after it -> Refused("merge: unreadable form") when, after parallel, an -exec or an xargs replace option
-    (a later word starting -I, -i or -J, or --replace), they hold a git or gh word (_PROGRAM) or the word merge;
+    (a later word starting -I, -i or -J, alone or after xargs's flag options 0, o, p, r, t and x as in `-tI`,
+    or --replace; review@2026-12-07 16:26+08:00#R1), they hold a git or gh word (_PROGRAM) or the word merge;
     after a plain xargs, when a git or gh word among them reads (_plain_subcommand, as the fail-closed rule reads)
     as no subcommand, an unreadable one or a start of merge or pr merge. Left out: a runner fed data the call's
     text doesn't show whole (a file, another command's transformed output: `tr -d @ < f | xargs env`), as a word
@@ -696,17 +699,18 @@ Limits (decision@2026-12-04 09:06+08:00; narrowed at capped@2026-12-04 17:32+08:
       other operators: ( ) << <<< <<-
     A token containing < or > is eligible for the harmless-target exemption only when its split consists
     of zero or more listed separators followed by exactly one listed redirection. This includes ;> and |>.
-    The redirection consumes its following target word. A word of one ASCII digit touching the redirection
-    (outside quotes, at a word start) names a descriptor and is set aside (`2>f`); any other word before it
-    stays a word: spaced, quoted or escaped, longer (`12>f`), or before &> (`1&>f`), so `gh pr merge 12 >/dev/null`
-    reads PR 12 and is refused by number (review@2026-12-07 13:03+08:00#S10). Probed 2026-12-07 with a function
-    printing its arguments: bash 3.2.57 and zsh 5.9 pass the digit of `f a 12 >x`, `f a "2">x` and `f a \2>x` and
-    set aside the one of `f a 2>x`; bash sets aside the 12 of `f a 12>x` and zsh passes it; bash passes the 1 of
-    `f a 1&>x` and zsh sets it aside. Where they disagree the word is kept: a number gh would merge by is refused,
-    and a cd keeping the word reads ./N, where the shell that sets it aside goes HOME, outside every task's tree.
-    Keeping the word releases only a cd HEAD read with no argument: with ./2 in the call's tree,
-    `cd 2 >/dev/null; echo x > f.txt` runs, as both shells enter ./2
-    (`agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p14/test_p14_hook_probe.py`).
+    The redirection consumes its following target word. A digit word just before the redirection is read two
+    ways. d087d058's reading sets aside every all-digit word there. The shells' reading sets aside only one ASCII
+    digit outside quotes that begins its word after an unescaped separator, touches the redirection and is no >& or
+    <& target (`2>f`; in `2>&1>f` the 1 is the duplication's, review@2026-12-07 16:26+08:00#R4); any other word stays a word: spaced,
+    quoted or escaped (`a\ 2>f` passes `a 2`, review@2026-12-07 16:26+08:00#R3), longer (`12>f`), or before &> (`1&>f`). Probed
+    2026-12-07 with a function printing its arguments: bash 3.2.57 and zsh 5.9 pass the digit of `f a 12 >x`,
+    `f a "2">x` and `f a \2>x` and set aside the one of `f a 2>x`; bash sets aside the 12 of `f a 12>x` and zsh
+    passes it; bash passes the 1 of `f a 1&>x` and zsh sets it aside. Where the two readings differ, _parse returns
+    the simple commands of both, d087d058's first, so every refusal either reading makes stands and an exemption
+    needs both: `gh pr merge 12 >/dev/null` reads PR 12 and is refused by number (review@2026-12-07 13:03+08:00#S10),
+    and `git branch -m 1 >/dev/null` and `cd 2 >/dev/null; echo x > f.txt` stay refused as at d087d058
+    (review@2026-12-07 16:26+08:00#R2). Replacing d087d058's reading with the shells' released both (prototype 3: agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p14/probe_r1_r5.py).
     A literal /dev/null is harmless; descriptor-duplication
     or close forms, >& and <& followed by ASCII digits 0-9 or -, also count as harmless.
     Every other operator-only token containing < or > is potentially writing: a following /dev/null does
@@ -887,7 +891,7 @@ Written as if the item had already failed.
 | **Bash edits attributed to the wrong agent** when two agents write in one tree during one call (D5) | B4's last edit, B5's executors | implement-tasks gives each task its own worktree (CLAUDE.md, "Worktree directory") | one snapshot per tree; a fixture with two trees keeps their edits apart |
 | **Done can't finish** because a check command runs past the Bash tool's limit | B4 for long batteries | the Bash tool's foreground maximum is 600000 ms (its tool description) | `pd-floor done` runs as an ordinary process, so `run_in_background` and the owner's terminal both work |
 | **A merge passes unchecked** through a form `shell.merges` doesn't read (D7) | B6 | the forms left out are listed in `shell.py`'s contract | merge-looking text in an unread form is refused; fixtures for each form read, and for `bash -c "gh pr merge x"`, `gh pr merge 42`, `gh -R o/r pr merge b`, `gh api -X PUT repos/o/r/pulls/5/merge`, `gh -X PUT api repos/o/r/pulls/5/merge` and `gh pr --squash=true merge b` refused |
-| **A merge passes unchecked** because a runner or a dropped word supplies what no reading sees (D7; the Redirection boundary) | B6 | security review 4: `echo pr merge <b> \| xargs gh` and `gh pr merge 12 >/dev/null` ran at d087d058 (review@2026-12-07 13:03+08:00#S9, #S10; `agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/security/test_sec4_hook_probe.py`) | the runner rule and the one-digit descriptor reading; fixtures for each runner form, both shells' descriptor forms and the forms left to run |
+| **A merge passes unchecked** because a runner or a dropped word supplies what no reading sees (D7; the Redirection boundary) | B6 | security review 4: `echo pr merge <b> \| xargs gh` and `gh pr merge 12 >/dev/null` ran at d087d058 (review@2026-12-07 13:03+08:00#S9, #S10; `agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/security/test_sec4_hook_probe.py`) | the runner rule, and both readings of a digit word before a redirection, so no refusal of d087d058's is lost; fixtures for each runner form, both shells' descriptor forms, the refusals d087d058 kept (review@2026-12-07 16:26+08:00#R2) and the forms left to run |
 | **A task change runs a configured hook beside another tree's cd** (D6's companions) | B3 | `cd <gamma>; git -c core.hooksPath=<h> switch side` wrote at d087d058 (review@2026-12-07 13:03+08:00#S11) | a global other than -C and the read-safe ones keeps the task change a companion; a fixture asserts the refusal and that the hook didn't run |
 | **A task reads complete though its session's transcript was unreadable** (D9's session_task rule broke) | B10's incomplete flag | eed0d7c0's rule left alpha complete after a refused `gh pr merge workitem/<beta>` and after a record-only edit (review@2026-12-07 03:10+08:00#R2, #R3; `p13/q2-probe4-base-proto18.txt`); proto20 left a task complete once R9's transcript, unreadable and then readable, was read (review@2026-12-07 08:58+08:00#R9) | Task 23's cases: a read-only call, a refused cross-task merge and a record-only edit each leave the active task incomplete; a gap no usage line places, R9's included, reaches the session's tasks (C5, C6); a gap a usage line places stays on its usage tasks; a session that never calls stays "unattributed" |
 | **A task stays incomplete for good** after a session that called into it loses its subagent directory (D9's discovery recovery is left out) | B10's incomplete flag on that task | Task 15's ruling: a discovery gap never closes (D9); proto21 files it under the task the session called into (`p13/task22-23-cases-base-proto19-proto21.txt`, Task 23 C9) | the session_task rule adds only the tasks the session called into, never every task (rejected in D9); the usage-line rule still gives it to the tasks the session's usage lines name (review@2026-12-07 08:58+08:00#R10); Task 23 C9 pins both |

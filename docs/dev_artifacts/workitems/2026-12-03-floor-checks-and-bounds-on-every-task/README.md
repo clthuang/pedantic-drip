@@ -17,7 +17,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 goal: 2026-12-03-floor-checks-and-bounds-on-every-task target finish session 7532aef4-05ce-47f6-8491-9e326e1062f9
 
-Back in design for the fourth security review's S9-S11. Task 24 is designed (shape.md D6, D7, the merges contract's runner rule, the Redirection boundary's one-digit descriptor) and planned (plan.md Wave 20, Verify pass 14). Next: the design+plan review call, then implement, Verify pass 14, the security re-check, Finish, re-push PR #53.
+Back in design for the fourth security review's S9-S11. Task 24's design+plan review (review@2026-12-07 16:26+08:00) found R1-R4; fix cycle 1 answers them (prototype 4: both readings of a digit word before a redirection, clustered xargs replace options, a quote-blind fallback split). Next: the scoped re-review, then implement, Verify pass 14, the security re-check, Finish, re-push PR #53.
 
 ## Links
 
