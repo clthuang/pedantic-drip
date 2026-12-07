@@ -2480,3 +2480,36 @@ A (user, verbatim): "Continue (Recommended)"
 
 ## 2026-12-07 08:41+08:00 note
 proto20's whole floor suite (Task 23 C12's q34 change applied): 1 failed, 955 passed; the one failure is test_floor_installed_pd.py::test_c1_hooks_json_registers_what_settings_prints, which needs README_FOR_DEV.md, absent from the copy (agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p13/proto20-suite.log).
+
+## 2026-12-07 08:58+08:00 review design+plan — codex (fallback: no)
+Verdict: changes requested (1 blocker, 1 warning). Commit: 02aaa9f9 (scope 1bee8471..02aaa9f9: the answer to review@2026-12-07 07:50+08:00 and its review-2; fix cycle 2 of 3).
+Stage: production
+- R9 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:473 — the narrowed reason rule can mark an incomplete task complete without recovering its missing usage: a transcript holding only `not json`, unreadable and then readable, leaves FRESH with total 0 and no gap on proto20 (proto19 keeps the unparsable gap); tokens.py:136 and :175 append the replacement gap and the advancing point, the original "unreadable" gap closes, and the narrowed rule excludes its replacement, contrary to B10 (shape.md:118). Task 23 C1 tests only a valid recovery; C4 starts readable.
+- R10 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:864 — the discovery risk row cites C4 (now the unparsable first line; discovery is C6) and says the gap reaches only the tasks the session called into, though C6 gives OTHER the gap through its usage line.
+Summary: R7, R8 and calvin's rows 10 and 40 resolved in their scenarios; in-memory checks matched Task 23 C1-C7 and 1,944 attribution combinations before the recovery counterexample; failure and green lists agree with source and saved evidence; filesystem suites not re-run.
+Closes: review@2026-12-07 07:50+08:00#R7, review@2026-12-07 07:50+08:00#R8
+Fixed by the conductor (this commit; prototype proto21 = p13/p13-patch6.py on HEAD):
+- R9: reproduced on proto20 (p13/task22-23-cases-base-proto19-proto20.txt: the read-later case fails on proto20, passes on proto19). Fixed as a class, not an instance: probe (a) on proto19 (p13/class-probe-proto19.txt) gives the same complete-with-nothing-recovered result when a timestamped user line comes before `not json`, a known start that proto19's unknown-start rule misses. The rule is now one clause: a gap with no task also reaches its session's session_task tasks when its from is "unknown" or no usage line of its session names a task (shape.md D9 and the Readout; decision below). Task 23 gains C5 (R9's transcript read later), C6 (a user line, or only an unattributed usage line, before the unparsable line) and C7 (a usage line on another task's branch places the gap there: D9's known limit, probe b); C4 now expects the unparsable first line on the session's tasks. On proto21 all 20 Task 22/23 cases pass; on HEAD the 14 planned ones fail; nine floor mutants and 17 shell claims are all killed (p13/plan-mutants23-proto21.txt), including proto19's and proto20's rules as mutants.
+  A sweep of 1,674 combinations on proto21 (p13/test_p13_class_sweep.py, class-sweep-proto21.txt: up to three lines of user, FRESH, OTHER and unattributed usage, `not json` and an unfinished last line; readable, unreadable then readable, never readable; session_task facts for FRESH, OTHER or both) finds no task with a session_task fact reading complete while uncounted content has no usage line naming a task, no gap on a task with neither a fact nor a usage line, and no undercount without a gap. It leaves D9's known limit: 152 cases where a usage line naming another task places the gap, and 162 where a never-readable transcript's usage lines name a task the session never called into.
+- R10: the risk row cites C9 (the renumbered discovery case) and says the session_task rule adds only the tasks the session called into, while the usage-line rule still gives the gap to the tasks its usage lines name.
+
+## 2026-12-07 08:58+08:00 decision
+Q: After R9, keep calvin row 40's narrowing (only "unreadable" gaps from an unknown start) or widen the rule?
+A (conductor, on the user's behalf): widen it to every gap its session's own usage lines can't place (from "unknown", or no usage line of the session names a task); the narrowing moves to D9's Rejected list.
+Session: 7532aef4-05ce-47f6-8491-9e326e1062f9
+Stage: design (fix cycle 2 of 3 on Task 23)
+Pros/cons: widening closes R9's class (a task reading complete with none of its usage recovered) and probe (a)'s known-start twin; it reverses the 07:50 narrowing, so an unparsable first line again reaches a task the session calls into later (row 40's case), which reads incomplete for good.
+Trade-off: a wrongly incomplete task over a wrongly complete one: B10 and the owner's ruling (decision@2026-12-07 02:11+08:00) fail toward incomplete.
+Implications: Task 23 has 15 cases and nine mutants; shape.md's D9, Readout, Left-out and two risk rows change; nothing in Task 22 changes.
+Premortem: if cycle 3 finds another placement hole, the rule is not converging: that goes to a capped entry and the independent assessor, not a fifth rule.
+
+## 2026-12-07 08:58+08:00 decision-2
+Q: Hard stop: no progress since the last check: continue or stop? (the pd gate, while proto21's floor suite ran after R9's fix)
+A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-07 09:09+08:00 decision
+Q: Hard stop: no progress since the last check: continue or stop? (the pd gate, after the class sweep, while proto21's floor suite ran)
+A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-07 09:12+08:00 note
+proto21 (p13/p13-patch6.py on HEAD, with Task 23 C15's q34 change): the whole floor suite gives 1 failed, 955 passed; the one failure is test_floor_installed_pd.py::test_c1_hooks_json_registers_what_settings_prints, which needs README_FOR_DEV.md, absent from the copy (agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p13/proto21-suite.log). Task 23's cases on each of the nine floor mutants (p13/check_case_mutants23.py, case-mutants23-proto21.txt): every mutant fails the cases plan.md's C16 names; three lists were short and now say so (the timeless rule also fails C7, proto20's rule also C6, no session_task fact also C15).
