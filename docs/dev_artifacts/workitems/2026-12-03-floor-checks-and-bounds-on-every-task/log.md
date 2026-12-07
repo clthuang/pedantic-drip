@@ -2848,3 +2848,20 @@ Verdict: no blocker (0 blocker, 4 warning, 9 note new; of cycle 1's 30 rows, 24 
 - #42 (a git or gh word as another program's argument): the words after it read as its subcommand: `xargs grep -l gh pattern` reads pattern and runs, `xargs grep -l gh` refuses (probe on prototype 12); the contract gives both.
 - #43 (operator): any token of the Redirection boundary's three lists; the contract says so.
 - Answered in 06cc3c97..f3304bee; R3 of review@2026-12-08 00:27+08:00 later qualified #41's value letters (`-EI` sets the end-of-file string), and prototype 13 removed the `xargs git branch -d 2>&1` false match the cycle-2 contract listed.
+
+## 2026-12-08 01:33+08:00 review design+plan Task 24 — codex (scoped re-review, gpt-6-astra xhigh)
+Verdict: changes requested (1 blocker). Commit: f3304bee. Stage: production. Scope: review@2026-12-08 00:27+08:00#R1-#R4 and the edit badddee3..f3304bee (decision@2026-12-08 00:44+08:00); C11 and V19's counts excluded.
+- R1 blocker shape.md:668 — the redirection boundary is incomplete: the text runs split at every & before a redirection ends a word, so `/usr/bin/xargs<&0` loses its tail: `echo pr merge b | /usr/bin/xargs<&0 $'\x67h'`, `(echo pr merge b) | /usr/bin/xargs<&0 gh`, `(echo merge b) | /usr/bin/xargs<&0 git` and `(echo "-c '…'") | /usr/bin/xargs<&0 sh` give [] on proto13 (shell.py:498, :503-506).
+Summary: R1 of review@2026-12-08 00:27+08:00 resolved; R2's named ksh input fixed, its class not; R3 and R4 resolved; the $' mark's replacement unbalances no quoting; all 71 C1 forms refused on proto13 and [] at d087d058; the lists match the tests; corpus 29 -> 27 releases exactly the two branch-delete calls.
+Verified by the conductor: the three forms run `gh pr merge b` and `git merge b` under fake gh and git (non-login bash), and proto13's merges gives [] for each; `echo pr merge b | xargs<&0 gh`, which parses, is refused. Prototype 13's checks: the whole floor suite passes (proto13-suite.log: 1049 passed); differential14-proto13.txt: no release against d087d058 over 3,244 generated calls, 1,541 Task 24 forms, the corpus (27 newly refused) and 297 walk forms, every S9 probe ok (90); case-mutants24-proto13.txt: 24 of 26 as planned, and "text runs read with quotes dropped only" now fails nothing (the kept $' mark covers it) while "no redirection word boundary" fails C1 and C2.
+Closes: review@2026-12-08 00:27+08:00#R1, review@2026-12-08 00:27+08:00#R2, review@2026-12-08 00:27+08:00#R3, review@2026-12-08 00:27+08:00#R4 (R2's class carried as this entry's R1)
+
+## 2026-12-08 01:33+08:00 capped
+Deferred:
+- Task 24's xargs rule, open after the owner's ruling at decision@2026-12-08 00:44+08:00 that a further miss goes to the independent assessor's one operation: review@2026-12-08 01:33+08:00#R1. Since the approval at review@2026-12-07 23:34+08:00 the thread ran calvin row 23 (an xargs in a script no reading parses) -> note@2026-12-08 00:05+08:00 (ANSI-C after xargs in a call that doesn't parse) -> review@2026-12-08 00:27+08:00#R1, #R2 (the name and the $' mark in different readings; a redirection joined to xargs) -> this R1 (an & inside a redirection splits the run before the word boundary). Each fix of the text-run reading (prototypes 11, 12, 13) left one more lexical spelling of a visible xargs past it.
+Follow-ups: none
+Decisions:
+- decision@2026-12-07 23:43+08:00
+- decision@2026-12-08 00:05+08:00
+- decision@2026-12-08 00:44+08:00
+Assumptions: none
