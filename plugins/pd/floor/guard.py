@@ -312,6 +312,13 @@ def _pre_file(data, directory, root, config, task_ref):
     return None if verdict.ok else verdict
 
 
+def _note_session_task(data, task_ref, store):
+    """The first time a session calls into a task's tree: a session_task fact (the Readout's unknown-start gaps)."""
+    if task_ref and not any(f["kind"] == "session_task" and f["session"] == data["session_id"] and f["task"] == task_ref.id
+                            for f in store):
+        facts.append({"kind": "session_task", "session": data["session_id"], "task": task_ref.id})
+
+
 def pre(data):
     context = _context(data)
     if context is None:
@@ -321,7 +328,8 @@ def pre(data):
     directory, root, config, task_ref, store = context
     try:
         facts.check_appendable()
-    except facts.Unreadable as e:
+        _note_session_task(data, task_ref, store)
+    except (facts.Unreadable, OSError) as e:
         return _refuse(data, _refusal(task_ref, f"facts store unwritable ({e})"))
     if data["tool_name"] == "Bash":
         verdict = _pre_bash(data, root, config, task_ref, store)
