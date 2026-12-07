@@ -2670,3 +2670,25 @@ Pros/cons: for R6, a fail-closed rule refusing a replace runner whose command ho
 Trade-off: a merge spelled from replace-string fragments stays unrefused until the backlog line lands; a call with a spaced digit after a cd's argument is refused, though bash would enter the directory.
 Implications: shape.md's merges contract and D7 (the Left out and its Rejected entry), the Redirection boundary's walk paragraph; Task 24 C14, C15 and the mutant list; backlog 2026-12-07-floor-merge-runner-assembles-replace.
 Premortem: another state-carrying reader added later (beyond the walk) that calls _parse without a reading sees the joined list and repeats R7; the walk is the only one in prototype 5 (every other shell._parse caller, agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p14/proto5/plugins/pd/floor/shell.py:193, 270, 297, 504, 512, 516 and guard.py:244, judges commands one by one).
+
+## 2026-12-07 19:01+08:00 review design+plan — codex (fallback: no)
+Verdict: changes requested (1 blocker). Commit: 69a19fb2 (scope eca98665..69a19fb2: the answer to review@2026-12-07 18:08+08:00; fix cycle 2 of 3).
+Stage: production
+- R9 blocker docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:669 — (carries #R6's class, outside its stated Left out) a shell the runner starts unquotes its script again: `echo merge | xargs -I X bash -c 'g""h pr X <b>'` gives merges [] and no task-change refusal on proto5, and runs `gh pr merge <b>`; the git analogue too. The runner rule searches the template's text with its quotes in (proto5 shell.py:464-466).
+- R10 warning docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:274 — fragment_cost.py counts a runner's own replace declaration (`-I{}`) as a fragment: of its 11 newly refused corpus commands, 8 match only on that declaration.
+Summary: R7 and R8 resolved in the scoped checks (no baseline release over 4,848 redirection forms and 352 walk forms; C1-C5 and the shell mutants as planned); hook, installed, standalone and suite results inspected as saved evidence.
+Closes: review@2026-12-07 18:08+08:00#R6, review@2026-12-07 18:08+08:00#R7, review@2026-12-07 18:08+08:00#R8
+Fixed by the conductor (the next design commit; prototype proto6 = agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p14/p14-patch6.py on proto5): R9 reproduced on proto5 for seven forms, each run against a fake gh or git to a real merge.
+- R9: fixed as its class: a shell the runner starts reads the runner's words again, so the runner rule reads them twice, as written and through _unquoted (quotes, backslashes and continuations dropped: the reading shows_merge already uses), and refuses ANSI-C quoting among them, which that shell decodes. A reading added, so no refusal is lost. C1 gains seven forms (`g""h`, `g""it`, `g\h`, `-lc "g''h"`, `me""rge`, `$'\x67h'`, and a plain xargs into `sh -c 'g""h "$@"'`); C6 runs the review's form through the hook; two mutants (the tail read with its quotes in only; ANSI-C read as plain).
+- R10: right: with each runner's own declaration aside, the fail-closed fragment rule newly refuses 3 corpus commands, not 11 (fragment_cost.py, corrected). shape.md's D7 Rejected entry now says 3; decision@2026-12-07 18:46+08:00's figure is corrected by the decision below.
+Checks on proto6: no release against d087d058 over 3,244 generated calls, 1,492 Task 24 forms, the corpus (the same 22 newly refused: the second reading and the ANSI-C refusal add none) and the 297 walk forms. Task 24's cases all pass on proto6; C1's seven new forms and C6's new form fail on proto5 and at d087d058. Each of the 19 changes fails the cases plan.md names (case-mutants24-proto6.txt). The whole floor suite passes on proto6 (proto6-suite.log: 1049 passed).
+
+## 2026-12-07 19:12+08:00 decision
+Q: Does R6's replace-built form stay Left out once its alternative costs 3 corpus refusals, not 11 (review@2026-12-07 19:01+08:00#R10)?
+A (conductor, on the user's behalf): yes; decision@2026-12-07 18:46+08:00 stands with its figure corrected to 3. Its other grounds hold: the form is a word built from data, as `X=g; ${X}h pr mer${X}e b` is at d087d058, and closing it needs each runner's replace-string grammar, which the backlog line 2026-12-07-floor-merge-runner-assembles-replace carries.
+Session: 7532aef4-05ce-47f6-8491-9e326e1062f9
+Stage: design (fix cycle 3 of 3 on Task 24)
+Pros/cons: refusing the fragments would close the form at a cost of 3 corpus commands, but it adds a second option grammar beside _REPLACE (attached, clustered and next-word values for -I and -J, -i's and --replace's default, parallel's {} family, find's {}), late in the last fix cycle; leaving it out keeps one stated limit, parallel to expansion-built words.
+Trade-off: the form runs until the backlog line lands.
+Implications: shape.md's D7 Rejected entry (3 commands); no case or code change.
+Premortem: the next review finds another spelling outside both readings and both Left outs; the cap then goes to the independent assessor, as the standing ruling has it.
