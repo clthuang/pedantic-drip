@@ -2513,3 +2513,17 @@ A (user, verbatim): "Continue (Recommended)"
 
 ## 2026-12-07 09:12+08:00 note
 proto21 (p13/p13-patch6.py on HEAD, with Task 23 C15's q34 change): the whole floor suite gives 1 failed, 955 passed; the one failure is test_floor_installed_pd.py::test_c1_hooks_json_registers_what_settings_prints, which needs README_FOR_DEV.md, absent from the copy (agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p13/proto21-suite.log). Task 23's cases on each of the nine floor mutants (p13/check_case_mutants23.py, case-mutants23-proto21.txt): every mutant fails the cases plan.md's C16 names; three lists were short and now say so (the timeless rule also fails C7, proto20's rule also C6, no session_task fact also C15).
+
+## 2026-12-07 09:18+08:00 review design+plan — codex (fallback: no)
+Verdict: approved (no issues). Commit: 3e3d185c (scope 02aaa9f9..3e3d185c: the answer to review@2026-12-07 08:58+08:00; fix cycle 3 of 3).
+Stage: production
+Summary: R9 and R10 resolved; D9, the Readout, the Left-out, the risk rows and Task 23 agree; case expectations, fail-at-HEAD lists, greens and mutant lists match the code and saved evidence. The reviewer's in-memory checks reproduced R9, confirmed its repair, matched the 1,674-case sweep, and passed 4,212 more multi-read and fallback sequences and 20 multi-file checks; the documented attribution limits stand. Filesystem suites not re-run (the saved proto21 suite: 955 passed, the copy's missing README_FOR_DEV.md the one failure).
+Closes: review@2026-12-07 08:58+08:00#R9, review@2026-12-07 08:58+08:00#R10
+
+## 2026-12-07 09:18+08:00 phase design -> create-plan
+
+## 2026-12-07 09:18+08:00 decision
+Q: does plan.md stand for Tasks 22 and 23 after the design reviews?
+A (conductor): yes. The joint design+plan reviews (review@2026-12-07 03:10+08:00, 07:50, 08:58, and this minute's approval) and calvin's two cycles on Tasks 22-23 (review@2026-12-07 03:10+08:00-2, 07:50+08:00-2) covered plan.md with shape.md; from_shape now matches shape.md. Tasks 1-21 stay merged; Tasks 22 and 23 run as written. No third calvin cycle: its last edit (3e3d185c) passed the scoped review with the reviewer's own sweep, as Task 21's plan did after its cap (decision@2026-12-07 00:26+08:00-2).
+
+## 2026-12-07 09:18+08:00 phase-2 create-plan -> implement

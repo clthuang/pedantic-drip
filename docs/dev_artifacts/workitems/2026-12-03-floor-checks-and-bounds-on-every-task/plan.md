@@ -1,5 +1,5 @@
 ---
-from_shape: de10139afed97d2a0b37626f1f4be11c0597f259
+from_shape: 06022dcf05ff3288cb6b0788f74c0ff3465e3682
 ---
 # Plan: floor checks and bounds on every task
 
