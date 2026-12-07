@@ -2473,3 +2473,10 @@ Verdict: changes requested (2 blockers, 10 warnings, 14 notes open; 28 of cycle 
 - **Rows 36 and 50:** a risk row for a task left incomplete for good by an open discovery gap: the gap reaches only the tasks its session called into, which is what separates it from the rejected every-task rule; nothing ends it, per D9's discovery ruling.
 - **Row 35:** no Verify step measures the rule over real sessions: the floor isn't activated in any project (D11), so the cases are the evidence.
 - **Rows 12, 14, 33, 34, 37 (notes, unchanged text):** "no task can merge that way" is bounded by the Left-out list of unread forms (row 12); the corpus is this repository's own commands, and other projects' gh api use is unmeasured (row 14); p12/base is V15's baseline, and 2f021811 the last verified code (row 33); counts and matched spans keep other projects' paths out of the log (row 34); the ruling's problem is pass 12's Q1 (qa@2026-12-07 02:08+08:00), a merge the floor didn't see (row 37).
+
+## 2026-12-07 08:41+08:00 decision
+Q: Hard stop: no progress since the last check: continue or stop? (the pd gate, after a7e895f1, while the proto20 suite ran)
+A (user, verbatim): "Continue (Recommended)"
+
+## 2026-12-07 08:41+08:00 note
+proto20's whole floor suite (Task 23 C12's q34 change applied): 1 failed, 955 passed; the one failure is test_floor_installed_pd.py::test_c1_hooks_json_registers_what_settings_prints, which needs README_FOR_DEV.md, absent from the copy (agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p13/proto20-suite.log).
