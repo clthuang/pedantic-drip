@@ -434,3 +434,78 @@ def test_t21_c5_a_path_or_any_case_names_git_and_gh(repo):
     for command in ("env GIT -C x merge A", "X=1 GIT -C x merge A", "env GH pr merge B",
                     "env gh --repo gh/r pr merge B", "env gh --repo GH/r pr merge B"):
         assert shell.merges(command, repo.path, base) == shell.Refused("merge: unreadable form"), command
+
+
+# ---- Task 22: gh api merges, and gh's leading flags ----
+
+BETA = "workitem/2026-01-01-beta"
+Q = 'mutation { mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }'
+Q_LINES = '\nmutation {\n  mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId }\n}'
+API_PUT = "gh api -X PUT repos/o/r/pulls/5/merge"
+T22_REFUSED = [
+    API_PUT, f"gh api graphql -f query='{Q}'", f"gh api graphql -f query='{Q_LINES}'",
+    f"gh api graphql -f query='{Q_LINES}' # c", "GH api repos/o/r/merges -f base=main -f head=x",
+    "gh api -X POST repos/o/r/merge-upstream -f branch=main", 'gh api -X PUT "$U" -f merge_method=squash',
+    "gh api -X PUT repos/o/r/pulls/5/MERGE", "env " + API_PUT, "X=1 gh api --method PUT repos/o/r/pulls/5/merge",
+    "/opt/homebrew/bin/gh api -X PUT repos/o/r/pulls/5/merge", "echo x; gh api repos/o/r/pulls/5/merge -X PUT",
+    f"bash -c '{API_PUT}'", API_PUT + " # c", 'gh "api" -X PUT repos/o/r/pulls/5/merge # c',
+    "gh api -H 'X-From: gh cli' -X PUT repos/o/r/pulls/5/merge",
+    "gh api -H 'X-From: gh cli' -X PUT repos/o/r/pulls/5/merge # c",
+    "g''h api -X PUT repos/o/r/pulls/5/merge", "gh a''pi -X PUT repos/o/r/pulls/5/merge",
+    "gh api -X PUT repos/o/r/pulls/5/mer''ge", "gh api -X PUT repos/o/r/pulls/5/mer''ge # c",
+    'gh api -X PUT repos/o/r/pulls/5/"merge"', "gh api -X PUT 'repos/o/r/pulls/5/\"merge\"'",
+    "gh api graphql -f query='mutation { enqueuePullRequest(input: {}) { clientMutationId } }'",
+    "gh api graphql -F owner=o -f query='mutation { mergeBranch(input: {}) { clientMutationId } }'",
+    "gh api graphql -f query='mutation($id: ID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id}) "
+    "{ clientMutationId } }' -F id=x",
+    "gh -X PUT api repos/o/r/pulls/5/merge", "gh --method=PUT api repos/o/r/pulls/5/merge",
+    "env gh -X PUT api repos/o/r/pulls/5/merge", 'gh -f merge_method=squash api -X PUT "$U"',
+    'gh -X PUT "api" repos/o/r/pulls/5/merge # c', "gh -H 'X-From: gh cli' api -X PUT repos/o/r/pulls/5/merge",
+    f"gh pr --squash=true merge {BETA}", f"gh pr -s=true merge {BETA}", f"gh pr --body x merge {BETA}",
+    f"gh pr --delete-branch=false merge {BETA}", f"gh pr --squash=true merge {BETA} # c",
+    "gh api graphql -f query='query { viewer { login } }' -f note='mutation merged'",
+    "gh api repos/o/r/issues -f body='a mutation to merge'", "gh api repos/o/r/pulls/5/merge",
+    "gh api user; echo /merge # c",
+]
+T22_READ = [
+    "gh api repos/o/r/pulls/5", "gh api user", "gh api repos/o/r/pulls/5 --jq .mergeable",
+    "gh api repos/o/r/pulls/5 --jq .merged", "gh api repos/o/r/commits/x --jq .merge_commit_sha",
+    "gh api repos/o/r/pulls --jq '.[] | .merge_commit_sha'", "gh api repos/o/r --jq .allow_squash_merge",
+    "gh api repos/o/r/branches/merge-train", "gh api repos/o/r/pulls/5 # merged?",
+    "gh api repos/o/r/issues/5/comments -f body='ready to merge'",
+    "gh api graphql -f query='query { repository(owner: \"o\", name: \"r\") { pullRequest(number: 5) "
+    "{ mergeable merged } } }'",
+    "gh api graphql -f query='query { repository(owner: \"o\", name: \"permutation\") { pullRequest(number: 5) "
+    "{ mergeable } } }'",
+    "gh api graphql -f query='mutation { addComment(input: {subjectId: \"x\", body: \"y\"}) "
+    "{ clientMutationId } }'",
+    "gh api user; echo /merge", "gh browse docs/api/merge", "echo gh api merge", "gh pr list --search 'api merge'",
+    "gh pr list --search merge", "gh pr view 5 --json mergeable", "gh pr view 5 --json title -q .title",
+    "gh pr list --json mergeStateStatus", "git log --oneline | grep merge", 'gh api -X PUT "$U"',
+    "gh api graphql -F query=@merge.graphql", "gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=x",
+]
+
+
+@pytest.mark.parametrize("command", T22_REFUSED)
+def test_t22_c1_a_merge_shown_by_gh_text_is_unreadable(repo, command):
+    assert shell.merges(command, repo.path, ALPHA) == shell.Refused("merge: unreadable form"), command
+
+
+@pytest.mark.parametrize("command", T22_READ)
+def test_t22_c2_gh_text_showing_no_merge_is_no_merge(repo, command):
+    assert shell.merges(command, repo.path, ALPHA) == [], command
+
+
+@pytest.mark.parametrize("command", [f"gh pr merge {BETA}", f"gh pr merge --squash {BETA}"])
+def test_t22_c2_a_plain_pr_merge_names_its_branch(repo, command):
+    assert shell.merges(command, repo.path, ALPHA) == [BETA], command
+
+
+@pytest.mark.parametrize("command, shown", [
+    ("x.gh api repos/o/r/pulls/5/merge", True),
+    ("gh a''pi -X PUT repos/o/r/pulls/5/me''rge", True),
+    ('gh -X PUT "api" repos/o/r/pulls/5/merge # c', True),
+    ("gh api repos/o/r/pulls/5 --jq .mergeable # c", False),
+    ("gh api graphql -f query='query { viewer { login } }' # c", False)])
+def test_t22_c3_shows_merge_reads_the_joined_and_failed_closed_text(command, shown):
+    assert shell.shows_merge(command) is shown, command
