@@ -21,7 +21,16 @@ FIND_WRITERS = {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fp
 BRANCH_WRITERS = {"-d", "-D", "-m", "-M", "-c", "-C", "--delete", "--move", "--copy"}
 GH_VALUE_FLAGS = {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"}
 GIT_MERGE_VALUE_FLAGS = {"-m", "-s", "-X", "-F", "--into-name"}
-GH_MERGE_TEXT = re.compile(r"\b(?i:gh)\s+(?:(?!\b(?i:gh)\s).)*?\bpr\s+merge\b")  # one match per gh that starts one, so occurrences can be counted
+# gh takes its flags before its subcommand words (cobra: `gh pr --squash=true merge`), so option words, each with at
+# most one value, may stand between pr and merge; one match per gh that starts one, so occurrences can be counted
+GH_MERGE_TEXT = re.compile(r"\b(?i:gh)\s+(?:(?!\b(?i:gh)\s).)*?\bpr\s+(?:-\S*\s+(?:[^-\s]\S*\s+)?)*merge\b")
+# a merge shown to gh api, its flags before or after api: a REST merge path or merge_method, or the word mutation
+# with merge or enqueue (mergePullRequest, mergeBranch, enablePullRequestAutoMerge, enqueuePullRequest); read
+# across lines and past other gh words, since it counts nothing
+GH_API_MERGE_TEXT = re.compile(
+    r"\b(?i:gh)\s(?=.*?(?<![\w./-])api(?![\w./-]))"
+    r"(?:(?=.*?(?:/(?i:merge(?:s|-upstream)?)(?![\w-])|(?<![\w-])(?i:merge_method)(?![\w-])))"
+    r"|(?=.*?(?<![\w-])(?i:mutation)(?![\w-]))(?=.*?(?i:merge|enqueue)))", re.S)
 # an unreadable call is refused only for these; a cd in it isn't judged (D6's stated limit)
 SYMBOLIC_REF_READERS = {"-q", "--quiet", "--short", "--recurse", "--no-recurse"}
 # `git`, then lazily any run of a value global with its value word or of another dash word (a value word is never
@@ -422,7 +431,8 @@ def shows_task_change(command):
 
 def shows_merge(command):
     """True when unproven text may merge: what merges refuses as an unreadable form."""
-    return bool(GH_MERGE_TEXT.search(command) or GIT_MERGE_TEXT.search(command)) or _shows(command, "merge")
+    return (bool(GH_MERGE_TEXT.search(command) or GIT_MERGE_TEXT.search(command) or GH_API_MERGE_TEXT.search(command)
+                 or GH_API_MERGE_TEXT.search(_unquoted(command)[0])) or _shows(command, "merge"))
 
 
 def merges_only(command):
@@ -448,7 +458,7 @@ def merges(command, cwd, base):
         heads += ([found_gh] if found_gh is not None else []) + (found_git or [])
         # each command's own words are counted on their own: a read merge accounts for at most one occurrence there
         own = " ".join(words)
-        if (shown(GH_MERGE_TEXT, own) > (found_gh is not None)
+        if (shown(GH_MERGE_TEXT, own) > (found_gh is not None) or GH_API_MERGE_TEXT.search(own)
                 or shown(GIT_MERGE_TEXT, own) > (found_git is not None)):
             return Refused("merge: unreadable form")
     return heads
