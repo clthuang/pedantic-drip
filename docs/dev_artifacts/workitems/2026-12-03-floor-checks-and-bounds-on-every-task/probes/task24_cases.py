@@ -1,6 +1,7 @@
-"""Task 24's command strings (plan.md, Task 24): C1's refused forms, C2's refused form and run forms, and C6's hook forms.
-plan.md's prose names each family; this file is the authority for each character. The conductor built it from the
-prototype's case probe; the tests copy these lists exactly."""
+"""Task 24's command strings (plan.md, Task 24): C1's refused forms, C2's refused form (C2_REFUSED) and run forms
+(C2_RUN), and C6's hook forms. plan.md's prose names each family; this file is the authority for each character. The
+conductor built it from the prototype's case probe. The tests copy these lists exactly (the task's files can't import
+from docs/); a copy that drifts shows as a difference between a test's list and this file's, which Verify's review checks."""
 B = "workitem/2026-01-01-beta"
 C1 = [f"echo gh | xargs -I X X pr merge {B}", f"echo pr merge {B} | xargs gh", f"echo g | xargs -I X Xh pr merge {B}",
       f"echo merge {B} | xargs git", f"echo merge {B} | xargs -I add git add {B}", f"echo pr merge {B} | xargs env gh",
@@ -55,6 +56,8 @@ C1 += [f"echo merge | xargs -I X /bin/ksh -o c 'p=g; ${{p}}h pr X {B}'", f"""ech
 # and the readings calvin's rows 4, 6, 7 and 24 asked about, each refused by design
 C1 += [f"{sh} 'echo pr merge {B} | xargs gh'" for sh in ("ksh -c", "dash -c", "csh -c", "bash -ec", "zsh -fc", "env bash -c")]
 C1 += [f"echo x | xargs git log -i {B}", "echo x | xargs grep -l gh", "echo xargs gh", "echo x | xargs /usr/local/bin/ZSH"]
+# ANSI-C after xargs in a call that doesn't parse (note@2026-12-08 00:05+08:00, decision@2026-12-08 00:05+08:00): the text runs read as written too
+C1 += [f"echo pr merge {B} | xargs $'\\x67h'", f"echo merge | xargs -I X $'\\x67h' pr X {B}", 'eval "echo pr merge ' + B + ' | xargs \\$\'\\\\x67h\'"']
 C2_RUN = ["git ls-files | xargs git add", "git ls-files | xargs wc -l", "echo 5 | xargs gh pr view", "git ls-files | xargs grep -l merge",
           "git diff --name-only | xargs git checkout --", "echo x | xargs echo", "find . -name x -exec rm {} +",
           "echo x | xargs printf -c", "echo x | xargs ssh -c aes128-ctr host true",
