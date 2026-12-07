@@ -2599,3 +2599,13 @@ Checked by the conductor (security/probe_s9_s11.py on 3f57327b's floor and HEAD'
 ## 2026-12-07 13:06+08:00 note
 - The retro-facilitator's first dispatch was refused by the seal-trial-picks hook. The prompt named no trial path; its privacy line mentioned the folder holding other projects. The conductor took that for a false positive and re-sent the same brief with that line reworded to "name no path outside this repository". It wasn't re-sent to reach anything sealed. The owner may judge the retry.
 - retro.md gains the addendum for Tasks 18-23 and passes 9-13. Its fourth-security-review section is completed at close.
+
+## 2026-12-07 13:32+08:00 decision
+Q: Hard stop: the fourth security review approved with no blocker but found three ways past the floor's merge and task-switch checks, each confirmed through the hook (security/test_sec4_hook_probe.py): S9, a merge built by xargs runs from an undone task; S10, `gh pr merge 12 >/dev/null` from a done task's tree merges PR 12, the number read as a file descriptor; S11, `cd <other tree>; git -c core.hooksPath=<dir> switch x` runs a hook that writes in another tree. None releases against main; the floor is on in no project (D11); a seventh reopen. Options: fix all three (Recommended); merge now, backlog all; fix S10 and S11 only.
+A (user, verbatim): "Fix all three on this PR (Recommended)"
+Implications: Task 24, three refusal-only clauses: a call whose xargs runs git or gh, or that holds merge text beside xargs, is an unread merge (at most 21 of the 15,092 corpus commands; count_s9_s11.py); a number before a spaced redirection in a gh merge refuses (at most 9); a value global never exempts a task switch from the one-task-per-call rule (at most 10). Then Verify pass 14 and a security re-check of S9-S11.
+Closes: nothing (review@2026-12-07 13:03+08:00#S9-S11 are warnings and notes; they close when Task 24 lands)
+
+## 2026-12-07 13:32+08:00 phase finish -> design (back)
+Reason: the owner's answer at decision@2026-12-07 13:32+08:00: fix review@2026-12-07 13:03+08:00#S9, #S10 and #S11 on this PR.
+Invalidates: shape.md ## Design, CommandReading's merges contract (a command runner's merge text; a number before a spaced redirection) and the guard's one-task-per-call companion exclusion (a value global); plan.md gains Task 24 and a Verify line for pass 14; the metrics entry and retro.md's fourth-security-review section are re-written at the next close.
