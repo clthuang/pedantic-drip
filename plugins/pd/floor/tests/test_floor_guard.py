@@ -7,6 +7,7 @@ import pytest
 
 import facts
 import guard
+import tokens
 
 from conftest import ALPHA_BRANCH, ALPHA_ID, FLOOR_DIR
 
@@ -264,7 +265,8 @@ def test_q38_a_write_from_a_git_dir_is_charged_to_its_writer(repo, home, make_re
 def test_q34_an_unwritable_store_without_a_facts_file_refuses(repo, home, make_record, bash_call, write_call):
     put_record(repo, make_record)
     assert bash_call("ls", repo.path).pre_exit == 0
-    assert not repo.store_path.exists() and (repo.store_path.parent / "facts.jsonl.lock").exists()
+    assert repo.store_path.exists() and (repo.store_path.parent / "facts.jsonl.lock").exists()  # its session_task fact
+    repo.store_path.unlink()
     repo.store_path.parent.chmod(0o500)
     r = bash_call("touch b.py", repo.path)
     assert r.pre_exit == 2 and "facts store" in r.pre_stderr and not (repo.path / "b.py").exists()
@@ -769,3 +771,77 @@ def test_t22_c4_a_gh_api_merge_is_refused_unreadable(repo, home, make_record, ad
     r = bash_call("gh api -X PUT repos/o/r/pulls/5/merge", repo.path)
     assert r.pre_exit == 2 and "merge: unreadable form" in r.pre_stderr and not r.ran
     assert len(ran.read_text().splitlines()) == 1
+
+
+# ---- Task 23: the guard's session_task fact ----
+
+UNREADABLE = {"from": "unknown", "to": None, "reason": "unreadable"}
+
+
+def unreadable_transcript(home, session="s1"):
+    tr = home.path / "transcripts" / f"{session}.jsonl"
+    tr.parent.mkdir(parents=True, exist_ok=True)
+    tr.write_text("")
+    tr.chmod(0o000)
+    return tr
+
+
+def gaps(task):
+    """The task's gaps but its "before installation" one: the hook's first append installs the store after alpha exists."""
+    return [g for g in tokens.token_use(task)["gaps"] if g["reason"] != "before installation"]
+
+
+def session_tasks():
+    return [(f["session"], f["task"]) for f in facts.read() if f["kind"] == "session_task"]
+
+
+def test_t23_c11_a_read_only_session_leaves_its_task_incomplete(repo, home, make_record, hook, bash_call, monkeypatch):
+    put_record(repo, make_record)
+    hook("SessionStart")
+    tr = unreadable_transcript(home)
+    try:
+        assert bash_call("git status", repo.path).pre_exit == 0
+        assert bash_call("git log -1", repo.path).pre_exit == 0
+        monkeypatch.chdir(repo.path)
+        assert gaps(ALPHA_ID) == [UNREADABLE]
+        assert session_tasks() == [("s1", ALPHA_ID)]
+    finally:
+        tr.chmod(0o600)
+
+
+def test_t23_c12_a_refused_merge_files_the_gap_under_the_active_task(repo, home, make_record, hook, bash_call, fake_gh, monkeypatch):
+    put_record(repo, make_record, checks=ALL_KINDS)
+    repo.git("branch", f"workitem/{BETA_ID}")
+    hook("SessionStart")
+    tr = unreadable_transcript(home)
+    try:
+        r = bash_call(f"gh pr merge workitem/{BETA_ID}", repo.path)
+        assert r.pre_exit == 2 and BETA_ID in r.pre_stderr and not r.ran
+        monkeypatch.chdir(repo.path)
+        assert gaps(ALPHA_ID) == [UNREADABLE]
+        assert gaps(BETA_ID) == []
+    finally:
+        tr.chmod(0o600)
+
+
+def test_t23_c13_a_record_only_edit_leaves_its_task_incomplete(repo, home, make_record, hook, write_call, monkeypatch):
+    path = put_record(repo, make_record)
+    hook("SessionStart")
+    tr = unreadable_transcript(home)
+    try:
+        r = write_call(path, make_record(why="A new why."), repo.path)
+        assert r.pre_exit == 0 and r.ran
+        monkeypatch.chdir(repo.path)
+        assert gaps(ALPHA_ID) == [UNREADABLE]
+    finally:
+        tr.chmod(0o600)
+
+
+def test_t23_c14_a_session_that_never_calls_leaves_no_session_task(repo, home, make_record, hook, monkeypatch):
+    put_record(repo, make_record)
+    hook("SessionStart")
+    monkeypatch.chdir(repo.path)
+    assert gaps(ALPHA_ID) == []
+    assert tokens.token_use(tokens.UNATTRIBUTED)["gaps"].count(UNREADABLE) == 1
+    assert session_tasks() == []
+
