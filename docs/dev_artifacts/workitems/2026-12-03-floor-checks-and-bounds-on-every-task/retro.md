@@ -202,3 +202,65 @@ Each lesson changes pd itself and needs its own review, so none lands on this br
   - **Backlog:** 2026-12-06-pd-verifying-hard-stop-questions.
 - **Lesson:** a rule pinned at one call site lists every caller of the function it guards.
   - **Backlog:** 2026-12-06-pd-verifying-hard-stop-questions.
+
+## Addendum: reopens after the second Finish, Tasks 18-23 and Verify passes 9-13 (2026-12-06 to 2026-12-07)
+
+<!-- One pd:retro-facilitator dispatch wrote this from log.md's entries after metrics@2026-12-06 03:38 up to phase@2026-12-07 12:49 verify -> finish, and from the branch reflog; the conductor checked its cited entries and added the fourth security review's lines. Every figure cites its entry. Times are +08:00. -->
+
+**Trigger, again**
+- **Six more backward moves,** each marked `(back)` with `Reason:` and `Invalidates:` lines.
+  - **Owner rulings (5):** phase@2026-12-06 09:27 `finish -> design` (PR #53's second CI review, W1); phase@2026-12-06 13:31 `finish -> design` (pass 9's QA Q1); phase@2026-12-06 16:09 `verify -> design` (pass 10's QA Q1-Q3); phase@2026-12-06 19:30 `verify -> design` (pass 11's QA Q1 and Q2); phase@2026-12-07 02:11 `verify -> design` (pass 12's QA Q1 and Q2).
+  - **The conductor's own (1):** phase@2026-12-06 17:12 `implement -> create-plan`: the gate prototype's whole suite failed 12 cases Task 20's C4 didn't name; the run stopped before its first commit.
+  - **Running count:** the 9th to 14th marked moves, 15 in all with the unmarked move at 12-03 12:07.
+  - **A correction to addendum 1:** it called phase@2026-12-06 00:20 "the seventh marked"; the retro's Trigger lists seven marked moves before it, so it was the eighth.
+- **Two more caps:** capped@2026-12-06 16:41 (Task 20) and capped@2026-12-06 23:54 (Task 21), the 13th and 14th capped entries. Both were design reviews; the independent assessor settled both with "narrow". No Verify pass capped.
+
+**What happened** (per reopen: the finding, who found it, who saw its class first)
+1. **W1, symbolic-ref's `-m <reason>` (09:27).** PR #53's CI review graded it a warning (review@2026-12-06 09:27#W1); the owner said "Fix the warning first". No earlier entry names symbolic-ref's option values. Task 18 merged with 0 cycles (run@2026-12-06 11:27). Verify pass 9: 2 blockers fixed in 1 cycle (review@2026-12-06 13:18); R1 was pass 8's `_in_git_dir` fix still exempting a lookalike ancestor, graded a note twice before (qa@2026-12-06 03:29#Q6, the second security review's S5). The third security review approved (review@2026-12-06 13:26) and advised keeping the git global-option gap as a limit: "fixing -c alone closes no class".
+2. **Git global options hide a task change (13:31).** Pass 9's QA, a warning (qa@13:18#Q1), seen since pass 3 (qa@2026-12-04 17:31#Q1, backlog 2026-12-04-floor-verify-pass-3-left). The owner chose "Fix on this PR" over the recommended limit (decision@13:31). Task 19 (run@15:23); pass 10 approved with 0 blockers (review@16:02), battery 1,272.
+3. **The same class on two more paths, plus a hole Task 19 opened (16:09).** Pass 10's QA: Q1 (an unreadable call) and Q2 (a nested `bash -c` merge), pre-existing; Q3 new: Task 19 let `git -c core.hooksPath=<dir> merge <done task>` run a hook on base with no task, a merge allowance review@14:21 had accepted. "Fix on this PR (Recommended)" (decision@16:09). Task 20's design review capped after three entries, blockers 2, 2 and 1 (review@16:25, 16:35, 16:41): each fix to the merge-text backstop raised the next bypass. The assessor narrowed (note@16:54): judge plainness on the original command, 70 of 15,092 commands toward refusal, none released. Task 20 merged (run@18:45); pass 11 approved (review@19:23), battery 1,314.
+4. **Redirections, quoted values and `git branch -m` get past the text checks (19:30).** Pass 11's QA, both pre-existing; "the third QA pass in a row" (qa@19:23#Q1) checks out. "Fix the class on this PR" (decision@19:30), the stretch's first question offering the class. The conductor chose a fail-closed text rule ORed beside the landed patterns: 124 mixes and 38 merges newly refused, 0 released (decision@20:06). A second hard stop added git and gh by path or case (decision@20:23); its question overcounted (6 and 5, re-derived 2 and 2 by note@20:28, which also withdrew decision@20:06's "no fail-open seam"). Task 21's design review capped after four entries, blockers 3, 1, 1 and 1 (review@22:48, 23:04, 23:47, 23:54): each replacement of the `$"…"` reading released refusals the base held. The assessor narrowed (note@2026-12-07 00:12): shell `-c` recursion keeps the base's case-sensitive rule and `BASH -c` becomes a Limit (backlog 2026-12-07-floor-guard-read-shell-c); its matrix found 128 releases in proto14 that 1,300 generated calls had missed. Task 21 merged (run@2026-12-07 01:30); pass 12 approved (review@02:08), battery 1,418.
+5. **`gh api` merges, and a transcript unreadable from its start (02:11).** Pass 12's QA, both pre-existing: Q1 (a PR merge through `gh api` runs from an undone task; no entry names `gh api` before qa@2026-12-07 02:08) and Q2 (an unreadable transcript leaves "- complete" with 0 tokens; the class of the pending Q12, a note since qa@2026-12-05 02:55). "Fix both on this PR (Recommended)" (decision@02:11). Codex's design review: R1-R10 over four entries, blockers 5, 1 and 1, then approved (review@03:10, 07:50, 08:58, 09:18); calvin's two cycles (review-2@03:10, review-2@07:50). Task 23 split off Task 22 "so a cap on one doesn't hold the other". A narrowing was reversed: calvin's row 40 narrowed the gap rule, Codex R9 showed it left a task complete with none of its usage recovered, and decision@08:58 widened it, with a stop: another placement hole in cycle 3 goes to a cap, not a fifth rule. Cycle 3 approved. Tasks 22 and 23 merged (run@11:47); pass 13 approved with no blocker and no QA warning (review@12:48, qa@12:48), battery 1,511.
+- **Owner answers in this stretch: 16.** Rulings (6): 3 took the recommended option (16:09, 20:23, 02:11), 1 overrode it (13:31), 2 had none marked (09:27, 19:30). Continue answers (10), all "Continue (Recommended)". One delegated ruling (decision@22:49: weigh three findings together).
+
+**What worked**
+- **Every task merged first time:** Tasks 18-23 each passed proof with 0 fix cycles (run@2026-12-06 11:27, 15:23, 18:45; run@2026-12-07 01:30, 11:47).
+- **Prototype first:** for Tasks 21-23 the merged shell.py, guard.py and tokens.py are byte-identical to the reviewed prototypes (run@01:30, run@11:47).
+- **The whole-suite run caught a plan gap before any commit:** the 17:12 move cost one stopped launch and one scoped review (review@17:14).
+- **An added reading ended the `$"` cycle:** "replacing the parser's reading released refusals twice; an added reading can't" (review@23:47).
+- **A generated base-vs-change differential backed the no-release invariant from review@22:48 on,** growing from 1,056 calls to 2,476 (note@00:12) and 3,244 (review@07:50); it still missed two releases the fourth security review found (below).
+- **Reviewer claims were checked before acting:** each design-review entry carries a "Verified by the conductor" or "Checked by the conductor" line.
+- **Verify converged once the class was fixed:** pass 9 had 2 blockers, passes 10-13 none.
+
+**What didn't** (with the cost)
+- **The instance was fixed before the class:** two reopens and about six hours (13:31 to 19:30). 13:31 offered only the instance fix (Task 19) or a limit, after the security review had said fixing `-c` alone closes no class; Task 19's fix produced pass 10's Q3.
+- **Findings on refusal and observation seams kept turning into work:** pass 8's Q6 note became pass 9's R1 blocker; four of the five owner reopens (13:31, 16:09, 19:30, 02:11) came from QA warnings asked under addendum 1's lesson, and every QA warning behind 19:30 and 02:11 was in pre-existing code.
+- **Review load:** 28 review entries and 5 qa entries (design and plan: 19 Codex, 2 calvin; Verify 5, PR 1, security 1).
+- **The generated checks shared the author's blind spots:** the differential lacked directory commands (review@23:04), wrapper and directory targets (review@23:47) and shell spellings (note@00:12); each time a reviewer or the assessor found the release.
+- **Claims led their verification:** decision@20:06's "no fail-open seam"; decision@20:23's overcounted figures; decision-2@2026-12-07 00:26 cited a calvin ledger at plan.md:502 that note@02:38 found doesn't exist.
+- **Greens bookkeeping slipped again:** no greens on Task 18 (run@11:27), a pointer on Task 19 (run@15:23), a count on Task 22 (review@12:48#R6); Task 23's merger wrote no JUnit on its first attempt (run@11:47).
+- **Ten more no-progress stops,** each while a review or suite ran (decision@2026-12-06 22:31, 22:40, 23:40; decision@2026-12-07 00:21, 00:23, 00:26, 07:44, 08:41; decision-2@08:58; decision@09:09); 17 on the item.
+- **Debt carried through every pass:** review R3 (Task 15 C7's weak assertion) and R4 (private fixture imports) in all five passes; `pd-lint --isolation` checked nothing on any task or pass (qa@12:48#Q5).
+- **Wall time:** 27h22m from phase@2026-12-06 09:27 to phase@2026-12-07 12:49: about 3h51m for W1, 2h38m for global options, 3h21m for pass 10's findings, 6h41m for the class, 10h38m for `gh api` and the gap rule. No entry from 03:10 to 07:44 while the cycle-1 re-review ran.
+- **Cost:** 10 workflow runs, 24 agents; the `Tokens:` lines sum to 463,147 output tokens (implement 135,963, verify 327,184), the harness counts 1,632,064 with input; the stopped launch wf_c16761b1-984 has no run entry. Stop gate at this Finish: 84,779,778 (metrics@2026-12-07 13:00, inflated units, backlog 2026-12-03-pd-stop-gate-sh-s).
+
+**Takeaways** (none edits pd on this branch, since an edit under plugins/pd/ would reopen Verify; each is a backlog line, or already filed or landed)
+- **A hard-stop question about a QA warning offers three options, each with its measured cost:** the class fix, the instance fix and the limit, measured at the scope the rule judges. Backlog 2026-12-07-pd-verifying-hard-stop-question.
+- **Change a fail-closed reader by adding a reading ORed with the old one, never by replacing it;** back no-release with a generated base-vs-change differential that gains each form a reviewer's release shows. Backlog 2026-12-07-pd-designing-change-fail-closed (also input to 2026-12-05-capped-loop-rule-proposals-principles).
+- **A plan built from a prototype records the prototype's whole-suite run and names every existing assertion it changes** before implement-tasks launches. Backlog 2026-12-07-pd-planning-plan-built-prototype.
+- **A note or warning on an observation seam goes to the owner before Finish:** already filed, 2026-12-06-pd-verifying-hard-stop-questions; pass 8's Q6 added as evidence.
+- **A decision's claims trail their verification:** already landed, CLAUDE.md's "Non-vacuity test guard".
+- **The greens list carries node ids from the JUnit:** already filed, 2026-12-05-pd-merger-greens-list-carries; Tasks 18, 19 and 22 added as evidence.
+- **Every ordinal in a retro is re-derived:** already landed, CLAUDE.md's "Dispatch-briefing figures are restated literals too"; addendum 1's "seventh marked" slipped past it.
+
+**Actions**
+- New backlog lines: 2026-12-07-pd-verifying-hard-stop-question, 2026-12-07-pd-designing-change-fail-closed, 2026-12-07-pd-planning-plan-built-prototype.
+- Evidence added: 2026-12-05-pd-merger-greens-list-carries (Tasks 18, 19, 22), 2026-12-06-pd-verifying-hard-stop-questions (pass 8's Q6), 2026-12-02-stop-gate-count-running-background (17 stops on this item).
+- Fixed in place: 2026-12-06-floor-verify-pass-9-notes no longer says the git global-option gap stays on 2026-12-04-floor-verify-pass-3-left.
+- Filed during this stretch: 2026-12-06-floor-post-file-leaks-pending, 2026-12-06-floor-verify-pass-9-notes, 2026-12-06-floor-third-security-review-notes, 2026-12-07-floor-guard-read-shell-c, 2026-12-07-floor-text-backstop-table-rows, 2026-12-07-floor-guard-oserror-arm-guard.
+- For the owner: Task 23's C9 files an open discovery gap under the tasks its session called into, which may narrow Q12; the log records neither a ruling on Q12 nor a re-check.
+
+**The fourth security review** (pending the owner's ruling; this section is completed at close)
+- review@13:03 found S9 and S11, two releases against this PR's own earlier reviewed state (3f57327b) that every differential missed, and S10, a pre-existing merge bypass.
+
+**Not checked:** the facilitator had no shell; commit figures come from the branch reflog (66 updates after 17d120ac, 6 of them merges).

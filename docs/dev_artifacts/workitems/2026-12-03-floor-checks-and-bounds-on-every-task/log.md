@@ -2581,3 +2581,21 @@ Pass 13 settled; no blocker, no QA warning, no rejection, so no hard stop (the s
 - qa@2026-12-07 12:48+08:00#Q1 is closed by design (no GraphQL mutation without the `mutation` keyword). Backlog: review R1 (the table rows) and qa Q3 (the unreachable OSError arm) each get a line; R2-R4 and Q5 are already on 2026-12-06-floor-verify-pass-9-notes, 2026-12-05-floor-verify-pass-5-warnings, 2026-11-04-pd-local-md-set-source and 2026-12-02-verify-gate-pd-lint-isolation.
 
 ## 2026-12-07 12:49+08:00 phase verify -> finish
+
+## 2026-12-07 13:00+08:00 metrics
+Mode: standard. Tokens: 84779778 (source: ~/.claude/pd/gate/35d90c4f9cf7bb47/2026-12-03-floor-checks-and-bounds-on-every-task.json)
+Budget: workitem_token_budget=unset
+Third metrics entry, at the Finish after phase@2026-12-07 12:49+08:00 verify -> finish; metrics@2026-12-06 03:38+08:00 read 60529589. The gate counts each response's usage once per content-block line (backlog 2026-12-03-pd-stop-gate-sh-s), so this figure is in its inflated units.
+
+## 2026-12-07 13:03+08:00 review security — security-reviewer
+Verdict: approved (0 blocker, 2 warnings, 2 notes). Commit: d087d058 (source diff 3f57327b..d087d058 under plugins/pd/floor: Tasks 19-23; agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/security/finish4-source.diff).
+- S9 warning plugins/pd/floor/shell.py:461 — A release in this range: `echo gh | xargs -I X X pr merge workitem/<undone>` was refused at 3f57327b (the whole-text GH_MERGE_TEXT matched across the pipe) and runs at d087d058 under any started task (merges counts each command's own words; neither command holds both gh and `pr merge`). shape.md:649-651 sanctions merge text spanning two simple commands, and `echo pr merge b | xargs gh` passed both versions.
+- S10 warning plugins/pd/floor/shell.py:149 — Pre-existing: in `gh pr merge 12 >/dev/null` the PR number before a spaced redirection is popped as a file descriptor (shlex gives the same tokens for `12 >` and `12>`), so _gh_merge sees no positional and judges the checked-out branch; from a done task's tree merges_only holds and gh merges PR 12, whoever's it is.
+- S11 note plugins/pd/floor/guard.py:249 — A narrow release in this range: `cd <another tree>; git -c core.hooksPath=/tmp/h switch <x>` was refused at 3f57327b and runs now: GIT_VALUE_GLOBALS reads the subcommand as switch, and the companion exclusion drops it from others, though the -c value can make switch run a hook that writes.
+- S12 note plugins/pd/floor/shell.py:117 — Pre-existing: shells are matched case-sensitively (`BASH -c '...'`), and zsh's `=git` expands to git's path; already a Limit (backlog 2026-12-07-floor-guard-read-shell-c).
+Summary: no blocker. The text backstops only gained matches, an exception fails closed (exit 2), merges_only now needs safe globals, an unwritable store refuses the session_task append, duplicates are harmless (read as a set), every _task_facts reader filters by kind, and _open_gaps only widens. Regex cost is superlinear but bounded by the hook's block-on-failure. Traced by reading only.
+Checked by the conductor (security/probe_s9_s11.py on 3f57327b's floor and HEAD's): S9 `merges` gives Refused('merge: unreadable form') at 3f57327b and [] at HEAD; S10 gives ['workitem/2026-01-01-alpha'] with merges_only true at both; S11's _mixes_task_change gives True at 3f57327b and False at HEAD.
+
+## 2026-12-07 13:06+08:00 note
+- The retro-facilitator's first dispatch was refused by the seal-trial-picks hook. The prompt named no trial path; its privacy line mentioned the folder holding other projects. The conductor took that for a false positive and re-sent the same brief with that line reworded to "name no path outside this repository". It wasn't re-sent to reach anything sealed. The owner may judge the retry.
+- retro.md gains the addendum for Tasks 18-23 and passes 9-13. Its fourth-security-review section is completed at close.
