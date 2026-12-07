@@ -657,7 +657,8 @@ merges_only(command) -> bool                  B6: plain_exemption_text(command) 
   Left out: git push <remote> <x>:<base> (pd merges through PRs); merges inside a script the command runs;
     GitHub web merges (the owner's own action, no hook runs); git pull (merges the branch's own upstream); a gh api
     merge whose text doesn't show it (an endpoint or query from a file, `-F query=@f` or --input, or from a
-    variable or other expansion), a gh alias, another client (curl); a gh api write to git/refs (a base move, as
+    variable or other expansion, or a percent-encoded path such as `/pulls/5/%6Derge`), a gh alias, another
+    client (curl); a gh api write to git/refs (a base move, as
     git push).
   Left out of every reading: commands that an interpreter or script runs (python3 x.py), other than the -c
   scripts above; a Bash call's writes outside cwd's tree reach the facts as that tree's drift.
@@ -813,7 +814,7 @@ guard.py, per event; each step in its own try. A failing check step refuses (fai
           checks.start fails for cwd's task, not shell.read_only, and not an approved merge (merges found heads,
           checks.merge passed each, and shell.merges_only) -> refused with start's part;
           D6's task-change rule refuses the call -> refused, "one task per call";
-          an unreadable command whose joined text matches \bgit\s+(-C\s+\S+\s+)?(switch|checkout|symbolic-ref)\b ->
+          an unreadable command whose joined text shell.shows_task_change holds (D6) ->
           refused, "one task per call";
           these steps run in this order, so a call that fails the start check without an exemption gets the
           start check's part even when it also changes task;

@@ -2539,3 +2539,45 @@ Session: 7532aef4-05ce-47f6-8491-9e326e1062f9  Agents: 4. Tokens: 42574 (the res
   conductor's check: plugins/pd/floor/shell.py, guard.py and tokens.py at 4fc39004 are byte-identical to p13/shell-proto21.py, guard-proto21.py and tokens-proto21.py; the failing first-commit nodes read from both first-commit JUnit files.
 
 ## 2026-12-07 11:48+08:00 phase implement -> verify
+
+## 2026-12-07 12:48+08:00 run verify-change — finished
+Session: 7532aef4-05ce-47f6-8491-9e326e1062f9  Agents: 2. Tokens: 48350 (the result's tokens, output tokens from budget.spent(); the harness counted 178773 subagent tokens, input included, 55 tool uses, 3,456 s). Cycles: 0. Flakes: none. Fixes: none. Rejections: none. Run: wf_2185aa01-f24.
+Base: 2f021811 (plan.md's pass-13 block: the range after pass 12's review, Tasks 22-23 and their design and plan records). It narrows the code review and QA's one-time risk scan and isolation check to 2f021811..HEAD; QA's battery ran over the whole branch.
+
+## 2026-12-07 12:48+08:00 review verify — codex (fallback: no)
+Verdict: approved (3 warnings, 3 notes). Commit: 73920e76 (range 2f021811..73920e76).
+Stage: production
+- R1 warning plugins/pd/floor/shell.py:38 — Carried table-row coverage debt in the git text backstop: removing --shallow-file, --config-env, --git-dir, --work-tree or --attr-source one at a time leaves all 428 fixture-free shell cases passing, and each removal flips shows_task_change('git <option> switch status') from false to true; test_floor_shell.py:266-273 covers the separate parsed-path table. One grouped backlog item under the mutant rule.
+- R2 warning plugins/pd/floor/tests/test_floor_guard.py:527 — Carried: the Git-directory regression calls guard._in_git_dir directly (lines 531-532); the .git/HEAD assertion returns at guard.py:69 without the external-directory loop (72-78), and neither checks PreToolUse or PostToolUse.
+- R3 warning plugins/pd/floor/tests/test_floor_token_discovery.py:264 — Carried: Task 15 C7 checks only the total/cache prefix, not the exact stdout and persisted Token use plan.md:400 requires; the done case (277-281) omits the persisted total and interval.
+- R4 note plugins/pd/floor/tests/test_floor_scenarios.py:7 — Carried: private fixture imports (conftest._task here; conftest._tool_use_id at test_floor_verify_rulings.py:12).
+- R5 note docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/plan.md:490 — Carried: Task 20's two-merge control expects the base branch A as a head; the test (test_floor_shell.py:349-354) uses gamma and asserts [beta, gamma].
+- R6 note docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/log.md:2534 — Task 22's run line gives "607 nodes already passing" instead of plan.md:529's per-case greens (C1's comment-bearing control, every C2 case, C3's two false controls); task-22-first.xml has 30 passing of the 75 added nodes.
+Summary: no blocker in 2f021811..73920e76; B1-B12, all 23 tasks' case maps, the contracts and the integration paths checked. Fresh validation: 1,049 floor tests (installed replay 317, standalone replay 1,043), hook tests 22/22, phase-gate tests 39/39; the 15,092-command comparison gives two expected new refusals and four identical repository-lookup errors; 3,244 generated calls give 578 new refusals and no unexpected release; all 14 Task 22 and 9 Task 23 mutants detected.
+Still open, carried: R1 is passes 11 and 12's R1 (its backlog line follows); R2 restates qa@2026-12-07 02:08+08:00#Q4 and #Q5 (2026-12-06-floor-verify-pass-9-notes); R3 and R4 restate 2026-12-05-floor-verify-pass-5-warnings. R5 and R6 are answered below.
+
+## 2026-12-07 12:48+08:00 qa
+Commit: 73920e76
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps:
+- Battery at 73920e76: exit 0, `test-all: every suite passed`, 1511 passed (pass 12: 1418; the 93 more are Tasks 22-23's cases). Log: the session scratchpad's qa/battery1.log. A re-run of test_floor_shell.py, test_floor_guard.py and test_floor_tokens.py gave 693 passed, none disagreeing.
+- Pass 12's Q2 is closed: with an unreadable transcript and one allowed `git status`, `pd-floor tokens` writes '- gap: unknown to now: unreadable' and no '- complete' at HEAD; '- complete' at 2f021811. Pass 12's Q1 REST form is closed: `gh api -X PUT repos/o/r/pulls/5/merge` from alpha's undone tree is refused 'merge: unreadable form' and doesn't run.
+- Cross-task flows through the hook in a standalone copy, both record variants: a refused gh api merge writes session_task for alpha and leaves its gap; from the main checkout it writes none; a session calling into two trees gets two facts and both tasks read incomplete, a third complete; a subagent call files under the parent session; a Write's fact names the target's task; `pd-floor tokens` after a refused `gh pr --squash=true merge <alpha>` shows the gap.
+- Mutants on scratch copies: 16 run, 15 killed; the survivor is Q3.
+- B9's cross-file invariant: `git diff --quiet $(git merge-base HEAD main) -- plugins/pd scripts validate.sh` with shape.md's excludes exits 0; plugins/pd/README.md's diff is only the Hooks count 9 -> 10. pd-lint --risk 2f021811..HEAD: no signal.
+- What each criterion still allows (B1-B12) and what was not run (a live Claude Code session, the installed release, a case-sensitive filesystem, the V-series corpus comparison and differential.py at HEAD): in the result's gaps; the code review ran the corpus comparison and the generated calls.
+- Q1 note plugins/pd/floor/shell.py:30 — Was qa@2026-12-07 02:08+08:00#Q1: its REST reproduction is refused; `gh api graphql -f query=mergePullRequest` still runs. A GraphQL mutation needs the `mutation` keyword, so this text shouldn't merge: closed by design, not by refusal (no live GitHub call made).
+- Q2 note plugins/pd/floor/shell.py:30 — A percent-encoded merge path (`gh api -X PUT repos/o/r/pulls/5/%6Derge`) reads no merge, and the gh api Left-out list didn't name percent-encoding; GitHub's routing of it is unverified.
+- Q3 note plugins/pd/floor/guard.py:332 — The except (facts.Unreadable, OSError) around check_appendable and _note_session_task: narrowing it to facts.Unreadable survives test_floor_guard.py (121 passed); facts.append runs inside facts.locked(), which turns OSError into Unreadable (facts.py:140-150), so the OSError arm looks unreachable.
+- Q4 note docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:816 — The guard contract's PreToolUse Bash step still names the switch/checkout/symbolic-ref regex; D6 and guard.py:246 use shell.shows_task_change over the joined text. Pre-existing (05b808e4).
+- Q5 note docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/README.md:1 — Still open (was qa@2026-12-07 02:08+08:00#Q3): pd-lint --isolation checks nothing here (no source_paths/test_paths).
+Still open, carried: Q5 is pass 12's Q3 (backlog 2026-11-04-pd-local-md-set-source and 2026-12-02-verify-gate-pd-lint-isolation); pass 12's Q4 and Q5 (the _in_git_dir coverage, 2026-12-06-floor-verify-pass-9-notes) stand, unchanged in this range. Pass 12's Q6 (backlog line 60) is answered below.
+
+## 2026-12-07 12:49+08:00 note
+Pass 13 settled; no blocker, no QA warning, no rejection, so no hard stop (the standing rule asks one for a QA warning on a refusal or observation seam).
+- review@2026-12-07 12:48+08:00#R6: Task 22's first-commit greens, read from agent_sandbox/junit/task-22-first.xml: 30 of its 75 added nodes, exactly plan.md's list: test_t22_c2_gh_text_showing_no_merge_is_no_merge (all 25), test_t22_c2_a_plain_pr_merge_names_its_branch (both), test_t22_c3_shows_merge_reads_the_joined_and_failed_closed_text's two False controls, and test_t22_c1_a_merge_shown_by_gh_text_is_unreadable's comment-bearing control (`gh pr --squash=true merge workitem/2026-01-01-beta # c`, refused on both sides of the change).
+- review@2026-12-07 12:48+08:00#R5: plan.md's Task 20 C1 control now expects [B, workitem/2026-01-01-gamma], as test_floor_shell.py:349-354 does.
+- qa@2026-12-07 12:48+08:00#Q2: shape.md's gh api Left-out names a percent-encoded path. #Q4: the guard contract's PreToolUse Bash step now names shell.shows_task_change over the joined text, as D6 and guard.py:246 do. Pass 12's Q6: backlog line 60 no longer lists the git -c and global-option gaps Tasks 19-21 fixed. from_shape re-pinned; documents only, no source, test or fixture change since QA's commit.
+- qa@2026-12-07 12:48+08:00#Q1 is closed by design (no GraphQL mutation without the `mutation` keyword). Backlog: review R1 (the table rows) and qa Q3 (the unreachable OSError arm) each get a line; R2-R4 and Q5 are already on 2026-12-06-floor-verify-pass-9-notes, 2026-12-05-floor-verify-pass-5-warnings, 2026-11-04-pd-local-md-set-source and 2026-12-02-verify-gate-pd-lint-isolation.
+
+## 2026-12-07 12:49+08:00 phase verify -> finish
