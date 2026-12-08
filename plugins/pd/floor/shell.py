@@ -15,6 +15,9 @@ class Refused:
 QUOTED_OPERATORS = str.maketrans(";&|()<>", "\ue000\ue001\ue002\ue003\ue004\ue005\ue006")
 UNQUOTED_OPERATORS = str.maketrans("\ue000\ue001\ue002\ue003\ue004\ue005\ue006", ";&|()<>")
 DESCRIPTOR = re.compile("[0-9]+")  # ASCII only: str.isdigit() also accepts ² and ١, which the shell reads as file names
+# _prepare puts this after a one-digit word touching < or >, which bash and zsh both read as a descriptor (`2>f`);
+# they pass a spaced, quoted or escaped one as a word (`gh pr merge 12 >f` merges PR 12), and zsh a longer one (`12>f`)
+DESCRIPTOR_MARK = "\x00"
 SHELLS = {"bash", "sh", "zsh"}
 PLAIN_READ_ONLY = set(": cd pushd popd ls cat head tail wc grep diff cut tr pwd echo printf test [ true false which stat jq".split())
 FIND_WRITERS = {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprint0", "-fprintf", "-fls"}
@@ -61,6 +64,7 @@ def _prepare(command):
     """Newlines outside quotes become `;`; None when a substitution can run outside single quotes."""
     out, quote, i, boundary = [], None, 0, True  # boundary: a word may start here, so a `#` is a comment
     expansions = 0  # open `${`: inside one a word-start `#` is data, not a comment
+    digit_word = False  # the last character read is an unquoted, unescaped digit that began a word
     while i < len(command):
         c = command[i]
         if boundary and quote is None and not expansions and c == "#":  # a comment: nothing in it is read
@@ -71,12 +75,13 @@ def _prepare(command):
             while command.startswith("\\\n", i + 1):
                 command = command[:i + 1] + command[i + 3:]
         was_boundary, boundary = boundary, quote is None and c in " \t\n;&|()<>"
+        after_digit, digit_word = digit_word, False
         if quote == "'":
             if c == "'":
                 quote = None
         elif command.startswith("\\\n", i):  # a line continuation: bash joins the lines
             i += 2
-            boundary = was_boundary
+            boundary, digit_word = was_boundary, after_digit
             continue
         elif c == "\\" and i + 1 < len(command):
             out.append(c)
@@ -100,6 +105,10 @@ def _prepare(command):
             quote = c
         elif c == "`" or command.startswith(("$(", "<(", ">("), i):
             return None
+        elif quote is None and c in "<>" and after_digit:
+            out.append(DESCRIPTOR_MARK)
+        elif quote is None and was_boundary and c in "0123456789":
+            digit_word = True
         elif c == "\n":
             c = " ; "
         out.append(c.translate(QUOTED_OPERATORS) if quote and c != quote else c)
@@ -121,8 +130,9 @@ def _script_of(words):
     return None
 
 
-def _parse(command, nested=True):
-    """[(words, redirect targets)] for every simple command, or None when unreadable."""
+def _parse(command, nested=True, reading=None):
+    """[(words, redirect targets)] for every simple command, or None when unreadable. reading: None for both readings of
+    a digit word before a redirection (_read), False for d087d058's alone, True for the shells' alone."""
     text = _prepare(command)
     if text is None:
         return None
@@ -134,6 +144,27 @@ def _parse(command, nested=True):
                   for op in (OPERATOR.findall(token) if token and set(token) <= set(";&|()<>") else [token])]
     except ValueError:
         return None
+    commands = _read(tokens, kept_digits=bool(reading))
+    if commands is None:
+        return None
+    shells = _read(tokens, kept_digits=True) if reading is None else commands
+    if shells != commands:  # d087d058 set every digit word aside, the shells only a marked one: either reading's refusals stand
+        commands += shells
+    if not nested:
+        return commands
+    for words, _ in list(commands):
+        script = _script_of(words)
+        if script is not None:
+            inner = _parse(script[0], reading=reading)
+            if inner is None:
+                return None
+            commands += inner
+    return commands
+
+
+def _read(tokens, kept_digits):
+    """[(words, redirect targets)] of _parse's tokens. A digit word before < or > is set aside: every one, as d087d058
+    read it, or with kept_digits only the one _prepare marked, as bash and zsh read it."""
     commands, words, targets, i = [], [], [], 0
     while i <= len(tokens):
         token = tokens[i] if i < len(tokens) else ";"
@@ -146,24 +177,15 @@ def _parse(command, nested=True):
         elif token and set(token) <= set("<>&|") and set(token) & set("<>"):  # a trailing | is a clobber redirection
             if "<<" in token or i + 1 >= len(tokens):
                 return None
-            if words and DESCRIPTOR.fullmatch(words[-1]):
+            if words and (words[-1].endswith(DESCRIPTOR_MARK) if kept_digits else DESCRIPTOR.fullmatch(words[-1].rstrip(DESCRIPTOR_MARK))):
                 words.pop()
-            target = tokens[i + 1]
+            target = tokens[i + 1].rstrip(DESCRIPTOR_MARK)  # a target is never a descriptor word (`2>& 1>f`)
             targets.append("/dev/null" if token.endswith("&") and (DESCRIPTOR.fullmatch(target) or target == "-")
                            else target.translate(UNQUOTED_OPERATORS))
             i += 1
         else:
             words.append(token.translate(UNQUOTED_OPERATORS))
         i += 1
-    if not nested:
-        return commands
-    for words, _ in list(commands):
-        script = _script_of(words)
-        if script is not None:
-            inner = _parse(script[0])
-            if inner is None:
-                return None
-            commands += inner
     return commands
 
 
