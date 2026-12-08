@@ -3089,3 +3089,8 @@ Reconciled the three runner backlog entries with the landed Task 25 matcher. The
 
 ## 2026-12-08 20:00+08:00 replan
 Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — marked Floor's local Finish and PR #53 gate, and reconciled the Method item's essay prerequisite with its recorded decision at `2c2dd160`.
+
+## 2026-12-08 20:11+08:00 decision
+Q: Hard stop: document the Python prerequisite or change file-edit startup after the [PR #53 review](https://github.com/clthuang/pedantic-drip/pull/53#issuecomment-7516332635) at `f598b120`?
+A (user, verbatim): "Document the Python prerequisite (Recommended)"
+The installation docs give the supported Python version from `plugins/pd/pyproject.toml` and explain how Claude Code resolves `python3`. The Unreleased CHANGELOG describes D11's startup failure behavior for file tools, including in projects with Floor disabled.

@@ -85,6 +85,8 @@ See the [workflow diagram](../../README.md#workflow) in the repository README.
 
 ## Installation
 
+Use Python 3.14 or newer as `python3` on Claude Code's `PATH`. The Floor hook needs it to locate the target project for `Write`, `Edit` and `NotebookEdit`, including in projects with Floor disabled.
+
 In a Claude Code session (`#stable` follows releases):
 
 ```bash

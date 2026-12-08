@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **The floor: checks and bounds on every task** (`plugins/pd/floor/`). It acts only in a project whose `.claude/pd.local.md` sets `floor_checks: on`; projects without it pass through.
-  - **`floor-guard` hook:** pd registers it through a wrapper on SessionStart, PreToolUse, PostToolUse and PostToolUseFailure.
+- **The floor: checks and bounds on every task** (`plugins/pd/floor/`). Set `floor_checks: on` in a project's `.claude/pd.local.md` to enable its checks.
+  - **`floor-guard` hook:** pd registers it through a wrapper on SessionStart, PreToolUse, PostToolUse and PostToolUseFailure. If the guard cannot start, `Write`, `Edit` and `NotebookEdit` are blocked even in projects with Floor disabled. See [the Python prerequisite](docs/user-guide/installation.md#prerequisites).
   - **Start check:** no Write, Edit, NotebookEdit or writing Bash call runs until the active task's `task.md` has a why and a definition of done.
   - **Bash exemptions:** a Bash call gets a no-task read-only or merge-only exemption only when its whole text is plain (no quotes, `$`, comments or newlines).
   - **One task per call:** a task change can share a plain shell call with read-only commands and harmless redirections. Task changes support `git -C` and the read-safe Git global options.
