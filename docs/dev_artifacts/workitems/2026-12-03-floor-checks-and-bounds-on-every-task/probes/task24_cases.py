@@ -88,7 +88,9 @@ C16 = [f"echo pr merge {B} | /usr/bin/xargs<&0 $'\\x67h'", f"(echo pr merge {B})
        f"(echo pr merge {B}) | echo `xargs gh`; true", f"(echo pr merge {B}) | {{ true&xargs gh; }}", f"echo gh | xargs -tI X env X pr merge {B}",
        # characters glued to the name (Task 25's review R1): zsh 5.9 runs the first two, bash 3.2.57 the other three
        f"(echo pr merge {B}) | {{xargs gh; }}", f"echo pr merge {B} | =xargs gh", f"echo pr merge {B} | {{xargs,}} gh",
-       f"echo pr merge {B} | {{xargs,gh}}", f"echo pr merge {B} | XARGS gh"]
+       f"echo pr merge {B} | {{xargs,gh}}", f"echo pr merge {B} | XARGS gh",
+       # text whose lowercase changes length before xargs (Task 25's re-review R1: U+0130 lowercases to two code points)
+       f": \u0130\u0130; echo pr merge {B} | xargs gh"]
 C17 = [f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh", f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh | cat",
        f"(echo pr merge {B}) | echo `xargs gh`; true", f"xargs < <(echo pr merge {B}) gh; true", f"(echo pr merge {B}) | xargs >|out gh"]
 

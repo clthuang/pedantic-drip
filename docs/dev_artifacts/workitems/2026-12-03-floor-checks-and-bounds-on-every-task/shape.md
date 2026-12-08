@@ -664,7 +664,8 @@ merges(command, cwd, base) -> [head branch] | Refused(part)   D7, B6:
     xargs completes the command after it from data (D7; Task 25, the owner's ruling at decision@2026-12-08 09:34+08:00).
     Before the per-command count, the joined call's text is read with quotes, backslashes and continuations dropped
     (_unquoted) but each $' mark kept where it stood, and all the text after its first xargs is searched, later commands
-    and any later xargs included (_xargs_merges): xargs in any case, at any position, another program's argument too, so
+    and any later xargs included (_xargs_merges): xargs in any case (matched on the reading itself, since a lowercased copy can change length: `İ`,
+    review@2026-12-08 11:14+08:00#R1), at any position, another program's argument too, so
     `echo xargs gh` counts, and the rest of xargs's own word counts, so no character glued to the name parts it from what
     follows (zsh's `{xargs gh; }` and `=xargs gh`, bash's `{xargs,gh}`; review@2026-12-08 10:38+08:00#R1); no word is parted, so no separator,
     redirection or substitution parts xargs from what follows; the call -> Refused("merge: unreadable form") when that text holds
