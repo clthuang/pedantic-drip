@@ -509,3 +509,46 @@ def test_t22_c2_a_plain_pr_merge_names_its_branch(repo, command):
     ("gh api graphql -f query='query { viewer { login } }' # c", False)])
 def test_t22_c3_shows_merge_reads_the_joined_and_failed_closed_text(command, shown):
     assert shell.shows_merge(command) is shown, command
+
+
+# Task 24: a digit word before a redirection is read both ways
+
+@pytest.mark.parametrize("command,expected", [
+    ("gh pr merge 12 >/dev/null", [["gh", "pr", "merge"], ["gh", "pr", "merge", "12"]]),
+    ("gh pr merge 12>/dev/null", [["gh", "pr", "merge"], ["gh", "pr", "merge", "12"]]),
+    ("echo a 2 >&1", [["echo", "a"], ["echo", "a", "2"]]),
+    ('echo a "2">f', [["echo", "a"], ["echo", "a", "2"]]),
+    ("echo a \\2>f", [["echo", "a"], ["echo", "a", "2"]]),
+    ("echo a 1&>f", [["echo", "a"], ["echo", "a", "1"]]),
+])
+def test_t24_c3_both_readings_of_a_digit_word(command, expected):
+    assert shell.simple_commands(command) == expected
+
+
+@pytest.mark.parametrize("command,expected", [
+    ("echo a 2>&1", [["echo", "a"]]),
+    ("echo a 3<>f", [["echo", "a"]]),
+    ("2>/dev/null git status", [["git", "status"]]),
+    ("echo a x2>f", [["echo", "a", "x2"]]),
+    ("echo a\\ 2>/dev/null", [["echo", "a 2"]]),
+    ("echo a\\;2>/dev/null", [["echo", "a;2"]]),
+])
+def test_t24_c4_one_reading_controls(command, expected):
+    assert shell.simple_commands(command) == expected
+
+
+@pytest.mark.parametrize("command", ["git status 2>&1>/dev/null", "git status 2>& 1>/dev/null",
+                                     "git status 2<& 1>/dev/null", "git status >& 1>/dev/null"])
+def test_t24_c4_a_duplication_target_is_not_a_descriptor(command):
+    assert shell.read_only(command) is True
+
+
+@pytest.mark.parametrize("command", ["gh pr merge 12 >/dev/null", "gh pr merge 12>/dev/null"])
+def test_t24_c5_a_merge_by_number_before_a_redirection_is_refused(repo, command):
+    assert shell.merges(command, repo.path, "main") == shell.Refused("merge: name the branch: gh pr merge <branch>")
+
+
+def test_t24_c5_git_merge_heads_of_both_readings(repo):
+    heads = shell.merges("git merge workitem/2026-01-01-beta 2 >/dev/null", repo.path, ALPHA)
+    assert "workitem/2026-01-01-beta" in heads and "2" in heads
+    assert shell.merges("git merge workitem/2026-01-01-beta 2>/dev/null", repo.path, ALPHA) == ["workitem/2026-01-01-beta"]

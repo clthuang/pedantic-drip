@@ -575,12 +575,12 @@ def test_t19_c2_a_value_global_does_not_hide_a_task_change(repo, home, make_reco
     assert not (repo.path / "f.txt").exists()
 
 
-def test_t19_c2_a_lone_switch_with_a_value_global_is_allowed(repo, home, make_record, bash_call):
+def test_t19_c2_a_lone_switch_with_a_value_global_is_refused(repo, home, make_record, bash_call):
     put_record(repo, make_record)
     repo.git("branch", GAMMA_BRANCH).strip()
     r = bash_call(f"git -c a.b=c switch -q {GAMMA_BRANCH}", repo.path)
-    assert r.pre_exit == 0 and r.ran and r.exit == 0, r.pre_stderr
-    assert repo.git("symbolic-ref", "-q", "HEAD").strip() == f"refs/heads/{GAMMA_BRANCH}"
+    assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
+    assert repo.git("symbolic-ref", "-q", "HEAD").strip() == f"refs/heads/{ALPHA_BRANCH}"
 
 
 def merge_setup(repo, make_record):
@@ -845,3 +845,90 @@ def test_t23_c14_a_session_that_never_calls_leaves_no_session_task(repo, home, m
     assert tokens.token_use(tokens.UNATTRIBUTED)["gaps"].count(UNREADABLE) == 1
     assert session_tasks() == []
 
+
+
+# Task 24: a digit word before a redirection read both ways; a globalled task change stays a companion
+
+def alpha_done_tree(repo, make_record, add_facts):
+    put_record(repo, make_record, checks=ALL_KINDS)
+    repo.git("add", "-A")
+    repo.git("commit", "-q", "-m", "record")
+    repo.git("switch", "-q", "main")
+    tree = repo.worktree(ALPHA_BRANCH)
+    repo.record_path(ALPHA_ID, tree).write_text(make_record(status="done", checks=ALL_KINDS))
+    add_facts(repo, {"kind": "status", "to": "done", "by": "done-check"})
+    return tree
+
+
+@pytest.mark.parametrize("command", ["gh pr merge 12 >/dev/null", "gh pr merge 12>/dev/null"])
+def test_t24_c7_a_digit_word_before_a_redirection_does_not_hide_a_merge(repo, home, make_record, add_facts, fake_gh,
+                                                                        bash_call, command):
+    tree = alpha_done_tree(repo, make_record, add_facts)
+    r = bash_call(command, tree)
+    assert r.pre_exit == 2 and "merge: name the branch" in r.pre_stderr and not r.ran
+    assert not (home.path / "gh-ran").exists()
+
+
+def test_t24_c8_a_hooked_task_change_is_a_companion(repo, home, make_record, bash_call, tmp_path):
+    put_record(repo, make_record)
+    gamma = repo.worktree(GAMMA_BRANCH)
+    repo.git("branch", "side")
+    hooks = tmp_path / "hooks"
+    hooks.mkdir()
+    hook = hooks / "post-checkout"
+    hook.write_text("#!/bin/sh\necho x > hook-wrote.txt\n")
+    hook.chmod(0o755)
+    switch = f"git -c core.hooksPath={hooks} switch -q side"
+    for command, tree in ((f"cd {gamma}; {switch}", gamma), (switch, repo.path)):
+        r = bash_call(command, repo.path)
+        assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran, command
+        assert not (tree / "hook-wrote.txt").exists(), command
+
+
+def test_t24_c9_read_safe_globals_leave_a_lone_switch_running(repo, home, make_record, bash_call):
+    put_record(repo, make_record)
+    repo.git("branch", "side")
+    r = bash_call("git -C . switch -q side", repo.path)
+    assert r.pre_exit == 0 and r.ran
+    repo.git("switch", "-q", ALPHA_BRANCH)
+    r = bash_call("git --no-pager switch -q side", repo.path)
+    assert r.pre_exit == 0 and r.ran
+
+
+@pytest.mark.parametrize("command", ["cd 2 >/dev/null; echo x > f.txt", "cd >/dev/null; echo x > f.txt"])
+def test_t24_c10_a_cd_before_a_redirection_stays_a_task_change(repo, home, make_record, bash_call, command):
+    put_record(repo, make_record)
+    (repo.path / "2").mkdir()
+    r = bash_call(command, repo.path)
+    assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
+    assert not (repo.path / "f.txt").exists() and not (repo.path / "2" / "f.txt").exists()
+
+
+def test_t24_c13_a_branch_rename_before_a_redirection_needs_a_task(repo, home, bash_call):
+    repo.git("switch", "-q", "main")
+    r = bash_call("git branch -m 1 >/dev/null", repo.path)
+    assert r.pre_exit == 2 and "no task" in r.pre_stderr and not r.ran
+    assert repo.git("symbolic-ref", "-q", "HEAD").strip() == "refs/heads/main"
+    r = bash_call("git status 2>&1>/dev/null", repo.path)
+    assert r.pre_exit == 0 and r.ran
+
+
+@pytest.mark.parametrize("script", ["eval 'cd ..; echo 2 >/dev/null'; cd n; echo x > f.txt",
+                                    "eval 'cd ..; echo 12 >/dev/null'; cd n; echo x > f.txt"])
+def test_t24_c14_each_reading_of_a_digit_word_is_walked_alone(repo, home, make_record, bash_call, script):
+    put_record(repo, make_record)
+    (repo.path / "n").mkdir()
+    (repo.path / "d" / "e").mkdir(parents=True)
+    r = bash_call(script, repo.path / "d" / "e")
+    assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
+    assert not (repo.path / "n" / "f.txt").exists()
+
+
+def test_t24_c15_the_shells_reading_is_walked_too(repo, home, make_record, bash_call):
+    put_record(repo, make_record)
+    (repo.path / "sub").mkdir()
+    r = bash_call("cd sub 2 >/dev/null; echo x > f.txt", repo.path)
+    assert r.pre_exit == 2 and "one task per call" in r.pre_stderr and not r.ran
+    assert not (repo.path / "sub" / "f.txt").exists()
+    r = bash_call("cd sub 2>/dev/null; echo x > f.txt", repo.path)
+    assert r.pre_exit == 0 and r.ran
