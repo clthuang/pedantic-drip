@@ -2925,3 +2925,10 @@ Premortem: if the 12 false refusals bite in use, a refused call can be re-spelle
 
 ## 2026-12-08 11:10+08:00 note
 Prototype 20's whole floor suite passes (agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p14/proto20-suite.log: 1049 passed, Task 25's case probe file left out by --ignore). plan.md's C18 now says so.
+
+## 2026-12-08 11:14+08:00 review design+plan Task 25 — codex (scoped re-review, gpt-6-astra xhigh)
+Verdict: changes requested (1 blocker). Commit: 240c3811. Stage: production. Scope: review@2026-12-08 10:38+08:00#R1-#R3 and the edit c068dec3..240c3811.
+- R1 blocker shape.md:666 — the case-insensitive search takes its offset from a lowercased copy whose length can differ: `: İİ; echo pr merge b | xargs gh` (U+0130, two code points lowercased) gives [] on proto20 (shell.py:465, :468 slice the original reading at a displaced offset, leaving `h`), while proto17 refused it.
+Summary: R2 and R3 answered; the five glued-name forms refuse; all 30 C16 outcomes, the 12 mutant mappings, 106 collected tests, the 1,572 forms, 121 S9 probes and 113 corpus refusals check out; a 15,552-form operator and gluing matrix found no release from removing the operator blanking; the reviewer's differential and fake-command runs were refused by the sandbox (mktemp).
+Verified by the conductor: `: İİ; echo pr merge b | xargs gh` runs `gh pr merge b` under a fake gh (bash 3.2.57, UTF-8); merges gives [] at d087d058, prototype 15 and prototype 20, and Refused("merge: unreadable form") on prototype 17; len("İ") is 1 and len("İ".lower()) is 2 (Python 3).
+Closes: review@2026-12-08 10:38+08:00#R1, review@2026-12-08 10:38+08:00#R2, review@2026-12-08 10:38+08:00#R3 (this entry's R1 is a regression the fix to the first added)
