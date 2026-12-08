@@ -932,3 +932,50 @@ def test_t24_c15_the_shells_reading_is_walked_too(repo, home, make_record, bash_
     assert not (repo.path / "sub" / "f.txt").exists()
     r = bash_call("cd sub 2>/dev/null; echo x > f.txt", repo.path)
     assert r.pre_exit == 0 and r.ran
+
+
+# Task 25: the xargs rule through the hook (command strings from probes/task24_cases.py)
+B = "workitem/2026-01-01-beta"
+def _escaped(text):
+    """text as one more shell reading would need it: $ ' \\ " and blanks escaped."""
+    return "".join("\\" + c if c in "$'\\\" " else c for c in text)
+
+
+def _dq(text):
+    """text as one double-quoted shell word."""
+    return '"' + "".join("\\" + c if c in '$`"\\' else c for c in text) + '"'
+
+
+_ANSI = "$'\\x67h' pr X " + B
+_EVAL1 = "eval " + _escaped(_ANSI)
+C6 = [
+    f"echo gh | xargs -I X X pr merge {B}", f"echo pr merge {B} | xargs gh", f"echo merge | xargs -tI X gh pr X {B}",
+    f"""echo merge | xargs -I X bash -c 'g""h pr X {B}'""",
+    f"(true); echo merge | xargs -I X bash -c {_dq(_ANSI)}", f"echo merge | xargs -I X bash +c {_dq(_EVAL1)}", f"bash -ec 'echo pr merge {B} | xargs gh'"
+]
+C17 = [f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh", f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh | cat",
+       f"(echo pr merge {B}) | echo `xargs gh`; true", f"xargs < <(echo pr merge {B}) gh; true", f"(echo pr merge {B}) | xargs >|out gh"]
+C20 = [f"echo pr merge {B} | xargs ${{p:-gh}}", f"echo pr merge {B} | xargs gh#"]
+
+def test_t25_c6_a_merge_xargs_completes_from_data_is_refused_at_the_hook(repo, home, make_record, fake_gh, bash_call):
+    tree = merge_setup(repo, make_record)
+    for command in C6:
+        r = bash_call(command, tree)
+        assert r.pre_exit == 2 and "merge: unreadable form" in r.pre_stderr and not r.ran, command
+    assert not (home.path / "gh-ran").exists()
+
+
+def test_t25_c17_an_xargs_surrounded_by_syntax_is_refused_at_the_hook(repo, home, make_record, fake_gh, bash_call):
+    tree = merge_setup(repo, make_record)
+    for command in C17:
+        r = bash_call(command, tree)
+        assert r.pre_exit == 2 and "merge: unreadable form" in r.pre_stderr and not r.ran, command
+    assert not (home.path / "gh-ran").exists()
+
+
+def test_t25_c20_a_glued_name_is_refused_at_the_hook(repo, home, make_record, fake_gh, bash_call):
+    tree = merge_setup(repo, make_record)
+    for command in C20:
+        r = bash_call(command, tree)
+        assert r.pre_exit == 2 and "merge: unreadable form" in r.pre_stderr and not r.ran, command
+    assert not (home.path / "gh-ran").exists()
