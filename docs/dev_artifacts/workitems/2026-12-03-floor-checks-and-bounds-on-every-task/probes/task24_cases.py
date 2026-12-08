@@ -1,7 +1,10 @@
-"""Task 24's command strings (plan.md, Task 24): C1's refused forms, C2's refused form (C2_REFUSED) and run forms
-(C2_RUN), and C6's hook forms. plan.md's prose names each family; this file is the authority for each character. The
-conductor built it from the prototype's case probe. The tests copy these lists exactly (the task's files can't import
-from docs/); a copy that drifts shows as a difference between a test's list and this file's, which Verify's review checks."""
+"""Task 25's command strings (plan.md, Task 25; Task 24's until the split at capped@2026-12-08 01:33+08:00): C1's
+refused forms; C2's refused forms (C2_REFUSED, and C2_COARSE, the run forms the coarse rule refuses by the owner's ruling
+at decision@2026-12-08 09:34+08:00) and run forms (C2_RUN); C6's hook forms; C16's residue forms and C17's hook forms
+(review@2026-12-08 01:33+08:00#R1, the assessor's probes, note@2026-12-08 09:30+08:00). plan.md's prose names each family;
+this file is the authority for each character. The conductor built it from the prototype's case probe. The tests copy
+these lists exactly (the task's files can't import from docs/); a copy that drifts shows as a difference between a test's
+list and this file's, which Verify's review checks."""
 B = "workitem/2026-01-01-beta"
 C1 = [f"echo gh | xargs -I X X pr merge {B}", f"echo pr merge {B} | xargs gh", f"echo g | xargs -I X Xh pr merge {B}",
       f"echo merge {B} | xargs git", f"echo merge {B} | xargs -I add git add {B}", f"echo pr merge {B} | xargs env gh",
@@ -60,17 +63,31 @@ C1 += [f"echo x | xargs git log -i {B}", "echo x | xargs grep -l gh", "echo xarg
 C1 += [f"echo pr merge {B} | xargs $'\\x67h'", f"echo merge | xargs -I X $'\\x67h' pr X {B}", 'eval "echo pr merge ' + B + ' | xargs \\$\'\\\\x67h\'"']
 # the xargs name and the $' mark in one reading, a redirection ending a word (review@2026-12-08 00:27+08:00#R1, #R2; decision@2026-12-08 00:44+08:00)
 C1 += [f"echo pr merge {B} | 'xargs' $'\\x67h'", f"echo pr merge {B} | x''args $'\\x67h'", f"ksh -c 'echo pr merge {B} | /usr/bin/xargs<&0 gh'"]
-C2_RUN = ["git ls-files | xargs git add", "git ls-files | xargs wc -l", "echo 5 | xargs gh pr view", "git ls-files | xargs grep -l merge",
-          "git diff --name-only | xargs git checkout --", "echo x | xargs echo", "find . -name x -exec rm {} +",
-          "echo x | xargs printf -c", "echo x | xargs ssh -c aes128-ctr host true",
-          "echo x | xargs zshrc", "git commit -m 'use xargs git add'", "echo b | xargs git branch -d 2>&1 | cat", "grep -v 'x$' f | xargs echo",
+C2_RUN = ["git ls-files | xargs wc -l", "git ls-files | xargs grep -l merge", "echo x | xargs echo", "find . -name x -exec rm {} +",
+          "echo x | xargs printf -c", "echo x | xargs ssh -c aes128-ctr host true", "echo x | xargs zshrc", "grep -v 'x$' f | xargs echo",
           f"parallel git ::: merge {B}", "find merge -exec git {} +"]  # the last two: d087d058's outcome, outside the xargs rule
+# a git or gh word after xargs refuses whatever its subcommand (the coarse rule, decision@2026-12-08 09:34+08:00)
+C2_COARSE = ["git ls-files | xargs git add", "echo 5 | xargs gh pr view", "git diff --name-only | xargs git checkout --",
+             "git commit -m 'use xargs git add'", "echo b | xargs git branch -d 2>&1 | cat"]
 C2_REFUSED = f"echo {B} | xargs git merge"
 C6 = [
     f"echo gh | xargs -I X X pr merge {B}", f"echo pr merge {B} | xargs gh", f"echo merge | xargs -tI X gh pr X {B}",
     f"""echo merge | xargs -I X bash -c 'g""h pr X {B}'""",
     f"(true); echo merge | xargs -I X bash -c {_dq(_ANSI)}", f"echo merge | xargs -I X bash +c {_dq(_EVAL1)}", f"bash -ec 'echo pr merge {B} | xargs gh'"
 ]
+# an xargs a separator, redirection, substitution, continuation, comment, escape or quotes surround (review@2026-12-08 01:33+08:00#R1,
+# the assessor's probes, candidate 14's trailing segments; each runs gh pr merge or git merge under a fake gh and git, bash 3.2.57)
+C16 = [f"echo pr merge {B} | /usr/bin/xargs<&0 $'\\x67h'", f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh", f"(echo merge {B}) | /usr/bin/xargs<&0 git",
+       f"""(echo "-c 'p=g; \\${{p}}h pr merge {B}'") | /usr/bin/xargs<&0 sh""",
+       f"(echo pr merge {B}) | xargs <&0 gh", f"(echo pr merge {B}) | xargs &>out gh", f"(echo pr merge {B}) | xargs >|out gh",
+       f"(echo pr merge {B}) | <&0 xargs gh", f"(echo pr merge {B}) | 2>/dev/null xargs gh", f"echo pr merge {B} | xa\\\nrgs gh",
+       f"echo pr merge {B} | xargs gh # note", f"echo pr merge {B} | xargs \\\ngh", f"xargs gh <<EOF\npr merge {B}\nEOF",
+       f"xargs gh < <(echo pr; echo merge {B})", f"xargs gh < <(echo pr\necho merge {B})", f"(echo pr merge {B}) | echo `xargs gh`",
+       f"echo `echo pr merge {B} | xargs gh`", f"echo pr merge {B} | \\xargs gh", f"echo pr merge {B} | '/usr/bin/xargs' gh",
+       f'echo pr merge {B} | "/usr/bin/xargs" gh', f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh | cat", f"xargs < <(echo pr merge {B}) gh; true",
+       f"(echo pr merge {B}) | echo `xargs gh`; true", f"(echo pr merge {B}) | {{ true&xargs gh; }}", f"echo gh | xargs -tI X env X pr merge {B}"]
+C17 = [f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh", f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh | cat",
+       f"(echo pr merge {B}) | echo `xargs gh`; true", f"xargs < <(echo pr merge {B}) gh; true", f"(echo pr merge {B}) | xargs >|out gh"]
 
 if __name__ == "__main__":
-    print(len(C1), "C1 forms;", len(C2_RUN), "C2 run forms;", len(C6), "C6 forms")
+    print(len(C1), "C1 forms;", len(C2_COARSE) + 1, "C2 refused forms;", len(C2_RUN), "C2 run forms;", len(C6), "C6 forms;", len(C16), "C16 forms;", len(C17), "C17 forms")
