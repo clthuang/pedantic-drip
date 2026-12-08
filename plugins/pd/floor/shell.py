@@ -465,11 +465,46 @@ def merges_only(command):
                                 for w, ts in parsed)
 
 
+_REPLACE = re.compile(r"(?<![\w.-])(?:-[0oprtx]*[IiJ]|--replace)")  # xargs's replace options, after its flag options (-tI)
+_NAME_AFTER_XARGS = re.compile(r"(?i)(?<![\w.])(?:git|gh|(?:ba|c|da|k|tc|z)?sh)(?!\w)")  # git, gh, a shell in macOS's /bin; any glued character but a letter, digit, _ or . may drop away (gh#, gh@(), ${p:-gh})
+
+
+def _xargs_merges(text):
+    """xargs completes the command after it from data, which may make it a merge (D7). All the text after the first
+    xargs (any case, the rest of its own word included, so a character glued to the name parts nothing: {xargs,gh}),
+    read with quotes, backslashes and continuations dropped but each $' mark kept where it stood, is searched: a git, gh
+    or shell word, a $' mark, or a replace option with a merge word refuses. No subcommand is read, so no separator,
+    redirection, substitution or later command can part an xargs from what it runs."""
+    reading = _unquoted(text.replace("$'", " \0 '"))[0].replace("\0", "$'")
+    found = re.search(r"(?i)xargs", reading)  # on the reading itself: a lowercased copy can change length (İ)
+    if found is None:
+        return False
+    tail = " " + reading[found.end():]
+    return ("$'" in tail or bool(_NAME_AFTER_XARGS.search(tail))
+            or bool(_REPLACE.search(tail) and _MERGE_WORD.search(tail)))
+
+
+def shows_merge(command):
+    """True when unproven text may merge: what merges refuses as an unreadable form."""
+    return (bool(GH_MERGE_TEXT.search(command) or GIT_MERGE_TEXT.search(command) or GH_API_MERGE_TEXT.search(command)
+                 or GH_API_MERGE_TEXT.search(_unquoted(command)[0])) or _shows(command, "merge"))
+
+
+def merges_only(command):
+    """True when every command is a merge or read-only: what `merges` approved may then run without a task."""
+    parsed = _parse(command, nested=False) if plain_exemption_text(command) else None
+    is_merge = lambda w: (w[0] == "git" and (_git(w) or ("",))[0] == "merge" and _safe_git_globals(w)) or (w[0] == "gh" and _gh_pr_args(w)[0][:2] == ["pr", "merge"])
+    return bool(parsed) and all((is_merge(w) or _words_read_only(w)) and all(t == "/dev/null" for t in ts)
+                                for w, ts in parsed)
+
+
 def merges(command, cwd, base):
     shown = lambda pattern, text: len(list(pattern.finditer(text)))
     top = _parse(command, nested=False)
     if (top is None or not plain_exemption_text(command)) and shows_merge(joined(command)):
         # outside plain text, or in text that doesn't parse, the parser can drop or move text: no read offsets a match
+        return Refused("merge: unreadable form")
+    if _xargs_merges(joined(command)):
         return Refused("merge: unreadable form")
     heads = []
     for words, _ in top or []:
