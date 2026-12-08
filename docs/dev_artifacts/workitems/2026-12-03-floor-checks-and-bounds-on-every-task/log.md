@@ -2980,3 +2980,18 @@ Verdict: 1 blocker, 5 warning, 6 note new; of cycle 1's 22 rows, 17 answered in 
 - #34, #5: C16 now says d087d058 gives Refused("merge: unreadable form") for the heredoc and the two process-substitution forms (d087d058's shell.py on C16's forms 12-14).
 - #13: Task 25's heading now says "an xargs the text shows by name", as D7 and the contract do.
 Verified by the conductor: the five comma forms join C16 (36 forms); test_p14_task25_cases.py: 112 passed on prototype 22, 5 failed on prototype 21 (the new forms), 109 failed on prototype 15 and HEAD; case-mutants25-proto22.txt: 14 mutants, each failing a case ("a comma after xargs parts a name" fails C16); differential14-proto22.txt: 0 releases (3,244 generated, 1,578 forms, the corpus of 15,092, 297 walk forms), corpus 113 unchanged, S9 ok 127, MISS 0; proto22-suite.log: 1049 passed, the case probe file left out.
+
+## 2026-12-08 12:45+08:00 review design+plan Task 25 cycle 3 — calvin-runner (fallback: no)
+Verdict: 1 blocker, 1 warning, 7 note new; of cycle 2's 15 rows, 13 answered in the text, 2 partly (#24; #28, carried as #38). Ledger: agent_sandbox/2026-12-08/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-task25-cycle-3.md. Scope: cycle 2's rows and the edit ed80e34d..f2f88daf. Every row is the conductor's (wording, or how a program behaves, answered by probe).
+- #35 (blocker: what the $' search looks for): the two characters $' in the reading, the mark's spaces kept; _unquoted drops every ', " and \, so no other $' forms there: `echo x | xargs echo $\'` and `echo x | xargs echo "$"'x'` give [] on prototype 22. Now in the contract.
+- #38 (warning: the after-set for git and the shells): git and the seven shells' names, each with one of / : = @ % + ~ # . - glued after it, as xargs's program and after env, under bash 3.2.57 and zsh 5.9: 320 forms, none ran git, gh or the shell (fake gh and git first on PATH; data `merge b` for git, `-c gh` for the shells; the controls `xargs sh` and `xargs env git` ran); inside a shell's -c script the shell's name already refuses. Now in the contract; this also answers #28's rest.
+- #24 (a mark beside the letters): `$'x'args` counts, now in the contract.
+- #36: the comma in the after-set matters only to _PROGRAM's other reader (plugins/pd/floor/shell.py:411 at HEAD); #37: every comma, since the reading doesn't parse braces, at no added corpus refusal; #39: D7 says "name", and "hiding" replaces "parting"; #40: merge may stand before or after the replace option (`echo x | xargs echo merge -I X` is refused on prototype 22); #41: a test holding no C2_COARSE form may pass at Task 24's merge; #42: C2_REFUSED is one string in both and compared with ==; #43: each test file copies the helpers its own lists need.
+
+## 2026-12-08 12:45+08:00 capped
+Deferred:
+- Calvin's Task 25 loop (review@2026-12-08 12:03+08:00, review@2026-12-08 12:35+08:00, review@2026-12-08 12:45+08:00): its third cycle's blocker #35 and warning #38 are answered in the text by the conductor's probes in this commit but unconfirmed, the third cycle being the last. Cycle 2 found a runnable escape (`xargs {gh,}`), fixed by prototype 22 at no corpus cost; cycle 3 found wording only.
+Follow-ups: none
+Decisions:
+- decision@2026-12-08 09:34+08:00
+Assumptions: none
