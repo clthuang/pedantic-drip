@@ -2942,3 +2942,5 @@ Verdict: approved. Commit: 56dcb073. Stage: production. Scope: review@2026-12-08
 - R1 note agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p14/proto21/plugins/pd/floor/shell.py:465 — proto21 releases false refusals proto20's displaced offset invented: `: İİ; echo x | xargs agh` is refused on proto20 and gives [] on proto21 and proto17; agh carries none of the refusal signatures, and V19 compares against d087d058.
 Summary: the earlier R1 is fixed and the contract sentence agrees with proto21; all 31 C16 forms refuse; 74,250 Unicode, combining-mark, case-mapping, NUL and marker probes give the expected refusal; no proto17 release found; the 13 mutant mappings, 107 cases, 1,573 forms, 122 S9 probes and 113 corpus refusals check out; the reviewer's shell runs, hook replay, differential and suite were refused by the sandbox (mktemp), so the conductor's saved runs stand as that evidence.
 Closes: review@2026-12-08 11:14+08:00#R1
+
+## 2026-12-08 11:51+08:00 phase design -> create-plan
