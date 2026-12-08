@@ -90,7 +90,10 @@ C16 = [f"echo pr merge {B} | /usr/bin/xargs<&0 $'\\x67h'", f"(echo pr merge {B})
        f"(echo pr merge {B}) | {{xargs gh; }}", f"echo pr merge {B} | =xargs gh", f"echo pr merge {B} | {{xargs,}} gh",
        f"echo pr merge {B} | {{xargs,gh}}", f"echo pr merge {B} | XARGS gh",
        # text whose lowercase changes length before xargs (Task 25's re-review R1: U+0130 lowercases to two code points)
-       f": \u0130\u0130; echo pr merge {B} | xargs gh"]
+       f": \u0130\u0130; echo pr merge {B} | xargs gh",
+       # a comma glued after the name (calvin's Task 25 cycle 2, row 28): brace expansion runs gh, git or sh; bash 3.2.57 and zsh 5.9 run the first four, bash the last
+       f"echo pr merge {B} | xargs {{gh,}}", f"echo merge {B} | xargs {{gh,pr}}", f"echo merge {B} | xargs {{git,}}", f"echo {B} | xargs {{git,merge}}",
+       f"""(echo "-c 'p=g; \\${{p}}h pr merge {B}'") | xargs {{sh,}}"""]
 C17 = [f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh", f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh | cat",
        f"(echo pr merge {B}) | echo `xargs gh`; true", f"xargs < <(echo pr merge {B}) gh; true", f"(echo pr merge {B}) | xargs >|out gh"]
 

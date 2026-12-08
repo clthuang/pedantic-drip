@@ -2967,3 +2967,16 @@ Verdict: 4 blocker, 8 warning, 10 note. Ledger: agent_sandbox/2026-12-08/2026-12
 - #18, #19 (which forms): named in C16 and C18.
 - #20 (C17's message): in pre_stderr, as C6's.
 - #21: dismissed: C18 places C6 and C17 in test_floor_guard.py and C1, C2 and C16 in test_floor_shell.py.
+
+## 2026-12-08 12:35+08:00 review design+plan Task 25 cycle 2 — calvin-runner (fallback: no)
+Verdict: 1 blocker, 5 warning, 6 note new; of cycle 1's 22 rows, 17 answered in the text, 3 partly (#5, #9, #13), 2 dismissed (#14, #21). Ledger: agent_sandbox/2026-12-08/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-task25-cycle-2.md. Scope: cycle 1's rows and the edit 88efb8c6..ed80e34d. Every row is the conductor's (wording, consistency, or how a program behaves, answered by probe).
+- #28 (the comma after a name): a probe found a release. `echo pr merge b | xargs {gh,}` ran gh pr merge under bash 3.2.57 and zsh 5.9 (fake gh first on PATH), and prototype 21 gave []; so did `{gh,pr}`, `{git,}` and `{git,merge}` after xargs (both shells) and `(echo "-c 'p=g; \${p}h pr merge b'") | xargs {sh,}` (bash). Prototype 22 (p14/p14-patch22.py over proto21) reads each comma in the text after xargs as a space. No other after-set character runs gh: gh with one of / : = @ % + ~ # . - glued after it, as xargs's program, ran nothing under either shell.
+- #25 (blocker: how many flag letters): any number, any order, repeats included (_REPLACE's `-[0oprtx]*[IiJ]`), now in the contract.
+- #23 (the mark): a NUL with a space on each side, read back as $'; a NUL already in the text reads as a mark.
+- #24 ($' within xargs's letters): `echo pr merge b | xa$'r'gs gh` gives [] on prototype 22, an xargs only decoding shows (left out, as `$'\x78args'`); `$'x'args gh` is refused.
+- #26 (_REPLACE's case): as written; #27 (what ends the word): nothing after the I, i, J or --replace is judged, and "no word is parted" now reads "the text is never split into words or commands"; #29: "in any case" is re.IGNORECASE throughout; #30 (Left out): when nothing after the first xargs refuses; #33: after both shows_merge refusals.
+- #31, #9 (C2 in the tests-first proof): at prototype 15, C2_REFUSED is refused and C2_RUN's ten give [] (greens) while C2_COARSE's five give no refusal; C18 says a test holding only C2_REFUSED or C2_RUN may pass there.
+- #32 (Verify's comparison): the tests' lists carry the file's names (none clashes with a module-level name in test_floor_shell.py or test_floor_guard.py), and Verify compares each pair with ==.
+- #34, #5: C16 now says d087d058 gives Refused("merge: unreadable form") for the heredoc and the two process-substitution forms (d087d058's shell.py on C16's forms 12-14).
+- #13: Task 25's heading now says "an xargs the text shows by name", as D7 and the contract do.
+Verified by the conductor: the five comma forms join C16 (36 forms); test_p14_task25_cases.py: 112 passed on prototype 22, 5 failed on prototype 21 (the new forms), 109 failed on prototype 15 and HEAD; case-mutants25-proto22.txt: 14 mutants, each failing a case ("a comma after xargs parts a name" fails C16); differential14-proto22.txt: 0 releases (3,244 generated, 1,578 forms, the corpus of 15,092, 297 walk forms), corpus 113 unchanged, S9 ok 127, MISS 0; proto22-suite.log: 1049 passed, the case probe file left out.
