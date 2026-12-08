@@ -3052,3 +3052,13 @@ Next: Verify pass 14 per the handover, agent_sandbox/2026-12-08/2026-12-03-floor
 
 ## 2026-12-08 16:53+08:00 note
 While the handover was being written, the local seal hook (seal-trial-picks, registered in .claude/settings.local.json) refused three Bash appends to it. Each quoted a privacy rule that named the owner's projects folder by its literal path, which the hook's pattern matches. The third named no trial at all. The conductor stopped after the third and told the owner why the hook fires. It recommended keeping the hook until emergence-trial-on-past-problems starts; the owner asked whether it could be removed and hasn't answered. The rules were then written into the handover without literal paths. That reads nothing sealed, but it is a rewording after refusals, and the owner may judge it, as with note@2026-12-07 13:06+08:00.
+
+## 2026-12-08 18:32+08:00 qa
+Commit: 3db5a0c7c305ca62f526bc51dc2cd6a7dec41d45
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: the dedicated V18 acceptance check remains open. Finish requires the scoped S9–S11 security re-check.
+
+## 2026-12-08 18:32+08:00 note
+Floor MVP closeout evidence at `3db5a0c7`. The disposable QA snapshot matched the committed diff against `be5c00fa` (SHA-256 `3b19713ba81769982f70de13f66e1f28f970468b75c6371165bccd6fce314673`). The battery exited 0 with 1,671 pytest passes on Python 3.15.2. Installed and standalone smoke tests each passed six cases on Python 3.14.10 and on 3.15.2. The effective `shell.py` AST matched the parent after dropping the two shadowed definitions.
+- V19 ran as a classification comparison with isolated Git metadata fixtures against `d087d058`. It exited 0 with zero releases and zero exceptions across 3,244 generated calls, 1,586 task forms, 15,092 corpus calls and 297 walk cases. All 135 S9 verdicts matched, and all 115 added corpus refusals were attributed to the xargs rule. The local verifier is `agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p14/differential14.py` (SHA-256 `d6967d67d0de1ef00db70153dd4eba52c4902587c03afd88f91e3a894330b08f`).
+- Stub checks confirmed that exceptions, invalid verdict types, duplicate-head loss, missing cases and incorrect refusal attribution fail the verifier. The scoped Astra re-review resolved both the invalid walk verdict and the wording for read-only companions. `validate.sh` passed on the corrected CHANGELOG. The Verify gate required a fresh battery because the CHANGELOG changed after the QA commit.

@@ -15,7 +15,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 ## Now
 
-Tasks 24 and 25 merged; phase verify, Verify pass 14 not launched. The goal run stopped on the owner's instruction (decision at this commit). Handover: agent_sandbox/2026-12-08/2026-12-03-floor-checks-and-bounds-on-every-task/handover.md. Next: Verify pass 14 (remove shell.py's duplicate shows_merge and merges_only), V18, V19, the security re-check, Finish, re-push PR #53.
+Floor MVP verified at `3db5a0c7` through the installed and standalone hooks. The full QA battery and the isolated V19 comparison passed. The Verify gate requires a fresh battery for the final CHANGELOG wording, followed by V18. Finish requires the scoped S9–S11 security re-check and owner approval for the published PR #53 head. See the local handover in `agent_sandbox/2026-12-08/2026-12-03-floor-checks-and-bounds-on-every-task/handover.md`.
 
 ## Links
 
