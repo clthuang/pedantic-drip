@@ -2,12 +2,11 @@
 id: 2026-12-03-floor-checks-and-bounds-on-every-task
 type: workitem
 title: Floor checks and bounds on every task
-status: active
+status: done
 phase: finish
 mode: standard
 stage: production
 risk: [security]
-branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 ---
 # Floor checks and bounds on every task
 
@@ -15,7 +14,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 ## Now
 
-Verify is complete, and the scoped Opus review closed S9–S11. Next: Finish metrics, retro and roadmap, then checks and owner approval for the published PR #53 head.
+Done.
 
 ## Links
 

@@ -3086,3 +3086,6 @@ Budget: workitem_token_budget=unset
 
 ## 2026-12-08 19:43+08:00 note
 Reconciled the three runner backlog entries with the landed Task 25 matcher. They describe the remaining runner and interpreter cases. The current user-facing behavior is recorded in the validated CHANGELOG.
+
+## 2026-12-08 20:00+08:00 replan
+Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — marked Floor's local Finish and PR #53 gate, and reconciled the Method item's essay prerequisite with its recorded decision at `2c2dd160`.
