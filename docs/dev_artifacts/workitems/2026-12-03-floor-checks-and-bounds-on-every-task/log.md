@@ -3062,3 +3062,11 @@ Criteria gaps: the dedicated V18 acceptance check remains open. Finish requires 
 Floor MVP closeout evidence at `3db5a0c7`. The disposable QA snapshot matched the committed diff against `be5c00fa` (SHA-256 `3b19713ba81769982f70de13f66e1f28f970468b75c6371165bccd6fce314673`). The battery exited 0 with 1,671 pytest passes on Python 3.15.2. Installed and standalone smoke tests each passed six cases on Python 3.14.10 and on 3.15.2. The effective `shell.py` AST matched the parent after dropping the two shadowed definitions.
 - V19 ran as a classification comparison with isolated Git metadata fixtures against `d087d058`. It exited 0 with zero releases and zero exceptions across 3,244 generated calls, 1,586 task forms, 15,092 corpus calls and 297 walk cases. All 135 S9 verdicts matched, and all 115 added corpus refusals were attributed to the xargs rule. The local verifier is `agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p14/differential14.py` (SHA-256 `d6967d67d0de1ef00db70153dd4eba52c4902587c03afd88f91e3a894330b08f`).
 - Stub checks confirmed that exceptions, invalid verdict types, duplicate-head loss, missing cases and incorrect refusal attribution fail the verifier. The scoped Astra re-review resolved both the invalid walk verdict and the wording for read-only companions. `validate.sh` passed on the corrected CHANGELOG. The Verify gate required a fresh battery because the CHANGELOG changed after the QA commit.
+
+## 2026-12-08 19:14+08:00 qa
+Commit: f7f55a3334ba11369c0e810ead0c4192fa97743e
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: V18 remains open. Finish requires the scoped S9–S11 security re-check.
+
+## 2026-12-08 19:14+08:00 note
+The rerun at the exact committed snapshot with the final CHANGELOG wording exited 0 with 1,671 pytest passes in 1,008.10 seconds and the battery's all-suites-passed result. The Floor tree is identical to the V19 candidate at `3db5a0c7`. Both hook smoke suites also passed on the workspace's Python 3.13.14. `pd-lint --risk d087d058..f7f55a33` passed. The isolation lint reported that source and test paths are unconfigured.
