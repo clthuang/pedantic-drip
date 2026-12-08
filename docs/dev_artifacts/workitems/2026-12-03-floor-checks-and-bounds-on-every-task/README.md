@@ -15,7 +15,7 @@ branch: workitem/2026-12-03-floor-checks-and-bounds-on-every-task
 
 ## Now
 
-Verify is complete. The full battery passed at `f7f55a33`, and V18 and V19 passed on the landed Floor code. The scoped S9–S11 security re-check is next. Finish keeps the owner approval for the published PR #53 head.
+Verify is complete, and the scoped Opus review closed S9–S11. Next: Finish metrics, retro and roadmap, then checks and owner approval for the published PR #53 head.
 
 ## Links
 
