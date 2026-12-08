@@ -3079,3 +3079,10 @@ V18 passed at `8a63f13a`. Source comparison matched all eight planned inputs to 
 ## 2026-12-08 19:42+08:00 review security — security-reviewer
 Verdict: approved (0 blockers, 0 warnings, 0 notes). Commit: 8a63f13a (scope d087d058..8a63f13a under `plugins/pd/floor`, identical at 86f7489a). Model: claude-opus-5-5. The read-only reviewer independently confirmed the S9 xargs rule, S10's two redirection readings and S11's Git-global companion check against source. Source diff SHA-256: `2499a0e987d82de40452597d52b192f22a546cb0d4829d0e142a880b050f6b29`.
 Closes: review@2026-12-07 13:03+08:00#S9, review@2026-12-07 13:03+08:00#S10, review@2026-12-07 13:03+08:00#S11
+
+## 2026-12-08 19:43+08:00 metrics
+Mode: standard. Tokens: 104360711 (source: ~/.claude/pd/gate/35d90c4f9cf7bb47/2026-12-03-floor-checks-and-bounds-on-every-task.json).
+Budget: workitem_token_budget=unset
+
+## 2026-12-08 19:43+08:00 note
+Reconciled the three runner backlog entries with the landed Task 25 matcher. They describe the remaining runner and interpreter cases. The current user-facing behavior is recorded in the validated CHANGELOG.
