@@ -260,7 +260,28 @@ Each lesson changes pd itself and needs its own review, so none lands on this br
 - Filed during this stretch: 2026-12-06-floor-post-file-leaks-pending, 2026-12-06-floor-verify-pass-9-notes, 2026-12-06-floor-third-security-review-notes, 2026-12-07-floor-guard-read-shell-c, 2026-12-07-floor-text-backstop-table-rows, 2026-12-07-floor-guard-oserror-arm-guard.
 - For the owner: Task 23's C9 files an open discovery gap under the tasks its session called into, which may narrow Q12; the log records neither a ruling on Q12 nor a re-check.
 
-**The fourth security review** (pending the owner's ruling; this section is completed at close)
+**The fourth security review** (resolved on this branch)
 - review@13:03 found S9 and S11, two releases against this PR's own earlier reviewed state (3f57327b) that every differential missed, and S10, a pre-existing merge bypass.
+- The owner chose to fix all three on PR #53 (decision@2026-12-07 13:32+08:00). Task 24 retained S10 and S11. The assessor moved S9 to Task 25 at the cap (decision@2026-12-08 09:30+08:00).
+- The scoped Opus re-check closed all three and returned no issues (review@2026-12-08 19:42+08:00, recorded in `3dc743d1`). It traced the Task 25 matcher, both redirection readings and the Git global-option check in the landed source.
 
 **Not checked:** the facilitator had no shell; commit figures come from the branch reflog (66 updates after 17d120ac, 6 of them merges).
+
+## Addendum • Tasks 24–25 and Verify pass 14
+
+The scoped `pd:retro-facilitator` review used the work-item log and Git history through `b6f76d90`.
+
+### Outcomes
+
+- Three caps shaped the work (capped@2026-12-07 19:32+08:00, capped@2026-12-08 01:33+08:00 and capped@2026-12-08 12:45+08:00). The last Task 24 cap split S9 from S10 and S11. Tasks 24 and 25 then merged with proof passes and zero fix cycles (run@2026-12-08 16:21+08:00, merges `4bcc697d` and `dbde614f`).
+- The owner selected the coarse xargs rule at 101 additional corpus refusals. Two documented refinements raised the expected count to 115 (decisions@2026-12-08 09:34, 11:03 and 13:21+08:00). The landed V19 run attributed all 115 added refusals to that rule (note@2026-12-08 18:32+08:00).
+- The full battery passed with 1,671 pytest cases at `f7f55a33` after the final CHANGELOG correction (qa@2026-12-08 19:14+08:00). V18 matched all eight planned inputs through the committed tests, with 10 passes in each registration mode (note@2026-12-08 19:29+08:00). V19 found zero baseline releases and zero exceptions, with all 135 planned S9 verdicts matching (note@2026-12-08 18:32+08:00).
+
+### Takeaways and actions
+
+- A no-release comparison protects outcomes the baseline already gets right. An expected-verdict check covers behavior the patch is meant to add. The hardened V19 oracle checks both and fails on exceptions, invalid verdict types, lost merge-head counts or incorrect refusal attribution (note@2026-12-08 18:32+08:00). Carry this evidence into backlog `2026-12-07-pd-designing-change-fail-closed`.
+- Compare the effective landed source with the reviewed prototype. The battery could pass with a shadowed definition. Source and AST checks verified the removal in `3db5a0c7` (note@2026-12-08 18:32+08:00).
+- The recurring S9 misses needed a decision about the rule's scope and cost. The choice at decision@2026-12-08 09:34+08:00 addressed that class after the two Task 24 caps. Carry this evidence into backlog `2026-12-07-pd-verifying-hard-stop-question`.
+- Pin QA after the release notes settle. The CHANGELOG is a test fixture for the Verify gate, so the final correction required a fresh battery (notes@2026-12-08 18:32 and 19:14+08:00).
+
+Prototype reports are retained as historical receipts. The later QA entries and acceptance notes identify the revisions actually tested. The runner and interpreter cases outside Task 25's rule are tracked in the three reconciled backlog entries (note@2026-12-08 19:43+08:00).
