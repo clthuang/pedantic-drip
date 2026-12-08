@@ -3041,3 +3041,8 @@ Session: 7532aef4-05ce-47f6-8491-9e326e1062f9  Agents: 4. Tokens: 84145 (the res
   conductor's check: guard.py at dbde614f is byte-identical to p14/proto23's. shell.py is proto23's plus a second copy of shows_merge and merges_only (lines 454-466, added by 71281933), identical to the later definitions Python keeps, so the floor behaves as proto23's; without lines 452-465 the file is proto23's byte for byte. Dead code: Verify pass 14 removes it.
 
 ## 2026-12-08 16:21+08:00 phase implement -> verify
+
+## 2026-12-08 16:23+08:00 decision
+Q: (the owner's instruction, unprompted) how does this session end?
+A (user, verbatim): "In the next natural stopping point, write up a comprehensive handover doc and let Calvin review the handover and iterate up to three rounds and then stop."
+Applied by the conductor: the stopping point is the implement run's end (the run entry and phase implement -> verify above); Verify pass 14 is not launched. The handover is agent_sandbox/2026-12-08/2026-12-03-floor-checks-and-bounds-on-every-task/handover.md (gitignored); its calvin cycles (calvin-runner, at most three) are recorded in its own section, not as review entries here, so they open no blocker on this item. The goal line is cleared in this commit, so the Stop gate stops holding the session. pd-yolo status for this session prints off.
