@@ -76,7 +76,7 @@ C6 = [
     f"(true); echo merge | xargs -I X bash -c {_dq(_ANSI)}", f"echo merge | xargs -I X bash +c {_dq(_EVAL1)}", f"bash -ec 'echo pr merge {B} | xargs gh'"
 ]
 # an xargs a separator, redirection, substitution, continuation, comment, escape or quotes surround (review@2026-12-08 01:33+08:00#R1,
-# the assessor's probes, candidate 14's trailing segments; each runs gh pr merge or git merge under a fake gh and git, bash 3.2.57)
+# the assessor's probes, candidate 14's trailing segments; each runs gh pr merge or git merge under a fake gh and git, bash 3.2.57 or zsh 5.9)
 C16 = [f"echo pr merge {B} | /usr/bin/xargs<&0 $'\\x67h'", f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh", f"(echo merge {B}) | /usr/bin/xargs<&0 git",
        f"""(echo "-c 'p=g; \\${{p}}h pr merge {B}'") | /usr/bin/xargs<&0 sh""",
        f"(echo pr merge {B}) | xargs <&0 gh", f"(echo pr merge {B}) | xargs &>out gh", f"(echo pr merge {B}) | xargs >|out gh",
@@ -85,7 +85,10 @@ C16 = [f"echo pr merge {B} | /usr/bin/xargs<&0 $'\\x67h'", f"(echo pr merge {B})
        f"xargs gh < <(echo pr; echo merge {B})", f"xargs gh < <(echo pr\necho merge {B})", f"(echo pr merge {B}) | echo `xargs gh`",
        f"echo `echo pr merge {B} | xargs gh`", f"echo pr merge {B} | \\xargs gh", f"echo pr merge {B} | '/usr/bin/xargs' gh",
        f'echo pr merge {B} | "/usr/bin/xargs" gh', f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh | cat", f"xargs < <(echo pr merge {B}) gh; true",
-       f"(echo pr merge {B}) | echo `xargs gh`; true", f"(echo pr merge {B}) | {{ true&xargs gh; }}", f"echo gh | xargs -tI X env X pr merge {B}"]
+       f"(echo pr merge {B}) | echo `xargs gh`; true", f"(echo pr merge {B}) | {{ true&xargs gh; }}", f"echo gh | xargs -tI X env X pr merge {B}",
+       # characters glued to the name (Task 25's review R1): zsh 5.9 runs the first two, bash 3.2.57 the other three
+       f"(echo pr merge {B}) | {{xargs gh; }}", f"echo pr merge {B} | =xargs gh", f"echo pr merge {B} | {{xargs,}} gh",
+       f"echo pr merge {B} | {{xargs,gh}}", f"echo pr merge {B} | XARGS gh"]
 C17 = [f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh", f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh | cat",
        f"(echo pr merge {B}) | echo `xargs gh`; true", f"xargs < <(echo pr merge {B}) gh; true", f"(echo pr merge {B}) | xargs >|out gh"]
 
