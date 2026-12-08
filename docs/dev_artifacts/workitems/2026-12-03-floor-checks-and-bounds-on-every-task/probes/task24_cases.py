@@ -97,5 +97,12 @@ C16 = [f"echo pr merge {B} | /usr/bin/xargs<&0 $'\\x67h'", f"(echo pr merge {B})
 C17 = [f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh", f"(echo pr merge {B}) | /usr/bin/xargs<&0 gh | cat",
        f"(echo pr merge {B}) | echo `xargs gh`; true", f"xargs < <(echo pr merge {B}) gh; true", f"(echo pr merge {B}) | xargs >|out gh"]
 
+# a name with a character glued to it that a glob or parameter expansion drops (the independent assessor at capped@2026-12-08 12:45+08:00):
+# zsh 5.9 with EXTENDED_GLOB and a file named gh or git in the working directory runs gh#, gh-#, gh.# and git#, bash 3.2.57 with extglob gh@() and gh+(),
+# every shell ${p:-gh}; gh~never ran under neither and is refused by the same boundary
+C19 = [f"echo pr merge {B} | xargs gh#", f"echo pr merge {B} | xargs gh~never", f"echo pr merge {B} | xargs gh@()", f"echo pr merge {B} | xargs gh+()",
+       f"echo merge {B} | xargs git#", f"echo pr merge {B} | xargs gh-#", f"echo pr merge {B} | xargs gh.#", f"echo pr merge {B} | xargs ${{p:-gh}}"]
+C20 = [f"echo pr merge {B} | xargs ${{p:-gh}}", f"echo pr merge {B} | xargs gh#"]
+
 if __name__ == "__main__":
-    print(len(C1), "C1 forms;", len(C2_COARSE) + 1, "C2 refused forms;", len(C2_RUN), "C2 run forms;", len(C6), "C6 forms;", len(C16), "C16 forms;", len(C17), "C17 forms")
+    print(len(C1), "C1 forms;", len(C2_COARSE) + 1, "C2 refused forms;", len(C2_RUN), "C2 run forms;", len(C6), "C6 forms;", len(C16), "C16 forms;", len(C17), "C17 forms;", len(C19), "C19 forms;", len(C20), "C20 forms")

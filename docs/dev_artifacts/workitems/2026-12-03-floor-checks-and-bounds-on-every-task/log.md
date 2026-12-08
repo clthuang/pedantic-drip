@@ -2995,3 +2995,25 @@ Follow-ups: none
 Decisions:
 - decision@2026-12-08 09:34+08:00
 Assumptions: none
+
+## 2026-12-08 13:21+08:00 note
+**Independent assessment at Task 25's calvin cap** (capped@2026-12-08 12:45+08:00) by Codex (codex-rescue, gpt-6-astra at xhigh), a fresh read-only thread that neither wrote nor reviewed the design, at f1ceba75. Its sandbox refused scratch directories, so it ran no shell, hook fixture, suite or full differential; it checked in memory.
+- **Residue class:** lexical boundaries treated as proof of what runs: the cycles moved from xargs's position to the comma and then to punctuation beside the names, and finite probes of literal suffixes don't show a shell can't drop them by expansion.
+- **Proposed operation:** narrow. After xargs, git, gh or a shell's name counts unless a letter, digit, _ or . stands just before it or a letter, digit or _ just after it (`(?i)(?<![\w.])(?:git|gh|(?:ba|c|da|k|tc|z)?sh)(?!\w)`), replacing _RUNNER_SHELL and _PROGRAM in the xargs rule; the comma reading goes; the shared _PROGRAM and _unquoted stay. The contract calls it a conservative signature and drops the claim that punctuation names another program. Regression cases for gh#, gh~never, gh@(), gh+(), git#, gh-#, gh.# and ${p:-gh}; the mutant table gains the old suffix and hyphen boundaries and loses the comma mutant.
+- **Checks it reported:** the ledger figures (22/4, 12/1, 9/1); rows 35-37 and 39-43 answered, 24 answered, 38 not closed by sampling; in memory, proto22 gives [] for the eight forms and the matcher refuses them; the 71/6/10/7/36/5 forms keep their results; corpus 115 against d087d058 (113 on proto22), no release, no dropped head.
+- **Other mismatch:** shape.md's claim that a name with /:=@%+~#.- glued after it names another program exceeds the probes (zsh's EXTENDED_GLOB can select gh).
+- **Re-derived by the conductor** (fake gh and git first on PATH in the probe directory, which holds files named gh and git):
+  - zsh 5.9 (-f) with `setopt extendedglob` runs gh#, gh-#, gh.# and git# (git merge b), and none without it; bash 3.2.57 (--noprofile --norc) with `shopt -s extglob` on an earlier line runs gh@() and gh+(), and neither by default; bash, zsh, sh, dash and ksh with default options run `echo pr merge b | xargs ${p:-gh}`; gh~never ran under neither shell.
+  - Prototype 23 (p14/p14-patch23.py over proto22): test_p14_task25_cases.py with C19 (8 forms) and C20 (the guard, 2 forms) added: 122 passed on prototype 23; on prototype 22, C19's 8 and C20's 2 fail; 119 fail on prototype 15 and HEAD. case-mutants25-proto23.txt: 15 mutants, each failing a case (the old suffix boundary fails C16, C19 and C20; the old hyphen boundary fails C19 and C20). differential14-proto23.txt: 0 releases (3,244 generated, 1,586 forms, the corpus of 15,092, 297 walk forms), corpus 115, S9 ok 135, MISS 0; the two new corpus refusals each match a shell's name with - just before it. proto23-suite.log: 1049 passed, the case probe file left out.
+
+## 2026-12-08 13:21+08:00 decision
+answers: capped@2026-12-08 12:45+08:00
+Q: which operation settles calvin's Task 25 cap?
+A (conductor): applied as the independent assessor proposed (note@2026-12-08 13:21+08:00): narrow. Prototype 23 replaces prototype 22 as Task 25's prototype; shape.md's D7 bullet, a new Rejected entry, the merges contract's xargs paragraph and its Left out list, and plan.md's Task 25 (C19, C20, C18's placement, red list and mutants), V19 and README changed to match; probes/task24_cases.py gains C19 and C20, its other lists unchanged. There's no owner approval step, per decision@2026-12-08 00:44+08:00 ("a further miss goes to the independent assessor's one operation, not to the owner"). The cost, 115 corpus refusals, is 2 past the 113 the conductor's decision accepted, both false matches of the kind the owner's coarse rule accepts (decision@2026-12-08 09:34+08:00).
+Session: 7532aef4-05ce-47f6-8491-9e326e1062f9
+Stage: create-plan
+Pros/cons: refuses every runnable glued spelling found (globs, a parameter default, brace expansion) with one boundary instead of a probed character list / two more false refusals
+Trade-off: a coarser signature over a finer reading, as the ruling prefers
+Implications: Task 25 implements prototype 23; Verify pass 14's V19 expects 115 corpus refusals and 135 S9 probes
+Premortem: an expansion that drops a glued letter, digit, _ or . would still pass; none is known, and such a word is one an expansion produces (Left out)
+Closes: review@2026-12-08 01:33+08:00#R1
