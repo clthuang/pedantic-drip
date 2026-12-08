@@ -3070,3 +3070,8 @@ Criteria gaps: V18 remains open. Finish requires the scoped S9–S11 security re
 
 ## 2026-12-08 19:14+08:00 note
 The rerun at the exact committed snapshot with the final CHANGELOG wording exited 0 with 1,671 pytest passes in 1,008.10 seconds and the battery's all-suites-passed result. The Floor tree is identical to the V19 candidate at `3db5a0c7`. Both hook smoke suites also passed on the workspace's Python 3.13.14. `pd-lint --risk d087d058..f7f55a33` passed. The isolation lint reported that source and test paths are unconfigured.
+
+## 2026-12-08 19:29+08:00 note
+V18 passed at `8a63f13a`. Source comparison matched all eight planned inputs to the committed `test_floor_guard.py` cases Task 25 C6 and Task 24 C7–C9. A disposable archive passed 10 tests through the installed PD wrapper and 10 through the standalone settings wrapper. The negative cases asserted the exact refusal reason, a missing dispatch and absent fake GitHub or scratch-hook effects. The read-safe controls ran in the scratch repositories. A harness interlock permitted the trusted hook process and would fail any unexpected dispatch in a negative case. The work item's Verify gate exited 0. The latest QA and V19 evidence is above.
+
+## 2026-12-08 19:29+08:00 phase verify -> finish
