@@ -2944,3 +2944,26 @@ Summary: the earlier R1 is fixed and the contract sentence agrees with proto21; 
 Closes: review@2026-12-08 11:14+08:00#R1
 
 ## 2026-12-08 11:51+08:00 phase design -> create-plan
+
+## 2026-12-08 12:03+08:00 review design+plan Task 25 cycle 1 — calvin-runner (fallback: no)
+Verdict: 4 blocker, 8 warning, 10 note. Ledger: agent_sandbox/2026-12-08/2026-12-03-floor-checks-and-bounds-on-every-task/calvin-task25-cycle-1.md (plan.md L588-L602, shape.md L272-L275 and L664-L700, probes/task24_cases.py, at 88efb8c6). Every row is a wording or consistency question, the conductor's; rows asking how the code reads a form were answered by probes on prototype 21 (`echo b | xargs echo \$'x'`, `echo x | xargs printf 'x$'`, `echo pr merge b | xargs GH` and `echo pr merge b | xargſ gh` are refused; re.search(r"(?i)xargs", "xargſ") matches; at prototype 15, C16's greens are the heredoc and the two process-substitution forms with a semicolon or a newline inside).
+- #1 ($' mark): the contract now says every occurrence of the characters $' in the call's text is a mark, inside single or double quotes, backslashed, or closing a quoted word, swapped in before _unquoted reads the text.
+- #2 (case): xargs and git, gh and shell names in any case; merge in lowercase, as git and gh read their subcommands; D7's "in any case" attaches to xargs's letters.
+- #3 (_PROGRAM's boundary): spelled out in the contract as _RUNNER_SHELL's is; the text is searched as one string.
+- #4 (replace option): a dash, none or any of the flag letters, then I, i or J, whatever follows in the word, or --replace, with the boundary before the dash.
+- #5, #22 (where the rule runs; the joined text): in merges after the shows_merge refusal, before the per-command count, for every call whether or not it parses, on shell.py's joined text; the heredoc and process-substitution forms are refused at d087d058 with the same message.
+- #6 (_unquoted): unchanged; the marks are swapped in before it reads.
+- #7 (which characters fold): Python's re.IGNORECASE; a letter or digit is re's \w.
+- #8 (Left out): "no word after the xargs".
+- #9 (tests-first base): C1's sentence points at C18 (Task 24's merge).
+- #10 (copied exactly): the list definitions with their helpers and loops; Verify evaluates both and compares.
+- #11 (existing tests): none changes; prototype 21's whole floor suite passes (C18 says so).
+- #12 (rejected vs adopted): the Rejected entry now reads "judging only the words after the word holding xargs".
+- #13 (visible): the contract defines it once: the five letters together in the reading.
+- #14: dismissed: plan.md's preamble says the family labels date each family and the contract is the rule.
+- #15 (C2_REFUSED): the test asserts the Refused value, not which check gives it.
+- #16 (test split): C16 one test per form like C1; C2, C6 and C17 may each be one test.
+- #17 (C6's seven): the seven named are task24_cases.py's C6 list.
+- #18, #19 (which forms): named in C16 and C18.
+- #20 (C17's message): in pre_stderr, as C6's.
+- #21: dismissed: C18 places C6 and C17 in test_floor_guard.py and C1, C2 and C16 in test_floor_shell.py.
