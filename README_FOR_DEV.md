@@ -223,6 +223,7 @@ Hooks run automatically, registered in `plugins/pd/hooks/hooks.json`. `scripts/c
 | `pd-session-start` | SessionStart (startup\|resume\|clear\|compact) | The project's active and blocked items, next ready items, retros owed and leftover worktrees; offers `/pd:init` or `/pd:adopt`. Firing on `compact` keeps the summary after compaction |
 | `pd-yolo-guard` | PreToolUse (AskUserQuestion\|Bash) | While YOLO is on for the session (`pd-yolo on`), refuses a question that isn't a "Hard stop:" and a destructive command (exit 2) |
 | `pd-read-budget` | PreToolUse (Read\|Grep\|Bash\|WebFetch\|WebSearch\|codegraph_explore), UserPromptSubmit | With `main_read_budget` set, refuses the main session's read calls past the budget in a turn and points at `pd:codebase-explorer`; subagents are never limited |
+| `floor-guard` | SessionStart (startup\|resume\|clear\|compact), PreToolUse, PostToolUse and PostToolUseFailure (Write\|Edit\|NotebookEdit\|Bash) | Wrapper for `plugins/pd/floor/floor-guard.sh`: in a project with `floor_checks` set, refuses work on a task whose record, checks or bounds aren't met (exit 2), and records edits, results and token use |
 | `pd-stop-gate` | Stop | Holds a goal run until its target is reached with no open blocker and `pd-lint` passing; yields to background workflows; the per-work-item token cap |
 
 `pre-edit-unicode-guard.sh` delegates to `pre-edit-unicode-guard.py`, a worker the wrapper calls; it isn't registered on its own. Writing a hook: [docs/dev-guide/hook-development.md](docs/dev-guide/hook-development.md).

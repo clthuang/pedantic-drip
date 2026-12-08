@@ -11,7 +11,7 @@ See the [workflow diagram](../../README.md#workflow) in the repository README.
 | Skills | 20 |
 | Agents | 21 |
 | Commands | 22 |
-| Hooks | 9 |
+| Hooks | 10 |
 
 ## Commands
 
@@ -84,6 +84,8 @@ See the [workflow diagram](../../README.md#workflow) in the repository README.
 | skill-searcher | Finds relevant existing skills |
 
 ## Installation
+
+Use Python 3.14 or newer as `python3` on Claude Code's `PATH`. The Floor hook needs it to locate the target project for `Write`, `Edit` and `NotebookEdit`, including in projects with Floor disabled.
 
 In a Claude Code session (`#stable` follows releases):
 
