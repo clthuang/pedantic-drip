@@ -245,19 +245,21 @@ def _judged_task_change(command, cwd, root):
     if parsed is None:  # unreadable: a call that may change the task can't be told apart, so it is refused
         return shell.shows_task_change(shell.joined(command))
     wrappers = lambda w: (os.path.basename(w[0]) in shell.SHELLS and "-c" in w[1:]) or w[0] == "eval"
-    # a task change spelled by a path or another case stays a companion: a spelling never earns an exemption
-    others = [(w, t) for w, t in parsed if not wrappers(w) and not (shell._words_change_task(w) and w[0] == shell._named(w[0]))]
+    # a task change spelled by a path or another case, or with a global other than -C and the read-safe ones, stays a
+    # companion: neither a spelling nor a global earns an exemption
+    others = [(w, t) for w, t in parsed if not wrappers(w) and not (shell._words_change_task(w) and w[0] == shell._named(w[0])
+                                                                    and shell._safe_git_globals(w))]
     # `git worktree add` may create the directory a cd lands in as another worktree: it keeps every cd a task change
     adds_worktree = any((shell._git(w) or ("", []))[0] == "worktree" and (shell._git(w)[1][:1] == ["add"]) for w, _ in parsed)
     changing = False
 
-    def walk(command, directory):
+    def walk(command, directory, reading):
         """D6: a static interpretation, not an execution: each cd resolves physically from the earlier ones in text order (eval carries its directory, a `bash -c` does not); returns where the text leaves the shell."""
         nonlocal changing
-        for words, _ in shell._parse(command, nested=False):
+        for words, _ in shell._parse(command, nested=False, reading=reading):
             script = shell._script_of(words)
             if script is not None:
-                landed = walk(script[0], directory)
+                landed = walk(script[0], directory, reading)
                 directory = landed if script[1] else directory  # a `bash -c` cd stays in its own process
             elif shell._words_change_task(words):
                 landing = None if adds_worktree else _cd_landing(words, directory)
@@ -267,7 +269,10 @@ def _judged_task_change(command, cwd, root):
                     changing = True
         return directory
 
-    walk(command, Path(cwd))
+    # the walk carries a directory from command to command, so each reading of a digit word walks alone (joined, an
+    # eval's cd applies twice); the shells' reading counts too: zsh reads `cd sub 2 >f` as cd's two-argument form
+    for reading in (False, True):
+        walk(command, Path(cwd), reading)
     # a wrapper's or task change's own redirections are writes too: only /dev/null targets are harmless
     return changing and (not shell.plain_exemption_text(command)
                          or any(x != "/dev/null" for _, t in parsed for x in t)
