@@ -3017,3 +3017,15 @@ Trade-off: a coarser signature over a finer reading, as the ruling prefers
 Implications: Task 25 implements prototype 23; Verify pass 14's V19 expects 115 corpus refusals and 135 S9 probes
 Premortem: an expansion that drops a glued letter, digit, _ or . would still pass; none is known, and such a word is one an expansion produces (Left out)
 Closes: review@2026-12-08 01:33+08:00#R1
+
+## 2026-12-08 13:21+08:00 decision-2
+Q: does plan.md stand for Tasks 24 and 25 after calvin's cap and the assessor's narrowing?
+A (conductor): yes. Task 24's design+plan reviews approved it (review@2026-12-08 00:48+08:00 and the reviews before it); Task 25's joint design+plan reviews approved it (review@2026-12-08 10:38+08:00, 11:14 and the scoped re-review 2 that approved 56dcb073), its three calvin cycles were answered (prototype 22 at f2f88daf, by probe at f1ceba75), and the cap is settled by the independent assessor's narrowing (decision@2026-12-08 13:21+08:00), whose C19, C20 and mutant table prototype 23 passes. from_shape matches shape.md; create-plan's gate passes; no blocker is open.
+Session: 7532aef4-05ce-47f6-8491-9e326e1062f9
+Stage: create-plan
+Pros/cons: implements the settled rule now / no further text review of the cap's edit before code, which Verify pass 14 and the security re-check then review
+Trade-off: runnable checks over another document cycle, per the cap rule
+Implications: implement-tasks runs Waves 20 and 21 (Tasks 24 and 25)
+Premortem: an implementer misreads Task 25's block; the merger's red-first proof and C18's placement and red list catch a wrong test, and Verify compares the copied lists with task24_cases.py
+
+## 2026-12-08 13:21+08:00 phase create-plan -> implement
