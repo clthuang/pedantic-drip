@@ -13,9 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **`floor-guard` hook:** pd registers it through a wrapper on SessionStart, PreToolUse, PostToolUse and PostToolUseFailure.
   - **Start check:** no Write, Edit, NotebookEdit or writing Bash call runs until the active task's `task.md` has a why and a definition of done.
   - **Bash exemptions:** a Bash call gets a no-task read-only or merge-only exemption only when its whole text is plain (no quotes, `$`, comments or newlines).
-  - **One task per call:** a call that changes task beside other commands is refused.
-  - **Done and merge:** `pd-floor done` sets a task done only after its checks pass, judged by agents who didn't edit the code. A merge of a root task into the base branch is refused until the task is done with no edit since.
-  - **Token use:** each task's token use is measured from the session transcripts and written into its record, with gaps stated rather than counted as zero.
+  - **One task per call:** task changes with companion commands are refused. A lone task change can use `git -C` and the read-safe Git global options.
+  - **Done and merge:** `pd-floor done` sets a task done only after its checks pass, judged by agents who didn't edit the code. A merge of a root task into the base branch is refused until the task is done with no edit since. The floor also refuses merge-looking `gh api` calls and text after `xargs` that contains a git, gh or shell name, ANSI-C quoting, or a replace option with `merge`. This includes some harmless commands, such as `xargs git add`.
+  - **Token use:** each task's token use is measured from the session transcripts and written into its record, with gaps stated rather than counted as zero. An unreadable transcript leaves token accounting incomplete for every task its session worked on.
   - **`pd-floor`:** `done`, `result`, `log`, `tokens` and `settings`.
 
 ### Fixed

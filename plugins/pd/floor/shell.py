@@ -451,22 +451,9 @@ def shows_task_change(command):
     return bool(TASK_CHANGE_TEXT.search(command)) or _shows(command, "task")
 
 
-def shows_merge(command):
-    """True when unproven text may merge: what merges refuses as an unreadable form."""
-    return (bool(GH_MERGE_TEXT.search(command) or GIT_MERGE_TEXT.search(command) or GH_API_MERGE_TEXT.search(command)
-                 or GH_API_MERGE_TEXT.search(_unquoted(command)[0])) or _shows(command, "merge"))
-
-
-def merges_only(command):
-    """True when every command is a merge or read-only: what `merges` approved may then run without a task."""
-    parsed = _parse(command, nested=False) if plain_exemption_text(command) else None
-    is_merge = lambda w: (w[0] == "git" and (_git(w) or ("",))[0] == "merge" and _safe_git_globals(w)) or (w[0] == "gh" and _gh_pr_args(w)[0][:2] == ["pr", "merge"])
-    return bool(parsed) and all((is_merge(w) or _words_read_only(w)) and all(t == "/dev/null" for t in ts)
-                                for w, ts in parsed)
-
-
 _REPLACE = re.compile(r"(?<![\w.-])(?:-[0oprtx]*[IiJ]|--replace)")  # xargs's replace options, after its flag options (-tI)
-_NAME_AFTER_XARGS = re.compile(r"(?i)(?<![\w.])(?:git|gh|(?:ba|c|da|k|tc|z)?sh)(?!\w)")  # git, gh, a shell in macOS's /bin; any glued character but a letter, digit, _ or . may drop away (gh#, gh@(), ${p:-gh})
+# A word character on either side or a preceding period excludes a name match. A following period still counts.
+_NAME_AFTER_XARGS = re.compile(r"(?i)(?<![\w.])(?:git|gh|(?:ba|c|da|k|tc|z)?sh)(?!\w)")
 
 
 def _xargs_merges(text):
