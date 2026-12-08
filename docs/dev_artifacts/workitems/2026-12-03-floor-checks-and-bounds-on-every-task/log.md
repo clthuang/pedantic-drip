@@ -2895,3 +2895,11 @@ A (user, verbatim): "Coarse rule, 101 (Recommended)"
 
 ## 2026-12-08 10:22+08:00 note
 Prototype 17's whole floor suite passes (agent_sandbox/2026-12-07/2026-12-03-floor-checks-and-bounds-on-every-task/p14/proto17-suite.log: 1150 passed). The run collected Task 25's 101-case probe file, which sat in the tests directory while the cases ran beside it: `pytest --collect-only` on proto17 gives 1,049 tests without the file and 1,150 with it. plan.md's C18 now says so.
+
+## 2026-12-08 10:38+08:00 review design+plan Task 25 — codex (gpt-6-astra xhigh)
+Verdict: changes requested (2 blockers). Commit: 1598316b. Stage: production. Scope: Task 25 and the split (decision@2026-12-08 09:30+08:00, decision@2026-12-08 09:34+08:00), the edit ba45c9fd..1598316b.
+- R1 blocker shape.md:665 — a visible xargs glued to a command-position opening brace escapes: `zsh -f -c '(echo pr merge b) | {xargs gh; }'` gives [] on proto17 (shell.py:464-467 keeps `{xargs` as one word), while zsh's lexer parts the brace (Src/lex.c, zsh 5.9).
+- R2 blocker plan.md:130 — Verify pass 14 is still sequenced after Task 24 alone, though V18 and V19 now need Task 25.
+- R3 warning shape.md:280 — the historical Rejected entry still says each rejected form has a form that runs (`git ls-files -z | xargs -0 git add`), which the presence rule refuses.
+Summary: R1 of review@2026-12-08 01:33+08:00 answered (its four inputs refuse); the contract matches proto17; C18's red and green claims and the 13 mutant mappings reproduce; saved differentials show no release; the reviewer's own differential and fake-command runs were refused by the sandbox (uv lock file, temporary directory).
+Verified by the conductor: R1's class is wider than the brace. Under fake gh and git (non-login shells), zsh 5.9 runs `(echo pr merge b) | {xargs gh; }`, `… | {xargs gh}` and `echo pr merge b | =xargs gh`; bash 3.2.57 runs `echo pr merge b | {xargs,} gh`, `echo pr merge b | {xargs,gh}` and `echo pr merge b | XARGS gh`; proto17 gives [] for all but `XARGS gh`. `!xargs`, `^xargs`, `~xargs` and `@xargs` run under none of bash, zsh, sh, dash or ksh. R2: plan.md:130 says "Task 24 lands through implement-tasks, then one whole-branch Verify". R3: shape.md:280 says "each has a form that runs".
