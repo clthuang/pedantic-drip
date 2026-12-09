@@ -261,20 +261,25 @@ runpy.run_path(cli, run_name='__main__')
 
 @pytest.mark.parametrize("interrupt", [False, True], ids=["create", "recover"])
 def test_c36_installed_freeze_creation_preserves_staged_and_unstaged_work(repo, floor_cli, write_call,
-                                                                         task_tree, hook, bash_call, interrupt):
+                                                                         task_tree, hook, bash_call, make_record,
+                                                                         tmp_path, interrupt):
     import shlex
     import sys
     from pathlib import Path
 
     from conftest import FLOOR_DIR, run
 
-    left, _ = task_tree(commandless=True)
+    left, right = task_tree(commandless=True)
+    sibling_contract = _revise(_show(floor_cli, right), make_record, task=RIGHT)
+    sibling_contract["record"] = make_record(checks=["- review (review): cases 1"])
+    _submit(floor_cli, right, tmp_path, sibling_contract)
     source = left / "a.py"
     source.write_text("print('staged fixture source')\n")
     repo.git("add", "--", "a.py", cwd=left)
     source.write_text("print('unstaged fixture source')\n")
-    for number in (1, 2, 3):
-        _observed_failure(repo, floor_cli, write_call, left, LEFT, number)
+    for checkout, task in ((left, LEFT), (right, RIGHT)):
+        for number in (1, 2, 3):
+            _observed_failure(repo, floor_cli, write_call, checkout, task, number)
 
     snapshot = _show(floor_cli, left)
     head = repo.git("rev-parse", "HEAD", cwd=left).strip()
@@ -283,24 +288,34 @@ def test_c36_installed_freeze_creation_preserves_staged_and_unstaged_work(repo, 
     staged, unstaged = index.read_bytes(), source.read_bytes()
     cli = FLOOR_DIR / "pd-floor"
 
+    def branch_heads():
+        return repo.git("rev-parse", f"refs/heads/floor/{LEFT}", f"refs/heads/floor/{RIGHT}", cwd=left).splitlines()
+
+    assert branch_heads() == [head, head] and _show(floor_cli, right) == snapshot
+
     def create_args(expected_head, revision):
-        return ["tree", "freeze", "review", "--create", "--head", expected_head, "--revision", str(revision)]
+        return ["tree", "freeze", "review", "--create", "--task", LEFT,
+                "--head", expected_head, "--revision", str(revision)]
 
     def command(args):
         return shlex.join([str(cli), *args])
 
-    for expected_head, revision, diagnostic in (
-        ("0" * len(head), snapshot["revision"], "head"),
-        (head, snapshot["revision"] + 1, "revision"),
+    for checkout, expected_head, revision, diagnostic in (
+        (right, head, snapshot["revision"], "task"),
+        (left, "0" * len(head), snapshot["revision"], "head"),
+        (left, head, snapshot["revision"] + 1, "revision"),
     ):
-        result = bash_call(command(create_args(expected_head, revision)), left, agent_id="assessor")
+        result = bash_call(command(create_args(expected_head, revision)), checkout, agent_id="assessor")
         assert result.pre_exit == 0 and result.ran and result.exit == 1 and result.post_exit == 0
         assert LEFT in result.stderr and diagnostic in result.stderr, result.stderr
-        assert repo.git("rev-parse", "HEAD", cwd=left).strip() == head
+        if checkout == right:
+            assert RIGHT in result.stderr, result.stderr
+        assert branch_heads() == [head, head]
         assert _show(floor_cli, left) == snapshot
         assert index.read_bytes() == staged and source.read_bytes() == unstaged
 
     _pending(snapshot, LEFT, "review")
+    _pending(snapshot, RIGHT, "review")
     ordinary = {"tool_name": "Bash", "tool_input": {"command": "git commit -m 'ordinary fixture commit'"},
                 "tool_use_id": "cap-ordinary-commit"}
     code, error = hook("PreToolUse", ordinary, cwd=left, agent_id="assessor")
@@ -327,6 +342,7 @@ def test_c36_installed_freeze_creation_preserves_staged_and_unstaged_work(repo, 
     receipt = json.loads(result.stdout)
     advanced = repo.git("rev-parse", "HEAD", cwd=left).strip()
     assert receipt["commit"] == advanced != head
+    assert branch_heads() == [advanced, head]
     assert repo.git("rev-list", "--parents", "-n", "1", advanced, cwd=left).split() == [advanced, head]
     assert repo.git("rev-parse", "HEAD^{tree}", cwd=left) == committed_tree
     assert index.read_bytes() == staged and source.read_bytes() == unstaged
