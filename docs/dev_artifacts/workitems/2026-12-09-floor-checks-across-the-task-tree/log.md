@@ -207,3 +207,10 @@ In-place execution and independent merge in the permitted checkout. No native wo
   runs: `b8c7cfae` to `791978f7`, six assertion failures to six passes. The lifecycle revision `bbda44f0` passed 14 cases. The focused retry receipt verifies the two intended retry failures after correcting the fixture import, which affected two cases in the earlier combined receipt. `32f3810f` to `92e113fd` had eight new assertion failures and 22 passes at head. `45408136` to `7878862a` had six new assertion failures and 28 passes at head. Both later red and green pairs used identical test bytes. Merge `0f062322` passed 28 Task 3, 20 Task 2 and 12 Task 1 cases with zero errors, missing cases or skips. Receipts: `tree-bindings-post-3.xml`, `tree-structure-post-3.xml` and `tree-store-post-3.xml`.
 Agents: 2 (one executor and one independent merger)
 Tokens: unknown (no workflow journal)
+
+## 2026-12-09 16:32+08:00 review task-4 — Astra Max
+Stage: production
+Verdict: changes requested (3 blockers). Commit: 4026830c. The six original cases and 40 legacy checks passed. The signed leaf proof requires three more cases.
+- R1 blocker plugins/pd/floor/guard.py:431 — A result admitted while source is dirty must not acquire proof of a later clean checkout during Post or retry.
+- R2 blocker plugins/pd/floor/tree.py:608 — When a new observed required result fails, archive the current leaf completion and reopen its status in the same publication.
+- R3 blocker plugins/pd/floor/checks.py:181 — Clean leaf checks must run in record order and identify the first failed check.
