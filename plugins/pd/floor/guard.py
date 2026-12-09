@@ -165,6 +165,41 @@ def _retire_managed(root, receipt):
             receipt.path.unlink(missing_ok=True)
 
 
+def _decode_managed_receipt(receipt):
+    header = {"task": str, "root": str, "binding_branch": str, "record_path": str, "repository": str,
+              "writer": str, "tool": str, "tool_input": dict}
+    payloads = {
+        "bash": (("Bash",), {"head": str, "branch": str, "paths": dict}),
+        "record": (("Write", "Edit"), {"target": str, "versions": list, "after": str}),
+        "edit": (FILE_TOOLS, {"target": str, "before": (str, type(None))}),
+    }
+    try:
+        pending = json.loads(receipt.content, object_pairs_hook=tree._unique_keys)
+        if not isinstance(pending, dict):
+            raise ValueError("expected an observation object")
+        kind = pending.get("kind")
+        if not isinstance(kind, str) or kind not in payloads:
+            raise ValueError("missing or unknown kind")
+        tools, fields = payloads[kind]
+        for field, expected in (header | fields).items():
+            if field not in pending:
+                raise ValueError(f"missing {field} field")
+            value = pending[field]
+            if not isinstance(value, expected) or (isinstance(value, str) and not value):
+                raise ValueError(f"invalid {field} field")
+        if pending["tool"] not in tools:
+            raise ValueError("tool does not match kind")
+        if kind == "bash" and not isinstance(pending["tool_input"].get("command"), str):
+            raise ValueError("missing or invalid tool_input.command")
+        if kind == "record":
+            versions = pending["versions"]
+            if len(versions) != 2 or not all(tree._nonnegative_int(version) for version in versions) or not versions[0]:
+                raise ValueError("invalid versions field")
+        return pending
+    except (ValueError, RecursionError) as e:
+        raise facts.Unreadable(f"pending observation unreadable ({e})") from e
+
+
 # ---- facts ------------------------------------------------------------------------------------
 
 def _record_facts(data, writer, task, old_text, new_text, counts):
@@ -529,12 +564,7 @@ def post_bash(data, context):
 
 
 def _post_managed(data, root, receipt, failed):
-    try:
-        pending = json.loads(receipt.content)
-        if not isinstance(pending, dict):
-            raise ValueError("expected an observation object")
-    except ValueError as e:
-        raise facts.Unreadable(f"pending observation unreadable ({e})") from e
+    pending = _decode_managed_receipt(receipt)
     task_ref = facts.TaskRef(pending["task"], Path(pending["record_path"]), pending["root"], True,
                              pending["binding_branch"])
     try:
@@ -545,7 +575,8 @@ def _post_managed(data, root, receipt, failed):
                 or _writer(data) != pending["writer"]):
             raise tree.ObservationInvalid("tool observation does not match the admitted call")
         writer, session = pending["writer"], data["session_id"]
-        if pending["kind"] == "bash":
+        kind = pending["kind"]
+        if kind == "bash":
             after = _snapshot(root, None)
             if after["branch"] != pending["branch"] and shell.changes_task(data["tool_input"]["command"]):
                 return 0, True
@@ -557,15 +588,16 @@ def _post_managed(data, root, receipt, failed):
             response = data.get("tool_response")
             successful = (not failed and response is not None
                           and not (isinstance(response, dict) and response.get("success") is False))
-            if pending["kind"] == "record" and not successful:
+            if kind == "record" and not successful:
                 return 0, True
             path = _managed_target(data)
             if str(path) != pending["target"]:
                 raise tree.ObservationInvalid("file binding changed during observation")
-            if pending["kind"] == "record":
+            if kind == "record":
                 tree.observe_record(task_ref, common, path, versions=pending["versions"], expected=pending["after"],
                                     writer=writer, session=session, receipt=receipt)
-            elif _digest(path) != pending["before"] and facts.is_observed(path, root, record_path=task_ref.record_path):
+            elif (kind == "edit" and _digest(path) != pending["before"]
+                  and facts.is_observed(path, root, record_path=task_ref.record_path)):
                 relative = str(path.relative_to(Path(root).resolve()))
                 editor = writer if successful else "unattributed"
                 tree.observe_edits(task_ref, common, {relative}, editor, session, receipt)
