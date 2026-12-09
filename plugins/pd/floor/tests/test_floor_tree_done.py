@@ -170,3 +170,118 @@ def test_c14_command_result_cannot_complete_changed_checkout(repo, floor_cli, ta
     _refuse_done(floor_cli, right, RIGHT, "unit", "dirty", "a.py")
     assert (right / "a.py").read_text() == "print(42)\n"
     assert _show(floor_cli, right) == before
+
+
+def _admit_review(repo, floor_cli, write_call, hook, checkout, verdict):
+    path = repo.record_path(LEFT, checkout)
+    projection = _show(floor_cli, checkout, projection=True)
+    _write(write_call, checkout, path, projection, "reviewer")
+    before, heading, results = projection.partition("## Results\n")
+    body, next_heading, rest = results.partition("\n## ")
+    assert heading and next_heading
+    result_line = f"\n- review: {verdict} - observed fixture review\n"
+    proposal = before + heading + body.rstrip("\n") + result_line + next_heading + rest
+    payload = {"tool_name": "Write", "tool_input": {"file_path": str(path), "content": proposal},
+               "tool_use_id": "queued-fixture-review"}
+    code, error = hook("PreToolUse", payload, cwd=checkout, agent_id="reviewer")
+    assert code == 0, error
+    path.write_text(proposal)
+    return payload
+
+
+@pytest.mark.parametrize("change", ["dirty-delivery", "dirty-retry", "clean-head-change"])
+def test_c33_native_review_cannot_acquire_a_different_clean_basis(repo, floor_cli, write_call, hook,
+                                                                task_tree, monkeypatch, capsys, change):
+    import guard
+
+    left, _ = task_tree("true")
+    source = left / "a.py"
+    original = source.read_text()
+    head = repo.git("rev-parse", "HEAD", cwd=left).strip()
+    if change != "clean-head-change":
+        _write(write_call, left, source, "print('uncommitted fixture work')\n", "executor")
+    payload = _admit_review(repo, floor_cli, write_call, hook, left, "pass")
+    current = _show(floor_cli, left)
+    data = {**payload, "cwd": str(left), "session_id": "s1", "agent_id": "reviewer",
+            "tool_response": {"success": True}}
+    receipt = guard._managed_pending(data, left)
+    queued = receipt.read_bytes()
+    attempts = []
+
+    def hold_publication(path, document):
+        assert path == repo.store_path.with_name("task-trees.json")
+        attempts.append(document["roots"][ALPHA_ID]["nodes"][LEFT]["evidence"][-1].copy())
+        raise OSError("fixture registry publication paused")
+
+    with monkeypatch.context() as delivery:
+        delivery.chdir(left)
+        delivery.setattr(guard.tree, "_publish", hold_publication)
+        if change == "dirty-retry":
+            assert guard.post(data, failed=False) == 2
+            assert "fixture registry publication paused" in capsys.readouterr().err
+            assert receipt.read_bytes() == queued
+        if change == "clean-head-change":
+            repo.git("commit", "--allow-empty", "-qm", "advance the fixture commit", cwd=left)
+        else:
+            source.write_text(original)
+            assert repo.git("rev-parse", "HEAD", cwd=left).strip() == head
+        assert guard.post(data, failed=False) == 2
+        assert "fixture registry publication paused" in capsys.readouterr().err
+
+    assert receipt.read_bytes() == queued and _show(floor_cli, left) == current
+    assert len(attempts) == (2 if change == "dirty-retry" else 1)
+    assert all(attempt["what"] == "result" and attempt.get("commit") is None for attempt in attempts)
+
+    code, error = hook("PostToolUseFailure", payload, cwd=left, agent_id="reviewer")
+    assert code == 0 and not receipt.exists(), error
+    _observed_review(repo, floor_cli, write_call, left, "reviewer", "fresh review on clean fixture source")
+    clean = repo.git("rev-parse", "HEAD", cwd=left).strip()
+    assert _show(floor_cli, left)["nodes"][LEFT]["evidence"][-1]["commit"] == clean
+    _cli(floor_cli, left, "done", LEFT)
+    assert _show(floor_cli, left)["nodes"][LEFT]["completion"]["commit"] == clean
+
+
+def test_c34_current_required_failure_reopens_and_archives_completion(repo, floor_cli, write_call, hook, task_tree):
+    left, _ = task_tree("true")
+    _observed_review(repo, floor_cli, write_call, left, "reviewer", "first accepted pass")
+    _cli(floor_cli, left, "done", LEFT)
+    completed = _show(floor_cli, left)
+    previous = completed["nodes"][LEFT]
+
+    failure = _admit_review(repo, floor_cli, write_call, hook, left, "fail")
+    code, error = hook("PostToolUse", {**failure, "tool_response": {"success": True}}, cwd=left, agent_id="reviewer")
+    assert code == 0, error
+    reopened = _show(floor_cli, left)
+    node = reopened["nodes"][LEFT]
+    assert reopened["revision"] == completed["revision"] + 1
+    assert node["completion"] is None and record.parse(node["record"]).status == "open"
+    assert node["prior_completions"][-1] == previous["completion"]
+    assert node["prior_records"][-1] == previous["record"] and node["record_version"] == previous["record_version"] + 1
+    assert node["evidence"][-1]["verdict"] == "fail" and node["evidence"][-1]["work_version"] == node["work_version"]
+    assert reopened["nodes"][RIGHT] == completed["nodes"][RIGHT]
+    _refuse_done(floor_cli, left, LEFT, "review", "fail")
+    assert _show(floor_cli, left) == reopened
+
+    _observed_review(repo, floor_cli, write_call, left, "reviewer", "fresh independent pass")
+    _cli(floor_cli, left, "done", LEFT)
+    restored = _show(floor_cli, left)["nodes"][LEFT]
+    assert record.parse(restored["record"]).status == "done"
+    assert restored["completion"] == {**previous["completion"], "work_version": restored["work_version"], "version": 2}
+    assert restored["prior_completions"] == node["prior_completions"]
+
+
+def test_c35_clean_leaf_executes_first_check_before_later_missing_result(repo, floor_cli, write_call, task_tree):
+    _, right = task_tree("mkdir -p .pytest_cache && printf ran > .pytest_cache/first-check; exit 17")
+    path = repo.record_path(RIGHT, right)
+    projection = _show(floor_cli, right, projection=True)
+    _write(write_call, right, path, projection, "executor")
+    before, heading, after = projection.partition("\n## Results")
+    assert heading
+    proposal = before.rstrip("\n") + "\n- review (review): cases 1\n" + heading + after
+    _write(write_call, right, path, proposal, "executor")
+    snapshot = _show(floor_cli, right)
+    assert [check.name for check in record.parse(snapshot["nodes"][RIGHT]["record"]).checks] == ["unit", "review"]
+
+    _refuse_done(floor_cli, right, RIGHT, "unit", "exit 17")
+    assert (right / ".pytest_cache" / "first-check").read_text() == "ran"
+    assert _show(floor_cli, right) == snapshot
