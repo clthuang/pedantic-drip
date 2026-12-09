@@ -158,3 +158,5 @@ flowchart LR
 ### Verify
 
 Run the proving commands at the integrated head and the repository QA battery. Verify the case map against B1–B12 and exercise both distribution paths with identical task records.
+
+Verify cycle 1 corrects diagnostic propagation, current recorded proof, unique managed check names, effective merge destinations, and managed status fields. The existing guard and task-tree fixtures cover a readable diagnostic at lookup failure, repeated current independent proof, reopening after an ineligible result, independent sibling proof, distinct check identities, linked-worktree admission, and unambiguous status publication and repair. Managed status validation uses `record.py`. Singleton records retain their existing parser behavior.

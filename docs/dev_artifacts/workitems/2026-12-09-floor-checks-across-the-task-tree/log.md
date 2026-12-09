@@ -365,3 +365,21 @@ Tokens: unknown (no workflow journal)
 
 ## 2026-12-09 23:08+08:00 phase implement -> verify
 The implement gate passed at `55549557`.
+
+## 2026-12-09 23:25+08:00 review verify — Astra Max
+Verdict: changes requested (4 blockers). Commit: 62c6215e542f55d4e278cc23523526630fe54ba1.
+Stage: production
+- R1 blocker plugins/pd/floor/tree.py:768 — Consume the same latest independent result and exact commit at done and stored completion. A later ineligible result must reopen the affected chain and retain the prior proof.
+- R2 blocker plugins/pd/floor/checks.py:185 — Managed completion needs unique check names because recorded results and round counters are keyed by name.
+- R3 blocker plugins/pd/floor/checks.py:300 — Resolve the effective destination's configured base on the singleton and managed paths. Keep registered child bindings managed when the shared enrollment key is absent.
+- R4 blocker plugins/pd/floor/tree.py:233 — A managed status transition needs one unambiguous status field. Reject an ambiguous status before import or proof, and preserve the repair route for an old accepted record.
+
+The review mapped 55 signed cases to 73 named test functions. Its receipt audit counted 179 executions and 177 distinct IDs, with both ten-case registration replays matching and 14 standalone usage IDs passing.
+
+## 2026-12-09 23:25+08:00 qa
+Commit: 62c6215e542f55d4e278cc23523526630fe54ba1
+Ran: `bash scripts/test-all.sh` -> fail
+Criteria gaps: B7 and B12 — a lookup refusal can lose the source diagnostic in both installed and standalone contexts.
+- Q1 blocker plugins/pd/floor/guard.py:276 — Distinguish a diagnostic verdict from a successful lookup context before passing it to the next guard stage.
+
+Seven underlying hook tests failed. The nested installed-hook suite repeated the failures. A focused replay recorded seven failures at the Verify pin and seven passes at base `be55fb4d`. I stopped the initial known-failing battery during the copied standalone run (exit 130) to release the checkout for fixes. The corrected checkout still needs the entire battery. The risk scan found no unmatched signal. Automated isolation skipped because the repository has no configured path lists or default directories. A manual source scan matched the eight runtime files and nine test files against Plan and found no runtime test imports. Receipts: `verify-62c6215e/test-all.log`, `guard-focus.xml`, `guard-baseline.xml` and `isolation-source-check.log` under this item's evidence directory.
