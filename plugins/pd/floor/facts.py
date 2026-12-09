@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 from collections import namedtuple
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -16,7 +17,7 @@ ID = rf"\d{{4}}-\d{{2}}-\d{{2}}-{SLUG}"
 BRANCH_ID = re.compile(rf"(?:workitem/({ID})|pd/({ID})/task-\d+)")
 CHILD_BRANCH = re.compile(rf"floor/({ID})/({SLUG})")
 Active = namedtuple("Active", "on artifacts_root base")
-TaskRef = namedtuple("TaskRef", "id record_path root managed", defaults=(False,))
+TaskRef = namedtuple("TaskRef", "id record_path root managed branch", defaults=(False, None))
 
 
 class Unreadable(Exception):
@@ -28,6 +29,29 @@ class BindingUnreadable(Unreadable):
         self.task = task
         self.offline_record = offline_record
         super().__init__(reason)
+
+
+@dataclass(frozen=True)
+class PendingObservation:
+    path: Path
+    identity: tuple[int, int, int]
+    content: bytes
+
+    @classmethod
+    def read(cls, path):
+        try:
+            with path.open("rb") as receipt:
+                status = os.fstat(receipt.fileno())
+                identity = (status.st_dev, status.st_ino, status.st_ctime_ns)
+                return cls(path, identity, receipt.read())
+        except FileNotFoundError:
+            return None
+        except OSError as e:
+            raise Unreadable(f"pending observation unreadable ({e})") from e
+
+    def is_current(self, store_file):
+        """Compare the receipt under the lock for its repository store."""
+        return self.path.parent == store_file.parent / "pending" and self == self.read(self.path)
 
 
 def _git(cwd, *args):
@@ -112,7 +136,7 @@ def active_task(directory, artifacts_root):
             raise BindingUnreadable(task_id, "unknown or retired managed task")
     elif enrolled and task_id not in roots and branch != f"workitem/{task_id}":
         raise BindingUnreadable(task_id, "run pd-floor tree init on the canonical root branch")
-    return TaskRef(task_id, path, root, bool(child) or enrolled or task_id in roots)
+    return TaskRef(task_id, path, root, bool(child) or enrolled or task_id in roots, branch)
 
 
 def _resolve(path):
@@ -130,7 +154,7 @@ def is_record(path, artifacts_root):
     return ref is not None and resolved == Path(ref.root).resolve() / ref.record_path.relative_to(ref.root)
 
 
-def is_observed(path, root):
+def is_observed(path, root, *, record_path=None):
     root = Path(root).resolve()
     anc, resolved = _resolve(path)
     try:
@@ -140,6 +164,11 @@ def is_observed(path, root):
     if rel.parts[:1] == (".git",):
         return False
     code, _ = _git(root, "check-ignore", "-q", "--", str(rel))
+    if record_path is not None:
+        # Managed observations use the PreToolUse projection and only credit their own checkout.
+        found, top = _git(anc, "rev-parse", "--show-toplevel")
+        return (code == 1 and resolved != Path(record_path).resolve() and found == 0
+                and Path(top.rstrip("\n")).resolve() == root)
     return code == 1 and not is_record(path, active(root).artifacts_root)
 
 

@@ -10,6 +10,7 @@ import facts
 import record
 import shell
 import tokens
+import tree
 
 FILE_TOOLS = ("Write", "Edit", "NotebookEdit")
 
@@ -137,6 +138,68 @@ def _load(path):
         return None
 
 
+def _managed_pending(data, root):
+    identity = json.dumps([data["session_id"], data["tool_use_id"]])
+    key = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+    return facts._store_dir(root) / "pending" / f"managed-{key}.json"
+
+
+def _queue_managed(data, task_ref, common, kind, **observation):
+    observation.update(kind=kind, task=task_ref.id, root=task_ref.root, binding_branch=task_ref.branch,
+                       record_path=str(task_ref.record_path), repository=common,
+                       writer=_writer(data), tool=data["tool_name"], tool_input=data["tool_input"])
+    with facts.locked(task_ref.root):
+        if (facts.git_common_dir(task_ref.root) != common
+                or facts.checkout(task_ref.root) != (task_ref.root, task_ref.branch)):
+            raise facts.BindingUnreadable(task_ref.id, "task binding changed before observation")
+        path = _managed_pending(data, task_ref.root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists():
+            raise facts.BindingUnreadable(task_ref.id, "tool observation is already pending")
+        facts.write_text_atomically(path, json.dumps(observation))
+
+
+def _retire_managed(root, receipt):
+    with facts.locked(root) as store:
+        if receipt.is_current(store):
+            receipt.path.unlink(missing_ok=True)
+
+
+def _decode_managed_receipt(receipt):
+    header = {"task": str, "root": str, "binding_branch": str, "record_path": str, "repository": str,
+              "writer": str, "tool": str, "tool_input": dict}
+    payloads = {
+        "bash": (("Bash",), {"head": str, "branch": str, "paths": dict}),
+        "record": (("Write", "Edit"), {"target": str, "versions": list, "after": str}),
+        "edit": (FILE_TOOLS, {"target": str, "before": (str, type(None))}),
+    }
+    try:
+        pending = json.loads(receipt.content, object_pairs_hook=tree._unique_keys)
+        if not isinstance(pending, dict):
+            raise ValueError("expected an observation object")
+        kind = pending.get("kind")
+        if not isinstance(kind, str) or kind not in payloads:
+            raise ValueError("missing or unknown kind")
+        tools, fields = payloads[kind]
+        for field, expected in (header | fields).items():
+            if field not in pending:
+                raise ValueError(f"missing {field} field")
+            value = pending[field]
+            if not isinstance(value, expected) or (isinstance(value, str) and not value):
+                raise ValueError(f"invalid {field} field")
+        if pending["tool"] not in tools:
+            raise ValueError("tool does not match kind")
+        if kind == "bash" and not isinstance(pending["tool_input"].get("command"), str):
+            raise ValueError("missing or invalid tool_input.command")
+        if kind == "record":
+            versions = pending["versions"]
+            if len(versions) != 2 or not all(tree._nonnegative_int(version) for version in versions) or not versions[0]:
+                raise ValueError("invalid versions field")
+        return pending
+    except (ValueError, RecursionError) as e:
+        raise facts.Unreadable(f"pending observation unreadable ({e})") from e
+
+
 # ---- facts ------------------------------------------------------------------------------------
 
 def _record_facts(data, writer, task, old_text, new_text, counts):
@@ -180,9 +243,8 @@ def _refusal(task_ref, part, check=None):
 
 # ---- the events -------------------------------------------------------------------------------
 
-def _context(data):
-    """(directory, root, config, task_ref, store) of the tree the call acts on, `store` being the facts read
-    now; None when the floor is off there; a Verdict when the call must be refused."""
+def _target_checkout(data):
+    """Resolve through the tool's target path before applying local Floor activation."""
     if data["tool_name"] == "Bash":
         directory = Path(data["cwd"])
     else:
@@ -203,6 +265,13 @@ def _context(data):
         return _refusal(None, f"repository unreadable ({e})")
     if root is None:
         return None
+    return directory, root
+
+
+def _location(checkout):
+    if not isinstance(checkout, tuple):
+        return checkout
+    directory, root = checkout
     try:
         config = facts.active(root)
     except facts.Unreadable as e:
@@ -210,6 +279,11 @@ def _context(data):
     if not config.on:
         return None
     os.chdir(root)  # the facts store is this repository's
+    return directory, root, config
+
+
+def _bound_context(location):
+    directory, root, config = location
     try:
         store = facts.read()
         task_ref = facts.active_task(root, config.artifacts_root)  # root, not directory: it may be a git dir
@@ -296,16 +370,21 @@ def _pre_bash(data, root, config, task_ref, store):
         return started
     if _mixes_task_change(command, data["cwd"], root):
         return _refusal(task_ref, "one task per call")
-    legacy_ref = task_ref if task_ref and not task_ref.managed else None
-    snapshot = _snapshot(root, legacy_ref.record_path if legacy_ref else None)
+    if task_ref and task_ref.managed:
+        if started.ok:
+            common = facts.git_common_dir(root)
+            _queue_managed(data, task_ref, common, "bash", **_snapshot(root, None))
+        return None
+    snapshot = _snapshot(root, task_ref.record_path if task_ref else None)
     snapshot.update(root=str(root), task=task_ref.id if task_ref else None, facts_before=len(store),
-                    record_path=str(legacy_ref.record_path) if legacy_ref else None,
-                    managed=bool(task_ref and task_ref.managed))
+                    record_path=str(task_ref.record_path) if task_ref else None)
     _save(_pending_dir() / f"{data['tool_use_id']}.json", snapshot)
     return None
 
 
 def _pre_file(data, directory, root, config, task_ref):
+    if task_ref and task_ref.managed:
+        return _pre_managed_file(data, task_ref)
     path = _target(data)
     if data["tool_name"] != "NotebookEdit" and not _in_git_dir(path, root) and facts.is_record(path, config.artifacts_root):
         before = _read(path) or ""
@@ -321,6 +400,47 @@ def _pre_file(data, directory, root, config, task_ref):
     return None if verdict.ok else verdict
 
 
+def _file_bytes(path):
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def _digest(path):
+    content = _file_bytes(path)
+    return hashlib.sha256(content).hexdigest() if content is not None else None
+
+
+def _managed_target(data):
+    path = facts._resolve(_target(data))[1]
+    if path.is_symlink():
+        raise tree.ObservationInvalid("managed file target is a symlink")
+    return path
+
+
+def _pre_managed_file(data, task_ref):
+    try:
+        common = facts.git_common_dir(task_ref.root)
+        path = _managed_target(data)
+        if not _in_git_dir(path, task_ref.root) and path == task_ref.record_path.resolve():
+            tool = data["tool_name"]
+            before = _file_bytes(path)
+            old_text = before.decode("utf-8") if before is not None and tool == "Edit" else ""
+            after = record.apply_edit(old_text, tool, data["tool_input"])
+            versions = tree.prepare_record(task_ref, before, after, full_write=tool == "Write")
+            _queue_managed(data, task_ref, common, "record", target=str(path), versions=versions, after=after)
+            return None
+        verdict = checks.start(task_ref)
+        if not verdict.ok:
+            return verdict
+        if facts.is_observed(path, task_ref.root, record_path=task_ref.record_path):
+            _queue_managed(data, task_ref, common, "edit", target=str(path), before=_digest(path))
+        return None
+    except (facts.Unreadable, record.Unreadable, OSError, UnicodeError) as e:
+        return _refusal(task_ref, str(e))
+
+
 def _note_session_task(data, task_ref, store):
     """The first time a session calls into a task's tree: a session_task fact (the Readout's unknown-start gaps)."""
     if task_ref and not any(f["kind"] == "session_task" and f["session"] == data["session_id"] and f["task"] == task_ref.id
@@ -329,7 +449,8 @@ def _note_session_task(data, task_ref, store):
 
 
 def pre(data):
-    context = _context(data)
+    location = _location(_target_checkout(data))
+    context = _bound_context(location) if isinstance(location, tuple) else location
     if context is None:
         return 0
     if isinstance(context, checks.Verdict):
@@ -363,10 +484,7 @@ def _refresh_tree(root, record_path, target):
     _save(_tree_file(root), saved)
 
 
-def post_file(data):
-    context = _context(data)
-    if not isinstance(context, tuple):
-        return 0
+def post_file(data, context):
     directory, root, config, task_ref, _ = context
     if task_ref is None or task_ref.managed:
         return 0
@@ -402,10 +520,15 @@ def _unchanged_since(path, root, runs, before, after, partly_committed):
     return all(chain[i] == chain[i + 1] for i in range(0, len(chain), 2))
 
 
-def post_bash(data):
-    context = _context(data)
-    if not isinstance(context, tuple):
-        return 0
+def _bash_changes(root, pending, after):
+    changed, committed = _differing(pending["paths"], after["paths"]), []
+    if after["head"] != pending["head"] and after["branch"] == pending["branch"]:
+        diff = _git_required(root, "diff", "--name-only", "-z", pending["head"], after["head"])
+        committed = [path for path in diff.split("\0") if path]
+    return changed, committed
+
+
+def post_bash(data, context):
     _, root, _, current, store = context
     pending_file = _pending_dir() / f"{data['tool_use_id']}.json"
     pending = _load(pending_file)
@@ -417,10 +540,7 @@ def post_bash(data):
     saved = _load(_tree_file(root))
     problems = []
     if task and not pending.get("managed") and not (current and current.id == task and current.managed):
-        changed, committed = _differing(pending["paths"], after["paths"]), []
-        if after["head"] != pending["head"] and after["branch"] == pending["branch"]:
-            diff = _git_required(root, "diff", "--name-only", "-z", pending["head"], after["head"])
-            committed = [p for p in diff.split("\0") if p]
+        changed, committed = _bash_changes(root, pending, after)
         run_facts = [f for f in store[pending["facts_before"]:] if f["kind"] == "run" and f["task"] == task]
         # the exception holds only when every done-command run started and ended at the call's own HEAD
         one_revision = all(f.get("heads") == [pending["head"]] * 2 for f in run_facts)
@@ -441,6 +561,75 @@ def post_bash(data):
         print(f"floor: {task}: " + ", ".join(problems), file=sys.stderr)
         return 2
     return 0
+
+
+def _post_managed(data, root, receipt, failed):
+    pending = _decode_managed_receipt(receipt)
+    task_ref = facts.TaskRef(pending["task"], Path(pending["record_path"]), pending["root"], True,
+                             pending["binding_branch"])
+    try:
+        common = pending["repository"]
+        if root != task_ref.root or facts.git_common_dir(root) != common:
+            raise tree.ObservationInvalid("repository binding changed during observation")
+        if (data["tool_name"] != pending["tool"] or data["tool_input"] != pending["tool_input"]
+                or _writer(data) != pending["writer"]):
+            raise tree.ObservationInvalid("tool observation does not match the admitted call")
+        writer, session = pending["writer"], data["session_id"]
+        kind = pending["kind"]
+        if kind == "bash":
+            after = _snapshot(root, None)
+            if after["branch"] != pending["branch"] and shell.changes_task(data["tool_input"]["command"]):
+                return 0, True
+            changed, committed = _bash_changes(root, pending, after)
+            paths = {path for path in changed + committed
+                     if facts.is_observed(Path(root) / path, root, record_path=task_ref.record_path)}
+            tree.observe_edits(task_ref, common, paths, writer, session, receipt)
+        else:
+            response = data.get("tool_response")
+            successful = (not failed and response is not None
+                          and not (isinstance(response, dict) and response.get("success") is False))
+            if kind == "record" and not successful:
+                return 0, True
+            path = _managed_target(data)
+            if str(path) != pending["target"]:
+                raise tree.ObservationInvalid("file binding changed during observation")
+            if kind == "record":
+                tree.observe_record(task_ref, common, path, versions=pending["versions"], expected=pending["after"],
+                                    writer=writer, session=session, receipt=receipt)
+            elif (kind == "edit" and _digest(path) != pending["before"]
+                  and facts.is_observed(path, root, record_path=task_ref.record_path)):
+                relative = str(path.relative_to(Path(root).resolve()))
+                editor = writer if successful else "unattributed"
+                tree.observe_edits(task_ref, common, {relative}, editor, session, receipt)
+    except tree.ObservationInvalid as e:
+        return _refuse(data, _refusal(task_ref, str(e))), True
+    except (facts.Unreadable, record.Unreadable, OSError, UnicodeError) as e:
+        return _refuse(data, _refusal(task_ref, str(e))), False
+    return 0, True
+
+
+def post(data, *, failed):
+    checkout = _target_checkout(data)
+    if not isinstance(checkout, tuple):
+        return 0
+    _, root = checkout
+    receipt = facts.PendingObservation.read(_managed_pending(data, root))
+    if receipt is not None:
+        os.chdir(root)
+        code, terminal = _post_managed(data, root, receipt, failed)
+        if terminal:
+            _retire_managed(root, receipt)
+        return code
+    file_tool = data["tool_name"] in FILE_TOOLS
+    if failed and file_tool:
+        return 0
+    location = _location(checkout)
+    if not isinstance(location, tuple):
+        return 0
+    context = _bound_context(location)
+    if not isinstance(context, tuple):
+        return 0
+    return post_file(data, context) if file_tool else post_bash(data, context)
 
 
 def session_start(data):
@@ -465,10 +654,8 @@ def main():
             return session_start(data)
         if event == "PreToolUse":
             return pre(data)
-        if event == "PostToolUse":
-            return post_file(data) if data["tool_name"] in FILE_TOOLS else post_bash(data)
-        if event == "PostToolUseFailure":  # a failed command still ran; a failed file tool wrote nothing (JR3)
-            return 0 if data["tool_name"] in FILE_TOOLS else post_bash(data)
+        if event in ("PostToolUse", "PostToolUseFailure"):
+            return post(data, failed=event == "PostToolUseFailure")
     except Exception as e:  # fail closed before a call; after it, say what went unrecorded
         print(f"floor: no task: guard failed ({type(e).__name__}: {e})", file=sys.stderr)
         if event in ("PreToolUse", "PostToolUse", "PostToolUseFailure"):

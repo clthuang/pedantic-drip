@@ -30,6 +30,10 @@ class OfflineRegistry(facts.Unreadable):
     """An unreadable store with no shared enrollment key."""
 
 
+class ObservationInvalid(facts.Unreadable):
+    """The observation can no longer apply to the admitted state."""
+
+
 def _enrolled(directory):
     code, value = facts._git(directory, "config", "--local", "--null", "--get-all", ENROLLMENT_KEY)
     if code == 1 and not value:
@@ -298,6 +302,13 @@ def _reopen(nodes, target):
     return reopened
 
 
+def _version_record(node, old_text):
+    if old_text != node["record"]:
+        if old_text not in node["prior_records"]:
+            node["prior_records"].append(old_text)
+        node["record_version"] += 1
+
+
 def _apply_operation(root_id, snapshot, request):
     nodes = snapshot["nodes"]
     source, target = request["source"], request["target"]
@@ -372,11 +383,7 @@ def _apply_operation(root_id, snapshot, request):
     node = nodes[log_target]
     node["record"] = _append_entry(node["record"], log_kind, message)
     for task_id, old_text in previous.items():
-        node = nodes[task_id]
-        if old_text != node["record"]:
-            if old_text not in node["prior_records"]:
-                node["prior_records"].append(old_text)
-            node["record_version"] += 1
+        _version_record(nodes[task_id], old_text)
     return refusal
 
 
@@ -415,19 +422,207 @@ def apply(directory, request_path):
         raise facts.BindingUnreadable(task_id, str(e)) from e
 
 
-def bound_tree(task_ref):
-    _, roots = read_roots(task_ref.root)
-    root_id = task_ref.id.partition("/")[0]
+def _tree_for_task(roots, task_id):
+    root_id = task_id.partition("/")[0]
     snapshot = roots.get(root_id)
     if snapshot is None:
         raise facts.Unreadable(f"run pd-floor tree init on workitem/{root_id}")
-    node = snapshot["nodes"].get(task_ref.id)
+    node = snapshot["nodes"].get(task_id)
     if node is None or node["replaced_by"] is not None:
         raise facts.Unreadable("unknown or retired managed task")
     return snapshot
+
+
+def bound_tree(task_ref):
+    _, roots = read_roots(task_ref.root)
+    return _tree_for_task(roots, task_ref.id)
 
 
 def record_projection(node):
     lines = node["record"].split("\n")
     lines.insert(lines.index("---", 1), f"{RECORD_VERSION_FIELD}: {node['record_version']}")
     return "\n".join(lines)
+
+
+def _canonical_record(projection, version):
+    lines = projection.split("\n")
+    if lines[0] != "---" or "---" not in lines[1:]:
+        raise facts.Unreadable("record projection has no frontmatter")
+    end = lines.index("---", 1)
+    markers = [index for index in range(1, end)
+               if lines[index].partition(":")[0].strip() == RECORD_VERSION_FIELD]
+    if len(markers) != 1 or lines[markers[0]] != f"{RECORD_VERSION_FIELD}: {version}":
+        raise facts.Unreadable("record projection has the wrong version")
+    del lines[markers[0]]
+    return "\n".join(lines)
+
+
+def _section_lines(text, heading):
+    return [line for block in _sections(text) if _heading(block) == heading
+            for line in block.partition("\n")[2].strip("\n").splitlines()]
+
+
+def _record_changes(before, after):
+    old, new = record.parse(before), record.parse(after)
+    if new.status not in ("open", "done") or (new.status == "done" and old.status != "done"):
+        raise facts.Unreadable("the managed done check owns completion")
+    for heading in ("Results", "Decision log"):
+        history = _section_lines(before, heading)
+        proposed = _section_lines(after, heading)
+        if proposed[:len(history)] != history:
+            raise facts.Unreadable(f"{heading} is append-only")
+        if heading == "Decision log":
+            first_added = next((line for line in proposed[len(history):] if line.strip()), None)
+            if first_added is not None and record.ENTRY_LINE.fullmatch(first_added) is None:
+                raise facts.Unreadable("Decision log additions must begin a new entry")
+    if _section_lines(before, "Token use") != _section_lines(after, "Token use"):
+        raise facts.Unreadable("the managed writer owns Token use")
+    if any(section in ("results", "log") for section, _ in new.malformed):
+        raise facts.Unreadable("malformed result or decision log entry")
+    entries = new.log[len(old.log):]
+    if any(entry.kind != "decision" for entry in entries):
+        raise facts.Unreadable("the managed writer owns structural and cap entries")
+    reopened = ((old.status == "done" and new.status == "open")
+                or (old.why, old.dod, old.checks) != (new.why, new.dod, new.checks))
+    return new.results[len(old.results):], entries, reopened
+
+
+def prepare_record(task_ref, before, after, *, full_write):
+    node = bound_tree(task_ref)["nodes"][task_ref.id]
+    current = record_projection(node)
+    versions = node["record_version"], node["work_version"]
+    if full_write and after == current:
+        return versions
+    if before != current.encode("utf-8"):
+        raise facts.Unreadable("stale record projection. Write the current projection first")
+    canonical = _canonical_record(after, node["record_version"])
+    _record_changes(node["record"], canonical)
+    return versions
+
+
+def _check_binding(task_ref, common, *, same_branch):
+    if facts.git_common_dir(task_ref.root) != common:
+        raise ObservationInvalid("repository binding changed during observation")
+    if same_branch:
+        if facts.checkout(task_ref.root) != (task_ref.root, task_ref.branch):
+            raise ObservationInvalid("task binding changed during record write")
+        config = facts.active(task_ref.root)
+        if facts.active_task(task_ref.root, config.artifacts_root) != task_ref:
+            raise ObservationInvalid("task binding changed during record write")
+
+
+@contextlib.contextmanager
+def _locked_task(task_ref, common, *, same_branch):
+    with _locked_registry(task_ref.root) as (path, _, document):
+        roots = document["roots"] if document is not None else {}
+        try:
+            snapshot = _tree_for_task(roots, task_ref.id)
+        except facts.Unreadable as e:
+            raise ObservationInvalid(str(e)) from e
+        _check_binding(task_ref, common, same_branch=same_branch)
+        yield path, document, snapshot
+
+
+def _already_observed(node, observation):
+    return any(fact.get("observation") == observation for fact in node["evidence"])
+
+
+def _record_update(snapshot, task_id, canonical, writer, session, *, observation=None, admitted_work_version=None):
+    nodes = snapshot["nodes"]
+    node = nodes[task_id]
+    before = node["record"]
+    if before == canonical:
+        return False
+    results, entries, reopened = _record_changes(before, canonical)
+    if results and admitted_work_version is not None and node["work_version"] != admitted_work_version:
+        raise ObservationInvalid("stale work version at result observation")
+    affected = _chain(nodes, task_id) if reopened else [task_id]
+    previous = {key: nodes[key]["record"] for key in affected}
+    node["record"] = canonical
+    if reopened:
+        _reopen(nodes, task_id)
+    for key, old in previous.items():
+        _version_record(nodes[key], old)
+    observed = {"kind": "write", "task": task_id, "writer": writer, "session": session, "counts": True,
+                "work_version": node["work_version"], "record_version": node["record_version"]}
+    if observation is not None:
+        observed["observation"] = observation
+    node["evidence"].extend({**observed, "what": "result", "check": result.check, "verdict": result.verdict,
+                             "note": result.note, "entry_kind": None} for result in results)
+    node["evidence"].extend({**observed, "what": "entry", "check": None, "verdict": None,
+                             "entry_kind": entry.kind, "text": entry.text} for entry in entries)
+    if observation is not None and not (results or entries):
+        node["evidence"].append({**observed, "kind": "record"})
+    snapshot["revision"] += 1
+    return True
+
+
+def _check_record_bytes(task_ref, target, expected):
+    if task_ref.record_path.resolve() != target or target.resolve() != target:
+        raise ObservationInvalid("record file binding changed during observation")
+    try:
+        actual = target.read_bytes()
+    except FileNotFoundError as e:
+        raise ObservationInvalid("record content missing after the observed tool write") from e
+    if actual != expected.encode("utf-8"):
+        raise ObservationInvalid("record content differs from the observed tool write")
+
+
+def _require_pending_observation(path, receipt):
+    if not receipt.is_current(path):
+        raise ObservationInvalid("pending observation was retired or replaced")
+
+
+def observe_record(task_ref, common, target, *, versions, expected, writer, session, receipt):
+    record_version, work_version = versions
+    with _locked_task(task_ref, common, same_branch=True) as (path, document, snapshot):
+        node = snapshot["nodes"][task_ref.id]
+        observation = receipt.path.stem
+        if _already_observed(node, observation):
+            return
+        _require_pending_observation(path, receipt)
+        if node["record_version"] != record_version:
+            raise ObservationInvalid("stale record version at observation")
+        _check_record_bytes(task_ref, target, expected)
+        try:
+            canonical = _canonical_record(expected, record_version)
+            changed = _record_update(snapshot, task_ref.id, canonical, writer, session,
+                                     observation=observation, admitted_work_version=work_version)
+        except (facts.Unreadable, record.Unreadable) as e:
+            raise ObservationInvalid(str(e)) from e
+        if changed:
+            _check_binding(task_ref, common, same_branch=True)
+            _check_record_bytes(task_ref, target, expected)
+            _publish(path, document)
+
+
+def owner_record_write(task_ref, update):
+    common = facts.git_common_dir(task_ref.root)
+    with _locked_task(task_ref, common, same_branch=True) as (path, document, snapshot):
+        canonical = update(snapshot["nodes"][task_ref.id]["record"])
+        if _record_update(snapshot, task_ref.id, canonical, "owner", None):
+            _check_binding(task_ref, common, same_branch=True)
+            _publish(path, document)
+
+
+def observe_edits(task_ref, common, paths, writer, session, receipt):
+    if not paths:
+        return
+    with _locked_task(task_ref, common, same_branch=False) as (path, document, snapshot):
+        nodes = snapshot["nodes"]
+        node = nodes[task_ref.id]
+        observation = receipt.path.stem
+        if _already_observed(node, observation):
+            return
+        _require_pending_observation(path, receipt)
+        previous = {key: nodes[key]["record"] for key in _chain(nodes, task_ref.id)}
+        _reopen(nodes, task_ref.id)
+        for key, old in previous.items():
+            _version_record(nodes[key], old)
+        node["evidence"].extend({"kind": "edit", "task": task_ref.id, "path": changed,
+                                 "agent": writer, "session": session, "work_version": node["work_version"],
+                                 "observation": observation}
+                                for changed in sorted(paths))
+        snapshot["revision"] += 1
+        _check_binding(task_ref, common, same_branch=False)
+        _publish(path, document)
