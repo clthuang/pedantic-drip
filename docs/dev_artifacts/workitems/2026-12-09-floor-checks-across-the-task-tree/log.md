@@ -172,3 +172,19 @@ Tokens: unknown (no workflow journal)
 
 ## 2026-12-09 15:18+08:00 note
 An exact archive of the Floor directory at `66181387` passed the same 12 Task 1 cases with standalone settings, using no plugin wrapper files. Receipt: `agent_sandbox/2026-12-09/task-tree-standalone-66181387/task-1-standalone.xml`.
+
+## 2026-12-09 15:55+08:00 review task-3 — Astra Max
+Stage: production
+Verdict: changes requested (5 blockers). Commit: 791978f7. The six initial hook cases passed and the review identified lifecycle gaps.
+- R1 blocker plugins/pd/floor/tree.py:545 — Require the admitted work version for a pending result as well as its record version.
+- R2 blocker plugins/pd/floor/guard.py:549 — Reconcile actual partial source changes as unattributed drift even when a native tool reports failure.
+- R3 blocker plugins/pd/floor/guard.py:168 — Preserve receipt recovery across publication failure and record each observation once.
+- R4 blocker plugins/pd/floor/guard.py:565 — Recover admitted observation state before current checkout activation can hide it.
+- R5 blocker plugins/pd/floor/tree.py:473 — Keep appended continuations within a new observed entry so prior decisions retain their text and writer.
+
+## 2026-12-09 15:55+08:00 review-2 task-3 scoped — Astra Max
+Stage: production
+Verdict: changes requested (2 blockers). Commit: bbda44f0. All 14 corrected observation cases, 12 enrollment cases, 20 structural cases and eight legacy selections passed.
+- R3 blocker plugins/pd/floor/tree.py:571 — Recheck a pending receipt under the same lock as publication so a cached duplicate cannot publish after retirement. Report a receipt read error.
+- R4 blocker plugins/pd/floor/floor-guard.sh:9 — The Bash terminal event must reach a queued managed observation when the current Floor config file or key is absent. Keep the early exit for ordinary unenrolled calls.
+Closes: review@2026-12-09 15:55+08:00#R1, review@2026-12-09 15:55+08:00#R2, review@2026-12-09 15:55+08:00#R5
