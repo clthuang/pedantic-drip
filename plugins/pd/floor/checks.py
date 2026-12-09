@@ -163,9 +163,9 @@ def _dirty_checkout(task_id, state, check=None):
     return _refuse(task_id, "dirty checkout: " + ", ".join(state.dirty_paths), check)
 
 
-def _managed_done(task_ref, common):
+def _managed_done(task_ref):
     task_id = task_ref.id
-    prepared = tree.leaf_completion_input(task_ref, common)
+    prepared = tree.leaf_completion_input(task_ref)
     if cap := tree.pending_cap(prepared.node):
         return _refuse(task_id, tree.MANAGED_CAP_PART, cap["check"])
     rec = record.parse(prepared.node["record"])
@@ -213,8 +213,7 @@ def done(task_ref):
 
 def _done(task_ref):
     if task_ref and task_ref.managed:
-        with tree.done_lock(task_ref) as common:
-            return _managed_done(task_ref, common)
+        return _managed_done(task_ref)
     verdict, rec = _start(task_ref)
     if not verdict.ok:
         return verdict

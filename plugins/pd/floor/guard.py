@@ -433,8 +433,7 @@ def _pre_managed_file(data, task_ref):
             before = _file_bytes(path)
             old_text = before.decode("utf-8") if before is not None and tool == "Edit" else ""
             after = record.apply_edit(old_text, tool, data["tool_input"])
-            versions, has_results = tree.prepare_record(task_ref, before, after, full_write=tool == "Write",
-                                                        writer=_writer(data))
+            versions, has_results = tree.prepare_record(task_ref, before, after, full_write=tool == "Write")
             _queue_managed(data, task_ref, common, "record", target=str(path), versions=versions, after=after,
                            has_results=has_results)
             return None
