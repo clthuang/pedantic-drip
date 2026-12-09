@@ -194,3 +194,16 @@ Stage: production
 Verdict: changes requested (1 blocker). Commit: 92e113fd. The publication lock resolves the retirement race, and terminal Bash reaches its queued observation when the current Floor marker is absent. The 22 task cases and the two earlier task suites passed.
 - R3 blocker plugins/pd/floor/guard.py:533 — A receipt with an unrecognized observation kind can reach the edit publisher. Give malformed receipts a diagnostic before dispatch and retain them for recovery.
 Closes: review@2026-12-09 15:55+08:00#R4, review-2@2026-12-09 15:55+08:00#R4
+
+## 2026-12-09 16:21+08:00 review task-3 scoped — Astra Max
+Stage: production
+Verdict: approved (0 blockers). Commit: 7878862a. The decoder identifies malformed receipts before dispatch and preserves their bytes. The cases verify both candidate publishers stay unused and canonical state is unchanged.
+Closes: review@2026-12-09 15:55+08:00#R3, review-2@2026-12-09 15:55+08:00#R3, review@2026-12-09 16:10+08:00#R3
+
+## 2026-12-09 16:21+08:00 run implement-tasks
+In-place execution and independent merge in the permitted checkout. No native workflow journal was produced.
+- task 3: merged, proof pass, cycles 3, branch pd/2026-12-09-floor-checks-across-the-task-tree/task-3
+  case_map: C10=test_floor_tree_bindings.py::test_c10_registered_start_and_edits_use_the_target_child + test_c10_partial_native_failure_records_unattributed_work_for_the_pre_task, C11=test_floor_tree_bindings.py::test_c11_record_publication_checks_projection_version_bytes_and_binding + test_c11_intervening_work_rejects_a_result_on_the_old_work_version + test_c11_observation_retries_after_a_registry_write_failure_without_duplication, C12=test_floor_tree_bindings.py::test_c12_only_a_successful_matched_observation_credits_a_result + test_c12_pending_observations_outlive_the_current_checkouts_floor_config, C31=test_floor_tree_bindings.py::test_c31_cached_record_cannot_publish_after_receipt_retirement + test_c31_unreadable_pending_receipt_is_diagnosed_and_retryable + test_c31_malformed_pending_receipt_is_retained_without_dispatch, C32=test_floor_tree_bindings.py::test_c32_bash_terminal_reaches_its_pre_task_without_the_floor_marker; greens: none on original proof, with prior passed controls on supplements; skipped: none
+  runs: `b8c7cfae` to `791978f7`, six assertion failures to six passes. The lifecycle revision `bbda44f0` passed 14 cases. The focused retry receipt verifies the two intended retry failures after correcting the fixture import, which affected two cases in the earlier combined receipt. `32f3810f` to `92e113fd` had eight new assertion failures and 22 passes at head. `45408136` to `7878862a` had six new assertion failures and 28 passes at head. Both later red and green pairs used identical test bytes. Merge `0f062322` passed 28 Task 3, 20 Task 2 and 12 Task 1 cases with zero errors, missing cases or skips. Receipts: `tree-bindings-post-3.xml`, `tree-structure-post-3.xml` and `tree-store-post-3.xml`.
+Agents: 2 (one executor and one independent merger)
+Tokens: unknown (no workflow journal)
