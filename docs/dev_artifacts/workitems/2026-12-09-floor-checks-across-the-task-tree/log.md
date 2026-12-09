@@ -23,3 +23,18 @@ Verdict: changes requested (13 blockers, 17 minor rows shown, 16 further minor r
 - C12 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:44 — incomplete token measurement.
 - C13 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:55 — error behavior for unreadable task references.
 The conductor added the task and proof terms from the root Floor contract (rows 1–2, 6, 9–10, 12–13, 14–22), the topology and refusal cases (rows 3–5, 23–29), and the observable freeze, depth and integration results (rows 7–8, 11, 30) for the next review.
+
+## 2026-12-09 12:03+08:00 review C2 — calvin-runner
+Verdict: changes requested (24 blockers in the ledger, of which 11 first appear here). Commit: f8831d47. Ledger: agent_sandbox/2026-12-09/2026-12-09-floor-checks-across-the-task-tree/calvin-cycle-2.md. The earlier questions were inherited as unanswered. The conductor attached explicit dispositions in the final request.
++- C47 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:22 — source of observed attribution.
+- C48 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:22 — which owner can write a result.
+- C49 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:22 — who executes a command check.
+- C50 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:25 — who checks the topology invariants.
+- C51 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:26 — independence of the integration result.
+- C52 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:26 — identity of checked child work.
+- C53 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:33 — meaning of a missing parent.
+- C54 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:37 — actor providing the freeze.
+- C55 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:37 — when freeze evidence is stale.
+- C56 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:45 — when a combine entry is written.
+- C57 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:60 — which edits need an active task.
+The revised Criteria give the attribution, command-run and independent-verdict rules, the single writer's checks, the identity and freshness of proof and freeze evidence, the successful combine entry and the exact class of guarded file edits.
