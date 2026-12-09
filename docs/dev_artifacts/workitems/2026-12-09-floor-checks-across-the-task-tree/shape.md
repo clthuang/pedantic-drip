@@ -110,6 +110,7 @@ Merge: require the managed root to have current completion, the same committed G
 ```text
 modules: plugins/pd/floor/shell.py
 Named merge candidate: retain the current plain-text command grammar. Pass the local invocation's source operands and Git globals to the guard. A managed local base merge requires the --no-replace-objects global before merge. Identify the effective destination worktree and read its configured base before granting the same-repository non-base assembly exemption. Keep the candidate's Git or GitHub origin and the GitHub --match-head-commit value. Require that value for a managed GitHub merge. Keep the existing pd-floor self-checking admission: enrollment runs in owner setup, and tree init and tree apply validate the target, registry and write themselves. An unregistered managed root with a readable registry can run tree init without a start record; missing enabled state is a context refusal.
+Admission context: refuse a managed merge that depends on a relative destination after an earlier directory change leaves its effective directory unresolved. Diagnose that it needs a separate call. Grant the no-task exemption only when each merge in the call passes its own merge check and any companion calls are read-only. Ordinary non-base assembly relies on the caller's normal start check. An active task may use destination-neutral pagination for that assembly. The GitHub option terminator leaves all following arguments positional.
 ```
 
 ```text
