@@ -15,7 +15,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-The third-failure stop and the issued freeze passed the installed and standalone checks. Next, require the parent to verify the exact assembled child commits before recording completion and combine.
+Parent completion and combine now require current independent proof of the exact assembled child commits. Next, verify affected ancestors reopen and that only the proved root commit is admitted for merge.
 
 ## Links
 

@@ -295,3 +295,16 @@ Verdict: changes requested (3 blockers, 1 warning). Commit: 8ff59dfa. The exact 
 
 ## 2026-12-09 17:59+08:00 note
 C43 to C46 exercise the existing B8 to B10 outcomes. The original-object cleanliness change adds the shared status reader to the task scope. Check its other callers retain their existing default. C45 observes the normal command wiring without creating replacement objects.
+
+## 2026-12-09 18:20+08:00 review task-6 source scoped — Astra Max
+Stage: production
+Verdict: approved (0 blockers). Commit: 6ce38926. Parent-only and integration checks use their respective independence scopes. Malformed child checks reopen affected proof and disqualify saved invalid completions. Managed status and integration commands use the same original Git object view. Both final refusal paths report the captured proof. The shared status reader preserves its default.
+Closes: review-2@2026-12-09 17:59+08:00#R1, review-2@2026-12-09 17:59+08:00#R2, review-2@2026-12-09 17:59+08:00#R3, review-2@2026-12-09 17:59+08:00#R4
+
+## 2026-12-09 18:20+08:00 run implement-tasks
+In-place execution and independent merge in the permitted checkout. No native workflow journal was produced.
+- task 6: merged, proof pass, cycles 1, branch pd/2026-12-09-floor-checks-across-the-task-tree/task-6
+  case_map: C18=test_floor_tree_integration.py::test_c18_parent_requires_assembly_and_records_matching_command_and_combine, C19=test_floor_tree_integration.py::test_c19_both_record_routes_require_current_basis_and_subtree_independence, C20=test_floor_tree_integration.py::test_c20_integration_command_discards_output_when_child_basis_changes, C27=test_floor_tree_integration.py::test_c27_stored_result_requires_new_basis_after_reassembly, C40=test_floor_tree_integration.py::test_c40_native_post_rejects_a_basis_after_the_child_ref_advances, C41=test_floor_tree_integration.py::test_c41_completion_and_combine_share_the_same_registry_publication, C42=test_floor_tree_integration.py::test_c42_matching_file_changes_do_not_replace_a_child_ancestor, C43=test_floor_tree_integration.py::test_c43_ordinary_parent_result_uses_parent_local_independence, C44=test_floor_tree_integration.py::test_c44_malformed_child_check_invalidates_current_completion, C45=test_floor_tree_integration.py::test_c45_managed_basis_status_and_integration_command_use_original_objects, C46=test_floor_tree_integration.py::test_c46_final_completion_refuses_changed_commit_with_captured_basis; greens: 18 earlier controls on the final supplemental proof; skipped: none
+  runs: `d839c87a` to `8ff59dfa`, 18 intended failures to 18 passes. `a8503800` to `6ce38926`, 12 new assertion failures and 18 existing green controls to 30 passes, with the same test blob for each red and green pair. At the reviewed head, all 103 legacy cases, eight adjacent status cases and four copied standalone C36 cases passed. Independent merge `4969e5ab` repeated Tasks 1–6 (12, 20, 28, 16, 26 and 30 cases) with no failures, errors, missing cases or skips. The standalone C18/C45 replay passed the same four installed IDs. Receipt: `tree-integration-standalone-post-6.xml`. Receipts: `tree-integration-final-first.xml`, `tree-integration-review-refined-first.xml`, `tree-integration-review-refined-head.xml` and `tree-integration-post-6.xml`.
+Agents: 2 (one executor and one independent merger)
+Tokens: unknown (no workflow journal)
