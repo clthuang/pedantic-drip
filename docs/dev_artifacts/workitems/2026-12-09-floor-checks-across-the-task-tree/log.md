@@ -237,3 +237,19 @@ Verdict: changes requested (3 blockers). Commit: 1bd9a92c. The scoped review con
 - F1 blocker shape.md:98 — Compare the expected task ID under lock. Two capped siblings can have the same head, revision and check name.
 - F2 blocker plan.md:98 — Require C36 through both registered distributions.
 - F3 blocker plan.md:92 — Select the supplemented C35 by exact test node in the Task 5 command.
+
+## 2026-12-09 17:02+08:00 review Task 5 freeze Design and Plan scoped — Astra Max
+Stage: production
+Verdict: approved (0 blockers). Commit: c022d548. Explicit task identity, both registered distributions and exact C35 selection close the three Design and Plan gaps.
+Closes: review@2026-12-09 17:01+08:00#F1, review@2026-12-09 17:01+08:00#F2, review@2026-12-09 17:01+08:00#F3
+
+## 2026-12-09 17:11+08:00 review task-5 — Astra Max
+Stage: production
+Verdict: changes requested (3 blockers). Commit: 2a524f38. All 20 installed Task 5 cases and four copied standalone C36 cases passed with their exact test bytes. Tasks 1–4 passed 76 cases and the legacy selection passed 40. The exact freeze issuance, recovery and consumption paths passed source review.
+- R1 blocker plugins/pd/floor/checks.py:191 — Concurrent managed done calls can start another command after the third failure publishes the cap. Serialize command admission through round publication for the task.
+- R2 blocker plugins/pd/floor/tree.py:585 — Test the complete proposed independent result batch at native admission, including whether it would cross the cap. Retain publication revalidation.
+- R3 blocker plugins/pd/floor/tree.py:809 — Archive a completed leaf and reopen it in the same publication as a current failed required command.
+- N1 note plugins/pd/floor/tests/test_floor_tree_freeze.py:351 — Check the unaffected sibling's full registry node after C36 succeeds.
+
+## 2026-12-09 17:11+08:00 note
+C37 to C39 exercise the three reported paths within B5, B7, B8 and B10. Native pre-admission adds `guard.py` to the task scope. Its existing actor selection also feeds publication, so the new early validation must apply the same independence rule to the same writer. The additional done lock is scoped to one task. The shared registry writer continues to accept changes elsewhere during command execution.
