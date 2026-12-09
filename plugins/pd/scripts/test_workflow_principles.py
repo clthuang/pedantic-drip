@@ -4,13 +4,17 @@ from pathlib import Path
 ESSAY = Path(__file__).resolve().parents[3] / "docs" / "workflow-principles.md"
 
 
-def _principle_one_paragraphs():
+def _principle_paragraphs(number):
     essay = ESSAY.read_text(encoding="utf-8")
-    _, start, rest = essay.partition("\n### 1. ")
-    section, end, _ = rest.partition("\n### 2. ")
-    assert start and end, "could not locate principle 1"
+    _, start, rest = essay.partition(f"\n### {number}. ")
+    section, end, _ = rest.partition(f"\n### {number + 1}. ")
+    assert start and end, f"could not locate principle {number}"
     _, _, body = section.partition("\n")
     return [" ".join(paragraph.split()) for paragraph in body.strip().split("\n\n")]
+
+
+def _principle_one_paragraphs():
+    return _principle_paragraphs(1)
 
 
 def test_c1_same_agent_handoff_carries_acceptance_cases_and_verdict():
@@ -41,3 +45,70 @@ def test_c2_different_agents_handoff_the_plan_separately():
         "the executor receives the plan as a separate hand-off."
     )
     assert any(handoff in paragraph for paragraph in _principle_one_paragraphs())
+
+
+def test_c3_calvin_cap_stops_for_independent_scope_assessment_and_breakdown():
+    principle = " ".join(_principle_paragraphs(11))
+    assert "Whatever is still open after the third cycle goes to a human" not in principle
+    assert "A third Calvin or review cycle with a blocker stops the loop for assessment." in principle
+    assert (
+        "The conductor, the agent coordinating the work item, calls an assessor who did not "
+        "author the work that failed the check."
+    ) in principle
+    assert (
+        "At a Calvin cap, the assessor examines the task's scope and proposes one permitted "
+        "breakdown when the task has separable responsibilities."
+    ) in principle
+    assert "The resulting work has its own independent proof and review." in principle
+
+
+def test_c4_review_or_qa_cap_applies_one_operation_after_invariants_pass():
+    principle = " ".join(_principle_paragraphs(11))
+    assert "If the checks still fail after the third cycle, a human decides." not in principle
+    assert "A third Calvin or review cycle with a blocker stops the loop for assessment." in principle
+    assert "A third fix cycle followed by a failed check stops the loop for assessment." in principle
+    assert (
+        "At a pre-code review cap or a post-code review or QA cap, the assessor examines "
+        "scope, design and approach."
+    ) in principle
+    assert (
+        "When the assessor proposes a permitted operation, the workflow applies that one "
+        "operation autonomously once its invariants pass."
+    ) in principle
+    assert "A failed invariant keeps the work stopped and is named in the outcome." in principle
+    assert "The resulting work has its own independent proof and review." in principle
+
+
+def test_c5_repeat_cap_gets_a_new_independent_assessment_at_the_parent_level():
+    principle = " ".join(_principle_paragraphs(11))
+    assert (
+        "When a task with a parent reaches another cap under the same record after the first "
+        "assessment's operation was applied, the agent acting for the parent task obtains a "
+        "new independent assessment at the parent level and gives the assessor the prior cap record."
+    ) in principle
+
+
+def test_c6_cap_assessment_waits_for_an_owner_reserved_decision():
+    principle = " ".join(_principle_paragraphs(13))
+    assert "a check still failing after the third fix cycle" not in principle
+    assert "A capped check stops for the assessment in principle 11." in principle
+    assert (
+        "When the assessment raises a decision reserved for the owner under the one-way-door "
+        "rule, the conductor sends the assessment and its outcome to the owner and waits for "
+        "the owner's decision before the workflow acts on it."
+    ) in principle
+    assert (
+        "A merge conflict and a criterion nobody can state as an observable outcome are "
+        "irreducible stops."
+    ) in principle
+
+
+def test_c7_parentless_root_repeat_cap_gets_an_independent_full_redesign_assessment():
+    principle = " ".join(_principle_paragraphs(11))
+    assert (
+        "When a root with no parent reaches another cap under the same task record, the "
+        "conductor commissions an independent assessment for a full redesign and gives "
+        "the assessor that root's prior cap record. If that assessment proposes a permitted "
+        "operation and its invariants pass, the workflow applies exactly that one operation."
+    ) in principle
+    assert "At any cap, a decision reserved for the owner follows principle 13." in principle

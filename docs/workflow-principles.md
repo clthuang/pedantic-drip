@@ -340,13 +340,30 @@ gets a budget, and the budget depends on what can judge the result:
   the test cases there is nothing to run, and a reviewer is the only judge. These stages also carry
   the most uncertainty, so they get up to three cycles. A re-review is not a fresh review: it checks
   only the earlier findings and the edit that answered them, and the loop ends at the first pass
-  that raises no blocker. Whatever is still open after the third cycle goes to a human, and before
-  it does, what was deferred, what follows up, what was decided and what was assumed are written
-  down.
+  that raises no blocker. A third Calvin or review cycle with a blocker stops the loop for
+  assessment.
 - **After code: one review, then fixes judged by the checks.** Once code exists, a fix can be judged
   without an opinion. The change gets one review pass, and its fixes get up to three cycles, each
-  judged by running the checks again, never by asking the reviewer again. If the checks still fail
-  after the third cycle, a human decides.
+  judged by running the checks again, never by asking the reviewer again. A third fix cycle
+  followed by a failed check stops the loop for assessment.
+- **Independent assessment at the cap.** The conductor, the agent coordinating the work item,
+  calls an assessor who did not author the work that failed the check. At a Calvin cap, the
+  assessor examines the task's scope and proposes one permitted breakdown when the task has
+  separable responsibilities. At a pre-code review cap or a post-code review or QA cap, the
+  assessor examines scope, design and approach. When the assessor proposes a permitted operation,
+  the workflow applies that one operation autonomously once its invariants pass. The cap record
+  holds the assessment, its outcome, what was deferred, what follows up, what was decided and
+  what was assumed. A failed invariant keeps the work stopped and is named in the outcome.
+  The resulting work has its own independent proof and review.
+- **Assessment after a repeat cap.** When a task with a parent reaches another cap under the same
+  record after the first assessment's operation was applied, the agent acting for the parent task
+  obtains a new independent assessment at the parent level and gives the assessor the prior cap
+  record.
+  When a root with no parent reaches another cap under the same task record, the conductor
+  commissions an independent assessment for a full redesign and gives the assessor that root's
+  prior cap record. If that assessment proposes a permitted operation and its invariants pass,
+  the workflow applies exactly that one operation. At any cap, a decision reserved for the owner
+  follows principle 13.
 - **Findings no check covers: the fix brings its own check.** Running the checks again only judges
   what the checks already test. Some findings are about what no check tests yet: a criterion that
   proves nothing, a contract with the wrong error, a missing case. The suite is green before such a
@@ -389,9 +406,11 @@ line in the log. Two in the same piece of work is a pattern, and that is worth a
 When the work hits something it cannot resolve from what it has, it should stop and ask. Blocked
 is an acceptable outcome; a confident guess recorded as a decision is not.
 
-Autonomy changes how much gets asked, never whether an unresolvable thing may be invented. Some
-stops are irreducible in every mode: a merge conflict, a check still failing after the third fix
-cycle, a criterion nobody can state as an observable outcome.
+Autonomy changes how much gets asked, never whether an unresolvable thing may be invented. A merge
+conflict and a criterion nobody can state as an observable outcome are irreducible stops. A capped
+check stops for the assessment in principle 11. When the assessment raises a decision reserved for
+the owner under the one-way-door rule, the conductor sends the assessment and its outcome to the
+owner and waits for the owner's decision before the workflow acts on it.
 
 Autonomy also needs a budget it cannot argue with:
 
