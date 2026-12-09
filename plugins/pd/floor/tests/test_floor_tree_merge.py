@@ -1,0 +1,340 @@
+"""Managed merge admission and ancestor invalidation in disposable Git worktrees."""
+
+import json
+import os
+import shlex
+import shutil
+
+import pytest
+
+import record
+
+from conftest import ALPHA_BRANCH, ALPHA_ID, run
+
+
+LEFT = f"{ALPHA_ID}/left"
+RIGHT = f"{ALPHA_ID}/right"
+LEAF = f"{ALPHA_ID}/leaf"
+PEER = f"{ALPHA_ID}/peer"
+SECOND_ROOT = "2026-01-02-beta"
+MERGE_CHECKS = ["- root-review (review): cases 1",
+                "- root-qa (qa): cases 1; command: `true`",
+                "- root-security (security): cases 1; command: `true`"]
+
+
+@pytest.fixture(autouse=True)
+def registered_hooks(monkeypatch):
+    if not os.environ.get("FLOOR_REGISTRATION"):
+        monkeypatch.setenv("FLOOR_REGISTRATION", "pd")
+
+
+def _cli(floor_cli, checkout, *args):
+    code, out, error = floor_cli(*args, cwd=checkout)
+    assert code == 0, error
+    return out
+
+
+def _snapshot(floor_cli, checkout):
+    return json.loads(_cli(floor_cli, checkout, "tree", "show"))
+
+
+def _head(repo, checkout):
+    return repo.git("rev-parse", "HEAD", cwd=checkout).strip()
+
+
+def _observe(write_call, checkout, path, content, writer):
+    result = write_call(path, content, checkout, agent_id=writer)
+    assert result.pre_exit == result.post_exit == 0 and result.ran, result.pre_stderr + result.post_stderr
+
+
+def _apply(floor_cli, checkout, tmp_path, *, source, target, operation, **inputs):
+    revision = _snapshot(floor_cli, checkout)["revision"]
+    request = tmp_path / "tree-operation.json"
+    request.write_text(json.dumps({"revision": revision, "source": source, "target": target,
+                                   "operation": operation, "reason": "Change fixture responsibilities", **inputs}))
+    _cli(floor_cli, checkout, "tree", "apply", request)
+
+
+def _init(floor_cli, checkout, tmp_path, task, canonical):
+    contract = tmp_path / f"{task}.md"
+    contract.write_text(canonical)
+    _cli(floor_cli, checkout, "tree", "init", "--max-depth", 2, "--record", contract)
+
+
+def _commit_work(repo, checkout, path):
+    repo.git("add", "--", path, cwd=checkout)
+    repo.git("commit", "-qm", "Commit fixture work", cwd=checkout)
+
+
+def _assemble(repo, checkout, *child_checkouts):
+    for child in child_checkouts:
+        repo.git("merge", "--no-edit", _head(repo, child), cwd=checkout)
+
+
+def _finish_root(floor_cli, checkout, task=ALPHA_ID):
+    _cli(floor_cli, checkout, "result", task, "root-review", "pass", "Independently reviewed this fixture commit")
+    _cli(floor_cli, checkout, "done", task)
+
+
+def _integration(*paths):
+    command = " && ".join(f"test -f {path}" for path in paths)
+    return f"- combine-work (integration): cases 1; command: `{command}`"
+
+
+@pytest.fixture
+def completed_tree(repo, floor_cli, write_call, make_record, tmp_path):
+    def setup(*, children=False, nested=False, security=True):
+        checks = list(MERGE_CHECKS if security else MERGE_CHECKS[:-1])
+        if children:
+            checks.append(_integration("left.txt", "right.txt"))
+        _cli(floor_cli, repo.path, "tree", "enable")
+        _init(floor_cli, repo.path, tmp_path, ALPHA_ID, make_record(checks=checks))
+        checkouts = {}
+
+        def split(parent, contracts):
+            _apply(floor_cli, checkouts.get(parent, repo.path), tmp_path, source=parent, target=parent,
+                   operation="split-down", children=[{"id": task, "record": text} for task, text in contracts])
+            checkouts.update({task: repo.worktree(f"floor/{task}") for task, _ in contracts})
+
+        def finish_part(task):
+            checkout = checkouts[task]
+            slug = task.rpartition("/")[2]
+            path = f"{slug}.txt"
+            _observe(write_call, checkout, path, f"Fixture work for {slug}\n", f"{slug}-executor")
+            _commit_work(repo, checkout, path)
+            _cli(floor_cli, checkout, "done", task)
+
+        if children:
+            left = make_record(checks=[_integration("leaf.txt", "peer.txt")]) if nested else make_record()
+            split(ALPHA_ID, [(LEFT, left), (RIGHT, make_record())])
+            if nested:
+                split(LEFT, [(LEAF, make_record()), (PEER, make_record())])
+                finish_part(LEAF)
+                finish_part(PEER)
+                _assemble(repo, checkouts[LEFT], checkouts[LEAF], checkouts[PEER])
+            finish_part(LEFT)
+            finish_part(RIGHT)
+            _assemble(repo, repo.path, checkouts[LEFT], checkouts[RIGHT])
+        else:
+            _observe(write_call, repo.path, "root.txt", "Root fixture work\n", "root-executor")
+            _commit_work(repo, repo.path, "root.txt")
+        _finish_root(floor_cli, repo.path)
+        return checkouts
+    return setup
+
+
+def _combines(node):
+    return [entry.text for entry in record.parse(node["record"]).log if entry.kind == "combine"]
+
+
+def _local(operand):
+    return f"git --no-replace-objects merge --ff-only {operand}"
+
+
+def _merge_payload(command, call_id):
+    return {"tool_name": "Bash", "tool_input": {"command": command}, "tool_use_id": call_id}
+
+
+def _admit(hook, checkout, command, call_id):
+    return hook("PreToolUse", _merge_payload(command, call_id), cwd=checkout)
+
+
+@pytest.mark.parametrize("change", ["source-edit", "reopen", "ancestor-redesign", "replacement", "add-siblings"])
+def test_c21_changed_descendant_reopens_affected_ancestors(repo, floor_cli, write_call, make_record, completed_tree,
+                                                         tmp_path, change):
+    checkouts = completed_tree(children=True, nested=True)
+    snapshot = _snapshot(floor_cli, repo.path)
+    before = snapshot["nodes"]
+    assert all(node["completion"] and record.parse(node["record"]).status == "done" for node in before.values())
+    assert _combines(before[ALPHA_ID]) and _combines(before[LEFT])
+    leaf = checkouts[LEAF]
+    affected = [ALPHA_ID, LEFT, LEAF]
+
+    if change == "source-edit":
+        _observe(write_call, leaf, "leaf.txt", "Changed leaf fixture work\n", "leaf-executor")
+    elif change == "reopen":
+        projection = _cli(floor_cli, leaf, "tree", "show", "--record")
+        path = repo.record_path(LEAF, leaf)
+        _observe(write_call, leaf, path, projection, "leaf-executor")
+        _observe(write_call, leaf, path, record.set_status(projection, "open"), "leaf-executor")
+    elif change == "ancestor-redesign":
+        _apply(floor_cli, leaf, tmp_path, source=LEAF, target=LEFT, operation="redesign",
+               record=make_record(why="Revised parent fixture work", checks=[_integration("leaf.txt", "peer.txt")]))
+        affected = [ALPHA_ID, LEFT]
+    elif change == "replacement":
+        _apply(floor_cli, leaf, tmp_path, source=LEAF, target=LEAF, operation="supersede",
+               replacement={"id": f"{ALPHA_ID}/new-leaf", "record": make_record()})
+    else:
+        _apply(floor_cli, leaf, tmp_path, source=LEAF, target=LEFT, operation="split-sideways",
+               children=[{"id": f"{ALPHA_ID}/{slug}", "record": make_record()} for slug in ("new-first", "new-second")])
+        affected = [ALPHA_ID, LEFT]
+
+    changed = _snapshot(floor_cli, repo.path)
+    assert changed["revision"] == snapshot["revision"] + 1
+    after = changed["nodes"]
+    for task in affected:
+        assert after[task]["completion"] is None and record.parse(after[task]["record"]).status == "open"
+        assert after[task]["prior_completions"][-1] == before[task]["completion"]
+        assert before[task]["record"] in after[task]["prior_records"]
+        assert _combines(after[task]) == _combines(before[task])
+    for task in set(before) - set(affected):
+        assert after[task] == before[task]
+    if change == "replacement":
+        assert after[LEAF]["replaced_by"] == f"{ALPHA_ID}/new-leaf"
+        assert after[f"{ALPHA_ID}/new-leaf"]["parent"] == LEFT
+    if change == "add-siblings":
+        for slug in ("new-first", "new-second"):
+            new = after[f"{ALPHA_ID}/{slug}"]
+            assert new["parent"] == LEFT and new["completion"] is None
+
+
+def test_c22_local_merge_uses_the_proved_oid_after_root_ref_advance(repo, floor_cli, write_call, make_record,
+                                                                  completed_tree, hook, tmp_path):
+    checkouts = completed_tree(children=True)
+    old = _head(repo, repo.path)
+    base = repo.worktree("main")
+    base_before = _head(repo, base)
+    complete = _snapshot(floor_cli, repo.path)["nodes"][ALPHA_ID]["completion"]
+    assert complete["commit"] == old
+    left = checkouts[LEFT]
+    _observe(write_call, left, "left.txt", "Fresh fixture work\n", "left-executor")
+    stale, reason = _admit(hook, base, _local(old), "stale-root-proof")
+    assert stale == 2, reason
+    assert _head(repo, base) == base_before
+
+    _commit_work(repo, left, "left.txt")
+    _cli(floor_cli, left, "done", LEFT)
+    _assemble(repo, repo.path, left)
+    _finish_root(floor_cli, repo.path)
+    proved = _head(repo, repo.path)
+    root = _snapshot(floor_cli, repo.path)["nodes"][ALPHA_ID]
+    assert proved != old and root["completion"]["commit"] == proved
+    assert root["prior_completions"][-1] == complete
+    fresh, error = _admit(hook, base, _local(proved), "current-root-proof")
+    assert fresh == 0, error
+    assert ALPHA_ID in reason and "completion" in reason
+
+    repo.git("tag", "fixture-root-tag", proved)
+    alias = f"pd/{ALPHA_ID}/task-1"
+    repo.git("branch", alias, proved)
+    refused = {"branch": ALPHA_BRANCH, "tag": "fixture-root-tag", "unproved-oid": base_before,
+               "child-branch": f"floor/{LEFT}", "child-oid": _head(repo, left), "task-alias": alias}
+    for kind, operand in refused.items():
+        code, error = _admit(hook, base, _local(operand), f"refuse-{kind}")
+        assert code == 2, (kind, error)
+    assert _head(repo, base) == base_before
+
+    repo.git("branch", f"workitem/{SECOND_ROOT}", proved)
+    second = repo.worktree(f"workitem/{SECOND_ROOT}")
+    _init(floor_cli, second, tmp_path, SECOND_ROOT, make_record(checks=MERGE_CHECKS))
+    _finish_root(floor_cli, second, SECOND_ROOT)
+    assert _snapshot(floor_cli, second)["nodes"][SECOND_ROOT]["completion"]["commit"] == proved
+    code, error = _admit(hook, base, _local(proved), "ambiguous-roots")
+    assert code == 2 and "ambiguous" in error, error
+    assert _head(repo, base) == base_before
+    repo.git("commit", "--allow-empty", "-qm", "Advance the second fixture root", cwd=second)
+
+    command = _local(proved)
+    payload = _merge_payload(command, "execute-current-root-proof")
+    code, error = hook("PreToolUse", payload, cwd=base)
+    assert code == 0, error
+    (repo.path / "after-admission.txt").write_text("Later fixture work\n")
+    _commit_work(repo, repo.path, "after-admission.txt")
+    advanced = _head(repo, repo.path)
+    assert advanced != proved
+
+    actual_git = shutil.which("git")
+    assert actual_git is not None
+    witness = tmp_path / "approved-git-argv.txt"
+    bin_dir = tmp_path / "observe-approved-git"
+    bin_dir.mkdir()
+    git = bin_dir / "git"
+    git.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > {shlex.quote(str(witness))}\nexec {shlex.quote(actual_git)} "$@"\n')
+    git.chmod(0o755)
+    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
+    merged = run("bash", "-c", command, cwd=base, env=env, check=False)
+    assert merged.returncode == 0, merged.stderr
+    assert witness.read_text().splitlines() == ["--no-replace-objects", "merge", "--ff-only", proved]
+    assert _head(repo, base) == proved and not (base / "after-admission.txt").exists()
+    assert _head(repo, repo.path) == advanced
+    code, error = hook("PostToolUse", {**payload, "tool_response": {"exit_code": 0}}, cwd=base)
+    assert code == 0, error
+
+
+def test_c23_github_merge_requires_named_root_and_current_expected_head(repo, home, floor_cli, completed_tree,
+                                                                       fake_gh, bash_call, hook):
+    completed_tree()
+    proved = _head(repo, repo.path)
+    base = repo.worktree("main")
+    base_head = _head(repo, base)
+    command = f"gh pr merge {ALPHA_BRANCH} --match-head-commit {proved}"
+    called = home.path / "gh-ran"
+
+    for label, checkout, unapproved in (
+        ("missing-head", base, f"gh pr merge {ALPHA_BRANCH}"),
+        ("wrong-head", base, f"gh pr merge {ALPHA_BRANCH} --match-head-commit {base_head}"),
+        ("missing-root", repo.path, f"gh pr merge --match-head-commit {proved}"),
+    ):
+        code, error = _admit(hook, checkout, unapproved, label)
+        assert code == 2, (label, error)
+    assert not called.exists()
+
+    result = bash_call(command, base)
+    assert result.pre_exit == result.exit == result.post_exit == 0 and result.ran, result.pre_stderr + result.post_stderr
+    expected = f"pr merge {ALPHA_BRANCH} --match-head-commit {proved}\n"
+    assert called.read_text() == expected
+    repo.git("commit", "--allow-empty", "-qm", "Advance fixture root without proof", cwd=repo.path)
+    code, error = _admit(hook, base, command, "stale-github-proof")
+    assert code == 2 and ALPHA_ID in error, error
+    assert called.read_text() == expected and _head(repo, base) == base_head
+
+
+def test_c23_completed_root_without_security_refuses_github_merge(repo, home, floor_cli, completed_tree, fake_gh, hook):
+    completed_tree(security=False)
+    proved = _head(repo, repo.path)
+    assert _snapshot(floor_cli, repo.path)["nodes"][ALPHA_ID]["completion"]["commit"] == proved
+    base = repo.worktree("main")
+    code, error = _admit(hook, base, f"gh pr merge {ALPHA_BRANCH} --match-head-commit {proved}", "github-no-security")
+    assert code == 2 and "security" in error, error
+    assert not (home.path / "gh-ran").exists()
+
+
+def test_c47_local_merge_requires_one_operand_and_its_own_original_object_global(repo, completed_tree, hook):
+    completed_tree()
+    proved = _head(repo, repo.path)
+    base = repo.worktree("main")
+    base_before = _head(repo, base)
+    unapproved = {
+        "missing-global": f"git merge {proved}",
+        "misplaced-global": f"git merge --no-replace-objects {proved}",
+        "global-on-status": f"git --no-replace-objects status && git merge {proved}",
+        "additional-oid": _local(f"{proved} {proved}"),
+        "additional-base-name": _local(f"{proved} main"),
+    }
+    for label, command in unapproved.items():
+        code, error = _admit(hook, base, command, label)
+        assert code == 2, (label, error)
+    code, error = _admit(hook, base, _local(proved), "original-object-local-merge")
+    assert code == 0, error
+    assert _head(repo, base) == base_before
+
+
+def test_c48_linked_destination_uses_its_own_configured_base(repo, completed_tree, hook):
+    completed_tree()
+    proved = _head(repo, repo.path)
+    destination = repo.worktree("release")
+    assembly = repo.worktree("main")
+    (destination / ".claude/pd.local.md").write_text("---\nfloor_checks: on\nbase_branch: release\n---\n")
+    (assembly / ".claude/pd.local.md").write_text("---\nfloor_checks: on\nbase_branch: assembly-base\n---\n")
+    destination_before, assembly_before = _head(repo, destination), _head(repo, assembly)
+    assert destination_before != proved
+
+    local_base = f"git -C ../{destination.name} --no-replace-objects merge --ff-only"
+    code, error = _admit(hook, repo.path, f"{local_base} {destination_before}", "linked-destination-unproved")
+    assert code == 2, error
+    code, error = _admit(hook, repo.path, f"{local_base} {proved}", "linked-destination-proved")
+    assert code == 0, error
+    code, error = _admit(hook, repo.path, f"git -C ../{assembly.name} merge {ALPHA_BRANCH}", "linked-non-base-assembly")
+    assert code == 0, error
+    assert _head(repo, destination) == destination_before and _head(repo, assembly) == assembly_before
+    assert _head(repo, repo.path) == proved
