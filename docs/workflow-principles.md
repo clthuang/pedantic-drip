@@ -337,7 +337,8 @@ five review rounds per work item used to eat large parts of the context and the 
 gets a budget, and the budget depends on what can judge the result:
 
 - **Before code: up to three cycles of review and revision.** In the criteria, the contracts and
-  the test cases there is nothing to run, and a reviewer is the only judge. These stages also carry
+  the test cases there is nothing to run, and a reviewer is the only judge. Calvin is a clarity
+  check for ambiguities, hidden assumptions and missing decisions in the criteria. These stages carry
   the most uncertainty, so they get up to three cycles. A re-review is not a fresh review: it checks
   only the earlier findings and the edit that answered them, and the loop ends at the first pass
   that raises no blocker. A third Calvin or review cycle with a blocker stops the loop for
@@ -408,7 +409,8 @@ is an acceptable outcome; a confident guess recorded as a decision is not.
 
 Autonomy changes how much gets asked, never whether an unresolvable thing may be invented. A merge
 conflict and a criterion nobody can state as an observable outcome are irreducible stops. A capped
-check stops for the assessment in principle 11. When the assessment raises a decision reserved for
+check stops for the assessment in principle 11. The project's one-way-door rule defines which
+hard-to-reverse decisions the owner reserves. When the assessment raises a decision reserved for
 the owner under the one-way-door rule, the conductor sends the assessment and its outcome to the
 owner and waits for the owner's decision before the workflow acts on it.
 
