@@ -114,3 +114,16 @@ Closes: review@2026-12-09 13:38+08:00#R7
 ## 2026-12-09 13:39+08:00 phase design -> create-plan
 
 ## 2026-12-09 13:39+08:00 phase-2 create-plan -> implement
+
+## 2026-12-09 13:50+08:00 run implement-tasks
+In-place execution and independent merge, with proof run by pd-proof on pinned heads in the permitted checkout. No implement-tasks workflow journal was produced.
+- task 1: merged, proof pass, cycles 1, branch pd/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/task-1
+  case_map: C1=plugins/pd/scripts/test_workflow_principles.py::test_c1_same_agent_handoff_carries_acceptance_cases_and_verdict, C2=plugins/pd/scripts/test_workflow_principles.py::test_c2_different_agents_handoff_the_plan_separately; greens: none; skipped: none
+  runs: 35d13648 first had 2 assertion failures, 8efb3d63 head had 2 passes with the identical test blob. Merged at 714f8527. JUnit essay-handoff-conflict-first.xml, essay-handoff-conflict-head.xml and essay-handoff-post-1.xml.
+- task 2: merged, proof pass, cycles 0, branch pd/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/task-2
+  case_map: C3=plugins/pd/scripts/test_workflow_principles.py::test_c3_calvin_cap_stops_for_independent_scope_assessment_and_breakdown, C4=plugins/pd/scripts/test_workflow_principles.py::test_c4_review_or_qa_cap_applies_one_operation_after_invariants_pass, C5=plugins/pd/scripts/test_workflow_principles.py::test_c5_repeat_cap_gets_a_new_independent_assessment_at_the_parent_level, C6=plugins/pd/scripts/test_workflow_principles.py::test_c6_cap_assessment_waits_for_an_owner_reserved_decision, C7=plugins/pd/scripts/test_workflow_principles.py::test_c7_parentless_root_repeat_cap_gets_an_independent_full_redesign_assessment; greens: none; skipped: none
+  runs: 2557a504 first had 5 assertion failures, 44c76beb head had 5 passes with the identical test blob. Merged at b97dad31. Post-merge pd-proof passed 7 cases, with no errors or skips. JUnit essay-cap-first.xml, essay-cap-head.xml, essay-cap-post-2.xml and essay-handoff-post-2.xml.
+Agents: 3 (two executors and one independent merger)
+Tokens: unknown (no workflow journal)
+
+## 2026-12-09 13:50+08:00 phase implement -> verify

@@ -3,7 +3,7 @@ id: 2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 type: workitem
 title: Amend the essay for one-agent tasks and capped loops
 status: active
-phase: implement
+phase: verify
 mode: small
 stage: production
 branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
@@ -14,7 +14,7 @@ branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 
 ## Now
 
-Land the proved hand-off and implement the cap prose with its focused red-first tests.
+Both essay tasks are merged locally with seven passing cases. Run the full battery and the independent B1–B7 reading on the combined essay.
 
 ## Links
 
