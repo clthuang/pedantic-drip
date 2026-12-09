@@ -12,6 +12,7 @@ from pathlib import Path
 
 import facts
 import record
+import tokens
 
 
 ENROLLMENT_KEY = "pd.floorTaskTree"
@@ -562,6 +563,10 @@ def _section_lines(text, heading):
             for line in block.partition("\n")[2].strip("\n").splitlines()]
 
 
+def _token_use_sections(text):
+    return [block.rstrip("\n") for block in _sections(text) if _heading(block) == "Token use"]
+
+
 def _record_changes(before, after):
     old, new = record.parse(before), record.parse(after)
     if new.status not in ("open", "done") or (new.status == "done" and old.status != "done"):
@@ -575,7 +580,7 @@ def _record_changes(before, after):
             first_added = next((line for line in proposed[len(history):] if line.strip()), None)
             if first_added is not None and record.ENTRY_LINE.fullmatch(first_added) is None:
                 raise facts.Unreadable("Decision log additions must begin a new entry")
-    if _section_lines(before, "Token use") != _section_lines(after, "Token use"):
+    if _token_use_sections(before) != _token_use_sections(after):
         raise facts.Unreadable("the managed writer owns Token use")
     if any(section in ("results", "log") for section, _ in new.malformed):
         raise facts.Unreadable("malformed result or decision log entry")
@@ -630,6 +635,56 @@ def _locked_task(task_ref, common, *, same_branch):
             raise ObservationInvalid(str(e)) from e
         _check_binding(task_ref, common, same_branch=same_branch)
         yield path, document, snapshot
+
+
+def _usage_lineage(nodes, task):
+    children, predecessors = {}, {}
+    for member, node in nodes.items():
+        children.setdefault(node["parent"], []).append(member)
+        if node["replaced_by"] is not None:
+            predecessors.setdefault(node["replaced_by"], []).append(member)
+
+    live = {task}
+    pending = [task]
+    while pending:
+        live_children = [child for child in children.get(pending.pop(), ()) if nodes[child]["replaced_by"] is None]
+        live.update(live_children)
+        pending.extend(live_children)
+
+    spent = set()
+    pending = [task]
+    while pending:
+        member = pending.pop()
+        if member in spent:
+            continue
+        spent.add(member)
+        pending.extend(children.get(member, ()))
+        pending.extend(predecessors.get(member, ()))
+    return live, spent
+
+
+def write_token_use(task_ref):
+    """Measure and publish the canonical usage section within one repository transaction."""
+    common = facts.git_common_dir(task_ref.root)
+    task = task_ref.id
+    with _locked_task(task_ref, common, same_branch=True) as (path, document, snapshot):
+        nodes = snapshot["nodes"]
+        live, spent = _usage_lineage(nodes, task)
+        lines = tokens.managed_section(path.with_name(facts.FACTS_NAME), task, live, spent)
+        section = "\n".join(lines)
+        node = nodes[task]
+        previous = node["record"]
+        measured = tokens._replace_section(previous, lines, managed=True)
+        if measured == previous:
+            return section, False
+        if any(pending_cap(member) for member in nodes.values()):
+            return section, True
+        _check_binding(task_ref, common, same_branch=True)
+        node["record"] = measured
+        _version_record(node, previous)
+        snapshot["revision"] += 1
+        _publish(path, document)
+        return section, False
 
 
 def checkout_head(root):

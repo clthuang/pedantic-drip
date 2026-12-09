@@ -16,6 +16,7 @@ SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 ID = rf"\d{{4}}-\d{{2}}-\d{{2}}-{SLUG}"
 BRANCH_ID = re.compile(rf"(?:workitem/({ID})|pd/({ID})/task-\d+)")
 CHILD_BRANCH = re.compile(rf"floor/({ID})/({SLUG})")
+FACTS_NAME = "facts.jsonl"
 Active = namedtuple("Active", "on artifacts_root base")
 TaskRef = namedtuple("TaskRef", "id record_path root managed branch", defaults=(False, None))
 
@@ -95,6 +96,11 @@ def active(root):
 def branch_task_id(branch):
     m = BRANCH_ID.fullmatch(branch)
     return m and (m.group(1) or m.group(2))
+
+
+def usage_task_id(branch):
+    child = CHILD_BRANCH.fullmatch(branch)
+    return "/".join(child.groups()) if child else branch_task_id(branch)
 
 
 def checkout(directory):
@@ -220,9 +226,9 @@ def locked(directory=None):
     try:
         d = _store_dir(directory)
         d.mkdir(parents=True, exist_ok=True, mode=0o700)
-        with open(d / "facts.jsonl.lock", "a") as lock:
+        with open(d / f"{FACTS_NAME}.lock", "a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            yield d / "facts.jsonl"
+            yield d / FACTS_NAME
     except OSError as e:
         raise Unreadable(str(e))
 
@@ -255,10 +261,11 @@ def check_appendable():
 
 
 def _branch_ids():
-    code, out = _git(Path.cwd(), "for-each-ref", "--format=%(refname)", "refs/heads/workitem", "refs/heads/pd")
+    code, out = _git(Path.cwd(), "for-each-ref", "--format=%(refname)",
+                     "refs/heads/workitem", "refs/heads/pd", "refs/heads/floor")
     if code != 0:  # installed is written once: a lossy inventory could never be repaired
         raise Unreadable("branch listing failed")
-    ids = (branch_task_id(r.removeprefix("refs/heads/")) for r in out.split())
+    ids = (usage_task_id(r.removeprefix("refs/heads/")) for r in out.split())
     return sorted({i for i in ids if i})
 
 
