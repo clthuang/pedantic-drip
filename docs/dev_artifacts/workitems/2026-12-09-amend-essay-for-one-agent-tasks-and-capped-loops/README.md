@@ -3,7 +3,7 @@ id: 2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 type: workitem
 title: Amend the essay for one-agent tasks and capped loops
 status: active
-phase: specify
+phase: design
 mode: small
 stage: production
 branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
@@ -14,7 +14,7 @@ branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 
 ## Now
 
-The independent one-agent hand-off is implemented and proved on the Task 1 branch at `8efb3d63`. Resolve the root-level repeated-cap ruling before advancing Criteria and implementing the cap amendment.
+The independent hand-off is proved at `8efb3d63`. The root fallback in B7 is signed off. Review its Design and test case, then implement the cap amendment.
 
 ## Links
 

@@ -38,6 +38,8 @@ B5: A task with a parent reaches another cap under the same task record after th
 
 B6: An assessment surfaces a decision that belongs to the owner under the roadmap's one-way-door rule -> the conductor sends the owner the assessment and its outcome and waits for the owner's decision before applying it.
 
+B7: A root task reaches another cap under the same task record and has no parent -> the conductor obtains an independent assessment for a full redesign and gives the assessor the earlier cap record. One permitted operation may follow when its invariants pass. A decision reserved for the owner follows B6.
+
 ### Scope
 
 - **In:** principles 1, 11 and 13 of [the essay](../../../workflow-principles.md). The one-agent hand-off and case ownership come from the Method item's 2026-12-03 10:25 decisions at `2c2dd160`. Assessment, autonomous operation and escalation come from the [roadmap's 12:07 decisions](../../plans/2026-12-02-principle-driven-problem-solving-every.md#2026-12-03-12070800-decision).
@@ -63,7 +65,7 @@ flowchart LR
 
 ```text
 modules: docs/workflow-principles.md
-Essay provisions: the reader finds B1 and B2 in principle 1, B3 through B5 in principle 11, and B6 in principle 13.
+Essay provisions: the reader finds B1 and B2 in principle 1, B3 through B5 and B7 in principle 11, and B6 in principle 13.
 Principle 7 remains the source of check independence. Principle 13 points to the cap assessment in principle 11.
 The approved amendment edits only principles 1, 11 and 13.
 ```
@@ -82,9 +84,9 @@ An independent reader also works through the acceptance cases to check the meani
 | Risk | Evidence | Mitigation |
 |---|---|---|
 | The executor can choose its own proof after reading the new hand-off. | B1 and principle 7's independent check. | C1 checks the parent, executor and verdict clauses together. |
-| A reader still sends an exhausted check straight to the owner. | The current immediate-human clauses in principles 11 and 13. | C3–C6 exercise both assessment routes, repeated cap, and the trigger for owner referral. |
+| A reader still sends an exhausted check straight to the owner. | The current immediate-human clauses in principles 11 and 13. | C3–C7 exercise both assessment routes, repeated caps at a child and the root, and the owner-decision boundary. |
 
 ### Test strategy
 
 - Run the focused pytest file with `--junitxml`. The essay is the input. The tests read its requested sections in this checkout and use no fakes or network calls.
-- Read the actual patch independently against B1–B6. The proving commands demonstrate the targeted text changes and the independent review verifies the choices those changes communicate.
+- Read the actual patch independently against B1–B7. The proving commands demonstrate the targeted text changes and the independent review verifies the choices those changes communicate.

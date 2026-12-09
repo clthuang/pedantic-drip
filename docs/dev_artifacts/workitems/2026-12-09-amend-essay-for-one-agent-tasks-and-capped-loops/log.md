@@ -87,3 +87,17 @@ Closes: review@2026-12-09 11:53+08:00#C1, review@2026-12-09 11:53+08:00#C2, revi
 Closes: review@2026-12-09 12:00+08:00#C37, review@2026-12-09 12:00+08:00#C38, review@2026-12-09 12:00+08:00#C39, review@2026-12-09 12:00+08:00#C40, review@2026-12-09 12:00+08:00#C41, review@2026-12-09 12:00+08:00#C42, review@2026-12-09 12:00+08:00#C43
 Closes: review-2@2026-12-09 12:05+08:00#R1, review-2@2026-12-09 12:05+08:00#R2, review-2@2026-12-09 12:05+08:00#R3, review-2@2026-12-09 12:05+08:00#R4, review-2@2026-12-09 12:05+08:00#R5
 Closes: review@2026-12-09 12:08+08:00#R4
+
+## 2026-12-09 13:36+08:00 decision
+Q: What happens when the root task reaches another cap and has no parent to escalate to?
+A (user, verbatim): "just keep going"
+The reply followed the recommendation to use an independent full-redesign assessment. At the root, the conductor obtains that assessment using the prior cap record. An invariant-valid operation proceeds under the usual rule and the owner retains decisions reserved for them.
+answers: capped@2026-12-09 12:05+08:00
+Closes: review@2026-12-09 12:05+08:00#C44, review@2026-12-09 12:05+08:00#C45, review@2026-12-09 12:05+08:00#C46
+
+## 2026-12-09 13:36+08:00 decision-2
+Q: criteria signed off?
+A (user, verbatim): "just keep going"
+Proceed with the reviewed essay criteria and the recommended root fallback in B7.
+
+## 2026-12-09 13:36+08:00 phase specify -> design

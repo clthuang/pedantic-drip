@@ -1,5 +1,5 @@
 ---
-from_shape: 4644489eb972a56d2d78fbd53edea0d50240c3b4
+from_shape: a3a0b09875e5e7acb7842b376927aeefb0b37cdc
 ---
 # Plan: Amend the essay for one-agent tasks and capped loops
 
@@ -32,7 +32,8 @@ The scoped text cases read the numbered principle and collapse line wrapping. Th
   - C4 [B4] (fixture: none): read principle 11 and expect the pre-code review and post-code review or QA routes to assess scope, design and approach. One allowed operation applies autonomously when the invariants pass, with proof and review of the resulting work. A failed invariant leaves work stopped.
   - C5 [B5] (fixture: none): read principle 11 and expect another cap on the same task record to lead to a new assessment at the parent level, citing the prior cap.
   - C6 [B6] (fixture: none): read principle 13 and expect the cap assessment from principle 11 and an assessment outcome accompanying an owner-reserved decision, followed by the owner's answer before acting. A merge conflict and an unmeasurable criterion remain examples of irreducible stops.
+  - C7 [B7] (fixture: none): read principle 11 and expect a repeated cap at the root to lead to an independent full-redesign assessment with the prior cap record. The invariant check and B6 owner-decision boundary apply.
 
 ### Verify
 
-Run both proving commands on the combined revision. Have an independent reader apply B1–B6 to that exact essay and record their choice and evidence for each row.
+Run both proving commands on the combined revision. Have an independent reader apply B1–B7 to that exact essay and record their choice and evidence for each row.
