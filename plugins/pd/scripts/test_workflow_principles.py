@@ -50,6 +50,10 @@ def test_c2_different_agents_handoff_the_plan_separately():
 def test_c3_calvin_cap_stops_for_independent_scope_assessment_and_breakdown():
     principle = " ".join(_principle_paragraphs(11))
     assert "Whatever is still open after the third cycle goes to a human" not in principle
+    assert (
+        "Calvin is a clarity check for ambiguities, hidden assumptions and missing decisions "
+        "in the criteria."
+    ) in principle
     assert "A third Calvin or review cycle with a blocker stops the loop for assessment." in principle
     assert (
         "The conductor, the agent coordinating the work item, calls an assessor who did not "
@@ -93,6 +97,9 @@ def test_c6_cap_assessment_waits_for_an_owner_reserved_decision():
     assert "a check still failing after the third fix cycle" not in principle
     assert "A stop also has to reach someone." not in principle
     assert "A capped check stops for the assessment in principle 11." in principle
+    assert (
+        "The project's one-way-door rule defines which hard-to-reverse decisions the owner reserves."
+    ) in principle
     assert (
         "When the assessment raises a decision reserved for the owner under the one-way-door "
         "rule, the conductor sends the assessment and its outcome to the owner and waits for "
