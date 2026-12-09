@@ -349,3 +349,179 @@ def test_c36_installed_freeze_creation_preserves_staged_and_unstaged_work(repo, 
     after = _show(floor_cli, left)
     assert after["revision"] == receipt["issued_revision"] == snapshot["revision"] + 1
     assert _pending(after, LEFT, "review")["freeze_commit"] == advanced
+    assert after["nodes"][RIGHT] == snapshot["nodes"][RIGHT]
+
+
+def _command_contract(floor_cli, checkout, make_record, tmp_path, command):
+    proposal = _revise(_show(floor_cli, checkout), make_record)
+    proposal["record"] = make_record(checks=[f"- unit (test): cases 1; command: `{command}`"])
+    _submit(floor_cli, checkout, tmp_path, proposal)
+
+
+WAITING_DONE = """
+import fcntl
+import os
+import runpy
+import sys
+from pathlib import Path
+
+cli, registry_lock, waiting, task = sys.argv[1:]
+flock = fcntl.flock
+registry = Path(registry_lock).stat()
+
+def report_contention(file, operation):
+    fd = file if isinstance(file, int) else file.fileno()
+    if operation == fcntl.LOCK_EX and not os.path.samestat(os.fstat(fd), registry):
+        try:
+            return flock(file, operation | fcntl.LOCK_NB)
+        except BlockingIOError:
+            Path(waiting).touch()
+    return flock(file, operation)
+
+fcntl.flock = report_contention
+sys.argv = [cli, 'done', task]
+runpy.run_path(cli, run_name='__main__')
+"""
+
+
+def test_c37_concurrent_done_starts_only_one_final_command(repo, floor_cli, task_tree, make_record, tmp_path):
+    import shlex
+    import subprocess
+    import sys
+    import time
+
+    from conftest import FLOOR_DIR
+
+    left, right = task_tree()
+    starts = tmp_path / "starts"
+    pause = tmp_path / "pause"
+    release = tmp_path / "release"
+    waiting = tmp_path / "waiting"
+    command = (f"printf 'ran\\n' >> {shlex.quote(str(starts))}; "
+               f"if test -e {shlex.quote(str(pause))}; then "
+               f"while ! test -e {shlex.quote(str(release))}; do sleep 0.02; done; fi; exit 17")
+    _command_contract(floor_cli, left, make_record, tmp_path, command)
+    for _ in range(2):
+        _refused(floor_cli, left, "done", LEFT, match="unit: exit 17")
+    pause.touch()
+
+    def await_condition(condition):
+        deadline = time.monotonic() + 20
+        while not condition():
+            assert time.monotonic() < deadline, "fixture did not reach the expected handshake"
+            time.sleep(0.02)
+
+    def launch(args, checkout):
+        process = subprocess.Popen(args, cwd=checkout, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        processes.append(process)
+        return process
+
+    def start_count():
+        return len(starts.read_text().splitlines())
+
+    cli = str(FLOOR_DIR / "pd-floor")
+    registry_lock = str(repo.store_path.with_name("facts.jsonl.lock"))
+    processes = []
+    try:
+        first = launch([cli, "done", LEFT], left)
+        await_condition(lambda: start_count() == 3)
+        second = launch([sys.executable, "-B", "-c", WAITING_DONE, cli, registry_lock, str(waiting), LEFT], left)
+        await_condition(lambda: waiting.exists() or start_count() > 3)
+        sibling = launch([cli, "done", RIGHT], right)
+        _, sibling_error = sibling.communicate(timeout=20)
+        assert sibling.returncode == 0, sibling_error
+        release.touch()
+        _, first_error = first.communicate(timeout=20)
+        _, second_error = second.communicate(timeout=20)
+    finally:
+        release.touch()
+        for process in processes:
+            if process.poll() is None:
+                try:
+                    process.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.communicate()
+
+    assert start_count() == 3, "a second done invocation started the final command again"
+    assert first.returncode == 1 and "unit: exit 17" in first_error, first_error
+    assert second.returncode == 1 and "cap" in second_error, second_error
+    capped = _show(floor_cli, left)
+    _pending(capped, LEFT, "unit")
+    assert capped["nodes"][RIGHT]["completion"] is not None
+    _refused(floor_cli, left, "done", LEFT, match="cap")
+    assert start_count() == 3 and _show(floor_cli, left) == capped
+
+
+def test_c38_native_pre_refuses_complete_batch_crossing_cap(repo, floor_cli, write_call, hook, task_tree):
+    left, _ = task_tree(commandless=True)
+    work = write_call("a.py", "print('executor fixture work')\n", left, agent_id="executor")
+    assert work.pre_exit == work.post_exit == 0 and work.ran, work.pre_stderr + work.post_stderr
+    for number in (1, 2):
+        _observed_failure(repo, floor_cli, write_call, left, LEFT, number)
+
+    path = repo.record_path(LEFT, left)
+    projection = _call(floor_cli, left, "tree", "show", "--record")
+    refreshed = write_call(path, projection, left, agent_id="reviewer")
+    assert refreshed.pre_exit == refreshed.post_exit == 0 and refreshed.ran, refreshed.pre_stderr + refreshed.post_stderr
+    before, heading, results = projection.partition("## Results\n")
+    body, next_heading, rest = results.partition("\n## ")
+    assert heading and next_heading
+    batch = "\n- review: fail - third fixture result\n- review: fail - later fixture result\n"
+    proposal = before + heading + body.rstrip("\n") + batch + next_heading + rest
+    ledger = repo.store_path.with_name("task-trees.json")
+    old_projection, old_registry = path.read_bytes(), ledger.read_bytes()
+    payload = {"tool_name": "Write", "tool_input": {"file_path": str(path), "content": proposal},
+               "tool_use_id": "batch-crossing-its-cap"}
+
+    code, error = hook("PreToolUse", payload, cwd=left, agent_id="reviewer")
+    assert code == 2 and LEFT in error and "cap" in error, error
+    assert path.read_bytes() == old_projection and ledger.read_bytes() == old_registry
+
+    noncounting = {**payload, "tool_use_id": "executor-batch"}
+    code, error = hook("PreToolUse", noncounting, cwd=left, agent_id="executor")
+    assert code == 0, error
+    code, error = hook("PostToolUseFailure", noncounting, cwd=left, agent_id="executor")
+    assert code == 0 and path.read_bytes() == old_projection and ledger.read_bytes() == old_registry, error
+
+    initial = _show(floor_cli, left)
+    _observed_failure(repo, floor_cli, write_call, left, LEFT, 3)
+    capped = _show(floor_cli, left)
+    _pending(capped, LEFT, "review")
+    assert capped["revision"] == initial["revision"] + 1
+    recorded = capped["nodes"][LEFT]["evidence"][-1]
+    assert (recorded["writer"], recorded["verdict"], recorded["round"]) == ("reviewer", "fail", 3)
+
+
+def test_c39_current_failed_command_archives_completion_and_reopens_leaf(repo, floor_cli, task_tree, make_record,
+                                                                          tmp_path):
+    import shlex
+
+    left, _ = task_tree()
+    fails = tmp_path / "fail-command"
+    _command_contract(floor_cli, left, make_record, tmp_path, f"test ! -e {shlex.quote(str(fails))}")
+    _call(floor_cli, left, "done", LEFT)
+    completed = _show(floor_cli, left)
+    previous = completed["nodes"][LEFT]
+    head = repo.git("rev-parse", "HEAD", cwd=left).strip()
+    assert previous["completion"]["commit"] == head
+
+    fails.touch()
+    _refused(floor_cli, left, "done", LEFT, match="unit: exit 1")
+    reopened = _show(floor_cli, left)
+    node = reopened["nodes"][LEFT]
+    assert reopened["revision"] == completed["revision"] + 1
+    assert node["completion"] is None and record.parse(node["record"]).status == "open"
+    assert node["prior_completions"][-1] == previous["completion"]
+    assert node["prior_records"][-1] == previous["record"] and node["record_version"] == previous["record_version"] + 1
+    assert reopened["nodes"][RIGHT] == completed["nodes"][RIGHT]
+    failed = node["evidence"][-1]
+    assert (failed["kind"], failed["check"], failed["exit"], failed["round"], failed["commit"]) == ("run", "unit", 1, 2, head)
+    assert failed["work_version"] == previous["work_version"]
+
+    fails.unlink()
+    _call(floor_cli, left, "done", LEFT)
+    restored = _show(floor_cli, left)["nodes"][LEFT]
+    assert record.parse(restored["record"]).status == "done"
+    assert restored["completion"] == {"commit": head, "work_version": restored["work_version"], "version": 2}
+    assert restored["prior_completions"] == node["prior_completions"]
