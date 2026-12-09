@@ -72,13 +72,16 @@ flowchart LR
 
 #### Task 4: Require current independent child completion
 - contract: shape.md ## Design, Managed checks and Integration
-- files: plugins/pd/floor/checks.py, plugins/pd/floor/tree.py, plugins/pd/floor/pd-floor, plugins/pd/floor/tests/test_floor_tree_done.py
+- files: plugins/pd/floor/checks.py, plugins/pd/floor/tree.py, plugins/pd/floor/guard.py, plugins/pd/floor/pd-floor, plugins/pd/floor/tests/test_floor_tree_done.py
 - uses: plugins/pd/floor/guard.py, plugins/pd/floor/record.py, plugins/pd/floor/tree.py, plugins/pd/floor/tests/conftest.py
 - command: `uv run --project plugins/pd pytest -q plugins/pd/floor/tests/test_floor_tree_done.py --junitxml=agent_sandbox/junit/tree-done.xml`
 - junit: agent_sandbox/junit/tree-done.xml
 - test cases:
   - C13 [B8, B12] (fixture: child with an independent check without a command): after observed work and a clean commit, refuse done with the executor's pass. A different actor's observed pass permits done. Read the exact child OID and completion version, with the root still open.
   - C14 [B8, B10] (fixture: child with valid completion): after another observed edit, refuse the earlier result. With all checks met and independent proof issued after the edit, refuse done specifically for dirty non-record source. Commit that work and provide a current independent pass. That clean checkout can complete with an unstaged record projection. A direct status edit cannot publish completion.
+  - C33 [B8, B10] (fixture: pending native result on dirty source, then a clean checkout at the same OID): a result admitted on dirty work cannot certify the clean commit after Post or a publication retry. A new result admitted and published on clean source can certify it.
+  - C34 [B8, B10] (fixture: leaf with current independent completion): an observed failure superseding a required commandless pass archives its completion and shows the leaf open. A fresh independent pass and checked done restore completion.
+  - C35 [B8] (fixture: clean leaf with a failing command followed by a missing recorded result): execute the first command and report its name and exit code. Keep completion open when the first check fails.
 
 ### Wave 5
 
