@@ -156,3 +156,19 @@ Stage: production
 Verdict: changes requested (1 blocker). Commit: 682869fa. The new assertions failed as intended at `c44de856` and all 18 focused cases passed with identical test bytes after the correction. R1 is resolved.
 - R2 blocker plugins/pd/floor/tree.py:360 — Put reopened IDs on the parsed first decision line even when the request's reason has multiple lines. Preserve the reason in the entry.
 Closes: review@2026-12-09 15:06+08:00#R1
+
+## 2026-12-09 15:18+08:00 review task-2 scoped — Astra Max
+Stage: production
+Verdict: approved (0 blockers). Commit: 6397b2e7. Generated IDs stay on the parsed decision line and each complete multiline reason remains in the same stored entry.
+Closes: review@2026-12-09 15:06+08:00#R2, review-2@2026-12-09 15:06+08:00#R2
+
+## 2026-12-09 15:18+08:00 run implement-tasks
+In-place execution and independent merge in the permitted checkout. No native workflow journal was produced.
+- task 2: merged, proof pass, cycles 2, branch pd/2026-12-09-floor-checks-across-the-task-tree/task-2
+  case_map: C4=test_floor_tree_structure.py::test_c4_split_publishes_both_parent_links_and_one_decision + test_c4_first_split_keeps_the_exact_previous_root_record, C5=test_floor_tree_structure.py::test_c5_operations_preserve_history_and_move_live_children + test_c5_redesign_entry_names_exactly_the_reopened_nodes + test_c5_multiline_reason_keeps_ids_on_the_first_decision_line, C6=test_floor_tree_structure.py::test_c6_invalid_operations_preserve_the_last_accepted_snapshot, C7=test_floor_tree_structure.py::test_c7_only_one_concurrent_split_can_use_the_same_revision, C8=test_floor_tree_structure.py::test_c8_interruption_exposes_only_whole_registry_states, C9=test_floor_tree_structure.py::test_c9_depth_refusal_records_one_escalation_without_allocating_children, C28=test_floor_tree_structure.py::test_c28_parent_done_refuses_while_linked_children_are_open; greens: none on the original proof, with previously proved controls on both audit additions; skipped: none
+  runs: original `48d4ebb6` to `90ed5a75`, 14 assertion failures to 14 passes. Audit `c44de856` to `682869fa`, four new assertion failures to 18 passes. Multiline audit `bbefb164` to `6397b2e7`, two new assertion failures to 20 passes. Each pair preserved its test blob. Merge `07f9865e` freshly passed all 20 structural and 12 enrollment cases. Post-merge receipts: `tree-structure-post-2.xml` and `tree-store-post-2.xml`.
+Agents: 2 (one executor and one independent merger)
+Tokens: unknown (no workflow journal)
+
+## 2026-12-09 15:18+08:00 note
+An exact archive of the Floor directory at `66181387` passed the same 12 Task 1 cases with standalone settings, using no plugin wrapper files. Receipt: `agent_sandbox/2026-12-09/task-tree-standalone-66181387/task-1-standalone.xml`.

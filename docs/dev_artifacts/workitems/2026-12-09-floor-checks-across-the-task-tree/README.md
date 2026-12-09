@@ -15,7 +15,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-Repository enrollment and managed root initialization passed. Implement and prove the six structural operations, revision conflicts, atomic publication and the depth limit.
+Enrollment and all six structural operations passed. Wire installed child edits and versioned task-record projections to the canonical tree.
 
 ## Links
 
