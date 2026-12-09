@@ -26,7 +26,7 @@ For a named loop in principle 11, count each pre-code Calvin or review cycle tha
 
 The closed set of changes and its invariants are owned by [task-tree Floor](../../plans/2026-12-02-principle-driven-problem-solving-every.md#order). The workflow applies one allowed change once its invariants pass. A rejected operation leaves the work stopped and exposes the failed invariant. The resulting task or tasks have their own proof and review.
 
-B1: The parent delegates planning and execution to the same agent -> the task contract is the hand-off, the parent sets the cases, and the executor turns them into test code that preserves what the cases test. When a required case is missing, the executor asks the parent before starting work.
+B1: The parent delegates planning and execution to the same agent -> the task contract is the hand-off, the parent sets the cases, and the executor turns them into test code that preserves what the cases test. An incomplete hand-off pauses before dispatch. The parent supplies the missing case before the executor accepts the task.
 
 B2: The parent delegates planning and execution to different agents -> the executor receives the plan as a separate hand-off.
 

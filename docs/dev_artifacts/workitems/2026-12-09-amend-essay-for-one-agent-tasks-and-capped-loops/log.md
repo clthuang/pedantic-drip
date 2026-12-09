@@ -65,3 +65,8 @@ Verdict: changes requested (4 blockers, 1 warning). Commit: a4d1e6d7. Read-only 
 - R3 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/plan.md:32 — the proof must cover autonomous application and the ensuing proof and review.
 - R4 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/plan.md:19 — cover the missing parent case and preservation of case meaning.
 - R5 warning docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/plan.md:33 — require a new parent-level assessment and the prior cap record.
+
+## 2026-12-09 12:08+08:00 review design+plan scoped — Astra Max
+Verdict: changes requested (1 blocker). Commit: 2018ea4f. R1, R2, R3 and R5 resolved in the scoped re-review.
+- R4 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:29 — an incomplete one-agent task must pause before dispatch. Receiving a case before editing is too late under principle 7.
+The conductor aligned B1 and C1 on the observable order: pause the hand-off, receive the parent's case, then accept the task.

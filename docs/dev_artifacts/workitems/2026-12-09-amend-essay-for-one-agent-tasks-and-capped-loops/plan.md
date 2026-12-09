@@ -1,5 +1,5 @@
 ---
-from_shape: 4902d79422577edd2ace88f3c9581b106e4e0387
+from_shape: 4644489eb972a56d2d78fbd53edea0d50240c3b4
 ---
 # Plan: Amend the essay for one-agent tasks and capped loops
 
@@ -16,7 +16,7 @@ The scoped text cases read the numbered principle and collapse line wrapping. Th
 - command: `uv run --project plugins/pd pytest -q plugins/pd/scripts/test_workflow_principles.py -k handoff --junitxml=agent_sandbox/junit/essay-handoff.xml`
 - junit: agent_sandbox/junit/essay-handoff.xml
 - test cases:
-  - C1 [B1] (fixture: none): read principle 1 and expect a single-agent hand-off clause that identifies the task contract, the parent's acceptance cases, faithful translation into test code, the independent verdict and referral of a missing case to the parent.
+  - C1 [B1] (fixture: none): read principle 1 and expect a single-agent hand-off clause that identifies the task contract, the parent's acceptance cases, faithful translation into test code and the independent verdict. A missing case pauses dispatch until the parent supplies it and the executor can accept the hand-off.
   - C2 [B2] (fixture: none): read principle 1 and expect the separate-agent condition and its separate plan hand-off in the same clause.
 
 ### Wave 2
