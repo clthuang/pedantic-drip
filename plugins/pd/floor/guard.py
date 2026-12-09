@@ -362,15 +362,18 @@ def _judged_task_change(command, cwd, root):
 
 def _pre_bash(data, root, config, task_ref, store):
     command = data["tool_input"]["command"]
-    found = shell.merge_candidates(command, data["cwd"], config.base, repository=root)
+    found = shell.merge_candidates(command, data["cwd"], repository=root)
     if isinstance(found, shell.Refused):
         return _refusal(task_ref, found.part)
+    approved_merge = bool(found)
     for candidate in found:
-        verdict = checks.merge(candidate.operand)
-        if not verdict.ok:
+        verdict = checks.merge_candidate(candidate, root, config.base)
+        if verdict is None:
+            approved_merge = False
+        elif not verdict.ok:
             return verdict
     started = checks.start(task_ref)
-    approved_merge = bool(found) and shell.merges_only(command)  # an approved merge needs no task on base
+    approved_merge = approved_merge and shell.merges_only(command)  # an approved merge needs no task on base
     if not started.ok and not approved_merge and not shell.read_only(command):
         return started
     if _mixes_task_change(command, data["cwd"], root):

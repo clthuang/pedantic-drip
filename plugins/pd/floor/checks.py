@@ -6,6 +6,7 @@ from pathlib import Path
 
 import facts
 import record
+import shell
 import tokens
 import tree
 
@@ -291,6 +292,58 @@ def _tree_of(branch):
     return None
 
 
+def _merge_kinds(task_id, rec):
+    missing = [kind for kind in MERGE_KINDS if not any(check.kind == kind for check in rec.checks)]
+    return _refuse(task_id, ", ".join(missing)) if missing else _ok(task_id)
+
+
+def _local_merge_candidate(candidate, repository, base, enrolled, roots):
+    operands = candidate.operands
+    managed = enrolled or (bool(roots) and (not operands or any(
+        tree._full_oid(ref) or facts.branch_task_id(ref) in roots for ref in operands)))
+    if not managed:
+        verdict = None
+        for branch in shell.singleton_merge_heads(candidate, base):
+            verdict = merge(branch)
+            if not verdict.ok:
+                break
+        return verdict
+
+    task = facts.branch_task_id(operands[0]) if operands else None
+    if not set(candidate.global_options) <= shell.MERGE_LOCATION_GIT_GLOBALS:
+        return _refuse(task, "merge: cannot identify the worktree with these Git globals")
+    destination, branch = facts.checkout(candidate.directory)
+    if branch != facts.active(destination).base:
+        return None
+    if len(operands) != 1 or not tree._full_oid(operands[0]):
+        return _refuse(task, "merge: managed local base merge requires one full commit OID")
+    if "--no-replace-objects" not in candidate.global_options:
+        return _refuse(task, "merge: managed local base merge requires --no-replace-objects before merge")
+    task, rec = tree.merge_record(repository, operands[0])
+    return _merge_kinds(task, rec)
+
+
+def merge_candidate(candidate, repository, base):
+    """Judge a recognized merge, or return None for ordinary local assembly."""
+    try:
+        enrolled, roots = tree.read_roots(repository)
+        if isinstance(candidate, shell.LocalMerge):
+            return _local_merge_candidate(candidate, repository, base, enrolled, roots)
+        task = facts.branch_task_id(candidate.branch)
+        if not enrolled and task not in roots:
+            return merge(candidate.branch)
+        if not candidate.explicitly_named:
+            return _refuse(task, "merge: explicitly name one registered workitem branch")
+        if len(candidate.expected_heads) != 1:
+            return _refuse(task, "merge: supply one --match-head-commit value")
+        task, rec = tree.merge_record(repository, candidate.expected_heads[0], branch=candidate.branch)
+        return _merge_kinds(task, rec)
+    except facts.BindingUnreadable as e:
+        return _refuse(e.task, f"merge: {e}")
+    except (facts.Unreadable, OSError) as e:
+        return _refuse(None, f"merge: unreadable ({e})")
+
+
 def merge(branch):
     task_id = facts.branch_task_id(branch)
     if not task_id:
@@ -317,10 +370,7 @@ def merge(branch):
     done_at = _last_done(task_facts)
     if any(i > done_at for i, f in task_facts if f["kind"] == "edit"):
         return _refuse(task_id, "edit since done")
-    missing = [k for k in MERGE_KINDS if not any(c.kind == k for c in rec.checks)]
-    if missing:
-        return _refuse(task_id, ", ".join(missing))
-    return _ok(task_id)
+    return _merge_kinds(task_id, rec)
 
 
 def record_write(task_ref, before, after, writer):
