@@ -360,3 +360,6 @@ This is the breakdown:
 Q: when one agent both plans and executes a small task, who writes its check's cases? The essay says the executor never chooses its own proof (calvin re-scoped cycle 3, M80).
 A (user, verbatim): "The parent, as the DoD (Recommended)"
 The DoD lines the parent wrote into the task record are the cases. The executor turns them into tests and may not change what they test. The amendments item writes this into principle 1.
+
+## 2026-12-09 16:46+08:00 note
+Resumed the breakdown approved at decision@2026-12-03 10:25+08:00. Root Floor landed in PR #53 at `577de737` and the essay amendments landed in PR #54 at `be55fb4d`. The Method branch uses the published roadmap's sequencing and preserves its earlier decision entries. B1 specifies the review outcome. Its evidence format belongs in Design. The revised Criteria start a fresh Calvin count. B3's count starts when the Method prose is reviewed.
