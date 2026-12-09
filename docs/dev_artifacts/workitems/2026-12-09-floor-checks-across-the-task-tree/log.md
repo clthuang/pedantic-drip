@@ -336,3 +336,7 @@ In-place execution and independent merge in the permitted checkout. No native wo
   runs: `ed241168` to `0bebcd7f`, 12 intended failures and ten controls to 22 passes. `780134f5` to `a7254458`, eight intended failures and 22 earlier passes to 30 passes. `53d70239` to `02420392`, four intended failures and 28 controls to 32 passes. Each pair used the same test blob and had no errors or skips. The final review head passed 716 legacy cases and its copied standalone checks. Independent merge `bcc47272` repeated Tasks 1–7 (12, 20, 28, 16, 26, 30 and 32 cases) with no failures, errors, missing cases or skips. The separate standalone replay passed all 16 corresponding installed IDs (`tree-merge-standalone-post-7.xml`). Receipts: `tree-merge-final-first.xml`, `tree-merge-directory-final-first.xml`, `tree-merge-directory-final-head.xml` and `tree-merge-post-7.xml`.
 Agents: 2 (one executor and one independent merger)
 Tokens: unknown (no workflow journal)
+
+## 2026-12-09 22:22+08:00 review-2 Task 8 usage projection scoped — Astra Max
+Stage: production
+Verdict: approved (0 blockers). The existing tree writer preserves the exact versioned projection required by B3. A changed section is reported with a deferral while a pending cap holds the root revision. C53 demonstrates the native handoff, preservation and later publication under B3, B5 and B11. C24 includes cached counts and retained predecessor usage. The scope adds `tree.py` to reuse the existing lock and publisher.
