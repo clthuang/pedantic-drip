@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Done and merge:** `pd-floor done` sets a task done only after its checks pass, judged by agents who didn't edit the code. A merge of a root task into the base branch is refused until the task is done with no edit since. The floor also refuses merge-looking `gh api` calls and text after `xargs` that contains a git, gh or shell name, ANSI-C quoting, or a replace option with `merge`. This includes some harmless commands, such as `xargs git add`.
   - **Token use:** each task's token use is measured from the session transcripts and written into its record, with gaps stated rather than counted as zero. An unreadable transcript leaves token accounting incomplete for every task its session worked on.
   - **`pd-floor`:** `done`, `result`, `log`, `tokens` and `settings`.
+  - **Managed task trees.** `pd-floor tree` enrolls a repository and manages root and child tasks. Completion attaches independent evidence to the exact checked commit. Parents integrate the current completed child work. Changes to that work reopen affected ancestors, and usage reports include each task's own, live-subtree and spent totals.
 
 ### Fixed
 
