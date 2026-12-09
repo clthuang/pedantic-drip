@@ -101,3 +101,8 @@ A (user, verbatim): "just keep going"
 Proceed with the reviewed essay criteria and the recommended root fallback in B7.
 
 ## 2026-12-09 13:36+08:00 phase specify -> design
+
+## 2026-12-09 13:38+08:00 review design+plan scoped — Astra Max
+Verdict: changes requested (1 blocker). Commit: aacf0da7. Task 1's command and cases carry forward unchanged.
+- R7 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/plan.md:35 — C7 must prove the conductor commissions the new independent assessment using the earlier cap record and that the workflow applies exactly one proposed permitted operation after validation.
+The conductor aligned C7 with the signed-off decision and B7. C6 still covers the owner boundary.

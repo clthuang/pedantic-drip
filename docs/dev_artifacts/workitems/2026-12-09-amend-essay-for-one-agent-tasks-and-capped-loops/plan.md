@@ -1,5 +1,5 @@
 ---
-from_shape: a3a0b09875e5e7acb7842b376927aeefb0b37cdc
+from_shape: 569a8081530a6ff5e5d8b282b0de63c7c66cec9c
 ---
 # Plan: Amend the essay for one-agent tasks and capped loops
 
@@ -32,7 +32,7 @@ The scoped text cases read the numbered principle and collapse line wrapping. Th
   - C4 [B4] (fixture: none): read principle 11 and expect the pre-code review and post-code review or QA routes to assess scope, design and approach. One allowed operation applies autonomously when the invariants pass, with proof and review of the resulting work. A failed invariant leaves work stopped.
   - C5 [B5] (fixture: none): read principle 11 and expect another cap on the same task record to lead to a new assessment at the parent level, citing the prior cap.
   - C6 [B6] (fixture: none): read principle 13 and expect the cap assessment from principle 11 and an assessment outcome accompanying an owner-reserved decision, followed by the owner's answer before acting. A merge conflict and an unmeasurable criterion remain examples of irreducible stops.
-  - C7 [B7] (fixture: none): read principle 11 and expect a repeated cap at the root to lead to an independent full-redesign assessment with the prior cap record. The invariant check and B6 owner-decision boundary apply.
+  - C7 [B7] (fixture: none): read principle 11 and expect a repeated cap on the same parentless root record to lead the conductor to commission an independent full-redesign assessment with that root's prior cap record. If the assessor proposes a permitted operation and its invariants pass, the workflow applies exactly that one operation. The wait for an owner-reserved decision in C6 applies.
 
 ### Verify
 

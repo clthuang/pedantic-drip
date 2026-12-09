@@ -38,7 +38,7 @@ B5: A task with a parent reaches another cap under the same task record after th
 
 B6: An assessment surfaces a decision that belongs to the owner under the roadmap's one-way-door rule -> the conductor sends the owner the assessment and its outcome and waits for the owner's decision before applying it.
 
-B7: A root task reaches another cap under the same task record and has no parent -> the conductor obtains an independent assessment for a full redesign and gives the assessor the earlier cap record. One permitted operation may follow when its invariants pass. A decision reserved for the owner follows B6.
+B7: A root task reaches another cap under the same task record and has no parent -> the conductor obtains an independent assessment for a full redesign and gives the assessor the earlier cap record. If the assessment proposes a permitted operation and its invariants pass, the workflow applies that one operation. A decision reserved for the owner follows B6.
 
 ### Scope
 
