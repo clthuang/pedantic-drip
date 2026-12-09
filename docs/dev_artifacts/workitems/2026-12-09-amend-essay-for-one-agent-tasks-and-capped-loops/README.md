@@ -3,7 +3,7 @@ id: 2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 type: workitem
 title: Amend the essay for one-agent tasks and capped loops
 status: active
-phase: create-plan
+phase: implement
 mode: small
 stage: production
 branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
@@ -14,7 +14,7 @@ branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 
 ## Now
 
-Design and proof cases passed joint review. Check the plan gate and land the two essay tasks in order.
+Land the proved hand-off and implement the cap prose with its focused red-first tests.
 
 ## Links
 
