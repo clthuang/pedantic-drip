@@ -111,10 +111,15 @@ def _start(task_ref):
             rec = _read_record(task_ref.record_path)
     except (facts.Unreadable, record.Unreadable) as e:
         return _refuse(task_ref.id, f"record unreadable ({e})"), None
+    verdict = _start_verdict(task_ref.id, rec)
+    return verdict, rec if verdict.ok else None
+
+
+def _start_verdict(task_id, rec):
     problems = record.start_problems(rec)
     if problems:
-        return _refuse(task_ref.id, "the record needs: " + ", ".join(problems)), None
-    return _ok(task_ref.id), rec
+        return _refuse(task_id, "the record needs: " + ", ".join(problems))
+    return _ok(task_id)
 
 
 def start(task_ref):
@@ -125,26 +130,80 @@ def _run_command(command, root):
     return subprocess.run(["bash", "-c", command], cwd=root).returncode
 
 
-def _head(root):
-    """HEAD's full commit ID; a failed read is Unreadable, never an equal revision."""
-    code, out = facts._git(root, "rev-parse", "HEAD")
-    if code != 0 or not out.strip():
-        raise facts.Unreadable(f"git rev-parse HEAD failed in {root}")
-    return out.strip()
+def _result_refusal(task_id, check, task_facts, result):
+    if result is None:
+        return _refuse(task_id, "no result since the last edit", check.name)
+    if result["verdict"] != "pass":
+        return _refuse(task_id, "fail", check.name)
+    writer = result.get("writer")
+    if not writer or not _independent(writer, task_facts):
+        return _refuse(task_id, "independence", check.name)
+    return None
 
 
 def _check_result(task_id, check, task_facts):
     last_edit = max((i for i, f in task_facts if f["kind"] == "edit"), default=-1)
     after = max(last_edit, _last_reopen(task_facts))
-    counting = [(i, f) for i, f in _counting_results(task_facts, check.name) if i > after]
-    if not counting:
-        return _refuse(task_id, "no result since the last edit", check.name)
-    result = counting[-1][1]
-    if result["verdict"] != "pass":
-        return _refuse(task_id, "fail", check.name)
-    if not _independent(result["writer"], task_facts):
-        return _refuse(task_id, "independence", check.name)
+    counting = [f for i, f in _counting_results(task_facts, check.name) if i > after]
+    result = counting[-1] if counting else None
+    return _result_refusal(task_id, check, task_facts, result)
+
+
+def _done_requirements(task_id, rec):
+    if not rec.status:
+        return _refuse(task_id, "status: the record has no status line")
+    problems = record.log_problems(rec) + record.check_problems(rec)
+    if problems:
+        return _refuse(task_id, ", ".join(problems))
+    if not rec.checks:
+        return _refuse(task_id, "checks: none listed")
     return None
+
+
+def _dirty_checkout(task_id, state, check=None):
+    return _refuse(task_id, "dirty checkout: " + ", ".join(state.dirty_paths), check)
+
+
+def _managed_done(task_ref):
+    task_id = task_ref.id
+    prepared = tree.leaf_completion_input(task_ref)
+    rec = record.parse(prepared.node["record"])
+    started = _start_verdict(task_id, rec)
+    if not started.ok:
+        return started
+    refusal = _done_requirements(task_id, rec)
+    if refusal:
+        return refusal
+
+    task_facts = list(enumerate(prepared.node["evidence"]))
+    work_version = prepared.node["work_version"]
+    results = {}
+    for check in rec.checks:
+        if check.command is None:
+            current = [f for _, f in _counting_results(task_facts, check.name) if f.get("work_version") == work_version]
+            result = current[-1] if current else None
+            refusal = _result_refusal(task_id, check, task_facts, result)
+            if refusal:
+                return refusal
+            results[check.name] = result
+    if prepared.dirty_paths:
+        return _dirty_checkout(task_id, prepared)
+    for name, result in results.items():
+        if result.get("commit") != prepared.head:
+            return _refuse(task_id, "no independent result for the current clean commit", name)
+
+    for check in rec.checks:
+        if check.command is not None:
+            code = _run_command(check.command, task_ref.root)
+            after = tree.leaf_completion_input(task_ref)
+            if after.dirty_paths:
+                return _dirty_checkout(task_id, after, check.name)
+            if after != prepared:
+                return _refuse(task_id, "clean completion basis changed during the check", check.name)
+            if code != 0:
+                return _refuse(task_id, f"exit {code}", check.name)
+    tree.complete_leaf(task_ref, prepared)
+    return _ok(task_id)
 
 
 def done(task_ref):
@@ -156,26 +215,22 @@ def done(task_ref):
 
 def _done(task_ref):
     if task_ref and task_ref.managed:
-        return _refuse(task_ref.id, "managed completion requires managed proof")
+        return _managed_done(task_ref)
     verdict, rec = _start(task_ref)
     if not verdict.ok:
         return verdict
     task_id = task_ref.id
-    if not rec.status:  # set_status only replaces an existing line
-        return _refuse(task_id, "status: the record has no status line")
-    problems = record.log_problems(rec) + record.check_problems(rec)
-    if problems:
-        return _refuse(task_id, ", ".join(problems))
-    if not rec.checks:
-        return _refuse(task_id, "checks: none listed")
+    refusal = _done_requirements(task_id, rec)
+    if refusal:
+        return refusal
     for check in rec.checks:
         task_facts = _task_facts(task_id)
         if _capped(task_facts, check.name, check.command is not None):
             return _refuse(task_id, CAP_PART, check.name)
         if check.command is not None:
-            before, head_before = facts.tree_paths(task_ref.root), _head(task_ref.root)
+            before, head_before = facts.tree_paths(task_ref.root), tree.checkout_head(task_ref.root)
             code = _run_command(check.command, task_ref.root)
-            after, head_after = facts.tree_paths(task_ref.root), _head(task_ref.root)
+            after, head_after = facts.tree_paths(task_ref.root), tree.checkout_head(task_ref.root)
             # what the command wrote, each path's entry before and after: its own, not an edit, while untouched since
             wrote = {p: [before.get(p), after.get(p)] for p in set(before) | set(after) if before.get(p) != after.get(p)}
             facts.append({"kind": "run", "task": task_id, "check": check.name, "exit": code,
