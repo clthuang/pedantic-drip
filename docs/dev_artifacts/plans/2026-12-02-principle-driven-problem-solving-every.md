@@ -18,7 +18,7 @@ roadmap:
   - workitem: workitems/2026-12-02-yolo-baseline-on-a-real-item
   - workitem: workitems/2026-12-03-floor-checks-and-bounds-on-every-task
     after: [yolo-baseline-on-a-real-item]
-  - planned: amend-essay-for-one-agent-tasks-and-capped-loops
+  - workitem: workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
     after: [yolo-baseline-on-a-real-item]
   - workitem: workitems/2026-12-02-principles-method-for-every-task
     after: [floor-checks-and-bounds-on-every-task, amend-essay-for-one-agent-tasks-and-capped-loops]
@@ -41,7 +41,7 @@ roadmap:
 
 ## Now
 
-The floor (1a-i) has completed Finish on its work-item branch. PR #53's checks and owner merge approval are next. The method item (1a-ii) resumes its outcome-level criteria after floor sign-off and `amend-essay-for-one-agent-tasks-and-capped-loops` (decision@2026-12-03 10:25+08:00 on its branch, `2c2dd160`). Its capped-loop rule takes backlog 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions as input. `floor-checks-across-the-task-tree` follows the floor, and `method-probes-gate-the-trial` follows its listed dependencies. The trial's picks are made and sealed (that item's log).
+The floor (1a-i) merged in PR #53 as `577de737`. Start the essay amendment and the task-tree floor in parallel. The method item (1a-ii) resumes its outcome-level criteria after the essay amendment (decision@2026-12-03 10:25+08:00 on its branch, `2c2dd160`). Its capped-loop rule takes backlog 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions as input. The probe work follows the method and task-tree floor. The trial's picks are made and sealed (that item's log).
 
 ## Links
 
