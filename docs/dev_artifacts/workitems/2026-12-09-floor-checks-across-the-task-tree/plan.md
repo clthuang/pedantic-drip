@@ -57,7 +57,7 @@ flowchart LR
 
 #### Task 3: Bind installed child edits and publish current record projections
 - contract: shape.md ## Design, Task binding, Managed checks and Edit observation
-- files: plugins/pd/floor/facts.py, plugins/pd/floor/guard.py, plugins/pd/floor/checks.py, plugins/pd/floor/tree.py, plugins/pd/floor/pd-floor, plugins/pd/floor/tests/test_floor_tree_bindings.py
+- files: plugins/pd/floor/facts.py, plugins/pd/floor/guard.py, plugins/pd/floor/checks.py, plugins/pd/floor/tree.py, plugins/pd/floor/pd-floor, plugins/pd/floor/floor-guard.sh, plugins/pd/floor/tests/test_floor_tree_bindings.py
 - uses: plugins/pd/floor/record.py, plugins/pd/floor/tree.py, plugins/pd/floor/tests/conftest.py
 - command: `uv run --project plugins/pd pytest -q plugins/pd/floor/tests/test_floor_tree_bindings.py --junitxml=agent_sandbox/junit/tree-bindings.xml`
 - junit: agent_sandbox/junit/tree-bindings.xml
@@ -65,6 +65,8 @@ flowchart LR
   - C10 [B7, B12] (fixture: valid root, child missing why, valid sibling): registered Write, Edit and NotebookEdit of non-record files refuse in the child and name its missing why. The valid sibling passes with its own ID. Unknown, malformed and retired child bindings also refuse.
   - C11 [B7, B8, B10] (fixture: versioned projections on two valid child bindings): export one record, accept a second edit and try to change the old projection. Refuse its stale bytes. Repeat with a change between Pre and Post and preserve the intervening result or decision and writer. Switch bindings between Pre and Post with matching record versions. Verify a record proposal credits neither task. In a non-record edit observed across the same switch, assign the work change to the Pre-bound child and preserve the sibling. Refresh and accept a current record edit.
   - C12 [B8] (fixture: bound child and native hook identities): omit successful Post observation or report a tool failure. Neither credits a result. A good observation records the exact task, check and actor.
+  - C31 [B8, B10] (fake: observation retention and registry publication failures): a cached claim cannot publish after terminal retirement, an unreadable pending record gives a diagnostic, and a retry after publication failure records one observation and then retires.
+  - C32 [B7, B10, B12] (fixture: admitted Bash observation and repository without a current Floor marker): route the known pending observation when the repository's Floor config file or key disappears before Post. Observe the changed file on the Pre-selected task. Keep the early exit for an unenrolled repository without a pending observation.
 
 ### Wave 4
 
