@@ -70,3 +70,6 @@ Verdict: changes requested (4 blockers, 1 warning). Commit: a4d1e6d7. Read-only 
 Verdict: changes requested (1 blocker). Commit: 2018ea4f. R1, R2, R3 and R5 resolved in the scoped re-review.
 - R4 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:29 — an incomplete one-agent task must pause before dispatch. Receiving a case before editing is too late under principle 7.
 The conductor aligned B1 and C1 on the observable order: pause the hand-off, receive the parent's case, then accept the task.
+
+## 2026-12-09 12:09+08:00 review design+plan scoped — Astra Max
+Verdict: approved (0 blockers in scope). Commit: f38278dc. R4 is resolved. B1 and C1 agree on completing the parent cases before dispatch, with faithful test translation. The root-cap decision remains open at Criteria.
