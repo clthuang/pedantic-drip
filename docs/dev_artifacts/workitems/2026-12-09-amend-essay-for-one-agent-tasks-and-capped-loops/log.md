@@ -79,3 +79,11 @@ Task 1 is implemented on `pd/2026-12-09-amend-essay-for-one-agent-tasks-and-capp
 
 ## 2026-12-09 12:17+08:00 review task-1 — Astra Max
 Verdict: approved (0 blockers in scope). Commit: 8efb3d63. The scoped re-review verified the old-clause check and identical red and green test blobs. The proof stays on the local task branch while the essay's Criteria ruling is pending.
+
+## 2026-12-09 12:19+08:00 decision
+Q: Which earlier findings are resolved before the root-cap ruling?
+A (conductor): The scoped Criteria report at a4d1e6d7 raised new questions after the earlier dispositions. The joint plan re-reviews on 2018ea4f and f38278dc resolved R1–R5. The third Criteria report's C44–C46 remain in the owner gate record.
+Closes: review@2026-12-09 11:53+08:00#C1, review@2026-12-09 11:53+08:00#C2, review@2026-12-09 11:53+08:00#C3, review@2026-12-09 11:53+08:00#C4, review@2026-12-09 11:53+08:00#C5, review@2026-12-09 11:53+08:00#C6, review@2026-12-09 11:53+08:00#C7, review@2026-12-09 11:53+08:00#C8, review@2026-12-09 11:53+08:00#C9, review@2026-12-09 11:53+08:00#C10, review@2026-12-09 11:53+08:00#C11, review@2026-12-09 11:53+08:00#C12, review@2026-12-09 11:53+08:00#C13, review@2026-12-09 11:53+08:00#C14, review@2026-12-09 11:53+08:00#C15, review@2026-12-09 11:53+08:00#C16, review@2026-12-09 11:53+08:00#C17, review@2026-12-09 11:53+08:00#C18, review@2026-12-09 11:53+08:00#C19, review@2026-12-09 11:53+08:00#C20, review@2026-12-09 11:53+08:00#C21
+Closes: review@2026-12-09 12:00+08:00#C37, review@2026-12-09 12:00+08:00#C38, review@2026-12-09 12:00+08:00#C39, review@2026-12-09 12:00+08:00#C40, review@2026-12-09 12:00+08:00#C41, review@2026-12-09 12:00+08:00#C42, review@2026-12-09 12:00+08:00#C43
+Closes: review-2@2026-12-09 12:05+08:00#R1, review-2@2026-12-09 12:05+08:00#R2, review-2@2026-12-09 12:05+08:00#R3, review-2@2026-12-09 12:05+08:00#R4, review-2@2026-12-09 12:05+08:00#R5
+Closes: review@2026-12-09 12:08+08:00#R4
