@@ -24,7 +24,7 @@ flowchart LR
 
 #### Task 1: Enroll a repository and initialize its root
 - contract: shape.md ## Design, Task binding, Tree transaction, Enrollment and Tree CLI
-- files: plugins/pd/floor/tree.py, plugins/pd/floor/facts.py, plugins/pd/floor/guard.py, plugins/pd/floor/checks.py, plugins/pd/floor/pd-floor, plugins/pd/floor/tests/test_floor_tree_store.py
+- files: plugins/pd/floor/tree.py, plugins/pd/floor/facts.py, plugins/pd/floor/guard.py, plugins/pd/floor/checks.py, plugins/pd/floor/shell.py, plugins/pd/floor/pd-floor, plugins/pd/floor/tests/test_floor_tree_store.py
 - uses: plugins/pd/floor/facts.py, plugins/pd/floor/record.py, plugins/pd/floor/tests/conftest.py
 - command: `uv run --project plugins/pd pytest -q plugins/pd/floor/tests/test_floor_tree_store.py --junitxml=agent_sandbox/junit/tree-store.xml`
 - junit: agent_sandbox/junit/tree-store.xml
@@ -33,6 +33,8 @@ flowchart LR
   - C2 [B3, B7, B12] (fixture: enrolled repo and unenrolled singleton): after init, make the managed registry absent or unreadable. A native write and reinitialization refuse with the state error. A valid unenrolled singleton starts and completes.
   - C3 [B3, B4] (fixture: readable enrolled repo): refuse invalid root, negative depth and unreadable record with the named problem. Re-read to confirm no new root or partial entry.
   - C26 [B8, B10] (fixture: an unenrolled root with a passing independent result and valid singleton completion): enroll and initialize its equivalent managed open record without managed result evidence. Refuse managed done and both the old branch and full-OID local merge requests. A readable singleton proof cannot satisfy the managed check. Confirm the managed root still reads open.
+  - C29 [B4, B7] (fake: canonical checkout identity observed again under the writer lock): if the selected binding changes before initialization publishes, refuse with the binding error and leave the accepted registry unchanged.
+  - C30 [B7, B10, B12] (fixture: two disposable repositories and a linked checkout of one): check local merge admission only. A candidate in a different repository cannot use the caller's singleton decision. A valid singleton candidate within the same repository uses its existing proof, including across linked worktrees.
 
 ### Wave 2
 

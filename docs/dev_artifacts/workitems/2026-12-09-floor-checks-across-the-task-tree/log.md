@@ -114,3 +114,12 @@ Verdict: approved (0 blockers). Commit: 6fc21bbf. The eight ordered tasks preser
 Closes: review@2026-12-09 14:15+08:00#P1, review@2026-12-09 14:15+08:00#P2, review@2026-12-09 14:15+08:00#P3, review@2026-12-09 14:15+08:00#P4, review@2026-12-09 14:15+08:00#P5, review@2026-12-09 14:15+08:00#P6, review@2026-12-09 14:15+08:00#P7, review@2026-12-09 14:15+08:00#P8, review@2026-12-09 14:15+08:00#P9
 
 ## 2026-12-09 14:17+08:00 phase create-plan -> implement
+
+## 2026-12-09 14:33+08:00 review task-1 — Astra Max
+Stage: production
+Verdict: changes requested (2 blockers). Commit: 167846e442841c426fb56e5f3af5eb3dd6c83e9a. The eight red-first cases and the 89-test focused legacy suite passed at the implemented head. The source review found two additional identity seams.
+- R1 blocker plugins/pd/floor/checks.py:218 — A local merge's effective checkout may belong to another repository. Refuse a repository identity mismatch before using singleton proof.
+- R2 blocker plugins/pd/floor/tree.py:137 — Initialization captures the initiating branch before waiting for the writer lock. Revalidate the selected binding against the captured input before publishing.
+
+## 2026-12-09 14:33+08:00 note
+Task 1 is held at `167846e4`. The original proof stays pinned at red `51e6a98f` and green `167846e4`, with the same test blob and no setup errors. C29 and C30 exercise the newly reviewed cases. This advances the existing task binding and merge-candidate contract without opening completion during an intermediate wave.
