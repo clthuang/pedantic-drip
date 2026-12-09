@@ -3,6 +3,7 @@
 import contextlib
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 
 import facts
@@ -13,6 +14,16 @@ ENROLLMENT_KEY = "pd.floorTaskTree"
 REGISTRY_NAME = "task-trees.json"
 REGISTRY_FORMAT = 1
 RECORD_VERSION_FIELD = "floor_record_version"
+WRITER_SECTIONS = {"Results", "Decision log", "Token use"}
+REQUEST_FIELDS = {"revision", "operation", "source", "target", "reason"}
+OPERATION_FIELDS = {
+    "revise": {"record"},
+    "narrow": {"record", "deferred"},
+    "split-down": {"children"},
+    "split-sideways": {"children"},
+    "redesign": {"record"},
+    "supersede": {"replacement"},
+}
 
 
 class OfflineRegistry(facts.Unreadable):
@@ -43,6 +54,18 @@ def _nonnegative_int(value):
     return type(value) is int and value >= 0
 
 
+def _chain(nodes, task_id, link="parent"):
+    chain = []
+    seen = set()
+    while task_id is not None:
+        if task_id in seen:
+            raise ValueError(f"{link} cycle through {task_id}")
+        chain.append(task_id)
+        seen.add(task_id)
+        task_id = nodes[task_id][link]
+    return chain
+
+
 def _validate_root(root_id, snapshot):
     if not (re.fullmatch(facts.ID, root_id) and isinstance(snapshot, dict)
             and _nonnegative_int(snapshot.get("revision")) and _nonnegative_int(snapshot.get("max_depth"))
@@ -54,6 +77,7 @@ def _validate_root(root_id, snapshot):
                 and isinstance(node.get("record"), str)
                 and _nonnegative_int(node.get("record_version")) and _nonnegative_int(node.get("work_version"))
                 and isinstance(node.get("prior_records"), list) and isinstance(node.get("evidence"), list)
+                and isinstance(node.get("prior_completions", []), list)
                 and isinstance(node.get("check_rounds"), dict)
                 and (node["completion"] is None or isinstance(node["completion"], dict))):
             raise ValueError(f"invalid node {task_id}")
@@ -65,6 +89,13 @@ def _validate_root(root_id, snapshot):
                   and isinstance(parent, str) and parent in nodes
                   and (replacement is None or isinstance(replacement, str) and replacement in nodes)):
             raise ValueError(f"invalid links for node {task_id}")
+    for task_id, node in nodes.items():
+        if len(_chain(nodes, task_id)) - 1 > snapshot["max_depth"]:
+            raise ValueError(f"{task_id} exceeds the maximum depth")
+        _chain(nodes, task_id, "replaced_by")
+        if node["replaced_by"] is None and node["parent"] is not None:
+            if nodes[node["parent"]]["replaced_by"] is not None:
+                raise ValueError(f"live node {task_id} has a retired parent")
 
 
 def _load(path, enrolled):
@@ -119,9 +150,9 @@ def enable(directory):
             raise facts.Unreadable(f"cannot set shared Git key {ENROLLMENT_KEY}")
 
 
-def _new_node(text):
+def _new_node(text, parent=None):
     return {
-        "parent": None,
+        "parent": parent,
         "replaced_by": None,
         "record": text,
         "record_version": 1,
@@ -163,6 +194,215 @@ def initialize(directory, max_depth, record_path):
             }
             _publish(path, snapshot)
     except facts.Unreadable as e:
+        raise facts.BindingUnreadable(task_id, str(e)) from e
+
+
+def _read_request(path):
+    try:
+        request = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
+    except (OSError, ValueError, RecursionError) as e:
+        raise facts.Unreadable(f"tree request unreadable ({e})") from e
+    if not isinstance(request, dict):
+        raise facts.Unreadable("tree request must be an object")
+    operation = request.get("operation")
+    if not isinstance(operation, str) or operation not in OPERATION_FIELDS:
+        raise facts.Unreadable(f"unknown tree operation {operation!r}")
+    expected = REQUEST_FIELDS | OPERATION_FIELDS[operation]
+    if extra := request.keys() - expected:
+        raise facts.Unreadable(f"unexpected {operation} fields: {', '.join(sorted(extra))}")
+    if missing := expected - request.keys():
+        raise facts.Unreadable(f"missing {operation} fields: {', '.join(sorted(missing))}")
+    if not _nonnegative_int(request["revision"]):
+        raise facts.Unreadable("tree revision must be a nonnegative integer")
+    text_fields = ("source", "target", "reason")
+    if operation == "narrow":
+        text_fields += ("deferred",)
+    for field in text_fields:
+        if not isinstance(request[field], str) or not request[field].strip():
+            raise facts.Unreadable(f"{operation} requires nonempty {field} text")
+    return request
+
+
+def _sections(text):
+    return re.split(r"(?m)(?=^## )", text)
+
+
+def _heading(section):
+    return section.partition("\n")[0][3:].strip() if section.startswith("## ") else ""
+
+
+def _contract(text, previous=""):
+    """Copy the proposed contract and retain history only from the accepted record."""
+    if not isinstance(text, str):
+        raise facts.Unreadable("new record must be Markdown text")
+    parsed = record.parse(text)
+    if parsed.status != "open" or RECORD_VERSION_FIELD in facts._frontmatter(text):
+        raise facts.Unreadable("new record must be open without the reserved record version")
+    proposed = _sections(text)
+    history = [section for section in _sections(previous) if _heading(section) in WRITER_SECTIONS]
+    names = {_heading(section) for section in history}
+    for section in proposed:
+        name = _heading(section)
+        if name in WRITER_SECTIONS and name not in names:
+            history.append(section.partition("\n")[0] + "\n\n")
+            names.add(name)
+    contract = [section for section in proposed if _heading(section) not in WRITER_SECTIONS]
+    return "".join(section if section.endswith("\n") else section + "\n" for section in contract + history)
+
+
+def _append_entry(text, kind, message):
+    now = datetime.now().astimezone()
+    offset = now.strftime("%z")
+    message = "\n  ".join(message.splitlines())
+    entry = f"- {now:%Y-%m-%d %H:%M}{offset[:3]}:{offset[3:]} {kind}: {message}"
+    sections = _sections(text)
+    for index in reversed(range(len(sections))):
+        old = sections[index]
+        if _heading(old) == "Decision log":
+            body = old.rstrip("\n")
+            trailing = "\n" * max(1, len(old) - len(body))
+            sections[index] = body + "\n" + entry + trailing
+            return "".join(sections)
+    return text.rstrip("\n") + "\n\n## Decision log\n" + entry + "\n"
+
+
+def _allocated_nodes(root_id, nodes, proposed, parent):
+    allocated = {}
+    for candidate in proposed:
+        if not isinstance(candidate, dict) or candidate.keys() != {"id", "record"}:
+            raise facts.Unreadable("each new task needs exactly id and record")
+        task_id = candidate["id"]
+        if not isinstance(task_id, str):
+            raise facts.Unreadable("new task ID must be text")
+        if task_id in nodes or task_id in allocated:
+            raise facts.Unreadable(f"task {task_id} is already allocated")
+        if not re.fullmatch(rf"{re.escape(root_id)}/{facts.SLUG}", task_id):
+            raise facts.Unreadable(f"new task {task_id!r} must belong to {root_id}")
+        allocated[task_id] = _new_node(_contract(candidate["record"]), parent)
+    return allocated
+
+
+def _remember_record(node):
+    history = node["prior_records"]
+    if not history or history[-1] != node["record"]:
+        history.append(node["record"])
+
+
+def _reopen(nodes, target):
+    for task_id in _chain(nodes, target):
+        node = nodes[task_id]
+        if node["completion"] is not None:
+            node.setdefault("prior_completions", []).append(node["completion"])
+            node["completion"] = None
+        if record.parse(node["record"]).status == "done":
+            _remember_record(node)
+            node["record"] = record.set_status(node["record"], "open")
+        node["work_version"] += 1
+
+
+def _apply_operation(root_id, snapshot, request):
+    nodes = snapshot["nodes"]
+    source, target = request["source"], request["target"]
+    for task_id in (source, target):
+        if task_id not in nodes or nodes[task_id]["replaced_by"] is not None:
+            raise facts.Unreadable(f"unknown or retired task {task_id}")
+    previous = {task_id: node["record"] for task_id, node in nodes.items()}
+    operation = request["operation"]
+    entries = [f"{operation} {source} -> {target}", request["reason"].strip()]
+    log_kind, log_target = "decision", target
+    refusal = None
+
+    if operation in ("split-down", "split-sideways"):
+        parent = source if operation == "split-down" else nodes[source]["parent"]
+        if parent is None:
+            raise facts.Unreadable("a root cannot split sideways")
+        if target != parent:
+            raise facts.Unreadable(f"{operation} requires target parent {parent}")
+        children = request["children"]
+        if not isinstance(children, list) or len(children) < 2:
+            raise facts.Unreadable(f"{operation} requires at least two children")
+        allocated = _allocated_nodes(root_id, nodes, children, parent)
+        if len(_chain(nodes, parent)) > snapshot["max_depth"]:
+            refusal = f"split would exceed the maximum depth {snapshot['max_depth']}"
+            entries.append(refusal)
+            log_kind, log_target = "escalation", source
+        else:
+            nodes.update(allocated)
+            entries.append("Children " + ", ".join(allocated))
+            log_kind = "split"
+    elif operation == "supersede":
+        old_node = nodes[source]
+        parent = old_node["parent"]
+        if parent is None or target != source:
+            raise facts.Unreadable("supersede requires its non-root source as target")
+        allocated = _allocated_nodes(root_id, nodes, [request["replacement"]], parent)
+        replacement = next(iter(allocated))
+        _remember_record(old_node)
+        old_node["replaced_by"] = replacement
+        moved = []
+        for child_id, child in nodes.items():
+            if child["parent"] == source and child["replaced_by"] is None:
+                child["parent"] = replacement
+                moved.append(child_id)
+        nodes.update(allocated)
+        entries.append(f"Replacement {replacement}")
+        if moved:
+            entries.append("Moved children " + ", ".join(moved))
+    else:
+        if operation == "redesign":
+            if target not in _chain(nodes, source):
+                raise facts.Unreadable("redesign requires its source or an ancestor as target")
+        elif target != source:
+            raise facts.Unreadable(f"{operation} requires its source as target")
+        node = nodes[target]
+        replacement = _contract(request["record"], node["record"])
+        _remember_record(node)
+        node["record"] = replacement
+        if operation == "narrow":
+            entries.append("Deferred scope " + request["deferred"].strip())
+
+    if refusal is None:
+        _reopen(nodes, target)
+    node = nodes[log_target]
+    node["record"] = _append_entry(node["record"], log_kind, ". ".join(entries))
+    for task_id, old_text in previous.items():
+        if old_text != nodes[task_id]["record"]:
+            nodes[task_id]["record_version"] += 1
+    return refusal
+
+
+def apply(directory, request_path):
+    root, branch = facts.checkout(directory)
+    child = facts.CHILD_BRANCH.fullmatch(branch)
+    selected = "/".join(child.groups()) if child else facts.branch_task_id(branch)
+    task_ref = facts.active_task(root, facts.active(root).artifacts_root)
+    if task_ref is None or not task_ref.managed:
+        raise facts.BindingUnreadable(task_ref.id if task_ref else branch, "tree apply requires a managed task")
+    task_id = task_ref.id
+    if task_id != selected or task_ref.root != root:
+        raise facts.BindingUnreadable(task_id, "task binding changed before the tree operation could start")
+    root_id = task_id.partition("/")[0]
+    try:
+        common = facts.git_common_dir(root)
+        request = _read_request(Path(directory) / request_path)
+        if request["source"] != task_id:
+            raise facts.Unreadable(f"request source {request['source']} differs from the active task {task_id}")
+        with _locked_registry(root) as (path, _, document):
+            if document is None or root_id not in document["roots"]:
+                raise facts.Unreadable(f"run pd-floor tree init on workitem/{root_id}")
+            snapshot = document["roots"][root_id]
+            revision = snapshot["revision"]
+            if request["revision"] != revision:
+                raise facts.Unreadable(f"stale tree revision {request['revision']}, current revision is {revision}")
+            refusal = _apply_operation(root_id, snapshot, request)
+            snapshot["revision"] += 1
+            _validate_root(root_id, snapshot)
+            if facts.checkout(directory) != (root, branch) or facts.git_common_dir(root) != common:
+                raise facts.Unreadable("task binding changed before the tree operation could publish")
+            _publish(path, document)
+            if refusal is not None:
+                raise facts.Unreadable(f"{refusal}. Recorded an escalation")
+    except (facts.Unreadable, record.Unreadable, ValueError) as e:
         raise facts.BindingUnreadable(task_id, str(e)) from e
 
 
