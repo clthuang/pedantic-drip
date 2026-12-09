@@ -310,6 +310,7 @@ import sys
 from pathlib import Path
 
 guard, registry, condition = sys.argv[1:]
+sys.path.insert(0, str(Path(guard).parent))
 replace = os.replace
 
 def fixture_replace(source, destination):
