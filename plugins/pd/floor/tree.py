@@ -30,6 +30,10 @@ class OfflineRegistry(facts.Unreadable):
     """An unreadable store with no shared enrollment key."""
 
 
+class ObservationInvalid(facts.Unreadable):
+    """The observation can no longer apply to the admitted state."""
+
+
 def _enrolled(directory):
     code, value = facts._git(directory, "config", "--local", "--null", "--get-all", ENROLLMENT_KEY)
     if code == 1 and not value:
@@ -486,23 +490,25 @@ def _record_changes(before, after):
 def prepare_record(task_ref, before, after, *, full_write):
     node = bound_tree(task_ref)["nodes"][task_ref.id]
     current = record_projection(node)
-    version = node["record_version"]
+    versions = node["record_version"], node["work_version"]
     if full_write and after == current:
-        return version
+        return versions
     if before != current.encode("utf-8"):
         raise facts.Unreadable("stale record projection. Write the current projection first")
-    canonical = _canonical_record(after, version)
+    canonical = _canonical_record(after, node["record_version"])
     _record_changes(node["record"], canonical)
-    return version
+    return versions
 
 
 def _check_binding(task_ref, common, *, same_branch):
     if facts.git_common_dir(task_ref.root) != common:
-        raise facts.Unreadable("repository binding changed during observation")
+        raise ObservationInvalid("repository binding changed during observation")
     if same_branch:
+        if facts.checkout(task_ref.root) != (task_ref.root, task_ref.branch):
+            raise ObservationInvalid("task binding changed during record write")
         config = facts.active(task_ref.root)
         if facts.active_task(task_ref.root, config.artifacts_root) != task_ref:
-            raise facts.Unreadable("task binding changed during record write")
+            raise ObservationInvalid("task binding changed during record write")
 
 
 @contextlib.contextmanager
@@ -510,16 +516,26 @@ def _locked_task(task_ref, common, *, same_branch):
     with _locked_registry(task_ref.root) as (path, _, document):
         _check_binding(task_ref, common, same_branch=same_branch)
         roots = document["roots"] if document is not None else {}
-        yield path, document, _tree_for_task(roots, task_ref.id)
+        try:
+            snapshot = _tree_for_task(roots, task_ref.id)
+        except facts.Unreadable as e:
+            raise ObservationInvalid(str(e)) from e
+        yield path, document, snapshot
 
 
-def _record_update(snapshot, task_id, canonical, writer, session):
+def _already_observed(node, observation):
+    return any(fact.get("observation") == observation for fact in node["evidence"])
+
+
+def _record_update(snapshot, task_id, canonical, writer, session, *, observation=None, admitted_work_version=None):
     nodes = snapshot["nodes"]
     node = nodes[task_id]
     before = node["record"]
     if before == canonical:
         return False
     results, entries, reopened = _record_changes(before, canonical)
+    if results and admitted_work_version is not None and node["work_version"] != admitted_work_version:
+        raise ObservationInvalid("stale work version at result observation")
     affected = _chain(nodes, task_id) if reopened else [task_id]
     previous = {key: nodes[key]["record"] for key in affected}
     node["record"] = canonical
@@ -529,29 +545,45 @@ def _record_update(snapshot, task_id, canonical, writer, session):
         _version_record(nodes[key], old)
     observed = {"kind": "write", "task": task_id, "writer": writer, "session": session, "counts": True,
                 "work_version": node["work_version"], "record_version": node["record_version"]}
+    if observation is not None:
+        observed["observation"] = observation
     node["evidence"].extend({**observed, "what": "result", "check": result.check, "verdict": result.verdict,
                              "note": result.note, "entry_kind": None} for result in results)
     node["evidence"].extend({**observed, "what": "entry", "check": None, "verdict": None,
                              "entry_kind": entry.kind, "text": entry.text} for entry in entries)
+    if observation is not None and not (results or entries):
+        node["evidence"].append({**observed, "kind": "record"})
     snapshot["revision"] += 1
     return True
 
 
 def _check_record_bytes(task_ref, target, expected):
     if task_ref.record_path.resolve() != target or target.resolve() != target:
-        raise facts.Unreadable("record file binding changed during observation")
-    if target.read_bytes() != expected.encode("utf-8"):
-        raise facts.Unreadable("record content differs from the observed tool write")
+        raise ObservationInvalid("record file binding changed during observation")
+    try:
+        actual = target.read_bytes()
+    except FileNotFoundError as e:
+        raise ObservationInvalid("record content missing after the observed tool write") from e
+    if actual != expected.encode("utf-8"):
+        raise ObservationInvalid("record content differs from the observed tool write")
 
 
-def observe_record(task_ref, common, target, version, expected, writer, session):
+def observe_record(task_ref, common, target, *, versions, expected, writer, session, observation):
+    record_version, work_version = versions
     with _locked_task(task_ref, common, same_branch=True) as (path, document, snapshot):
         node = snapshot["nodes"][task_ref.id]
-        if node["record_version"] != version:
-            raise facts.Unreadable("stale record version at observation")
+        if _already_observed(node, observation):
+            return
+        if node["record_version"] != record_version:
+            raise ObservationInvalid("stale record version at observation")
         _check_record_bytes(task_ref, target, expected)
-        canonical = _canonical_record(expected, version)
-        if _record_update(snapshot, task_ref.id, canonical, writer, session):
+        try:
+            canonical = _canonical_record(expected, record_version)
+            changed = _record_update(snapshot, task_ref.id, canonical, writer, session,
+                                     observation=observation, admitted_work_version=work_version)
+        except (facts.Unreadable, record.Unreadable) as e:
+            raise ObservationInvalid(str(e)) from e
+        if changed:
             _check_binding(task_ref, common, same_branch=True)
             _check_record_bytes(task_ref, target, expected)
             _publish(path, document)
@@ -566,18 +598,21 @@ def owner_record_write(task_ref, update):
             _publish(path, document)
 
 
-def observe_edits(task_ref, common, paths, writer, session):
+def observe_edits(task_ref, common, paths, writer, session, observation):
     if not paths:
         return
     with _locked_task(task_ref, common, same_branch=False) as (path, document, snapshot):
         nodes = snapshot["nodes"]
+        node = nodes[task_ref.id]
+        if _already_observed(node, observation):
+            return
         previous = {key: nodes[key]["record"] for key in _chain(nodes, task_ref.id)}
         _reopen(nodes, task_ref.id)
         for key, old in previous.items():
             _version_record(nodes[key], old)
-        node = nodes[task_ref.id]
         node["evidence"].extend({"kind": "edit", "task": task_ref.id, "path": changed,
-                                 "agent": writer, "session": session, "work_version": node["work_version"]}
+                                 "agent": writer, "session": session, "work_version": node["work_version"],
+                                 "observation": observation}
                                 for changed in sorted(paths))
         snapshot["revision"] += 1
         _check_binding(task_ref, common, same_branch=False)
