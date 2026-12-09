@@ -230,3 +230,10 @@ Tokens: unknown (no workflow journal)
 
 ## 2026-12-09 16:55+08:00 note
 The cap's start check covers ordinary Git commits. C36 proves the cap can proceed through the installed and standalone self-checking CLI with the same atomic registry rule and exact receipt. The creation form keeps the admitted branch and revision explicit, preserves the index and worktree, and uses the existing registration form when Git advances before a registry write fails. Wave 5 also supplements C35's snapshot assertion to verify that the newly required failed-round audit leaves completion open, records the first failure and runs no later check. The archived Task 4 proof stays at its original pin.
+
+## 2026-12-09 17:01+08:00 review Task 5 freeze Design and Plan — Astra Max
+Stage: production
+Verdict: changes requested (3 blockers). Commit: 1bd9a92c. The scoped review confirmed the committed-tree and failed-publication contract, and found three proof gaps.
+- F1 blocker shape.md:98 — Compare the expected task ID under lock. Two capped siblings can have the same head, revision and check name.
+- F2 blocker plan.md:98 — Require C36 through both registered distributions.
+- F3 blocker plan.md:92 — Select the supplemented C35 by exact test node in the Task 5 command.
