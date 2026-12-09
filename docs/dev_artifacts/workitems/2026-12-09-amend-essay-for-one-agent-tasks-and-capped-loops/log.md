@@ -163,3 +163,6 @@ Verdict: two clarity notes. Commit: 9212f7c4.
 ## 2026-12-09 14:38+08:00 phase finish -> verify (back)
 Reason: Clarify P1 and P2 in the essay and cover both in the existing acceptance cases.
 Invalidates: nothing
+
+## 2026-12-09 14:39+08:00 note
+C3 and C6 failed on the earlier prose at `c846564` and passed with the identical test blob at `1b99a7e`. All five cap cases and both hand-off cases passed there. The definitions describe the clarity check and the project's owner-reserved choices. The cap response and ownership rule remain as signed off. JUnit copies: `essay-pr54-terms-first.xml`, `essay-pr54-terms-head.xml` and `essay-pr54-handoff-head.xml`.

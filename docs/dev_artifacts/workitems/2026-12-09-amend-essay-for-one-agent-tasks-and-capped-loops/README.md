@@ -14,7 +14,7 @@ branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 
 ## Now
 
-Clarify the two terms raised in pull request #54 and rerun Verify on the revised essay.
+The two terms raised in pull request #54 are clarified. The seven focused checks passed and the full battery is running on the revised essay.
 
 ## Links
 
