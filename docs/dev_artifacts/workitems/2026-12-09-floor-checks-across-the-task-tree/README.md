@@ -2,12 +2,11 @@
 id: 2026-12-09-floor-checks-across-the-task-tree
 type: workitem
 title: Apply Floor checks across the task tree
-status: active
+status: done
 phase: finish
 mode: standard
 stage: production
 risk: security
-branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 ---
 # Apply Floor checks across the task tree
 
@@ -15,7 +14,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-All eight tasks have independent post-merge proof. Verify passed the full battery at `8232f70d`, including all 1,885 pytest cases and both Floor registrations. Finish requires the security review and the retrospective triggered by the Criteria cap.
+Done.
 
 ## Links
 

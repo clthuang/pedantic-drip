@@ -442,3 +442,7 @@ Native `pd:security-reviewer` ran on Claude Opus with high effort. It reviewed t
 ## 2026-12-10 01:59+08:00 metrics
 Mode: standard. Tokens: unknown (no gate state)
 Budget: workitem_token_budget=unset
+
+## 2026-12-10 02:04+08:00 replan
+Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — still holds.
+The task-tree Floor passed the local Verify and Finish checks. The Method item awaits Criteria sign-off at `1110dfc6`. Both remain prerequisites for the Method probe gate.
