@@ -177,3 +177,15 @@ Fixed: P2 by 1b99a7e — C3 now requires a definition of Calvin's clarity check.
 Closes: review@2026-12-09 14:38+08:00#P1, review@2026-12-09 14:38+08:00#P2
 
 ## 2026-12-09 15:05+08:00 phase verify -> finish
+
+## 2026-12-09 15:12+08:00 review pr — Claude review
+Stage: production
+Verdict: one warning and two notes. Commit: a7d15008.
+- P3 warning docs/workflow-principles.md:350 — State the outcome when no permitted operation is available and keep the existing run budget in force across assessments.
+- P4 note docs/workflow-principles.md:53 — Cite principle 7 for the proof cases and principle 10 for their executed verdict.
+- P5 note docs/workflow-principles.md:340 — Describe criteria clarity and owner reservations in terms that work without a named tool or unstated local policy.
+[PR review](https://github.com/clthuang/pedantic-drip/pull/54#issuecomment-7543290053)
+
+## 2026-12-09 15:12+08:00 phase finish -> verify (back)
+Reason: Document the existing stopping conditions and correct the internal references without changing the signed cap response.
+Invalidates: nothing
