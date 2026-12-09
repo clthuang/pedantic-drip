@@ -1,0 +1,237 @@
+"""Managed failure rounds and freeze receipts through the Floor entry points."""
+
+import json
+import os
+
+import pytest
+
+import record
+
+from conftest import ALPHA_ID
+
+
+LEFT = f"{ALPHA_ID}/left"
+RIGHT = f"{ALPHA_ID}/right"
+COMMAND = "mkdir -p .pytest_cache && printf 'ran\\n' >> .pytest_cache/floor-rounds; exit 17"
+
+
+@pytest.fixture(autouse=True)
+def registered_hooks(monkeypatch):
+    if not os.environ.get("FLOOR_REGISTRATION"):
+        monkeypatch.setenv("FLOOR_REGISTRATION", "pd")
+
+
+def _call(floor_cli, checkout, *args):
+    code, output, error = floor_cli(*args, cwd=checkout)
+    assert code == 0, error
+    return output
+
+
+def _refused(floor_cli, checkout, *args, match):
+    code, _, error = floor_cli(*args, cwd=checkout)
+    assert code == 1 and match in error, error
+
+
+def _show(floor_cli, checkout):
+    return json.loads(_call(floor_cli, checkout, "tree", "show"))
+
+
+def _submit(floor_cli, checkout, tmp_path, operation, *, refusal=None):
+    path = tmp_path / "request.json"
+    path.write_text(json.dumps(operation))
+    if refusal is None:
+        _call(floor_cli, checkout, "tree", "apply", path)
+    else:
+        _refused(floor_cli, checkout, "tree", "apply", path, match=refusal)
+
+
+@pytest.fixture
+def task_tree(repo, tmp_path, make_record, floor_cli):
+    def create(*, commandless=False):
+        root = tmp_path / "root.md"
+        root.write_text(make_record(checks=["- review (review): cases 1"]))
+        _call(floor_cli, repo.path, "tree", "enable")
+        _call(floor_cli, repo.path, "tree", "init", "--max-depth", 2, "--record", root)
+        snapshot = _show(floor_cli, repo.path)
+        check = "- review (review): cases 1" if commandless else f"- unit (test): cases 1; command: `{COMMAND}`"
+        _submit(floor_cli, repo.path, tmp_path, {
+            "operation": "split-down", "source": ALPHA_ID, "target": ALPHA_ID,
+            "revision": snapshot["revision"], "reason": "Split the fixture into two responsibilities",
+            "children": [{"id": LEFT, "record": make_record(checks=[check])},
+                         {"id": RIGHT, "record": make_record()}],
+        })
+        return repo.worktree(f"floor/{LEFT}"), repo.worktree(f"floor/{RIGHT}")
+    return create
+
+
+def _round(snapshot, task, check):
+    return snapshot["nodes"][task]["check_rounds"].get(check, {})
+
+
+def _pending(snapshot, task, check):
+    cap = _round(snapshot, task, check).get("pending_cap")
+    assert cap is not None, "the third admitted failure should publish a pending cap"
+    assert {key: cap[key] for key in ("task", "check", "round")} == {"task": task, "check": check, "round": 3}
+    return cap
+
+
+def _observed_failure(repo, floor_cli, write_call, checkout, task, number, *, capped=False):
+    path = repo.record_path(task, checkout)
+    projection = _call(floor_cli, checkout, "tree", "show", "--record")
+    refreshed = write_call(path, projection, checkout, agent_id="reviewer")
+    assert refreshed.pre_exit == refreshed.post_exit == 0 and refreshed.ran, refreshed.pre_stderr + refreshed.post_stderr
+    before, heading, results = projection.partition("## Results\n")
+    body, next_heading, rest = results.partition("\n## ")
+    assert heading and next_heading
+    proposal = before + heading + body.rstrip("\n") + f"\n- review: fail - fixture round {number}\n" + next_heading + rest
+    failure = write_call(path, proposal, checkout, agent_id="reviewer")
+    if capped:
+        assert failure.pre_exit == 2 and not failure.ran and "cap" in failure.pre_stderr, failure.pre_stderr
+    else:
+        assert failure.pre_exit == failure.post_exit == 0 and failure.ran, failure.pre_stderr + failure.post_stderr
+
+
+def _command_cap(floor_cli, checkout):
+    for _ in range(3):
+        _refused(floor_cli, checkout, "done", LEFT, match="unit: exit 17")
+    snapshot = _show(floor_cli, checkout)
+    _pending(snapshot, LEFT, "unit")
+    return snapshot
+
+
+def _freeze_commit(repo, checkout, snapshot, task, check_name, **fields):
+    cap = _pending(snapshot, task, check_name)
+    trailer = {"task": task, "check": check_name, "round": cap["round"], "revision": snapshot["revision"]}
+    trailer.update(fields)
+    original_tree = repo.git("rev-parse", "HEAD^{tree}", cwd=checkout)
+    repo.git("commit", "--allow-empty", "-qm", "Freeze fixture work", "-m",
+             "Floor-Tree-Freeze: " + json.dumps(trailer), cwd=checkout)
+    assert repo.git("rev-parse", "HEAD^{tree}", cwd=checkout) == original_tree
+    return repo.git("rev-parse", "HEAD", cwd=checkout).strip()
+
+
+def _register(repo, floor_cli, checkout, snapshot, task, check):
+    commit = _freeze_commit(repo, checkout, snapshot, task, check)
+    receipt = json.loads(_call(floor_cli, checkout, "tree", "freeze", check, commit))
+    assert {key: receipt[key] for key in ("task", "check", "round", "revision", "commit")} == {
+        "task": task, "check": check, "round": 3, "revision": snapshot["revision"], "commit": commit,
+    }
+    assert receipt["issued_revision"] == snapshot["revision"] + 1
+    return receipt
+
+
+def _revise(snapshot, make_record, *, task=LEFT, freeze=None):
+    proposal = {"operation": "revise", "source": task, "target": task, "revision": snapshot["revision"],
+                "reason": "Use the assessed approach", "record": make_record(why="Keep the fixture change focused")}
+    if freeze is not None:
+        proposal["freeze_commit"] = freeze
+    return proposal
+
+
+@pytest.mark.parametrize("commandless", [False, True], ids=["command", "observed-result"])
+def test_c15_third_admitted_failure_publishes_cap_and_closes_next_round(repo, floor_cli, hook, write_call,
+                                                                       task_tree, commandless):
+    left, _ = task_tree(commandless=commandless)
+    check = "review" if commandless else "unit"
+    if commandless:
+        changed = write_call("a.py", "print('uncommitted fixture work')\n", left, agent_id="executor")
+        assert changed.pre_exit == changed.post_exit == 0 and changed.ran, changed.pre_stderr + changed.post_stderr
+
+    for round_number in (1, 2, 3):
+        if commandless:
+            _observed_failure(repo, floor_cli, write_call, left, LEFT, round_number)
+        else:
+            _refused(floor_cli, left, "done", LEFT, match="unit: exit 17")
+        if round_number == 2:
+            second = _round(_show(floor_cli, left), LEFT, check)
+            assert second.get("round") == second.get("consecutive_failures") == 2
+            assert second.get("pending_cap") is None
+
+    capped = _show(floor_cli, left)
+    assert _pending(capped, LEFT, check).get("freeze_commit") is None
+    state = _round(capped, LEFT, check)
+    assert state["round"] == state["consecutive_failures"] == 3
+    events = [event for event in capped["nodes"][LEFT]["evidence"] if event.get("check") == check]
+    assert [event["round"] for event in events] == [1, 2, 3]
+    if commandless:
+        assert [(event["writer"], event["verdict"]) for event in events] == [("reviewer", "fail")] * 3
+        _observed_failure(repo, floor_cli, write_call, left, LEFT, 4, capped=True)
+    else:
+        assert [event["exit"] for event in events] == [17, 17, 17]
+    _refused(floor_cli, left, "done", LEFT, match="cap")
+    if not commandless:
+        assert (left / ".pytest_cache" / "floor-rounds").read_text().splitlines() == ["ran"] * 3
+
+    for tool, tool_input in (
+        ("Write", {"file_path": str(left / "a.py"), "content": "pass\n"}),
+        ("Bash", {"command": "git commit -m 'ordinary fixture commit'"}),
+    ):
+        code, error = hook("PreToolUse", {"tool_name": tool, "tool_input": tool_input, "tool_use_id": f"cap-{tool}"},
+                           cwd=left, agent_id="executor")
+        assert code == 2 and LEFT in error and "cap" in error, error
+    _refused(floor_cli, left, "log", LEFT, "assessment", "free-form fixture assessment", match="cap")
+    assert _show(floor_cli, left) == capped
+
+
+def test_c16_registered_freeze_is_assessed_then_consumed_once(repo, floor_cli, task_tree, make_record, tmp_path):
+    left, _ = task_tree()
+    pending = _command_cap(floor_cli, left)
+    receipt = _register(repo, floor_cli, left, pending, LEFT, "unit")
+    registered = _show(floor_cli, left)
+    assert registered["revision"] == receipt["issued_revision"]
+    assert _pending(registered, LEFT, "unit")["freeze_commit"] == receipt["commit"]
+
+    assessed = []
+
+    def assessor(issued):
+        assessed.append(issued)
+        return _revise(registered, make_record, freeze=issued["commit"])
+
+    proposal = assessor(receipt)
+    assert assessed == [receipt]
+    _submit(floor_cli, left, tmp_path, proposal)
+    applied = _show(floor_cli, left)
+    state = _round(applied, LEFT, "unit")
+    assert applied["revision"] == registered["revision"] + 1 and state["pending_cap"] is None
+    assert state["freeze_receipts"][-1] == {**receipt, "consumed_revision": applied["revision"]}
+    decision = record.parse(applied["nodes"][LEFT]["record"]).log[-1].text
+    assert all(part in decision for part in (receipt["commit"], LEFT, "unit", "round 3", f"revision {receipt['revision']}"))
+    _submit(floor_cli, left, tmp_path, {**proposal, "revision": applied["revision"]}, refusal="already consumed")
+    assert _show(floor_cli, left) == applied
+
+
+def test_c17_register_refuses_ordinary_commit_and_wrong_trailer(repo, floor_cli, task_tree):
+    left, _ = task_tree()
+    pending = _command_cap(floor_cli, left)
+    ordinary = repo.git("rev-parse", "HEAD", cwd=left).strip()
+    _refused(floor_cli, left, "tree", "freeze", "unit", ordinary, match="Floor-Tree-Freeze")
+    for wrong in ({"check": "other"}, {"revision": pending["revision"] + 1}):
+        commit = _freeze_commit(repo, left, pending, LEFT, "unit", **wrong)
+        _refused(floor_cli, left, "tree", "freeze", "unit", commit, match="Floor-Tree-Freeze")
+        assert _show(floor_cli, left) == pending
+
+
+@pytest.mark.parametrize("change", ["head", "revision"])
+def test_c17_refuses_issued_freeze_after_bound_state_changes(repo, floor_cli, task_tree, make_record, tmp_path, change):
+    left, right = task_tree()
+    issued = _register(repo, floor_cli, left, _command_cap(floor_cli, left), LEFT, "unit")
+    if change == "head":
+        repo.git("commit", "--allow-empty", "-qm", "advance the fixture head", cwd=left)
+    else:
+        _submit(floor_cli, right, tmp_path, _revise(_show(floor_cli, right), make_record, task=RIGHT))
+    before = _show(floor_cli, left)
+    _submit(floor_cli, left, tmp_path, _revise(before, make_record, freeze=issued["commit"]), refusal=f"stale freeze {change}")
+    assert _show(floor_cli, left) == before and _pending(before, LEFT, "unit")["freeze_commit"] == issued["commit"]
+
+
+def test_c17_sibling_cannot_consume_affected_parents_cap(repo, floor_cli, write_call, task_tree, make_record, tmp_path):
+    left, right = task_tree()
+    for number in (1, 2, 3):
+        _observed_failure(repo, floor_cli, write_call, repo.path, ALPHA_ID, number)
+    pending = _show(floor_cli, repo.path)
+    issued = _register(repo, floor_cli, repo.path, pending, ALPHA_ID, "review")
+    before = _show(floor_cli, right)
+    proposal = _revise(before, make_record, task=LEFT, freeze=issued["commit"])
+    proposal.update(operation="redesign", target=ALPHA_ID)
+    _submit(floor_cli, left, tmp_path, proposal, refusal="capped task must be the source")
+    assert _show(floor_cli, right) == before and _pending(before, ALPHA_ID, "review")["freeze_commit"] == issued["commit"]
