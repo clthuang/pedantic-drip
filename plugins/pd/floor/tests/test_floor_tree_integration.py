@@ -388,3 +388,177 @@ def test_c42_matching_file_changes_do_not_replace_a_child_ancestor(repo, floor_c
     initial = _show(floor_cli, parent)
     _refuse(floor_cli, parent, "done", ALPHA_ID, messages=(ALPHA_ID, CHECK, "assembled", missing, omitted_oid))
     assert not marker.exists() and _show(floor_cli, parent) == initial
+
+
+def test_c43_ordinary_parent_result_uses_parent_local_independence(repo, floor_cli, write_call, hook, task_tree):
+    qa_check = "parent-qa"
+    left, right = task_tree([f"- {qa_check} (qa): cases 1", REVIEW_CHECK])
+    parent = repo.path
+    _assemble(repo, left, right)
+    proof = _basis(floor_cli, parent)
+    path, projection, _ = _proposed_review(repo, floor_cli, write_call, proof, "left-executor")
+    qa = projection.replace("## Results\n", f"## Results\n- {qa_check}: pass\n", 1)
+    reviewed = write_call(path, qa, parent, agent_id="left-executor")
+    assert reviewed.pre_exit == reviewed.post_exit == 0 and reviewed.ran, reviewed.pre_stderr + reviewed.post_stderr
+    _review(repo, floor_cli, write_call, hook, proof, "independent-reviewer")
+
+    nodes = _show(floor_cli, parent)["nodes"]
+    assert any(event["kind"] == "edit" and event["agent"] == "left-executor" for event in nodes[LEFT]["evidence"])
+    assert not any(event["kind"] == "edit" and event["agent"] == "left-executor" for event in nodes[ALPHA_ID]["evidence"])
+    results = {event["check"]: event for event in nodes[ALPHA_ID]["evidence"] if event.get("what") == "result"}
+    assert results[qa_check]["writer"] == "left-executor" and results[qa_check]["counts"] is True
+    assert results[qa_check]["commit"] == proof["basis"]["commit"]
+    assert results[CHECK]["writer"] == "independent-reviewer" and results[CHECK]["integration"] == proof
+    _call(floor_cli, parent, "done", ALPHA_ID)
+    _assert_completion(_show(floor_cli, parent)["nodes"][ALPHA_ID], proof)
+
+
+@pytest.mark.parametrize("origin", ["native-edit", "stored-record"])
+def test_c44_malformed_child_check_invalidates_current_completion(repo, floor_cli, write_call, task_tree, origin):
+    left, right = task_tree([f"{REVIEW_CHECK}; command: `test -f left.txt && test -f right.txt`"])
+    parent = repo.path
+    _assemble(repo, left, right)
+    proof = _basis(floor_cli, parent)
+    _call(floor_cli, parent, "done", ALPHA_ID)
+    initial = _show(floor_cli, parent)["nodes"]
+    _assert_completion(initial[ALPHA_ID], proof)
+    malformed = "## Checks\n- incomplete check declaration\n"
+
+    if origin == "stored-record":
+        registry = repo.store_path.with_name("task-trees.json")
+        document = json.loads(registry.read_text())
+        child = document["roots"][ALPHA_ID]["nodes"][LEFT]
+        child["record"] = child["record"].replace("## Checks\n", malformed, 1)
+        registry.write_text(json.dumps(document))
+        stored = _show(floor_cli, parent)
+        assert stored["nodes"][LEFT]["completion"] == initial[LEFT]["completion"]
+        assert record.check_problems(record.parse(stored["nodes"][LEFT]["record"]))
+        _refuse(floor_cli, parent, "tree", "basis", CHECK, messages=(ALPHA_ID, LEFT, "checks line"))
+        assert _show(floor_cli, parent) == stored
+        return
+
+    projection = _call(floor_cli, left, "tree", "show", "--record")
+    path = repo.record_path(LEFT, left)
+    _observe_source(write_call, left, path, projection, "left-executor")
+    proposed = projection.replace("## Checks\n", malformed, 1)
+    assert record.parse(proposed).checks == record.parse(projection).checks
+    assert record.check_problems(record.parse(proposed))
+    _observe_source(write_call, left, path, proposed, "left-executor")
+    changed = _show(floor_cli, parent)["nodes"]
+    assert "incomplete check declaration" in changed[LEFT]["record"]
+    for task in (LEFT, ALPHA_ID):
+        assert changed[task]["completion"] is None and record.parse(changed[task]["record"]).status == "open"
+        assert changed[task]["prior_completions"][-1] == initial[task]["completion"]
+        assert changed[task]["work_version"] == initial[task]["work_version"] + 1
+    assert changed[RIGHT] == initial[RIGHT]
+
+
+def test_c45_managed_basis_status_and_integration_command_use_original_objects(repo, floor_cli, write_call, hook,
+                                                                               task_tree, tmp_path, monkeypatch):
+    import shlex
+    import shutil
+    import sys
+
+    import facts
+
+    check = "read-assembled"
+    output = tmp_path / "command-basis.txt"
+    output_path = shlex.quote(str(output))
+    command = f'printf "%s\\n" "${{GIT_NO_REPLACE_OBJECTS:-}}" > {output_path} && git rev-parse HEAD >> {output_path}'
+    left, right = task_tree([REVIEW_CHECK, f"- {check} (integration): cases 1; command: `{command}`"])
+    parent = repo.path
+    assembled = _assemble(repo, left, right)
+    monkeypatch.delenv("GIT_NO_REPLACE_OBJECTS", raising=False)
+    actual_git = shutil.which("git")
+    assert actual_git is not None
+    trace = tmp_path / "git-status.jsonl"
+    bin_dir = tmp_path / "observe-git"
+    bin_dir.mkdir()
+    git = bin_dir / "git"
+    git.write_text(f'''#!{sys.executable}
+import json
+import os
+import sys
+
+args = sys.argv[1:]
+if "status" in args:
+    with open({str(trace)!r}, "a") as file:
+        file.write(json.dumps(args) + "\\n")
+os.execv({actual_git!r}, [{actual_git!r}, *args])
+''')
+    git.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+
+    def status_count():
+        return len(trace.read_text().splitlines()) if trace.exists() else 0
+
+    proof = _basis(floor_cli, parent)
+    command_basis = json.loads(_call(floor_cli, parent, "tree", "basis", check))
+    basis_end = status_count()
+    writer = "independent-reviewer"
+    path, _, proposed = _proposed_review(repo, floor_cli, write_call, proof, writer)
+    payload = {"tool_name": "Write", "tool_input": {"file_path": str(path), "content": proposed},
+               "tool_use_id": "integration-original-object-status"}
+    code, error = hook("PreToolUse", payload, cwd=parent, agent_id=writer)
+    assert code == 0, error
+    native_admission_end = status_count()
+    path.write_text(proposed)
+    code, error = hook("PostToolUse", {**payload, "tool_response": {"success": True}}, cwd=parent, agent_id=writer)
+    assert code == 0, error
+    native_publication_end = status_count()
+    _call(floor_cli, parent, "done", ALPHA_ID)
+    done_end = status_count()
+    facts.tree_paths(parent)
+
+    calls = [json.loads(line) for line in trace.read_text().splitlines()]
+    phases = [("basis", calls[:basis_end], 2), ("native admission", calls[basis_end:native_admission_end], 2),
+              ("native publication", calls[native_admission_end:native_publication_end], 1),
+              ("done admission, audit and completion", calls[native_publication_end:done_end], 3)]
+    for phase, args_list, least in phases:
+        assert len(args_list) >= least and all("--no-replace-objects" in args for args in args_list), (phase, args_list)
+    assert len(calls[done_end:]) == 1 and "--no-replace-objects" not in calls[-1]
+    assert output.read_text().splitlines() == ["1", assembled]
+    node = _show(floor_cli, parent)["nodes"][ALPHA_ID]
+    assert node["completion"]["commit"] == assembled == command_basis["basis"]["commit"]
+    assert node["completion"]["integration"] == [proof, command_basis]
+    run = next(event for event in node["evidence"] if event["kind"] == "run" and event["check"] == check)
+    assert run["exit"] == 0 and run["integration"] == command_basis
+
+
+def test_c46_final_completion_refuses_changed_child_with_captured_basis(repo, floor_cli, task_tree,
+                                                                       monkeypatch, capsys):
+    import runpy
+
+    import tree
+
+    from conftest import FLOOR_DIR
+
+    left, right = task_tree([f"{REVIEW_CHECK}; command: `test -f left.txt && test -f right.txt`"])
+    parent = repo.path
+    _assemble(repo, left, right)
+    proof = _basis(floor_cli, parent)
+    initial = _show(floor_cli, parent)
+    complete = tree.complete
+    audited = []
+
+    def advance_child_after_audit(task_ref, prepared):
+        snapshot = _show(floor_cli, parent)
+        node = snapshot["nodes"][ALPHA_ID]
+        assert node["completion"] is None and not _combines(node)
+        audit = node["evidence"][-1]
+        assert audit["kind"] == "run" and audit["exit"] == 0 and audit["integration"] == proof
+        assert snapshot["revision"] == initial["revision"] + 1
+        audited.append(snapshot)
+        repo.git("commit", "--allow-empty", "-qm", "advance fixture child after command audit", cwd=left)
+        return complete(task_ref, prepared)
+
+    monkeypatch.setattr(tree, "complete", advance_child_after_audit)
+    monkeypatch.chdir(parent)
+    cli = runpy.run_path(str(FLOOR_DIR / "pd-floor"))["main"]
+    code = cli(["done", ALPHA_ID])
+    error = capsys.readouterr().err
+    assert len(audited) == 1 and _show(floor_cli, parent) == audited[0]
+    assert _head(repo, left) != initial["nodes"][LEFT]["completion"]["commit"]
+    assert code == 1 and all(value in error for value in (ALPHA_ID, CHECK, proof["digest"])), error
+    for child in proof["basis"]["children"]:
+        assert f"{child['task']} at {child['commit']} version {child['version']}" in error
