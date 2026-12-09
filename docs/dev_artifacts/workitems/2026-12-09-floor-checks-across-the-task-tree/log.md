@@ -188,3 +188,9 @@ Verdict: changes requested (2 blockers). Commit: bbda44f0. All 14 corrected obse
 - R3 blocker plugins/pd/floor/tree.py:571 — Recheck a pending receipt under the same lock as publication so a cached duplicate cannot publish after retirement. Report a receipt read error.
 - R4 blocker plugins/pd/floor/floor-guard.sh:9 — The Bash terminal event must reach a queued managed observation when the current Floor config file or key is absent. Keep the early exit for ordinary unenrolled calls.
 Closes: review@2026-12-09 15:55+08:00#R1, review@2026-12-09 15:55+08:00#R2, review@2026-12-09 15:55+08:00#R5
+
+## 2026-12-09 16:10+08:00 review task-3 scoped — Astra Max
+Stage: production
+Verdict: changes requested (1 blocker). Commit: 92e113fd. The publication lock resolves the retirement race, and terminal Bash reaches its queued observation when the current Floor marker is absent. The 22 task cases and the two earlier task suites passed.
+- R3 blocker plugins/pd/floor/guard.py:533 — A receipt with an unrecognized observation kind can reach the edit publisher. Give malformed receipts a diagnostic before dispatch and retain them for recovery.
+Closes: review@2026-12-09 15:55+08:00#R4, review-2@2026-12-09 15:55+08:00#R4
