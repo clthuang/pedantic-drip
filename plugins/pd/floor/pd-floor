@@ -144,16 +144,20 @@ def cmd_tokens(args):
         raise Refused(f"floor: {e.task}: facts store unreadable") from e
     if ref is None:
         raise Refused("floor: no task")
-    if ref.managed:
-        raise Refused(f"floor: {ref.id}: managed usage projection unavailable")
+    deferred = False
     try:
-        section = tokens.write_record(ref)
+        if ref.managed:
+            section, deferred = tree.write_token_use(ref)
+        else:
+            section = tokens.write_record(ref)
     except tokens.RecordUnreadable as e:
         print(e.section)
         raise Refused(f"floor: {ref.id}: record unreadable; the section above was not written")
     except tokens.StoreUnreadable as e:
         raise Refused(f"floor: {ref.id}: facts store unreadable ({e})")
     print(section)
+    if deferred:
+        print(f"floor: {ref.id}: Token use projection deferred while this root has a pending cap", file=sys.stderr)
     if section.startswith("- total: unknown"):  # write_record wrote the gap; the readout failed
         raise Refused(f"floor: {ref.id}: facts store unreadable")
 
