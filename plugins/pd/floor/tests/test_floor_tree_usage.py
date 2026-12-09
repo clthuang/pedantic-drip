@@ -303,7 +303,9 @@ def test_c54_managed_writer_normalizes_imported_duplicate_usage_sections(repo, f
     report = transcript().usage(ALPHA_BRANCH, 1, 2, 3, 7)
     _register(hook, repo.path, report)
     section = _call(floor_cli, repo.path, "tokens", ALPHA_ID)
-    _verify_usage(section, own=(6, 7, True), live=(6, 7, True), spent=(6, 7, True))
+    expected = "\n".join(f"- {label} usage totals 6 known tokens and 7 cache reads (complete)."
+                         for label in ("Own", "Live subtree", "Spent"))
+    assert section.rstrip("\n") == expected
     current = _show(floor_cli, repo.path)["nodes"][ALPHA_ID]
     exported = _call(floor_cli, repo.path, "tree", "show", "--record")
 
@@ -316,7 +318,8 @@ def test_c54_managed_writer_normalizes_imported_duplicate_usage_sections(repo, f
         return usage, surrounding
 
     normalized, surrounding = sections(current["record"])
-    assert len(normalized) == 1 and section.strip() == normalized[0].partition("\n")[2].strip()
+    assert len(normalized) == 1
+    assert normalized[0].partition("\n")[2].rstrip("\n") == expected
     assert sections(exported)[0] == normalized
     assert surrounding == sections(imported)[1]
     assert current["prior_records"][-1] == imported and current["record_version"] == node["record_version"] + 1
@@ -339,7 +342,8 @@ def test_c55_pre_inventory_read_keeps_session_start_as_the_inventory_event(repo,
     for task in (ALPHA_ID, CHILD):
         section = _call(floor_cli, checkouts[task], "tokens", task)
         _verify_usage(section, own=(0, 0, False), live=(0, 0, False), spent=(0, 0, False))
-        assert f"Usage gap for {task} " in section and "(before installation)" in section
+        assert any(line.startswith(f"- Usage gap for {task} ") and line.endswith(" (before installation).")
+                   for line in section.splitlines())
         assert "installation inventory" not in section
 
 
