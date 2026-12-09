@@ -393,3 +393,13 @@ R1–R4 closed in the source. Current evidence, unique names and unambiguous sta
 The tests-only pin `e2c27b8a` produced 33 intended failures, and `2430815f` passed the identical IDs. That pin also passed 35 copied standalone cases, 207 runs across the eight task suites and 778 focused legacy cases. The final refinement was one guard line and the partial-write test variants. At tests-only `344d291d` there were two intended failures and two passing controls. At `8d7c2863` all four passed, as did 12 installed guard cases, the 11 corresponding copied cases and all 32 Task 3 cases. No errors or skips in these receipts. The final manual source scan found nine planned runtime and nine test files without static runtime test imports.
 
 Receipts under `agent_sandbox/junit`: `tree-verify-cycle-1-matched-first.xml`, `tree-verify-cycle-1-matched-head.xml`, `tree-verify-cycle-1-terminal-partial-first.xml`, `tree-verify-cycle-1-terminal-partial-head.xml`, `tree-verify-cycle-1-terminal-copied-final.xml` and `tree-bindings-post-verify-cycle-1-terminal.xml`. Run the full QA battery before the Verify gate.
+
+## 2026-12-10 00:49+08:00 qa
+Commit: d6505ea6a735173644c3db8a0042aea7063b9f26
+Ran: `bash scripts/test-all.sh` -> fail
+Criteria gaps: Eight existing fixture functions stopped at import in repository-wide collection.
+- Q2 blocker plugins/pd/floor/tests/test_floor_tree_bindings.py:333 — Bind the three task-tree test modules to their local Floor fixtures at collection. Function-local imports resolve the scripts module after the full suite loads its `conftest.py`.
+
+The complete outer pytest run passed 1,859 cases and failed 26. All 26 failed with the same fixture import error. A targeted replay using full `plugins/pd` collection reproduced exactly those 26 IDs. The six initially isolated binding IDs passed, the full installed legacy hook replay passed 342, both registrations passed the same ten parity IDs, and copied standalone Floor passed 1,409. The outer log retained pytest's full result. The wrapper's exit-status file was absent because zsh reserves its variable name. The next run uses Bash and a dedicated exit-status variable.
+
+Verify cycle 2 is limited to the existing fixture imports in `test_floor_tree_bindings.py`, `test_floor_tree_freeze.py` and `test_floor_tree_integration.py`. Replay the 26 exact IDs under full collection before the next battery. Receipts: `verify-d6505ea6/test-all.log`, `collection-regression-red.xml`, `installed-legacy.xml`, `standalone-full.xml`, `installed-parity.xml` and `standalone-parity.xml`.
