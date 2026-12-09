@@ -11,14 +11,23 @@ from collections import namedtuple
 from datetime import datetime, timezone
 from pathlib import Path
 
-ID = r"\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*"
+SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+ID = rf"\d{{4}}-\d{{2}}-\d{{2}}-{SLUG}"
 BRANCH_ID = re.compile(rf"(?:workitem/({ID})|pd/({ID})/task-\d+)")
+CHILD_BRANCH = re.compile(rf"floor/({ID})/({SLUG})")
 Active = namedtuple("Active", "on artifacts_root base")
-TaskRef = namedtuple("TaskRef", "id record_path root")
+TaskRef = namedtuple("TaskRef", "id record_path root managed", defaults=(False,))
 
 
 class Unreadable(Exception):
     pass
+
+
+class BindingUnreadable(Unreadable):
+    def __init__(self, task, reason, offline_record=None):
+        self.task = task
+        self.offline_record = offline_record
+        super().__init__(reason)
 
 
 def _git(cwd, *args):
@@ -64,16 +73,46 @@ def branch_task_id(branch):
     return m and (m.group(1) or m.group(2))
 
 
-def active_task(dir, artifacts_root):
-    code, top = _git(dir, "rev-parse", "--show-toplevel")
+def checkout(directory):
+    code, top = _git(directory, "rev-parse", "--show-toplevel")
     if code != 0:
-        raise Unreadable(f"not a git work tree: {dir}")
-    root = top.strip()
+        raise Unreadable(f"not a git work tree: {directory}")
+    root = top.rstrip("\n")
     code, ref = _git(root, "symbolic-ref", "-q", "HEAD")
-    task_id = code == 0 and branch_task_id(ref.strip().removeprefix("refs/heads/"))
+    if code == 1:  # detached HEAD
+        return root, ""
+    if code != 0 or not ref.startswith("refs/heads/"):
+        raise Unreadable(f"active branch unreadable in {root}")
+    return root, ref.rstrip("\n").removeprefix("refs/heads/")
+
+
+def active_task(directory, artifacts_root):
+    from tree import OfflineRegistry, read_roots  # the tree store uses this module's repository lock
+
+    root, branch = checkout(directory)
+    child = CHILD_BRANCH.fullmatch(branch)
+    if branch.startswith("floor/") and child is None:
+        raise BindingUnreadable(branch, "malformed managed task binding")
+    task_id = "/".join(child.groups()) if child else branch_task_id(branch)
+    path = Path(root) / artifacts_root / "workitems" / task_id / "task.md" if task_id else None
+    try:
+        enrolled, roots = read_roots(root)
+    except OfflineRegistry as e:
+        raise BindingUnreadable(task_id or branch, str(e), offline_record=path if not child else None) from e
+    except Unreadable as e:
+        raise BindingUnreadable(task_id or branch, str(e)) from e
     if not task_id:
+        if enrolled and branch.startswith(("workitem/", "pd/")):
+            raise BindingUnreadable(branch, "malformed managed task binding")
         return None
-    return TaskRef(task_id, Path(root) / artifacts_root / "workitems" / task_id / "task.md", root)
+    if child:
+        registered_root = roots.get(child[1])
+        node = registered_root["nodes"].get(task_id) if registered_root is not None else None
+        if node is None or node["replaced_by"] is not None:
+            raise BindingUnreadable(task_id, "unknown or retired managed task")
+    elif enrolled and task_id not in roots and branch != f"workitem/{task_id}":
+        raise BindingUnreadable(task_id, "run pd-floor tree init on the canonical root branch")
+    return TaskRef(task_id, path, root, bool(child) or enrolled or task_id in roots)
 
 
 def _resolve(path):
@@ -131,8 +170,8 @@ def tree_paths(root):
     return paths
 
 
-def _store_dir():
-    code, common = _git(Path.cwd(), "rev-parse", "--path-format=absolute", "--git-common-dir")
+def _store_dir(directory=None):
+    code, common = _git(directory or Path.cwd(), "rev-parse", "--path-format=absolute", "--git-common-dir")
     if code != 0:
         raise Unreadable("not in a git repository")
     key = hashlib.sha256(common.rstrip("\n").encode("utf-8")).hexdigest()[:16]
@@ -140,10 +179,10 @@ def _store_dir():
 
 
 @contextlib.contextmanager
-def locked():
+def locked(directory=None):
     """Yields the store's facts.jsonl path with the store's flock held."""
     try:
-        d = _store_dir()
+        d = _store_dir(directory)
         d.mkdir(parents=True, exist_ok=True, mode=0o700)
         with open(d / "facts.jsonl.lock", "a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)

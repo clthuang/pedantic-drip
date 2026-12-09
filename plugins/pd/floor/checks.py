@@ -6,6 +6,7 @@ from pathlib import Path
 import facts
 import record
 import tokens
+import tree
 
 NO_TASK = "no task"
 CAP_PART = "cap: three failed rounds, no independent assessment since"
@@ -103,8 +104,12 @@ def _start(task_ref):
     if task_ref is None:
         return _refuse(NO_TASK, "no active task: git switch -c workitem/<id>, then write task.md"), None
     try:
-        rec = _read_record(task_ref.record_path)
-    except record.Unreadable as e:
+        if task_ref.managed:
+            snapshot = tree.bound_tree(task_ref)
+            rec = record.parse(snapshot["nodes"][task_ref.id]["record"])
+        else:
+            rec = _read_record(task_ref.record_path)
+    except (facts.Unreadable, record.Unreadable) as e:
         return _refuse(task_ref.id, f"record unreadable ({e})"), None
     problems = record.start_problems(rec)
     if problems:
@@ -150,6 +155,8 @@ def done(task_ref):
 
 
 def _done(task_ref):
+    if task_ref and task_ref.managed:
+        return _refuse(task_ref.id, "managed completion requires managed proof")
     verdict, rec = _start(task_ref)
     if not verdict.ok:
         return verdict
@@ -208,11 +215,14 @@ def merge(branch):
     if not task_id:
         return _refuse(NO_TASK, f"{branch} names no task")
     try:
-        tree = _tree_of(branch)
+        enrolled, roots = tree.read_roots(Path.cwd())
+        if enrolled or task_id in roots:
+            return _refuse(task_id, "managed merge requires managed completion")
+        checkout = _tree_of(branch)
         top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
         relative = f"{facts.active(top).artifacts_root}/workitems/{task_id}/task.md"
-        if tree:
-            rec = _read_record(Path(tree) / relative)
+        if checkout:
+            rec = _read_record(Path(checkout) / relative)
         else:  # refs/heads/ because a same-named tag wins the short form
             shown = subprocess.run(["git", "show", f"refs/heads/{branch}:{relative}"], capture_output=True, text=True)
             if shown.returncode != 0:
@@ -235,6 +245,8 @@ def merge(branch):
 def record_write(task_ref, before, after, writer):
     """A Write or Edit of a task record; `writer` is part of the contract's signature, no rule reads it."""
     task_id = task_ref.id
+    if task_ref.managed:
+        return _refuse(task_id, "managed record changes require the managed writer")
     try:
         new = record.parse(after)
         old = _parse_or_empty(before)

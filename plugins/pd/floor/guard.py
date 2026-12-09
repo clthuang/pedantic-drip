@@ -213,6 +213,8 @@ def _context(data):
     try:
         store = facts.read()
         task_ref = facts.active_task(root, config.artifacts_root)  # root, not directory: it may be a git dir
+    except facts.BindingUnreadable as e:
+        return checks.Verdict(False, e.task, None, str(e))
     except (facts.Unreadable, OSError) as e:
         return _refusal(None, f"facts store unreadable ({e})")
     return directory, root, config, task_ref, store
@@ -294,9 +296,11 @@ def _pre_bash(data, root, config, task_ref, store):
         return started
     if _mixes_task_change(command, data["cwd"], root):
         return _refusal(task_ref, "one task per call")
-    snapshot = _snapshot(root, task_ref.record_path if task_ref else None)
+    legacy_ref = task_ref if task_ref and not task_ref.managed else None
+    snapshot = _snapshot(root, legacy_ref.record_path if legacy_ref else None)
     snapshot.update(root=str(root), task=task_ref.id if task_ref else None, facts_before=len(store),
-                    record_path=str(task_ref.record_path) if task_ref else None)
+                    record_path=str(legacy_ref.record_path) if legacy_ref else None,
+                    managed=bool(task_ref and task_ref.managed))
     _save(_pending_dir() / f"{data['tool_use_id']}.json", snapshot)
     return None
 
@@ -364,7 +368,7 @@ def post_file(data):
     if not isinstance(context, tuple):
         return 0
     directory, root, config, task_ref, _ = context
-    if task_ref is None:
+    if task_ref is None or task_ref.managed:
         return 0
     path, writer = _target(data), _writer(data)
     if _in_git_dir(path, root):
@@ -412,7 +416,7 @@ def post_bash(data):
     after = _snapshot(root, pending["record_path"])
     saved = _load(_tree_file(root))
     problems = []
-    if task:
+    if task and not pending.get("managed") and not (current and current.id == task and current.managed):
         changed, committed = _differing(pending["paths"], after["paths"]), []
         if after["head"] != pending["head"] and after["branch"] == pending["branch"]:
             diff = _git_required(root, "diff", "--name-only", "-z", pending["head"], after["head"])
@@ -430,7 +434,7 @@ def post_bash(data):
             _record_facts(data, "unattributed", task, saved["record"], pending["record"], False)
         problems = _record_facts(data, writer, task, pending["record"], after["record"], False)
     if (current.id if current else None) != task:
-        after = _snapshot(root, current.record_path if current else None)
+        after = _snapshot(root, current.record_path if current and not current.managed else None)
     after.update(task=current.id if current else None)
     _save(_tree_file(root), after)
     if problems:
