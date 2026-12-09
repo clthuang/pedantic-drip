@@ -258,15 +258,19 @@ def managed_section(path, task, live, spent):
         store = _catch_up(path, fallback_gaps)
     except (facts.Unreadable, OSError) as e:
         raise StoreUnreadable(str(e)) from e
+    has_inventory = bool(store) and store[0]["kind"] == "installed"
     usage = {member: _measured_use(member, store, fallback_gaps) for member in sorted(spent)}
     lines = []
     for label, members in (("Own", {task}), ("Live subtree", live), ("Spent", spent)):
         total = sum(usage[member]["total"] for member in members)
         cached = sum(usage[member]["cache_read"] for member in members)
-        status = "incomplete" if any(usage[member]["gaps"] for member in members) else "complete"
+        incomplete = not has_inventory or any(usage[member]["gaps"] for member in members)
+        status = "incomplete" if incomplete else "complete"
         lines.append(f"- {label} usage totals {total} known tokens and {cached} cache reads ({status}).")
     lines.extend(f"- Usage gap for {member} from {gap['from'] or 'unknown'} to {gap['to'] or 'now'} ({gap['reason']})."
                  for member, use in usage.items() for gap in use["gaps"])
+    if not has_inventory:
+        lines.append("- Usage is incomplete until the installation inventory is recorded.")
     return lines
 
 
@@ -285,18 +289,23 @@ def _section(task):
 
 def _replace_section(text, section, *, managed=False):
     lines = text.split("\n")
-    i = next((index for index, line in enumerate(lines)
-              if line == "## Token use" or (managed and line.startswith("## ") and line[3:].strip() == "Token use")),
-             None)
-    if i is None:
+    headings = (index for index, line in enumerate(lines)
+                if line == "## Token use" or (managed and line.startswith("## ") and line[3:].strip() == "Token use"))
+    first = next(headings, None)
+    if first is None:
         return text.rstrip("\n") + "\n\n## Token use\n" + "\n".join(section) + "\n"
-    j = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
+    if managed:
+        for duplicate in reversed(list(headings)):
+            next_heading = next((k for k in range(duplicate + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
+            # A final duplicate leaves the preceding section's closing newline in place.
+            lines[duplicate:next_heading] = [""] if next_heading == len(lines) else []
+    end = next((k for k in range(first + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
     trailing = 0  # the blank lines that end the section stay where they were
-    body = lines[i + 1:j]
+    body = lines[first + 1:end]
     while body and not body[-1].strip():
         body.pop()
         trailing += 1
-    return "\n".join(lines[:i + 1] + section + [""] * trailing + lines[j:])
+    return "\n".join(lines[:first + 1] + section + [""] * trailing + lines[end:])
 
 
 def write_record(task_ref):

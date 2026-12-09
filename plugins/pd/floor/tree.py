@@ -563,6 +563,10 @@ def _section_lines(text, heading):
             for line in block.partition("\n")[2].strip("\n").splitlines()]
 
 
+def _token_use_sections(text):
+    return [block.rstrip("\n") for block in _sections(text) if _heading(block) == "Token use"]
+
+
 def _record_changes(before, after):
     old, new = record.parse(before), record.parse(after)
     if new.status not in ("open", "done") or (new.status == "done" and old.status != "done"):
@@ -576,7 +580,7 @@ def _record_changes(before, after):
             first_added = next((line for line in proposed[len(history):] if line.strip()), None)
             if first_added is not None and record.ENTRY_LINE.fullmatch(first_added) is None:
                 raise facts.Unreadable("Decision log additions must begin a new entry")
-    if _section_lines(before, "Token use") != _section_lines(after, "Token use"):
+    if _token_use_sections(before) != _token_use_sections(after):
         raise facts.Unreadable("the managed writer owns Token use")
     if any(section in ("results", "log") for section, _ in new.malformed):
         raise facts.Unreadable("malformed result or decision log entry")
