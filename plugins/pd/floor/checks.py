@@ -10,7 +10,7 @@ import tree
 
 NO_TASK = "no task"
 CAP_PART = "cap: three failed rounds, no independent assessment since"
-CAP_ROUNDS = 3
+CAP_ROUNDS = tree.CAP_ROUNDS
 MERGE_KINDS = ("review", "qa", "security")
 PD_FLOOR = Path(__file__).resolve().parent / "pd-floor"
 
@@ -46,12 +46,8 @@ def _task_facts(task):
     return [(i, f) for i, f in enumerate(facts.read()) if f.get("task") == task]
 
 
-def _executors(task_facts):
-    return {f["agent"] for _, f in task_facts if f["kind"] == "edit" and f["agent"] != "unattributed"}
-
-
 def _independent(writer, task_facts):
-    return writer == "owner" or writer not in _executors(task_facts)
+    return tree.independent_writer(writer, (fact for _, fact in task_facts))
 
 
 def _counting_results(task_facts, check):
@@ -106,7 +102,10 @@ def _start(task_ref):
     try:
         if task_ref.managed:
             snapshot = tree.bound_tree(task_ref)
-            rec = record.parse(snapshot["nodes"][task_ref.id]["record"])
+            node = snapshot["nodes"][task_ref.id]
+            if cap := tree.pending_cap(node):
+                return _refuse(task_ref.id, tree.MANAGED_CAP_PART, cap["check"]), None
+            rec = record.parse(node["record"])
         else:
             rec = _read_record(task_ref.record_path)
     except (facts.Unreadable, record.Unreadable) as e:
@@ -167,6 +166,8 @@ def _dirty_checkout(task_id, state, check=None):
 def _managed_done(task_ref):
     task_id = task_ref.id
     prepared = tree.leaf_completion_input(task_ref)
+    if cap := tree.pending_cap(prepared.node):
+        return _refuse(task_id, tree.MANAGED_CAP_PART, cap["check"])
     rec = record.parse(prepared.node["record"])
     started = _start_verdict(task_id, rec)
     if not started.ok:
@@ -189,11 +190,12 @@ def _managed_done(task_ref):
                 return _refuse(task_id, "no independent result for the current clean commit", check.name)
         elif clean:
             code = _run_command(check.command, task_ref.root)
-            after = tree.leaf_completion_input(task_ref)
+            after, recorded = tree.record_command_round(task_ref, prepared, check, code)
             if after.dirty_paths:
                 return _dirty_checkout(task_id, after, check.name)
-            if after != prepared:
+            if not recorded:
                 return _refuse(task_id, "clean completion basis changed during the check", check.name)
+            prepared = after
             if code != 0:
                 return _refuse(task_id, f"exit {code}", check.name)
     if not clean:

@@ -15,6 +15,10 @@ ENROLLMENT_KEY = "pd.floorTaskTree"
 REGISTRY_NAME = "task-trees.json"
 REGISTRY_FORMAT = 1
 RECORD_VERSION_FIELD = "floor_record_version"
+CAP_ROUNDS = 3
+MANAGED_CAP_PART = "cap pending: a current freeze receipt is required"
+FREEZE_TRAILER = "Floor-Tree-Freeze"
+FULL_OID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 WRITER_SECTIONS = {"Results", "Decision log", "Token use"}
 REQUEST_FIELDS = {"revision", "operation", "source", "target", "reason"}
 OPERATION_FIELDS = {
@@ -67,6 +71,38 @@ def _nonnegative_int(value):
     return type(value) is int and value >= 0
 
 
+def _full_oid(value):
+    return isinstance(value, str) and FULL_OID.fullmatch(value) is not None
+
+
+def _validate_check_rounds(task, rounds):
+    pending = False
+    for check, state in rounds.items():
+        if not (isinstance(state, dict) and _nonnegative_int(state.get("round"))
+                and _nonnegative_int(state.get("consecutive_failures"))
+                and state["consecutive_failures"] <= min(state["round"], CAP_ROUNDS)
+                and "pending_cap" in state and isinstance(state.get("freeze_receipts"), list)):
+            raise ValueError(f"invalid check rounds for {task} {check}")
+        for receipt in state["freeze_receipts"]:
+            if not (isinstance(receipt, dict) and receipt.get("task") == task and receipt.get("check") == check
+                    and _full_oid(receipt.get("commit")) and _nonnegative_int(receipt.get("round"))
+                    and receipt["round"] <= state["round"] and _nonnegative_int(receipt.get("revision"))
+                    and receipt.get("issued_revision") == receipt["revision"] + 1
+                    and "consumed_revision" in receipt
+                    and (receipt["consumed_revision"] is None or _nonnegative_int(receipt["consumed_revision"]))):
+                raise ValueError(f"invalid freeze receipt for {task} {check}")
+        cap = state["pending_cap"]
+        if cap is None and state["consecutive_failures"] < CAP_ROUNDS:
+            continue
+        if not (not pending and isinstance(cap, dict) and cap.get("task") == task and cap.get("check") == check
+                and cap.get("round") == state["round"] and state["consecutive_failures"] == CAP_ROUNDS
+                and "freeze_commit" in cap and (cap["freeze_commit"] is None or any(
+                    item["commit"] == cap["freeze_commit"] and item["round"] == state["round"]
+                    and item["consumed_revision"] is None for item in state["freeze_receipts"]))):
+            raise ValueError(f"invalid pending cap for {task} {check}")
+        pending = True
+
+
 def _chain(nodes, task_id, link="parent"):
     chain = []
     seen = set()
@@ -94,6 +130,7 @@ def _validate_root(root_id, snapshot):
                 and isinstance(node.get("check_rounds"), dict)
                 and (node["completion"] is None or isinstance(node["completion"], dict))):
             raise ValueError(f"invalid node {task_id}")
+        _validate_check_rounds(task_id, node["check_rounds"])
         parent, replacement = node["parent"], node["replaced_by"]
         if task_id == root_id:
             if parent is not None or replacement is not None:
@@ -221,12 +258,14 @@ def _read_request(path):
     if not isinstance(operation, str) or operation not in OPERATION_FIELDS:
         raise facts.Unreadable(f"unknown tree operation {operation!r}")
     expected = REQUEST_FIELDS | OPERATION_FIELDS[operation]
-    if extra := request.keys() - expected:
+    if extra := request.keys() - expected - {"freeze_commit"}:
         raise facts.Unreadable(f"unexpected {operation} fields: {', '.join(sorted(extra))}")
     if missing := expected - request.keys():
         raise facts.Unreadable(f"missing {operation} fields: {', '.join(sorted(missing))}")
     if not _nonnegative_int(request["revision"]):
         raise facts.Unreadable("tree revision must be a nonnegative integer")
+    if "freeze_commit" in request and not _full_oid(request["freeze_commit"]):
+        raise facts.Unreadable("freeze_commit must be a full Git commit OID")
     text_fields = ("source", "target", "reason")
     if operation == "narrow":
         text_fields += ("deferred",)
@@ -318,12 +357,50 @@ def _version_record(node, old_text):
         node["record_version"] += 1
 
 
-def _apply_operation(root_id, snapshot, request):
+def _issued_receipt(node, commit):
+    return next((receipt for state in node["check_rounds"].values() for receipt in state["freeze_receipts"]
+                 if receipt["commit"] == commit), None)
+
+
+def _operation_freeze(task_ref, snapshot, request):
+    nodes = snapshot["nodes"]
+    source, target = request["source"], request["target"]
+    affected = {source, target}
+    if request["operation"] == "supersede" and nodes[source]["parent"] is not None:
+        affected.add(nodes[source]["parent"])
+        affected.update(task for task, node in nodes.items()
+                        if node["parent"] == source and node["replaced_by"] is None)
+    commit = request.get("freeze_commit")
+    receipt = _issued_receipt(nodes[source], commit) if commit else None
+    if receipt is not None and receipt["consumed_revision"] is not None:
+        raise facts.Unreadable("freeze receipt already consumed")
+    caps = [cap for task in sorted(affected) if (cap := pending_cap(nodes[task])) is not None]
+    if not caps:
+        if commit is not None:
+            raise facts.Unreadable("no pending cap for the supplied freeze receipt")
+        return None
+    if len(caps) != 1:
+        raise facts.Unreadable("operation affects competing pending caps")
+    cap = caps[0]
+    if cap["task"] != source:
+        raise facts.Unreadable(f"capped task must be the source ({cap['task']})")
+    if receipt is None or cap["freeze_commit"] != commit:
+        raise facts.Unreadable(f"{cap['check']}: {MANAGED_CAP_PART}")
+    if receipt["issued_revision"] != snapshot["revision"]:
+        raise facts.Unreadable("stale freeze revision")
+    _require_canonical_branch(task_ref)
+    if checkout_head(task_ref.root) != commit:
+        raise facts.Unreadable("stale freeze head")
+    return receipt
+
+
+def _apply_operation(root_id, snapshot, request, task_ref):
     nodes = snapshot["nodes"]
     source, target = request["source"], request["target"]
     for task_id in (source, target):
         if task_id not in nodes or nodes[task_id]["replaced_by"] is not None:
             raise facts.Unreadable(f"unknown or retired task {task_id}")
+    freeze = _operation_freeze(task_ref, snapshot, request)
     previous = {task_id: node["record"] for task_id, node in nodes.items()}
     operation = request["operation"]
     entries = [f"{operation} {source} -> {target}", request["reason"]]
@@ -381,6 +458,13 @@ def _apply_operation(root_id, snapshot, request):
         reopened = _reopen(nodes, target)
         if reopened:
             entries.append("Reopened " + ", ".join(reopened))
+        if freeze is not None:
+            state = nodes[source]["check_rounds"][freeze["check"]]
+            state["pending_cap"] = None
+            state["consecutive_failures"] = 0
+            freeze["consumed_revision"] = snapshot["revision"] + 1
+            entries.append(f"Freeze {freeze['commit']} for {source} check {freeze['check']} "
+                           f"round {freeze['round']} revision {freeze['revision']}")
     # The record parser reads the first line. Multiline user text continues the same entry.
     summary, continuation = [], []
     for part in entries:
@@ -393,7 +477,7 @@ def _apply_operation(root_id, snapshot, request):
     node["record"] = _append_entry(node["record"], log_kind, message)
     for task_id, old_text in previous.items():
         _version_record(nodes[task_id], old_text)
-    return refusal
+    return refusal, freeze
 
 
 def apply(directory, request_path):
@@ -419,11 +503,13 @@ def apply(directory, request_path):
             revision = snapshot["revision"]
             if request["revision"] != revision:
                 raise facts.Unreadable(f"stale tree revision {request['revision']}, current revision is {revision}")
-            refusal = _apply_operation(root_id, snapshot, request)
+            refusal, freeze = _apply_operation(root_id, snapshot, request, task_ref)
             snapshot["revision"] += 1
             _validate_root(root_id, snapshot)
             if facts.checkout(directory) != (root, branch) or facts.git_common_dir(root) != common:
                 raise facts.Unreadable("task binding changed before the tree operation could publish")
+            if freeze is not None and checkout_head(root) != freeze["commit"]:
+                raise facts.Unreadable("stale freeze head before publication")
             _publish(path, document)
             if refusal is not None:
                 raise facts.Unreadable(f"{refusal}. Recorded an escalation")
@@ -502,6 +588,7 @@ def prepare_record(task_ref, before, after, *, full_write):
     versions = node["record_version"], node["work_version"]
     if full_write and after == current:
         return versions, False
+    _require_uncapped(node)
     if before != current.encode("utf-8"):
         raise facts.Unreadable("stale record projection. Write the current projection first")
     canonical = _canonical_record(after, node["record_version"])
@@ -557,11 +644,16 @@ def clean_checkout_head(task_ref):
     return head if not dirty_paths else None
 
 
+def _require_canonical_branch(task_ref):
+    task = task_ref.id
+    canonical = f"floor/{task}" if "/" in task else f"workitem/{task}"
+    if task_ref.branch != canonical:
+        raise facts.Unreadable(f"requires canonical branch {canonical}")
+
+
 def _leaf_completion_input(task_ref, common, snapshot):
     task_id = task_ref.id
-    canonical = f"floor/{task_id}" if "/" in task_id else f"workitem/{task_id}"
-    if task_ref.branch != canonical:
-        raise facts.Unreadable(f"completion requires canonical branch {canonical}")
+    _require_canonical_branch(task_ref)
     nodes = snapshot["nodes"]
     if any(node["parent"] == task_id and node["replaced_by"] is None for node in nodes.values()):
         raise facts.Unreadable("live children require integration proof")
@@ -583,6 +675,7 @@ def complete_leaf(task_ref, expected):
         if current != expected or current.dirty_paths:
             raise facts.Unreadable("clean completion basis changed before publication")
         node = current.node
+        _require_uncapped(node)
         completion = node["completion"]
         work_version = node["work_version"]
         if completion is not None and (completion["commit"], completion["work_version"]) == (current.head, work_version):
@@ -600,6 +693,136 @@ def complete_leaf(task_ref, expected):
         _publish(path, document)
 
 
+def independent_writer(writer, evidence):
+    return writer == "owner" or all(fact["agent"] != writer for fact in evidence
+                                     if fact["kind"] == "edit" and fact["agent"] != "unattributed")
+
+
+def pending_cap(node):
+    return next((state["pending_cap"] for state in node["check_rounds"].values()
+                 if state["pending_cap"] is not None), None)
+
+
+def _require_uncapped(node):
+    if cap := pending_cap(node):
+        raise facts.Unreadable(f"{cap['check']}: {MANAGED_CAP_PART}")
+
+
+def _commit_tree(root, commit):
+    code, output = facts._git(root, "--no-replace-objects", "rev-parse", "--verify", f"{commit}^{{tree}}")
+    oid = output.strip()
+    if code != 0 or not _full_oid(oid):
+        raise facts.Unreadable(f"cannot read the tree of commit {commit}")
+    return oid
+
+
+def _validate_freeze_commit(root, commit, expected):
+    trailer_format = f"%(trailers:key={FREEZE_TRAILER},separator=%x00)"
+    code, output = facts._git(root, "--no-replace-objects", "show", "-s",
+                              f"--format=%P%x00%T%x00{trailer_format}", commit, "--")
+    fields = output.rstrip("\n").split("\0")
+    if code != 0 or len(fields) != 3:
+        raise facts.Unreadable(f"freeze commit requires one {FREEZE_TRAILER} trailer")
+    parents, tree_oid, trailer = fields
+    key, _, text = trailer.partition(":")
+    try:
+        payload = json.loads(text, object_pairs_hook=_unique_keys) if key == FREEZE_TRAILER else None
+    except (ValueError, RecursionError) as e:
+        raise facts.Unreadable(f"invalid {FREEZE_TRAILER} trailer ({e})") from e
+    if (payload != expected or not _nonnegative_int(payload["round"])
+            or not _nonnegative_int(payload["revision"])):
+        raise facts.Unreadable(f"{FREEZE_TRAILER} trailer must match the pending task, check, round and revision")
+    parent = parents.split()
+    if len(parent) != 1 or _commit_tree(root, parent[0]) != tree_oid:
+        raise facts.Unreadable(f"{FREEZE_TRAILER} commit must have one parent and an unchanged tree")
+    return parent[0]
+
+
+def _create_freeze_commit(task_ref, common, head, expected):
+    tree_oid = _commit_tree(task_ref.root, head)
+    message = f"{FREEZE_TRAILER}: {json.dumps(expected, separators=(',', ':'))}"
+    code, output = facts._git(task_ref.root, "--git-dir", common, "--no-replace-objects", "commit-tree",
+                              tree_oid, "-p", head, "-m", "Freeze Floor task for assessment", "-m", message)
+    commit = output.strip()
+    if code != 0 or not _full_oid(commit):
+        raise facts.Unreadable("could not create the empty freeze commit")
+    if _validate_freeze_commit(task_ref.root, commit, expected) != head:
+        raise facts.Unreadable("freeze commit has an unexpected parent")
+    _check_binding(task_ref, common, same_branch=True)
+    code, _ = facts._git(task_ref.root, "--git-dir", common, "update-ref", "--no-deref",
+                         f"refs/heads/{task_ref.branch}", commit, head)
+    if code != 0:
+        raise facts.Unreadable("could not advance the bound freeze head from its expected OID")
+    return commit
+
+
+def freeze(task_ref, check, *, commit=None, expected_task=None, expected_head=None, expected_revision=None):
+    common = facts.git_common_dir(task_ref.root)
+    with _locked_task(task_ref, common, same_branch=True) as (path, document, snapshot):
+        if commit is None and task_ref.id != expected_task:
+            raise facts.Unreadable(f"expected freeze task {expected_task}, bound task is {task_ref.id}")
+        _require_canonical_branch(task_ref)
+        node = snapshot["nodes"][task_ref.id]
+        cap = pending_cap(node)
+        if cap is None or cap["check"] != check:
+            raise facts.Unreadable(f"{check}: no pending cap for this check")
+        head = checkout_head(task_ref.root)
+        revision = snapshot["revision"]
+        details = {"task": cap["task"], "check": check, "round": cap["round"], "revision": revision}
+        issued = _issued_receipt(node, head) if cap["freeze_commit"] == head else None
+        if commit is None:
+            if expected_revision != revision:
+                raise facts.Unreadable(f"stale freeze revision, current revision is {revision}")
+            if not _full_oid(expected_head) or expected_head != head:
+                raise facts.Unreadable("stale freeze head, expected the full current OID")
+            if issued is not None and issued["issued_revision"] == revision:
+                raise facts.Unreadable("a current freeze receipt is already issued")
+            commit = _create_freeze_commit(task_ref, common, head, details)
+        else:
+            if not _full_oid(commit) or commit != head:
+                raise facts.Unreadable("freeze commit must be the full current bound head OID")
+            if issued is not None and issued["issued_revision"] == revision:
+                return issued
+            _validate_freeze_commit(task_ref.root, commit, details)
+        receipt = {**details, "commit": commit, "issued_revision": revision + 1, "consumed_revision": None}
+        node["check_rounds"][check]["freeze_receipts"].append(receipt)
+        cap["freeze_commit"] = commit
+        snapshot["revision"] += 1
+        _check_binding(task_ref, common, same_branch=True)
+        if checkout_head(task_ref.root) != commit:
+            raise facts.Unreadable("stale freeze head before registration")
+        _publish(path, document)
+        return receipt
+
+
+def _record_round(node, task, check, *, failed):
+    state = node["check_rounds"].setdefault(check, {
+        "round": 0, "consecutive_failures": 0, "pending_cap": None, "freeze_receipts": [],
+    })
+    state["round"] += 1
+    state["consecutive_failures"] = state["consecutive_failures"] + 1 if failed else 0
+    if state["consecutive_failures"] == CAP_ROUNDS:
+        state["pending_cap"] = {"task": task, "check": check, "round": state["round"], "freeze_commit": None}
+    return state["round"]
+
+
+def record_command_round(task_ref, expected, check, exit_code):
+    common = expected.repository
+    with _locked_task(task_ref, common, same_branch=True) as (path, document, snapshot):
+        current = _leaf_completion_input(task_ref, common, snapshot)
+        if current != expected or current.dirty_paths:
+            return current, False
+        node = current.node
+        _require_uncapped(node)
+        number = _record_round(node, task_ref.id, check.name, failed=exit_code != 0)
+        node["evidence"].append({"kind": "run", "task": task_ref.id, "check": check.name,
+                                 "command": check.command, "exit": exit_code, "commit": current.head,
+                                 "work_version": node["work_version"], "round": number})
+        snapshot["revision"] += 1
+        _publish(path, document)
+        return current, True
+
+
 def _already_observed(node, observation):
     return any(fact.get("observation") == observation for fact in node["evidence"])
 
@@ -615,6 +838,7 @@ def _record_update(snapshot, task_id, canonical, writer, session, *, observation
     before = node["record"]
     if before == canonical:
         return False
+    _require_uncapped(node)
     results, entries, reopened = _record_changes(before, canonical)
     if results and admitted_work_version is not None and node["work_version"] != admitted_work_version:
         raise ObservationInvalid("stale work version at result observation")
@@ -631,8 +855,15 @@ def _record_update(snapshot, task_id, canonical, writer, session, *, observation
                 "work_version": node["work_version"], "record_version": node["record_version"]}
     if observation is not None:
         observed["observation"] = observation
-    node["evidence"].extend({**observed, "what": "result", "check": result.check, "verdict": result.verdict,
-                             "note": result.note, "entry_kind": None} for result in results)
+    outcomes = [{**observed, "what": "result", "check": result.check, "verdict": result.verdict,
+                 "note": result.note, "entry_kind": None} for result in results]
+    if outcomes and independent_writer(writer, node["evidence"]):
+        required = {check.name for check in record.parse(canonical).checks if check.command is None}
+        for outcome in outcomes:
+            _require_uncapped(node)
+            if outcome["check"] in required:
+                outcome["round"] = _record_round(node, task_id, outcome["check"], failed=outcome["verdict"] == "fail")
+    node["evidence"].extend(outcomes)
     node["evidence"].extend({**observed, "what": "entry", "check": None, "verdict": None,
                              "entry_kind": entry.kind, "text": entry.text} for entry in entries)
     if observation is not None and not (results or entries):
