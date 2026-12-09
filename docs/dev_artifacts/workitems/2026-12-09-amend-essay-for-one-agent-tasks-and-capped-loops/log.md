@@ -214,3 +214,13 @@ Verdict: one roadmap warning. Commit: b65a8e93.
 ## 2026-12-09 15:54+08:00 note
 Replaced all five essay line citations in the active roadmap with stable section links and recorded the two settled hand-off cases. The targeted check resolved all five links to the correct current headings and found both hand-off provisions and both cited claims. The essay and proving test files match the full-QA commit `fd359a4` byte for byte. Verify and Finish both passed.
 Closes: review@2026-12-09 15:54+08:00#P6
+
+## 2026-12-09 16:08+08:00 review pr — Claude review
+Stage: production
+Verdict: one status note. Commit: 6357ad83.
+- P7 note docs/dev_artifacts/plans/2026-12-02-principle-driven-problem-solving-every.md:44 — The published roadmap says the task-tree item is in implementation while its tracked entry remains planned.
+[PR review](https://github.com/clthuang/pedantic-drip/pull/54#issuecomment-7544369393)
+
+## 2026-12-09 16:08+08:00 note
+Astra Max independently assessed the remaining note after three correction rounds. The implementation claim is true on the other branch at `b99929db`. The published artifact derives status from the files in its checkout. Applied the single proposed change and removed that sentence. The task-tree and Method dependencies still precede probes. Essay and test bytes still match the passed full-QA commit `fd359a4`; Verify and Finish passed.
+Closes: review@2026-12-09 16:08+08:00#P7
