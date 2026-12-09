@@ -161,6 +161,8 @@ def cmd_tree(args):
     init = actions.add_parser("init")
     init.add_argument("--max-depth", type=int, required=True)
     init.add_argument("--record", type=Path, required=True)
+    apply = actions.add_parser("apply")
+    apply.add_argument("file", type=Path)
     show = actions.add_parser("show")
     show.add_argument("--record", action="store_true")
     options = parser.parse_args(args)
@@ -169,6 +171,8 @@ def cmd_tree(args):
         tree.enable(Path.cwd())
     elif options.action == "init":
         tree.initialize(Path.cwd(), options.max_depth, options.record)
+    elif options.action == "apply":
+        tree.apply(Path.cwd(), options.file)
     else:
         ref = active_task_of_cwd(None)
         if ref is None or not ref.managed:
