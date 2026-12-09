@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 
 import pytest
 
@@ -256,3 +257,107 @@ def test_c53_usage_projection_respects_native_edits_pending_freeze_and_completio
     written = registry.read_bytes()
     assert _call(floor_cli, measured, "tokens", SIBLING) == published
     assert registry.read_bytes() == written and local_record.read_bytes() == draft
+
+
+def test_c54_native_record_cannot_add_an_empty_token_use_heading(repo, floor_cli, usage_tree, transcript,
+                                                                 hook, write_call):
+    _early_installation(repo)
+    usage_tree()
+    report = transcript().usage(ALPHA_BRANCH, 2, 3, 1, 7)
+    _register(hook, repo.path, report)
+    measured = _call(floor_cli, repo.path, "tokens", ALPHA_ID)
+    _verify_usage(measured, own=(6, 7, True), live=(6, 7, True), spent=(6, 7, True))
+    registry = repo.store_path.with_name("task-trees.json")
+    before = registry.read_bytes()
+    projection = _call(floor_cli, repo.path, "tree", "show", "--record")
+    path = repo.record_path(ALPHA_ID)
+    refreshed = write_call(path, projection, repo.path, agent_id="usage-reviewer")
+    assert refreshed.pre_exit == refreshed.post_exit == 0 and refreshed.ran
+    assert projection.count("\n## Token use\n") == 1
+    proposed = projection.replace("\n## Token use\n", "\n## Token use\n\n## Token use\n", 1)
+    assert proposed.count("\n## Token use\n") == 2
+    call = {"tool_name": "Write", "tool_input": {"file_path": str(path), "content": proposed},
+            "tool_use_id": "native-duplicate-usage-heading"}
+    code, error = hook("PreToolUse", call, cwd=repo.path, agent_id="usage-reviewer")
+    assert code == 2 and "owns Token use" in error, error
+    assert path.read_text() == projection and registry.read_bytes() == before
+
+
+def test_c54_managed_writer_normalizes_imported_duplicate_usage_sections(repo, floor_cli, usage_tree,
+                                                                        transcript, hook):
+    _early_installation(repo)
+    usage_tree()
+    registry = repo.store_path.with_name("task-trees.json")
+    document = json.loads(registry.read_text())
+    snapshot = document["roots"][ALPHA_ID]
+    node = snapshot["nodes"][ALPHA_ID]
+    prefix, heading, rest = node["record"].partition("\n## Token use\n")
+    assert heading and not rest.strip()
+    imported = (prefix.rstrip("\n") + "\n\n## Before measurements\nKeep the preceding body.\n\n"
+                "## Token use\n- Own usage totals 49 known tokens and 0 cache reads (complete).\n\n"
+                "## Between measurements\nKeep the middle body.\n\n"
+                "## Token use  \n- Spent usage totals 75 known tokens and 0 cache reads (complete).\n\n"
+                "## After measurements\nKeep the following body.\n")
+    node["record"] = imported
+    registry.write_text(json.dumps(document))
+    report = transcript().usage(ALPHA_BRANCH, 1, 2, 3, 7)
+    _register(hook, repo.path, report)
+    section = _call(floor_cli, repo.path, "tokens", ALPHA_ID)
+    _verify_usage(section, own=(6, 7, True), live=(6, 7, True), spent=(6, 7, True))
+    current = _show(floor_cli, repo.path)["nodes"][ALPHA_ID]
+    exported = _call(floor_cli, repo.path, "tree", "show", "--record")
+
+    def sections(text):
+        blocks = re.split(r"(?m)(?=^## )", text)
+        usage, surrounding = [], []
+        for block in blocks:
+            title = block.partition("\n")[0]
+            (usage if title.rstrip() == "## Token use" else surrounding).append(block)
+        return usage, surrounding
+
+    normalized, surrounding = sections(current["record"])
+    assert len(normalized) == 1 and section.strip() == normalized[0].partition("\n")[2].strip()
+    assert sections(exported)[0] == normalized
+    assert surrounding == sections(imported)[1]
+    assert current["prior_records"][-1] == imported and current["record_version"] == node["record_version"] + 1
+
+
+def test_c55_pre_inventory_read_keeps_session_start_as_the_inventory_event(repo, floor_cli, usage_tree, hook,
+                                                                          transcript):
+    checkouts = usage_tree()
+    assert not repo.store_path.exists()
+    for task in (ALPHA_ID, CHILD):
+        section = _call(floor_cli, checkouts[task], "tokens", task)
+        _verify_usage(section, own=(0, 0, False), live=(0, 0, False), spent=(0, 0, False))
+        assert "installation inventory" in section
+        assert not repo.store_path.exists()
+
+    report = transcript().usage(ALPHA_BRANCH, 0, 0, 0, 0).usage(f"floor/{CHILD}", 0, 0, 0, 0)
+    _register(hook, repo.path, report)
+    installed = _facts(repo)[0]
+    assert installed["kind"] == "installed" and installed["tasks"] == sorted([ALPHA_ID, CHILD, SIBLING])
+    for task in (ALPHA_ID, CHILD):
+        section = _call(floor_cli, checkouts[task], "tokens", task)
+        _verify_usage(section, own=(0, 0, False), live=(0, 0, False), spent=(0, 0, False))
+        assert f"Usage gap for {task} " in section and "(before installation)" in section
+        assert "installation inventory" not in section
+
+
+def test_c55_absent_inventory_preserves_known_measurements(repo, floor_cli, usage_tree, tmp_path):
+    checkouts = usage_tree()
+    assert not repo.store_path.exists()
+    # A retained measurement from a journal with no installation evidence.
+    point = {"kind": "point", "session": "older-fixture", "file": str(tmp_path / "older-fixture.jsonl"),
+             "ts": DEFAULT_TS, "from_byte": 0, "to_byte": 1, "seen": {}, "tasks": [ALPHA_ID, CHILD],
+             "counted": {ALPHA_ID: {"input": 2, "output": 1, "cache_creation": 5, "cache_read": 2,
+                                    "from": DEFAULT_TS, "to": DEFAULT_TS},
+                         CHILD: {"input": 1, "output": 3, "cache_creation": 1, "cache_read": 9,
+                                 "from": DEFAULT_TS, "to": DEFAULT_TS}}}
+    data = (json.dumps(point) + "\n").encode()
+    repo.store_path.write_bytes(data)
+    root = _call(floor_cli, repo.path, "tokens", ALPHA_ID)
+    child = _call(floor_cli, checkouts[CHILD], "tokens", CHILD)
+    _verify_usage(root, own=(8, 2, False), live=(13, 11, False), spent=(13, 11, False))
+    _verify_usage(child, own=(5, 9, False), live=(5, 9, False), spent=(5, 9, False))
+    assert "installation inventory" in root and "installation inventory" in child
+    assert repo.store_path.read_bytes() == data
