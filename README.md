@@ -13,7 +13,7 @@
 
 ## Installation
 
-pd needs Claude Code, git, Python 3, `jq` and `uv`; the Codex plugin is optional. [Installation](docs/user-guide/installation.md) lists what each is for, and how to update.
+pd needs Claude Code, git, Python 3.14 or newer as `python3` on Claude Code's `PATH`, `jq` and `uv`. The Codex plugin is optional. [Installation](docs/user-guide/installation.md) lists what each is for and how to update.
 
 In a Claude Code session (`#stable` follows releases):
 

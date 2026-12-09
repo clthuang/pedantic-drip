@@ -16,14 +16,16 @@ roadmap:
   - dropped: split-status-for-oversized-tasks
     reason: the method's recursion covers splitting, and emergence-trial-on-past-problems tests it (decision@2026-12-02 12:36+08:00)
   - workitem: workitems/2026-12-02-yolo-baseline-on-a-real-item
-  - planned: floor-checks-and-bounds-on-every-task
+  - workitem: workitems/2026-12-03-floor-checks-and-bounds-on-every-task
     after: [yolo-baseline-on-a-real-item]
-  - planned: amend-essay-for-one-agent-tasks-and-capped-loops
+  - workitem: workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
     after: [yolo-baseline-on-a-real-item]
   - workitem: workitems/2026-12-02-principles-method-for-every-task
     after: [floor-checks-and-bounds-on-every-task, amend-essay-for-one-agent-tasks-and-capped-loops]
   - planned: method-probes-gate-the-trial
-    after: [floor-checks-and-bounds-on-every-task, principles-method-for-every-task]
+    after: [floor-checks-and-bounds-on-every-task, principles-method-for-every-task, floor-checks-across-the-task-tree]
+  - planned: floor-checks-across-the-task-tree
+    after: [floor-checks-and-bounds-on-every-task]
   - planned: emergence-trial-on-past-problems
     after: [method-probes-gate-the-trial]
   - planned: retire-machinery-the-trial-makes-redundant
@@ -39,7 +41,7 @@ roadmap:
 
 ## Now
 
-1a is in four items (decisions@2026-12-03 04:15, 09:50 and 10:25+08:00 in `principles-method-for-every-task`'s log). Now: `floor-checks-and-bounds-on-every-task` (1a-i) runs its Criteria. Next: create `amend-essay-for-one-agent-tasks-and-capped-loops` (1a-essay); `principles-method-for-every-task` (1a-ii) revises its Criteria after both; `method-probes-gate-the-trial` (1a-iii) follows. The trial's picks are made and sealed (that item's log).
+The floor (1a-i) merged in PR #53 as `577de737`. The essay amendment passed Verify. The method item (1a-ii) resumes its outcome-level criteria after the essay lands, following the decision at 2026-12-03 10:25 +08:00 on its branch (`2c2dd160`). Method takes backlog 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions as input. The method and task-tree floor both precede the probes. The trial picks remain sealed.
 
 ## Links
 
@@ -79,7 +81,7 @@ roadmap:
 
   A script can see splits, escalations and combines, but not every other decision. The owner's blind audit samples for decisions that went unlogged.
 
-  Only the ceremony moves into the method as prose: which stages run, in what order, and which documents get written. This rests on the essay's best evidence: one defect class turned up seven times, "the gates caught all seven, and the written rule against it stopped none of them" (`docs/workflow-principles.md:416-421`).
+  Only the ceremony moves into the method as prose: which stages run, in what order, and which documents get written. This rests on the essay's best evidence: one defect class turned up seven times, "the gates caught all seven, and the written rule against it stopped none of them." [Principle 14](../../workflow-principles.md#14-lessons-become-checks-not-prose)
 - **Decision log** (decision-4@2026-12-02 15:00+08:00): every decision gets a one-line entry. A decision that changes structure, interfaces or dependencies gets a full record, with context, recommendation and what it supersedes.
 - **Calvin** runs on every cross-context handoff. It sits apart from the workflow's ceremony.
 - **Calvin's scope** (decision@2026-12-02 09:38+08:00 in `workitems/2026-12-02-agent-brief-carries-why-and-done/log.md`): "Every handed-over doc (Rec.)". Calvin runs on every document a brief points to, and on the briefs' fixed wording. It doesn't run on text written during a run.
@@ -118,7 +120,7 @@ roadmap:
   - **the control arm:** the same agents get no method, only the floor checks.
 - **Clean room, for every run.** Nothing of the solution reaches the agents:
   - **No solution history:** a history-free export of the commit before the change, with no git remote, no later commits and none of the change's records.
-  - **A clean profile:** no user-level CLAUDE.md, no hooks other than the floor checks and the bounds, and no cross-session memory.
+  - **A clean profile:** no user-level CLAUDE.md, no hooks other than the floor checks, the bounds and token measurement, and no cross-session memory.
   - **An unbiased author:** whoever writes the method hasn't read the trial problems' solutions.
   - **Root questions:** a question that reaches the root is answered only from the problem's original inputs (its request, PRD or RCA). Every such question is counted.
 - **Agents judge size by the method's sizing rules.** Agents aren't told the size. Each agent applies the rules, and records its size judgment and the stages it chose. A split after a failed independent check is allowed, and it is recorded and reported.
@@ -157,22 +159,20 @@ roadmap:
 
 **Order.**
 0. **yolo-baseline-on-a-real-item** runs one real work item, named by the owner, under today's pd with YOLO on, and records the baseline above.
-1. **1a, in four work items** (the owner's split, decision@2026-12-03 04:15+08:00, and the breakdowns at 1a-ii's two calvin caps, decision@2026-12-03 09:50+08:00 and decision@2026-12-03 10:25+08:00, all in `principles-method-for-every-task`'s log). Together they write what the trial needs, as an extension of `docs/workflow-principles.md`, and installed pd ships both. Each one's Design decides where its part lives.
+1. **1a, in several work items** (the owner's split, decision@2026-12-03 04:15+08:00, and the breakdown at 1a-ii's calvin cap, decision@2026-12-03 09:50+08:00, both in `principles-method-for-every-task`'s log; the breakdown at 1a-i's calvin cap, decision@2026-12-03 10:37+08:00 in 1a-i's log). Together they write what the trial needs, as an extension of `docs/workflow-principles.md`, and installed pd ships both. Each one's Design decides where its part lives.
    - **1a-i, floor-checks-and-bounds-on-every-task,** builds what a script can check. Its expectations run on fixture task records, each with a case that must be refused:
-     - **The task record:** the fields every task carries, which the checks, the method's probes and the trial read: its why, its DoD lines, its parent and status, its executor, its size judgment and the stages chosen, its check results (each with its round, the author of its cases and the agent that recorded its verdict), and its decision log, whose entries each carry a kind (decision, split, escalation, combine, assessment).
-     - **The floor checks, attached to tasks:** 1a builds the three mechanical checks in the floor ruling above, firing on any task instead of a phase exit, and ships them in installed pd. They replace today's phase-exit checks that enforce the floor; they don't run beside them. The trial's control arm runs them too.
+     - **The task record:** the fields every task carries, which the checks, the method's probes and the trial read. They are listed once, in 1a-i's Terms (`workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md`).
+     - **The floor checks, attached to tasks:** 1a builds the three mechanical checks in the floor ruling above, firing on any task instead of a phase exit, and ships them in installed pd. They run beside today's phase-exit checks until the retirement item classifies today's gates and removes the ones these replace, because nothing is removed before the trial (decision@2026-12-03 10:15+08:00 in 1a-i's log). The trial's control arm runs them too. Bash enforcement has the explicit Read, Refused and Left-out boundary in 1a-i's CommandReading contract. Inferring general Bash execution semantics is outside 1a-i: its directory classification uses one static physical walk, not a simulation of control flow or shell state. This narrowing follows the repeated caps, including capped@2026-12-04 17:32+08:00; it preserves the mechanical floor and makes its command-reading limitations explicit. The owner's plain-text choice at decision@2026-12-05 10:45+08:00 narrows Bash exemptions to CommandReading's fixed predicate on the entire original command. The owner's resolution of the subsequent calvin cap (decision@2026-12-05 11:53+08:00 in the item's log) signs off B3/B6's bounded promise: every recognised task-changing call requires plain text, even alone; putting a rich task change into a separate call is insufficient. CommandReading and D6 hold the definitions once, and B3/B6 incorporate the accepted boundary. For this recovery, the independent cap assessment and the owner's exact sign-off settle the document handoff; Task 16's executable proof and review, then fresh whole-branch Verify, judge implementation. This does not waive retained requirements, weaken the Verify blocker bar or change the general capped-loop rule. Richer exemptions remain outside this item.
      - **The decision log's minimum,** for the trial: where a task's decision log lives, and its one-line entry. 1b adds the full record.
-     - **A token budget for each task.** The budget and the depth cap are mechanical bounds that 1a builds beside the floor checks (`docs/workflow-principles.md:394-395`). A task that reaches either one stops and escalates. The clean room allows the floor checks and these bounds, and no other hooks.
-     - **The capped loop's stop** (decision@2026-12-03 00:55+08:00 in 1a's log): after a check's third failed round, no fourth round runs on the task.
-   - **1a-essay, amend-essay-for-one-agent-tasks-and-capped-loops,** amends the essay before the method is written, so the method extends settled ground:
-     - **Principle 1:** when one agent both plans and executes a task, the task's contract is the hand-off, and the DoD lines its parent wrote are its check's cases (decision-2@2026-12-03 10:25+08:00). The plan still reaches the executor as its own hand-off whenever they're different agents.
-     - **Principles 11 and 13:** after a check's third failed cycle, an assessment of the scope, the design and the approach runs first (the capped-loop rule); what reaches a human is the assessment and its outcome.
-   - **1a-ii, principles-method-for-every-task,** writes the method, after 1a-i's sign-off and 1a-essay. Its expectations are an independent section-by-section review, a search for pd references, and calvin. The method covers:
+     - **Token use measured for each task,** faithfully, by the checks themselves. No budget stops a task until there is data to set one (decision-3@2026-12-03 12:07+08:00). The clean room allows the floor checks, the bounds (the loop's stop, and the depth cap in 1a-tree) and token measurement, and no other hooks. Following capped@2026-12-04 21:22+08:00 in 1a-i's log, automatic recovery of failed report discovery is outside 1a-i. A discovery outage leaves a permanent observable gap while usable reports continue adding known usage. Later directory readability, absence or recreation does not establish historical completeness. Report-byte recovery remains supported. This roadmap-level narrowing preserves B1-B12 and is implemented through a new task's proof and review, followed by fresh whole-diff Verify; it does not waive the other modules' checks or close backlogged limitations.
+     - **The capped loop's stop** (decision@2026-12-03 00:55+08:00 in 1a's log): after a check's third failed round, no fourth round runs before an assessment.
+   - **1a-tree, floor-checks-across-the-task-tree,** after 1a-i, carries the floor across a task's children: child records and their parent, `split` and `combine` entries, the parent's check of its children's combined work, reopening up the tree, the cap on depth, and a parent's token use as the sum of its own and its children's (decision-3@2026-12-03 12:07+08:00). The cap on depth is a mechanical bound: a task that reaches it stops and escalates. It also takes the work topology (decision-4@2026-12-03 12:07+08:00): one store with one writer; a closed set of operations (revise, narrow, split down, split sideways under the parent, redesign an ancestor, supersede with the work kept); their invariants; and the freeze, a commit before anyone reacts to a cap.
+   - **1a-ii, principles-method-for-every-task,** writes the method. Its expectations are an independent section-by-section review, a search for pd references, and calvin. The method covers:
      - **The task contract:** the why, the measurable DoD, the principles and examples the task works from, and clarifying upward when any is missing.
-     - **Each stage's objective and check,** where the check is never written by the stage's executor (`docs/workflow-principles.md:197-199`).
-     - **Explicit sizing rules,** including a minimum depth for security and data-migration work (today's list: the secretary's depth rules). A task that fails is split, rather than its size being trusted to the agent's self-judgment. Whether the essay's "the plan still reaches the executor as its own hand-off" (`docs/workflow-principles.md:46-48`) still holds for a small change is part of 1a's delta, and the small test above passes either way.
+     - **Each stage's objective and check.** The stage's executor uses acceptance cases chosen independently. [Principle 7](../../workflow-principles.md#7-a-task-is-dispatchable-only-when-it-is-objectively-verifiable)
+     - **Explicit sizing rules,** including a minimum depth for security and data-migration work (today's list: the secretary's depth rules). A task that fails is split, rather than its size being trusted to the agent's self-judgment. The task contract carries the small-task hand-off when one agent plans and executes. When different agents fill those roles, the plan reaches the executor as a separate hand-off. [Principle 1](../../workflow-principles.md#1-every-stage-kills-a-named-class-of-unknown)
      - **When a task stops splitting,** and a cap on depth. Each split gets its own record (the owner's "ticket", decision@2026-12-01 21:19+08:00). The parent verifies and QAs its children's combined work, and pushes back when changes are needed (same decision).
-     - **When a capped loop doesn't pass** (decision@2026-12-03 00:55+08:00 in 1a's log). Calvin not passing after 3 rounds triggers a holistic review of the task's scope and a further breakdown. A review or QA agent not passing after 3 rounds triggers a holistic assessment of the scope, the design and the approach. Either replaces a fourth round or a sign-off past the cap.
+     - **When a capped loop doesn't pass** (decision@2026-12-03 00:55+08:00 in 1a's log). Calvin not passing after 3 rounds triggers a holistic review of the task's scope and a further breakdown. A review or QA agent not passing after 3 rounds triggers a holistic assessment of the scope, the design and the approach. Either replaces a fourth round or a sign-off past the cap. The assessor isn't the task's author, and it proposes one operation, which is applied without the owner: each resulting task's DoD proof and review cycle are the control (decision@2026-12-03 12:07+08:00). A second cap on the same task sends the assessment one level up, and each level may escalate one more, up to a full redesign (decision-2@2026-12-03 12:07+08:00). Which role runs at which event is the method's prose (decision-4@2026-12-03 12:07+08:00).
      - **The delta** beyond the 15 principles `docs/workflow-principles.md` already states, without restating them.
    - **1a-iii, method-probes-gate-the-trial,** builds a probe harness and runs its probes before the trial. Each probe gives a fresh agent only the method and a synthetic task in a toy repository, and a script reads the outcome. Its Criteria state what a probe run reports, and its Design fixes how a run is observed. Scripted stand-in runs prove the harness without a live agent. A probe failure sends the method back to 1a-ii. Its starting point is B1-B9 of commit 645ceab9 and calvin cycle 3's ledger on them.
 
@@ -303,8 +303,8 @@ A (user, verbatim): "One line each, full record if significant (Recommended)"
 ## 2026-12-02 15:00+08:00 review fable — independent reviewer
 Report: agent_sandbox/2026-12-02/fable-review-principle-driven/review.md (verdict: proceed with changes). The conductor checked its pd claims at file:line:
 - 13 of 16 backward moves were real defects (PRD:353);
-- the essay's seven-for-seven line (`docs/workflow-principles.md:416-421`);
-- the executor never chooses its own proof (`docs/workflow-principles.md:197-199`);
+- the essay's seven-for-seven line. [Principle 14](../../workflow-principles.md#14-lessons-become-checks-not-prose)
+- the executor never chooses its own proof. [Principle 7](../../workflow-principles.md#7-a-task-is-dispatchable-only-when-it-is-objectively-verifiable)
 - no README carries `mode: express`, and two carry `mode: small`;
 - the 25% bar could be met by removing about 3,484 lines of test files outside tests/ plus about 3,151 data-science lines, with no structure touched. The count is re-scoped to 14,071 workflow-only lines.
 
@@ -316,7 +316,7 @@ Its cited research was not re-fetched by the conductor.
   - a stage's check written by someone other than its executor;
   - explicit sizing rules, with splitting on failure;
   - a minimum depth for security and migration;
-  - a budget for each task;
+  - a budget for each task (superseded: token use is measured, not budgeted, decision-3@2026-12-03 12:07+08:00);
   - a depth cap;
   - retirement one piece at a time, with seeded defects;
   - evidence required for each unexercised piece;
@@ -411,3 +411,28 @@ YOLO baseline, final figures and the blind audit. This corrects note@2026-12-02 
 Q: the YOLO baseline's blind audit matched 0 of 10, so item 4's bar ("finds no more wrong than in the YOLO baseline") can't fail; what should item 4 have to beat?
 A (user, verbatim): "At least 7 of 10 match (Recommended)"
 Supersedes: the Why's autonomy line "finds no more wrong than in the YOLO baseline" (decision-3@2026-12-02 15:00+08:00).
+
+## 2026-12-03 12:07+08:00 decision
+Q: when a task's calvin, review or QA loop caps, an assessor proposes one change to the work topology. Who approves it before it's applied? (design draft, agent_sandbox/2026-12-03/work-topology-and-agent-deployment/design-draft.md)
+A (user, verbatim): "it shiould be autonomous. The control mechanism is the DoD proof and review cycle, so I sholdn't need to get involved."
+There's no approval step: a proposed operation is applied once the topology's invariants pass. 1b no longer decides at a cap; its one-way doors still go to the owner.
+
+## 2026-12-03 12:07+08:00 decision-2
+Q: what bounds a task that caps again after its breakdown? Both 1a items capped twice on 2026-12-03.
+A (user, verbatim): "as long as each level is free to escate one level, we have a route to total redesign when new evidence surfaced, then we can use escalate one level up."
+
+## 2026-12-03 12:07+08:00 decision-3
+Q: how should token limits relate when a task splits or a cap calls in an assessor?
+A (user, verbatim): "measure for now don't budget. we don't have enough data to set good budget, so make sure we log token spent for each task faithfully. and yes, you will need to add up child task token spend to the parent."
+Supersedes: "a budget for each task" under "Adopted without an owner question", and the token-budget bound in 1a-i (its signed-off B10 and B11 reopen).
+
+## 2026-12-03 12:07+08:00 decision-4
+Q: where does the topology-and-deployment design go?
+A (user, verbatim): "Into two existing items (Recommended)"
+The mechanical part (the store, the operations, the invariants, the freeze, and token roll-up) goes to `floor-checks-across-the-task-tree`. The agent part (which role runs at which event, the assessor's independence, escalating one level) goes to `principles-method-for-every-task` as method prose.
+
+
+## 2026-12-03 13:01+08:00 decision
+Q: today's pd has a token cap (`pd-stop-gate.sh` asks continue-or-stop past `workitem_token_budget`). Does "measure for now, don't budget" (decision-3@2026-12-03 12:07+08:00) mean turning it off?
+A (user, verbatim): "keep it but make it loose, something like 1/2 week of the corresponding Claude Code subscription weekly total allowance"
+The plan is Max 20x, whose weekly allowance isn't published in tokens. The proxy: this session counted 25.4M tokens by the gate's own formula (input, output and cache creation, over 45 transcripts, 2026-12-01 12:43Z to 2026-12-03 05:01Z). So `workitem_token_budget: 50000000` in `.claude/pd.local.md`, about two such sessions. It's recalibrated when /usage's weekly share for a measured window is known: the cap is then half the implied weekly total. Nothing was configured before, so the cap was off in this project.

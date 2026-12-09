@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""The CLI (contract: shape.md, CommandLine). Exit 0 on success, 1 on a refusal."""
+import json
+import os
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+FLOOR_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(FLOOR_DIR))
+
+import checks  # noqa: E402
+import facts  # noqa: E402
+import record  # noqa: E402
+import tokens  # noqa: E402
+
+SETTINGS_EVENTS = {
+    "SessionStart": "startup|resume|clear|compact",
+    "PreToolUse": "Write|Edit|NotebookEdit|Bash",
+    "PostToolUse": "Write|Edit|NotebookEdit|Bash",
+    "PostToolUseFailure": "Write|Edit|NotebookEdit|Bash",
+}
+
+
+class Refused(Exception):
+    pass
+
+
+def active_task_of_cwd(task_id):
+    """The task of cwd's tree; a given id must be it (a task's record is the copy on its own branch)."""
+    code = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if code.returncode != 0:
+        raise Refused("floor: no task: not a git work tree")
+    root = code.stdout.strip()
+    ref = facts.active_task(root, facts.active(root).artifacts_root)
+    if task_id is not None and (ref is None or ref.id != task_id):
+        raise Refused(f"floor: {task_id}: not this tree's task")
+    return ref
+
+
+def verdict_or_raise(verdict):
+    if not verdict.ok:
+        raise Refused(verdict.message)
+
+
+def cmd_done(args):
+    ref = active_task_of_cwd(args[0] if args else None)
+    verdict_or_raise(checks.done(ref))
+    print(f"floor: {ref.id}: done")
+
+
+def insert_in_section(text, heading, line):
+    """Puts `line` as the section's last line, before the blank lines that end it."""
+    lines = text.split("\n")
+    start = lines.index(f"## {heading}")
+    end = next((k for k in range(start + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
+    at = start + 1
+    for k in range(start + 1, end):
+        if lines[k].strip():
+            at = k + 1
+    lines.insert(at, line)
+    return "\n".join(lines)
+
+
+def owner_write(task_id, heading, line, fact):
+    """The owner's write: checked as a record write, then the line and a counting write fact."""
+    if os.environ.get("CLAUDECODE"):
+        raise Refused(f"floor: {task_id}: only the owner writes this; CLAUDECODE is set")
+    ref = active_task_of_cwd(task_id)
+    path = Path(ref.record_path)
+    try:
+        before = path.read_text()
+        after = insert_in_section(before, heading, line)
+    except (OSError, UnicodeError, ValueError) as e:
+        raise Refused(f"floor: {ref.id}: record unreadable ({e})")
+    verdict_or_raise(checks.record_write(ref, before, after, "owner"))
+    facts.write_text_atomically(path, after)
+    facts.append({"kind": "write", "task": ref.id, "writer": "owner", "counts": True, "verdict": None,
+                  "check": None, "entry_kind": None, **fact})
+
+
+def cmd_result(args):
+    task_id, check, verdict, *note = args
+    if verdict not in ("pass", "fail"):
+        raise Refused(f"floor: {task_id}: the verdict is pass|fail, not {verdict}")
+    line = f"- {check}: {verdict}" + (f" - {' '.join(note)}" if note else "")
+    owner_write(task_id, "Results", line, {"what": "result", "check": check, "verdict": verdict})
+
+
+def cmd_log(args):
+    task_id, kind, *text = args
+    now = datetime.now().astimezone()
+    offset = now.strftime("%z")
+    stamp = f"{now:%Y-%m-%d %H:%M}{offset[:3]}:{offset[3:]}"
+    owner_write(task_id, "Decision log", f"- {stamp} {kind}: {' '.join(text)}",
+                {"what": "entry", "entry_kind": kind})
+
+
+def cmd_tokens(args):
+    ref = active_task_of_cwd(args[0] if args else None)
+    if ref is None:
+        raise Refused("floor: no task")
+    try:
+        section = tokens.write_record(ref)
+    except tokens.RecordUnreadable as e:
+        print(e.section)
+        raise Refused(f"floor: {ref.id}: record unreadable; the section above was not written")
+    except tokens.StoreUnreadable as e:
+        raise Refused(f"floor: {ref.id}: facts store unreadable ({e})")
+    print(section)
+    if section.startswith("- total: unknown"):  # write_record wrote the gap; the readout failed
+        raise Refused(f"floor: {ref.id}: facts store unreadable")
+
+
+def cmd_settings(args):
+    guard = f"{args[0] if args else FLOOR_DIR}/floor-guard.sh"
+    # onFailure block: a PreToolUse hook that times out or can't start refuses the call
+    hooks = {event: [{"matcher": matcher, "hooks": [{"type": "command", "command": guard,
+                                                     **({"onFailure": "block"} if event == "PreToolUse" else {})}]}]
+             for event, matcher in SETTINGS_EVENTS.items()}
+    print(json.dumps({"hooks": hooks}, indent=2))
+
+
+COMMANDS = {"done": cmd_done, "result": cmd_result, "log": cmd_log, "tokens": cmd_tokens, "settings": cmd_settings}
+
+
+def main(argv):
+    if not argv or argv[0] not in COMMANDS:
+        print("usage: pd-floor done|result|log|tokens|settings ...", file=sys.stderr)
+        return 1
+    try:
+        COMMANDS[argv[0]](argv[1:])
+    except Refused as e:
+        print(e, file=sys.stderr)
+        return 1
+    except (facts.Unreadable, record.Unreadable, OSError, ValueError) as e:
+        print(f"floor: unreadable: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

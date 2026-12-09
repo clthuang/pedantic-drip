@@ -11,9 +11,11 @@ source-workitem: thin-pd (docs/dev_artifacts/plans/2026-10-14-thin-pd-native-des
 |-------------|-------|
 | Claude Code | latest |
 | git | any |
-| Python 3 | pd's scripts use only the standard library, except `pd-html.py` |
+| Python 3.14 or newer | `python3` on the `PATH` used to launch Claude Code |
 | uv | runs `pd-html.py` (Markdown to HTML) with its one dependency |
 | jq | `pd-session-start.sh` reads its input and writes its output with jq; without it, the hook gives Claude nothing |
+
+Run `python3 --version` in the shell you use to launch Claude Code. The Floor hook uses Python to find the target file's project before each `Write`, `Edit` or `NotebookEdit`. If the guard cannot start, Claude Code blocks those calls even in projects with Floor disabled.
 
 ### Optional
 
