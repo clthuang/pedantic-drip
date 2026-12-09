@@ -1,5 +1,5 @@
 ---
-from_shape: c97408c212864627f04c62a24ff03463d5da4f2f
+from_shape: 5464d80f783a8a499d3a9c549e56550ee571b3f6
 ---
 # Plan: Apply Floor checks across the task tree
 
@@ -87,14 +87,15 @@ flowchart LR
 
 #### Task 5: Require one issued freeze before a capped task changes
 - contract: shape.md ## Design, Freeze and Tree CLI
-- files: plugins/pd/floor/tree.py, plugins/pd/floor/checks.py, plugins/pd/floor/pd-floor, plugins/pd/floor/tests/test_floor_tree_freeze.py
+- files: plugins/pd/floor/tree.py, plugins/pd/floor/checks.py, plugins/pd/floor/pd-floor, plugins/pd/floor/tests/test_floor_tree_freeze.py, plugins/pd/floor/tests/test_floor_tree_done.py
 - uses: plugins/pd/floor/guard.py, plugins/pd/floor/record.py, plugins/pd/floor/tree.py, plugins/pd/floor/tests/conftest.py
 - command: `uv run --project plugins/pd pytest -q plugins/pd/floor/tests/test_floor_tree_freeze.py --junitxml=agent_sandbox/junit/tree-freeze.xml`
 - junit: agent_sandbox/junit/tree-freeze.xml
 - test cases:
-  - C15 [B5] (fixture: failing command and independently observed commandless failures): in both variants check public state after two failed rounds and again immediately after the third, before any fourth attempt. The cap first appears on the third failure. A fourth attempt cannot execute the check or publish another result. Refuse ordinary changes and unregistered commits with the cap pending. A free-form assessment entry has no release effect.
+  - C15 [B5] (fixture: failing command and independently observed commandless failures): in both variants check public state after two failed rounds and again immediately after the third, before any fourth attempt. The cap first appears on the third failure. A fourth attempt cannot execute the check or publish another result. Refuse ordinary changes and unregistered commits with the cap pending. A free-form assessment entry has no release effect. Re-run C35 with the same first failure and verify its new audit records only the first command failure and leaves completion open.
   - C16 [B5] (fixture: clean managed branch, fake: assessor callback recording its input): read the pending cap, commit the exact empty freeze, register it, then give the receipt to the fake assessor. Apply the single proposed allowed operation and check the receipt's task, check, round and revision and matching entry. Retry at the newly read tree revision with the consumed receipt. Require a receipt-specific refusal and unchanged accepted state.
   - C17 [B3, B5] (fixture: capped task and valid sibling): refuse a normal commit, a wrong check or revision, and a receipt whose bound head or tree revision changed. A request affecting a capped node from a different source cannot consume its cap. Preserve topology and the pending cap.
+  - C36 [B5, B12] (fixture: installed or standalone Floor, a capped task with staged and unstaged work, and a registry writer that can fail once): confirm the Bash hook refuses ordinary commits while the cap is pending and admits the self-checking `pd-floor` command. A wrong head or revision changes neither the branch nor the registry. With current values the command creates one single-parent commit with the same tree and issues its receipt. Staged and unstaged source stay byte-for-byte unchanged. If registry publication fails after Git advances, leave the cap pending and register the exact new empty commit through the existing form.
 
 ### Wave 6
 
