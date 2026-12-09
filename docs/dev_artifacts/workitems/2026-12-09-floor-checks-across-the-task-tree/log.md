@@ -227,3 +227,6 @@ In-place execution and independent merge in the permitted checkout. No native wo
   runs: `46f17644` to `4026830c`, six assertion failures to six passes. `053e14ea` to `aeaf0d7e`, ten new assertion failures to 16 passes, with the same supplementary test blob and the six earlier controls. At the reviewed head, 40 legacy tests passed. Independent merge `c7757699` passed all 76 cases from Tasks 1–4 with zero failures, errors, missing cases or skips. Receipts: `tree-store-post-4.xml`, `tree-structure-post-4.xml`, `tree-bindings-post-4.xml` and `tree-done-post-4.xml`.
 Agents: 2 (one executor and one independent merger)
 Tokens: unknown (no workflow journal)
+
+## 2026-12-09 16:55+08:00 note
+The cap's start check covers ordinary Git commits. C36 proves the cap can proceed through the installed and standalone self-checking CLI with the same atomic registry rule and exact receipt. The creation form keeps the admitted branch and revision explicit, preserves the index and worktree, and uses the existing registration form when Git advances before a registry write fails. Wave 5 also supplements C35's snapshot assertion to verify that the newly required failed-round audit leaves completion open, records the first failure and runs no later check. The archived Task 4 proof stays at its original pin.
