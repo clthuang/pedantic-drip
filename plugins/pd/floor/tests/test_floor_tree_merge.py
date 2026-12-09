@@ -282,11 +282,27 @@ def test_c23_github_merge_requires_named_root_and_current_expected_head(repo, ho
     result = bash_call(command, base)
     assert result.pre_exit == result.exit == result.post_exit == 0 and result.ran, result.pre_stderr + result.post_stderr
     expected = f"pr merge {ALPHA_BRANCH} --match-head-commit {proved}\n"
-    assert called.read_text() == expected
-    repo.git("commit", "--allow-empty", "-qm", "Advance fixture root without proof", cwd=repo.path)
-    code, error = _admit(hook, base, command, "stale-github-proof")
-    assert code == 2 and ALPHA_ID in error, error
     assert called.read_text() == expected and _head(repo, base) == base_head
+
+
+def test_c23_github_merge_refuses_a_stale_checked_child_at_the_same_root_head(repo, home, floor_cli, completed_tree,
+                                                                            fake_gh, hook):
+    checkouts = completed_tree(children=True)
+    proved = _head(repo, repo.path)
+    base = repo.worktree("main")
+    before = _snapshot(floor_cli, repo.path)
+    assert before["nodes"][ALPHA_ID]["completion"]["commit"] == proved
+    child = checkouts[LEFT]
+    original_child = _head(repo, child)
+    repo.git("commit", "--allow-empty", "-qm", "Advance the checked fixture child", cwd=child)
+    assert _head(repo, child) != original_child
+    assert _head(repo, repo.path) == proved and _snapshot(floor_cli, repo.path) == before
+
+    command = f"gh pr merge {ALPHA_BRANCH} --match-head-commit {proved}"
+    code, error = _admit(hook, base, command, "stale-github-descendant")
+    assert code == 2 and ALPHA_ID in error and LEFT in error and "canonical head" in error, error
+    assert not (home.path / "gh-ran").exists()
+    assert _snapshot(floor_cli, repo.path) == before
 
 
 def test_c23_completed_root_without_security_refuses_github_merge(repo, home, floor_cli, completed_tree, fake_gh, hook):
@@ -304,17 +320,20 @@ def test_c47_local_merge_requires_one_operand_and_its_own_original_object_global
     proved = _head(repo, repo.path)
     base = repo.worktree("main")
     base_before = _head(repo, base)
+    git = f"git -C ../{base.name}"
+    merge = f"{git} --no-replace-objects merge --ff-only"
     unapproved = {
-        "missing-global": f"git merge {proved}",
-        "misplaced-global": f"git merge --no-replace-objects {proved}",
-        "global-on-status": f"git --no-replace-objects status && git merge {proved}",
-        "additional-oid": _local(f"{proved} {proved}"),
-        "additional-base-name": _local(f"{proved} main"),
+        "zero-operands": merge,
+        "missing-global": f"{git} merge {proved}",
+        "misplaced-global": f"{git} merge --no-replace-objects {proved}",
+        "global-on-status": f"git --no-replace-objects status && {git} merge {proved}",
+        "additional-oid": f"{merge} {proved} {proved}",
+        "additional-base-name": f"{merge} {proved} main",
     }
     for label, command in unapproved.items():
-        code, error = _admit(hook, base, command, label)
+        code, error = _admit(hook, repo.path, command, label)
         assert code == 2, (label, error)
-    code, error = _admit(hook, base, _local(proved), "original-object-local-merge")
+    code, error = _admit(hook, repo.path, f"{merge} {proved}", "original-object-local-merge")
     assert code == 0, error
     assert _head(repo, base) == base_before
 
@@ -322,6 +341,7 @@ def test_c47_local_merge_requires_one_operand_and_its_own_original_object_global
 def test_c48_linked_destination_uses_its_own_configured_base(repo, completed_tree, hook):
     completed_tree()
     proved = _head(repo, repo.path)
+    repo.git("branch", "release", "main")
     destination = repo.worktree("release")
     assembly = repo.worktree("main")
     (destination / ".claude/pd.local.md").write_text("---\nfloor_checks: on\nbase_branch: release\n---\n")
