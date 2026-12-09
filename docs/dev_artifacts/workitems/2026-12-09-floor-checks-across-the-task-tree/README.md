@@ -3,7 +3,7 @@ id: 2026-12-09-floor-checks-across-the-task-tree
 type: workitem
 title: Apply Floor checks across the task tree
 status: active
-phase: specify
+phase: design
 mode: standard
 stage: production
 risk: security
@@ -15,7 +15,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-The final Criteria record the received review findings and source-grounded corrections. Owner sign-off on B1–B12 is needed before Design.
+B1–B12 signed off. Pin the tree writer, worktree-to-task binding, and the proof and accounting contracts in Design.
 
 ## Links
 
