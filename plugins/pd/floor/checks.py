@@ -310,7 +310,7 @@ def _local_merge_candidate(candidate, repository, base, enrolled, roots):
         return verdict
 
     task = facts.branch_task_id(operands[0]) if operands else None
-    if not set(candidate.global_options) <= shell.SAFE_GIT_GLOBALS | {"-C"}:
+    if not set(candidate.global_options) <= shell.MERGE_LOCATION_GIT_GLOBALS:
         return _refuse(task, "merge: cannot identify the worktree with these Git globals")
     destination, branch = facts.checkout(candidate.directory)
     if branch != facts.active(destination).base:

@@ -226,6 +226,8 @@ def _git(words):
 
 
 SAFE_GIT_GLOBALS = {"--no-pager", "-P", "--no-optional-locks", "--no-replace-objects", "--literal-pathspecs"}
+MERGE_LOCATION_GIT_GLOBALS = SAFE_GIT_GLOBALS | {"-C", "-p", "--paginate"}
+MERGE_DIRECTORY_PART = "merge: use a separate Bash call from the intended directory"
 
 
 def _safe_git_globals(words):
@@ -328,9 +330,16 @@ def _gh_pr_args(words):
     repo_flag = False
     while i < len(args):
         a = args[i]
+        if a == "--":
+            rest.extend(args[i:])
+            break
         if a in ("-R", "--repo") or a.startswith("--repo="):
             repo_flag = True
             i += 1 if "=" in a else 2
+            continue
+        if a in GH_VALUE_FLAGS and i + 1 < len(args):
+            rest.extend(args[i:i + 2])
+            i += 2
             continue
         rest.append(a)
         i += 1
@@ -344,16 +353,18 @@ def _gh_merge(words, cwd):
         return None
     if repo_flag:
         return Refused("merge: another repository")
+    if cwd is None:
+        return Refused(MERGE_DIRECTORY_PART)
     tail, positional, expected_heads, i = rest[2:], [], [], 0
-    options = True
     while i < len(tail):
         word = tail[i]
         if word == "--":
-            options = False
-        if options and word.startswith("--match-head-commit="):
+            positional.extend(tail[i + 1:])
+            break
+        if word.startswith("--match-head-commit="):
             expected_heads.append(word.partition("=")[2])
         if word in GH_VALUE_FLAGS:
-            if options and word == "--match-head-commit" and i + 1 < len(tail):
+            if word == "--match-head-commit" and i + 1 < len(tail):
                 expected_heads.append(tail[i + 1])
             i += 1
         elif not word.startswith("-"):
@@ -372,13 +383,20 @@ def _git_merge(words, cwd, repository):
     subcommand = _git(words)
     if subcommand is None or subcommand[0] != "merge":
         return None
-    where, rest, global_options = str(cwd), words[1:], []
+    where = str(cwd) if cwd is not None else None
+    rest, global_options = words[1:], []
     while rest and rest[0].startswith("-"):
         option = rest[0]
         global_options.append(option)
         if option == "-C":
-            where = os.path.join(where, rest[1])
+            path = rest[1]
+            if where is not None:
+                where = os.path.join(where, path)
+            elif os.path.isabs(path):
+                where = path
         rest = rest[2:] if option in GIT_VALUE_GLOBALS else rest[1:]
+    if where is None:
+        return Refused(MERGE_DIRECTORY_PART)
     if repository is not None:
         try:
             effective = Path(facts.git_common_dir(where)).resolve(strict=True)
@@ -539,11 +557,15 @@ def merge_candidates(command, cwd, *, repository=None):
     if _xargs_merges(joined(command)):
         return Refused("merge: unreadable form")
     candidates = []
+    directory = cwd
     for words, _ in top or []:
-        found_gh = _gh_merge(words, cwd) if _named(words[0]) == "gh" else None
+        # The command reader does not retain the shell conditions under which a directory change runs.
+        if words[0] in ("cd", "pushd", "popd", "eval", "source", "."):
+            directory = None
+        found_gh = _gh_merge(words, directory) if _named(words[0]) == "gh" else None
         if isinstance(found_gh, Refused):
             return found_gh
-        found_git = _git_merge(words, cwd, repository) if _named(words[0]) == "git" else None
+        found_git = _git_merge(words, directory, repository) if _named(words[0]) == "git" else None
         if isinstance(found_git, Refused):
             return found_git
         if found_gh is not None:

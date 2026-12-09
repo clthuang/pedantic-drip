@@ -365,14 +365,13 @@ def _pre_bash(data, root, config, task_ref, store):
     found = shell.merge_candidates(command, data["cwd"], repository=root)
     if isinstance(found, shell.Refused):
         return _refusal(task_ref, found.part)
-    approved_merge = False
+    approved_merge = bool(found)
     for candidate in found:
         verdict = checks.merge_candidate(candidate, root, config.base)
         if verdict is None:
-            continue
-        if not verdict.ok:
+            approved_merge = False
+        elif not verdict.ok:
             return verdict
-        approved_merge = True
     started = checks.start(task_ref)
     approved_merge = approved_merge and shell.merges_only(command)  # an approved merge needs no task on base
     if not started.ok and not approved_merge and not shell.read_only(command):
