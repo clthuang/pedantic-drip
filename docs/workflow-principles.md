@@ -50,9 +50,9 @@ When different agents plan and execute, the executor receives the plan as a sepa
 
 When the same agent plans and executes, the task contract carries the hand-off. The parent writes
 the acceptance cases in the definition of done. The executor turns those cases into test code that
-preserves their meaning, and the independent check under principle 7 gives the verdict. A missing
-acceptance case pauses dispatch until the parent supplies it. Only then can the executor accept
-the hand-off.
+preserves their meaning under principle 7. The independent verification in principle 10 gives the
+verdict. A missing acceptance case pauses dispatch until the parent supplies it. Only then can the
+executor accept the hand-off.
 
 ### 2. Entry depth matches the uncertainty that arrived
 
@@ -337,24 +337,25 @@ five review rounds per work item used to eat large parts of the context and the 
 gets a budget, and the budget depends on what can judge the result:
 
 - **Before code: up to three cycles of review and revision.** In the criteria, the contracts and
-  the test cases there is nothing to run, and a reviewer is the only judge. Calvin is a clarity
-  check for ambiguities, hidden assumptions and missing decisions in the criteria. These stages carry
+  the test cases there is nothing to run, and a reviewer is the only judge. A clarity check asks
+  about ambiguities, hidden assumptions and missing decisions in the criteria. These stages carry
   the most uncertainty, so they get up to three cycles. A re-review is not a fresh review: it checks
   only the earlier findings and the edit that answered them, and the loop ends at the first pass
-  that raises no blocker. A third Calvin or review cycle with a blocker stops the loop for
+  that raises no blocker. A third clarity check or review cycle with a blocker stops the loop for
   assessment.
 - **After code: one review, then fixes judged by the checks.** Once code exists, a fix can be judged
   without an opinion. The change gets one review pass, and its fixes get up to three cycles, each
   judged by running the checks again, never by asking the reviewer again. A third fix cycle
   followed by a failed check stops the loop for assessment.
 - **Independent assessment at the cap.** The conductor, the agent coordinating the work item,
-  calls an assessor who did not author the work that failed the check. At a Calvin cap, the
+  calls an assessor who did not author the work that failed the check. When a clarity check caps, the
   assessor examines the task's scope and proposes one permitted breakdown when the task has
   separable responsibilities. At a pre-code review cap or a post-code review or QA cap, the
   assessor examines scope, design and approach. When the assessor proposes a permitted operation,
   the workflow applies that one operation autonomously once its invariants pass. The cap record
   holds the assessment, its outcome, what was deferred, what follows up, what was decided and
   what was assumed. A failed invariant keeps the work stopped and is named in the outcome.
+  An assessment that finds no permitted operation records that outcome and leaves the task stopped.
   The resulting work has its own independent proof and review.
 - **Assessment after a repeat cap.** When a task with a parent reaches another cap under the same
   record after the first assessment's operation was applied, the agent acting for the parent task
@@ -364,7 +365,8 @@ gets a budget, and the budget depends on what can judge the result:
   commissions an independent assessment for a full redesign and gives the assessor that root's
   prior cap record. If that assessment proposes a permitted operation and its invariants pass,
   the workflow applies exactly that one operation. At any cap, a decision reserved for the owner
-  follows principle 13.
+  follows principle 13. Each assessment and the resulting work count against the same budget
+  under principle 13. Once the budget is spent, the run ends.
 - **Findings no check covers: the fix brings its own check.** Running the checks again only judges
   what the checks already test. Some findings are about what no check tests yet: a criterion that
   proves nothing, a contract with the wrong error, a missing case. The suite is green before such a
@@ -409,10 +411,10 @@ is an acceptable outcome; a confident guess recorded as a decision is not.
 
 Autonomy changes how much gets asked, never whether an unresolvable thing may be invented. A merge
 conflict and a criterion nobody can state as an observable outcome are irreducible stops. A capped
-check stops for the assessment in principle 11. The project's one-way-door rule defines which
-hard-to-reverse decisions the owner reserves. When the assessment raises a decision reserved for
-the owner under the one-way-door rule, the conductor sends the assessment and its outcome to the
-owner and waits for the owner's decision before the workflow acts on it.
+check stops for the assessment in principle 11. The project's stated constraints identify the
+decisions reserved for the owner, including which hard-to-reverse choices need their approval.
+When the assessment raises a reserved decision, the conductor sends the assessment and its outcome
+to the owner and waits for the owner's decision before the workflow acts on it.
 
 Autonomy also needs a budget it cannot argue with:
 
