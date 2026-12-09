@@ -312,3 +312,14 @@ Tokens: unknown (no workflow journal)
 ## 2026-12-09 21:20+08:00 review Task 7 merge contract scoped — Astra Max
 Stage: production
 Verdict: approved (0 blockers). Base source: `6ce38926`. The new managed local base path requires the same original-object view used to certify the commit. The Git global is already recognized at `plugins/pd/floor/shell.py:220`. C22 and C47 cover the exact operand and its flag on one invocation. C48 verifies the destination worktree's own configured base.
+
+## 2026-12-09 21:42+08:00 review task-7 source — Astra Max
+Stage: production
+Verdict: changes requested (3 blockers, 1 warning). Commit: 0bebcd7f. Corrected tests-only `ed241168` recorded 12 intended assertions and ten C21 controls. The same test bytes passed all 22 cases. Tasks 1–6, 716 legacy cases and six copied standalone cases passed. The first saved run had two C48 fixture setup assertions that the corrected run replaced.
+- R1 blocker plugins/pd/floor/shell.py:542 — Determine each invocation's effective destination or refuse when the initial working directory no longer determines it.
+- R2 blocker plugins/pd/floor/guard.py:368 — Each merge must earn the no-task exemption. An ordinary assembly has its own start requirement.
+- R3 blocker plugins/pd/floor/checks.py:313 — Preserve normal non-base assembly with destination-neutral pagination and a valid start.
+- R4 warning plugins/pd/floor/shell.py:349 — Count all arguments following the GitHub option terminator as positional.
+
+## 2026-12-09 21:42+08:00 note
+C49 to C52 cover the cited admission behavior within B7 and B10. They use the existing Task 7 files, ordinary Git refs and the existing fake GitHub CLI.
