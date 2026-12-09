@@ -145,3 +145,10 @@ Fixed: R1 by e3407d97 — `test_c6_cap_assessment_waits_for_an_owner_reserved_de
 Closes: review@2026-12-09 13:56+08:00#R1
 
 ## 2026-12-09 14:29+08:00 phase verify -> finish
+
+## 2026-12-09 14:30+08:00 metrics
+Mode: small. Tokens: unknown (no gate state)
+Budget: workitem_token_budget=unset
+
+## 2026-12-09 14:30+08:00 replan
+Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — the order still holds. The verified essay amendment clears the Method dependency on merge. Task-tree Floor proceeds in parallel and both items still precede the probes.

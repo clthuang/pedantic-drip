@@ -2,11 +2,10 @@
 id: 2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 type: workitem
 title: Amend the essay for one-agent tasks and capped loops
-status: active
+status: done
 phase: finish
 mode: small
 stage: production
-branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 ---
 # Amend the essay for one-agent tasks and capped loops
 
@@ -14,7 +13,7 @@ branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 
 ## Now
 
-All seven essay cases and the full QA battery passed. Record the retrospective and close out the work item.
+Done.
 
 ## Links
 

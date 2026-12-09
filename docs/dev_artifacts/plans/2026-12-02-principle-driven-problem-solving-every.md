@@ -41,7 +41,7 @@ roadmap:
 
 ## Now
 
-The floor (1a-i) merged in PR #53 as `577de737`. Start the essay amendment and the task-tree floor in parallel. The method item (1a-ii) resumes its outcome-level criteria after the essay amendment (decision@2026-12-03 10:25+08:00 on its branch, `2c2dd160`). Its capped-loop rule takes backlog 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions as input. The probe work follows the method and task-tree floor. The trial's picks are made and sealed (that item's log).
+The floor (1a-i) merged in PR #53 as `577de737`. The essay amendment passed Verify. The method item (1a-ii) resumes its outcome-level criteria after the essay lands, following the decision at 2026-12-03 10:25 +08:00 on its branch (`2c2dd160`). Task-tree Floor is in implementation in parallel. Method takes backlog 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions as input. The method and task-tree floor both precede the probes. The trial picks remain sealed.
 
 ## Links
 
