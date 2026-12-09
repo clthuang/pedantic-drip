@@ -585,7 +585,7 @@ def test_c31_malformed_pending_receipt_is_retained_without_dispatch(repo, tmp_pa
     assert code == 2 and "pending observation unreadable" in error and damaged_field in error, error
 
 
-def test_verify_q1_terminal_repo_lookup_preserves_queued_observation(repo, tmp_path, make_record, floor_cli, hook):
+def _terminal_repo_lookup_recovery(repo, tmp_path, make_record, floor_cli, hook, *, success):
     _tree(repo, tmp_path, make_record, floor_cli, {LEFT: make_record(), RIGHT: make_record()})
     before = _show(floor_cli, repo.path)
     source = repo.path / "a.py"
@@ -601,19 +601,28 @@ def test_verify_q1_terminal_repo_lookup_preserves_queued_observation(repo, tmp_p
     original_head = head_path.read_bytes()
     try:
         head_path.write_text("unreadable fixture HEAD\n")
-        code, error = _post(hook, repo.path, payload, "fixture-editor")
+        code, error = _post(hook, repo.path, payload, "fixture-editor", success=success)
         assert code == 2 and "repository unreadable" in error and "unrecorded" in error, error
         assert "guard failed" not in error
         assert registry.read_bytes() == accepted and receipt.read_bytes() == queued
-        assert facts_path.read_bytes() == facts_before
+        assert facts_path.read_bytes() == facts_before and source.read_text() == changed
     finally:
         head_path.write_bytes(original_head)
 
-    code, error = _post(hook, repo.path, payload, "fixture-editor")
+    code, error = _post(hook, repo.path, payload, "fixture-editor", success=success)
     assert code == 0, error
     after = _show(floor_cli, repo.path)
     assert after["revision"] == before["revision"] + 1 and not receipt.exists()
     new_evidence = after["nodes"][ALPHA_ID]["evidence"][len(before["nodes"][ALPHA_ID]["evidence"]):]
+    author = "fixture-editor" if success else "unattributed"
     assert [(fact["path"], fact["agent"], fact["observation"]) for fact in new_evidence] == [
-        ("a.py", "fixture-editor", receipt.stem),
+        ("a.py", author, receipt.stem),
     ]
+
+
+def test_verify_q1_terminal_repo_lookup_preserves_queued_observation(repo, tmp_path, make_record, floor_cli, hook):
+    _terminal_repo_lookup_recovery(repo, tmp_path, make_record, floor_cli, hook, success=True)
+
+
+def test_verify_q1_failed_partial_write_recovers_as_unattributed(repo, tmp_path, make_record, floor_cli, hook):
+    _terminal_repo_lookup_recovery(repo, tmp_path, make_record, floor_cli, hook, success=False)
