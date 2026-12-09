@@ -152,3 +152,14 @@ Budget: workitem_token_budget=unset
 
 ## 2026-12-09 14:30+08:00 replan
 Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — the order still holds. The verified essay amendment clears the Method dependency on merge. Task-tree Floor proceeds in parallel and both items still precede the probes.
+
+## 2026-12-09 14:38+08:00 review pr — Claude review
+Stage: production
+Verdict: two clarity notes. Commit: 9212f7c4.
+- P1 note docs/workflow-principles.md:412 — Define the project rule for decisions reserved for the owner.
+- P2 note docs/workflow-principles.md:343 — Explain what Calvin checks so a reader can distinguish its cap from a review cap.
+[PR review](https://github.com/clthuang/pedantic-drip/pull/54#issuecomment-7542615247)
+
+## 2026-12-09 14:38+08:00 phase finish -> verify (back)
+Reason: Clarify P1 and P2 in the essay and cover both in the existing acceptance cases.
+Invalidates: nothing

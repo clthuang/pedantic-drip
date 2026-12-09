@@ -2,10 +2,11 @@
 id: 2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 type: workitem
 title: Amend the essay for one-agent tasks and capped loops
-status: done
-phase: finish
+status: active
+phase: verify
 mode: small
 stage: production
+branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 ---
 # Amend the essay for one-agent tasks and capped loops
 
@@ -13,7 +14,7 @@ stage: production
 
 ## Now
 
-Done.
+Clarify the two terms raised in pull request #54 and rerun Verify on the revised essay.
 
 ## Links
 
