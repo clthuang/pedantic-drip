@@ -103,7 +103,7 @@ def completed_tree(repo, floor_cli, write_call, make_record, tmp_path):
             _observe(write_call, checkout, path, f"Fixture work for {slug}\n", f"{slug}-executor")
             _commit_work(repo, checkout, path)
             if review_left and task == LEFT:
-                _cli(floor_cli, checkout, "result", task, "child-review", "Owner reviewed the current child")
+                _cli(floor_cli, checkout, "result", task, "child-review", "pass", "Owner reviewed the current child")
             _cli(floor_cli, checkout, "done", task)
 
         if children:
