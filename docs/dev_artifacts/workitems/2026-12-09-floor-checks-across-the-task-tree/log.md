@@ -383,3 +383,13 @@ Criteria gaps: B7 and B12 — a lookup refusal can lose the source diagnostic in
 - Q1 blocker plugins/pd/floor/guard.py:276 — Distinguish a diagnostic verdict from a successful lookup context before passing it to the next guard stage.
 
 Seven underlying hook tests failed. The nested installed-hook suite repeated the failures. A focused replay recorded seven failures at the Verify pin and seven passes at base `be55fb4d`. I stopped the initial known-failing battery during the copied standalone run (exit 130) to release the checkout for fixes. The corrected checkout still needs the entire battery. The risk scan found no unmatched signal. Automated isolation skipped because the repository has no configured path lists or default directories. A manual source scan matched the eight runtime files and nine test files against Plan and found no runtime test imports. Receipts: `verify-62c6215e/test-all.log`, `guard-focus.xml`, `guard-baseline.xml` and `isolation-source-check.log` under this item's evidence directory.
+
+## 2026-12-09 23:52+08:00 review verify fixes — Astra Max
+Verdict: approved (scoped fixes). Commit: 8d7c28635d5d845eecea384ee1d98aac43611e26.
+Stage: production
+
+R1–R4 closed in the source. Current evidence, unique names and unambiguous status govern managed completion. Linked-worktree admission uses the effective destination. Q1 reports the original diagnostic on a terminal lookup error and retains the queued observation. The same receipt records a partial native write once after recovery.
+
+The tests-only pin `e2c27b8a` produced 33 intended failures, and `2430815f` passed the identical IDs. That pin also passed 35 copied standalone cases, 207 runs across the eight task suites and 778 focused legacy cases. The final refinement was one guard line and the partial-write test variants. At tests-only `344d291d` there were two intended failures and two passing controls. At `8d7c2863` all four passed, as did 12 installed guard cases, the 11 corresponding copied cases and all 32 Task 3 cases. No errors or skips in these receipts. The final manual source scan found nine planned runtime and nine test files without static runtime test imports.
+
+Receipts under `agent_sandbox/junit`: `tree-verify-cycle-1-matched-first.xml`, `tree-verify-cycle-1-matched-head.xml`, `tree-verify-cycle-1-terminal-partial-first.xml`, `tree-verify-cycle-1-terminal-partial-head.xml`, `tree-verify-cycle-1-terminal-copied-final.xml` and `tree-bindings-post-verify-cycle-1-terminal.xml`. Run the full QA battery before the Verify gate.
