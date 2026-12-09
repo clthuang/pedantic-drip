@@ -3,7 +3,7 @@ id: 2026-12-09-floor-checks-across-the-task-tree
 type: workitem
 title: Apply Floor checks across the task tree
 status: active
-phase: implement
+phase: verify
 mode: standard
 stage: production
 risk: security

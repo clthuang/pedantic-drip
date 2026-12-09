@@ -362,3 +362,6 @@ In-place execution and independent merge in the permitted checkout. No native wo
   runs: `03f8ae5d` to `68510bea`, six intended failures and one passing parity control to seven passes. `b06d8d44` to `ca955f96`, eight new assertion failures and seven green controls to 15 passes. Each pair used matching test blobs with zero errors and skips. The final legacy selection passed 167 cases and ten adjacent recovery and deduplication tests. C25 compared ten exact named cases in each distribution. Independent merge `581f055b` passed all eight task commands (12, 20, 28, 16, 26, 30, 32 and 15 cases). Fresh copied standalone usage matched 14 IDs. Installed and standalone parity matched all ten named fixture variants. Receipts: `tree-usage-standalone-post-8.xml`, `tree-installation-pd-parity-post-8.xml` and `tree-installation-standalone-parity-post-8.xml`. Receipts: `tree-installation-refined-first.xml`, `tree-installation-review-refined-first.xml`, `tree-installation-review-refined-head.xml` and `tree-installation-post-8.xml`.
 Agents: 2 (one executor and one independent merger)
 Tokens: unknown (no workflow journal)
+
+## 2026-12-09 23:08+08:00 phase implement -> verify
+The implement gate passed at `55549557`.
