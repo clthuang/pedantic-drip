@@ -403,3 +403,29 @@ Criteria gaps: Eight existing fixture functions stopped at import in repository-
 The complete outer pytest run passed 1,859 cases and failed 26. All 26 failed with the same fixture import error. A targeted replay using full `plugins/pd` collection reproduced exactly those 26 IDs. The six initially isolated binding IDs passed, the full installed legacy hook replay passed 342, both registrations passed the same ten parity IDs, and copied standalone Floor passed 1,409. The outer log retained pytest's full result. The wrapper's exit-status file was absent because zsh reserves its variable name. The next run uses Bash and a dedicated exit-status variable.
 
 Verify cycle 2 is limited to the existing fixture imports in `test_floor_tree_bindings.py`, `test_floor_tree_freeze.py` and `test_floor_tree_integration.py`. Replay the 26 exact IDs under full collection before the next battery. Receipts: `verify-d6505ea6/test-all.log`, `collection-regression-red.xml`, `installed-legacy.xml`, `standalone-full.xml`, `installed-parity.xml` and `standalone-parity.xml`.
+
+## 2026-12-10 01:53+08:00 review verify fixture collection — Astra Max
+Verdict: approved (scoped Q2 fix). Commit: 8232f70dd66cc8e998834ab63dc2b596e62cbd58.
+Stage: production
+
+The three test modules bind the Floor helpers during collection. AST comparison preserved the test bodies apart from the relocated imports. Runtime files are identical to the approved source. The full-collection selection passed the 26 exact red IDs and the isolated Tasks 3, 5 and 6 passed 32, 26 and 30 cases.
+
+## 2026-12-10 01:53+08:00 run verify-change — finished
+In-place execution with an independent Astra Max reviewer, a separate fixer and conductor QA.
+Cycles: 2
+Agents: 2
+Tokens: unknown (no workflow journal)
+
+## 2026-12-10 01:53+08:00 qa
+Commit: 8232f70dd66cc8e998834ab63dc2b596e62cbd58
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: none in the signed case map. The battery covered both registrations and used disposable repositories for hook and Git observations.
+Fixed: R1 by `8c4b363e` — current evidence and archived chain in `test_floor_tree_merge.py`.
+Fixed: R2 by `8c4b363e` — unique names and editable repair in `test_floor_tree_done.py` and `test_floor_tree_merge.py`.
+Fixed: R3 by `d52ecc57` — effective linked base and retained managed registry in `test_floor_tree_merge.py`.
+Fixed: R4 by `8c4b363e` — one status at import, native edit, proof and repair in `test_floor_tree_store.py` and `test_floor_tree_merge.py`.
+Fixed: Q1 by `8d7c2863` — lookup diagnostics and terminal recovery in `test_floor_guard.py` and `test_floor_tree_bindings.py`.
+Fixed: Q2 by `8232f70d` — 26 matched cases after full `plugins/pd` collection.
+Closes: review@2026-12-09 23:25+08:00#R1, review@2026-12-09 23:25+08:00#R2, review@2026-12-09 23:25+08:00#R3, review@2026-12-09 23:25+08:00#R4, qa@2026-12-09 23:25+08:00#Q1, qa@2026-12-10 00:49+08:00#Q2
+
+The full battery exited 0. Its outer pytest ran all 1,885 cases without failures, errors or skips, including the 26 previously failing IDs. The installed legacy hook replay passed 342, the full copied Floor replay passed 1,409, and the ten named parity cases matched in both installations. The pinned manual isolation scan found nine planned runtime files and nine test files with no static runtime test imports. Receipts under `verify-8232f70d/` include `test-all.log`, `exit-code`, `installed-legacy.xml`, `installed-parity.xml`, `standalone-parity.xml`, `standalone-full.xml` and `isolation-source-check.log`.
