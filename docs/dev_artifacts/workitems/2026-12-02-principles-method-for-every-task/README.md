@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-Root Floor and the essay amendments are merged. The revised requirements describe the Method's outcomes. A fresh Calvin review and owner sign-off precede Design.
+Root Floor and the essay amendments are merged. The third Calvin review of the revised Criteria at `1110dfc6` found no open questions. Owner sign-off is pending before Design.
 
 ## Links
 
