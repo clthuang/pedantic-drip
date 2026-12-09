@@ -453,8 +453,9 @@ def test_c37_concurrent_done_starts_only_one_final_command(repo, floor_cli, task
     assert start_count() == 3 and _show(floor_cli, left) == capped
 
 
-def test_c38_native_pre_refuses_complete_batch_crossing_cap(repo, floor_cli, write_call, hook, task_tree):
-    left, _ = task_tree(commandless=True)
+def test_c38_native_pre_refuses_complete_batch_crossing_cap(repo, floor_cli, write_call, hook, task_tree,
+                                                            make_record, tmp_path):
+    left, right = task_tree(commandless=True)
     work = write_call("a.py", "print('executor fixture work')\n", left, agent_id="executor")
     assert work.pre_exit == work.post_exit == 0 and work.ran, work.pre_stderr + work.post_stderr
     for number in (1, 2):
@@ -492,6 +493,32 @@ def test_c38_native_pre_refuses_complete_batch_crossing_cap(repo, floor_cli, wri
     recorded = capped["nodes"][LEFT]["evidence"][-1]
     assert (recorded["writer"], recorded["verdict"], recorded["round"]) == ("reviewer", "fail", 3)
 
+    sibling_contract = _revise(capped, make_record, task=RIGHT)
+    sibling_contract["record"] = make_record(checks=["- review (review): cases 1"])
+    _submit(floor_cli, right, tmp_path, sibling_contract)
+    _observed_failure(repo, floor_cli, write_call, right, RIGHT, 1)
+    before_batch = _show(floor_cli, right)
+    assert _round(before_batch, RIGHT, "review")["round"] == 1
+    sibling_projection = _call(floor_cli, right, "tree", "show", "--record")
+    sibling_record = repo.record_path(RIGHT, right)
+    refreshed = write_call(sibling_record, sibling_projection, right, agent_id="reviewer")
+    assert refreshed.pre_exit == refreshed.post_exit == 0 and refreshed.ran, refreshed.pre_stderr + refreshed.post_stderr
+    before, heading, results = sibling_projection.partition("## Results\n")
+    body, next_heading, rest = results.partition("\n## ")
+    assert heading and next_heading
+    valid_batch = "\n- review: fail - second fixture result\n- review: fail - third fixture result\n"
+    proposal = before + heading + body.rstrip("\n") + valid_batch + next_heading + rest
+    accepted = write_call(sibling_record, proposal, right, agent_id="reviewer")
+    assert accepted.pre_exit == accepted.post_exit == 0 and accepted.ran, accepted.pre_stderr + accepted.post_stderr
+    after_batch = _show(floor_cli, right)
+    assert after_batch["revision"] == before_batch["revision"] + 1
+    _pending(after_batch, RIGHT, "review")
+    evidence_start = len(before_batch["nodes"][RIGHT]["evidence"])
+    added = after_batch["nodes"][RIGHT]["evidence"][evidence_start:]
+    assert [(item["writer"], item["verdict"], item["round"]) for item in added] == [
+        ("reviewer", "fail", 2), ("reviewer", "fail", 3),
+    ]
+
 
 def test_c39_current_failed_command_archives_completion_and_reopens_leaf(repo, floor_cli, task_tree, make_record,
                                                                           tmp_path):
@@ -499,7 +526,9 @@ def test_c39_current_failed_command_archives_completion_and_reopens_leaf(repo, f
 
     left, _ = task_tree()
     fails = tmp_path / "fail-command"
-    _command_contract(floor_cli, left, make_record, tmp_path, f"test ! -e {shlex.quote(str(fails))}")
+    starts = tmp_path / "command-starts"
+    command = f"printf 'ran\\n' >> {shlex.quote(str(starts))} && test ! -e {shlex.quote(str(fails))}"
+    _command_contract(floor_cli, left, make_record, tmp_path, command)
     _call(floor_cli, left, "done", LEFT)
     completed = _show(floor_cli, left)
     previous = completed["nodes"][LEFT]
@@ -521,7 +550,11 @@ def test_c39_current_failed_command_archives_completion_and_reopens_leaf(repo, f
 
     fails.unlink()
     _call(floor_cli, left, "done", LEFT)
+    assert starts.read_text().splitlines() == ["ran"] * 3
     restored = _show(floor_cli, left)["nodes"][LEFT]
+    passed = restored["evidence"][-1]
+    assert (passed["kind"], passed["check"], passed["exit"], passed["round"], passed["commit"]) == ("run", "unit", 0, 3, head)
+    assert passed["work_version"] == node["work_version"] and repo.git("rev-parse", "HEAD", cwd=left).strip() == head
     assert record.parse(restored["record"]).status == "done"
     assert restored["completion"] == {"commit": head, "work_version": restored["work_version"], "version": 2}
     assert restored["prior_completions"] == node["prior_completions"]
