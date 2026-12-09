@@ -632,7 +632,7 @@ def post(data, *, failed):
     if checkout is None:
         return 0
     if isinstance(checkout, checks.Verdict):
-        return 0 if failed and file_tool else _unrecorded(checkout)
+        return _unrecorded(checkout)
     _, root = checkout
     receipt = facts.PendingObservation.read(_managed_pending(data, root))
     if receipt is not None:
