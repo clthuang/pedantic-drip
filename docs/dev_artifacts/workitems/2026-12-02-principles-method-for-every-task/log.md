@@ -377,3 +377,9 @@ Verdict: changes requested (9 blockers, 1 minor). Commit: 30ebfdba. Ledger: agen
 - C8 blocker shape.md:97 — Put the backward phase entry in Method's log.
 - C9 blocker shape.md:97 — Reopen when a Floor record value used by Method changes.
 - C10 warning shape.md:84 — Identify the two numbered clauses as the audit's principles.
+
+## 2026-12-09 17:01+08:00 review Method Criteria Calvin cycle 2 — Astra Max report adapter
+Stage: production
+Verdict: changes requested (1 blocker). Commit: 75f791f6. Ledger: agent_sandbox/2026-12-09/2026-12-02-principles-method-for-every-task/calvin-cycle-2.md. The scoped review found each of the ten earlier questions answered. The remaining wording question went to the conductor and is answered by naming the full-depth cases in the essay.
+Closes: review@2026-12-09 16:55+08:00#C1, review@2026-12-09 16:55+08:00#C2, review@2026-12-09 16:55+08:00#C3, review@2026-12-09 16:55+08:00#C4, review@2026-12-09 16:55+08:00#C5, review@2026-12-09 16:55+08:00#C6, review@2026-12-09 16:55+08:00#C7, review@2026-12-09 16:55+08:00#C8, review@2026-12-09 16:55+08:00#C9, review@2026-12-09 16:55+08:00#C10
+- C11 blocker shape.md:33 — Which of the cases named in principle 2 require full depth? List the cases the essay names under its full-depth rule.

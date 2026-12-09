@@ -30,7 +30,7 @@ The owner judges this exposure at sign-off and again at merge review, when the m
 ### Goals
 
 The method covers the clauses listed under B1, and this document fixes two of them so that the method can't set its own bar:
-- **The minimum depth for security and data-migration work:** `medium`, with all five stages. `medium` is the size for which today's `standard` depth runs. The method also preserves full depth for every other kind named in principle 2.
+- **Minimum depth for security and data-migration work.** The minimum is `medium`, with all five stages. Principle 2 also calls for full depth for schema migrations, changes across many files, unfamiliar domains and tasks whose success criteria cannot be stated as observable outcomes.
 - **The depth cap:** when 1a-tree refuses a split at its cap, the method calls for stopping that split and recording an escalation.
 
 ### Non-goals
