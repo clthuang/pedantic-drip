@@ -3,7 +3,7 @@ id: 2026-12-09-floor-checks-across-the-task-tree
 type: workitem
 title: Apply Floor checks across the task tree
 status: active
-phase: verify
+phase: finish
 mode: standard
 stage: production
 risk: security
@@ -15,7 +15,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-All eight tasks have independent post-merge proof. Astra approved the scoped Verify fixes at `8d7c2863`, including installed and standalone terminal recovery. The full QA battery and the Finish security review are the remaining checks before opening the pull request.
+All eight tasks have independent post-merge proof. Verify passed the full battery at `8232f70d`, including all 1,885 pytest cases and both Floor registrations. Finish requires the security review and the retrospective triggered by the Criteria cap.
 
 ## Links
 

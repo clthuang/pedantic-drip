@@ -429,3 +429,6 @@ Fixed: Q2 by `8232f70d` — 26 matched cases after full `plugins/pd` collection.
 Closes: review@2026-12-09 23:25+08:00#R1, review@2026-12-09 23:25+08:00#R2, review@2026-12-09 23:25+08:00#R3, review@2026-12-09 23:25+08:00#R4, qa@2026-12-09 23:25+08:00#Q1, qa@2026-12-10 00:49+08:00#Q2
 
 The full battery exited 0. Its outer pytest ran all 1,885 cases without failures, errors or skips, including the 26 previously failing IDs. The installed legacy hook replay passed 342, the full copied Floor replay passed 1,409, and the ten named parity cases matched in both installations. The pinned manual isolation scan found nine planned runtime files and nine test files with no static runtime test imports. Receipts under `verify-8232f70d/` include `test-all.log`, `exit-code`, `installed-legacy.xml`, `installed-parity.xml`, `standalone-parity.xml`, `standalone-full.xml` and `isolation-source-check.log`.
+
+## 2026-12-10 01:54+08:00 phase verify -> finish
+The Verify gate passed. Full QA ran at `8232f70d`.
