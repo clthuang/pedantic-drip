@@ -349,3 +349,16 @@ Verdict: changes requested (2 blockers). Commit: 68510bea. Exact `03f8ae5d` red 
 
 ## 2026-12-09 22:42+08:00 note
 C54 and C55 exercise the prior review findings within B3 and B11. The first read reports missing inventory evidence and the existing registered hook establishes the inventory on SessionStart.
+
+## 2026-12-09 23:08+08:00 review task-8 source scoped — Astra Max
+Stage: production
+Verdict: approved (0 blockers). Commit: ca955f96. Grouped Token use blocks protect headings at admission and publication. The managed writer consolidates duplicates, and first reads stay incomplete until installation evidence exists while retaining measured figures.
+Closes: review@2026-12-09 22:42+08:00#R1, review@2026-12-09 22:42+08:00#R2
+
+## 2026-12-09 23:08+08:00 run implement-tasks
+In-place execution and independent merge in the permitted checkout. No native workflow journal was produced.
+- task 8: merged, proof pass, cycles 1, branch pd/2026-12-09-floor-checks-across-the-task-tree/task-8
+  case_map: C24=test_floor_tree_usage.py::test_c24_initial_inventory_includes_managed_child_branches + test_c24_usage_keeps_distinct_cache_counts_and_retained_lineage, C25=test_floor_installed_pd.py::test_c25_named_task_tree_cases_agree_in_pd_and_standalone, C53=test_floor_tree_usage.py::test_c53_usage_projection_respects_native_edits_pending_freeze_and_completion, C54=test_floor_tree_usage.py::test_c54_native_record_cannot_add_an_empty_token_use_heading + test_c54_managed_writer_normalizes_imported_duplicate_usage_sections, C55=test_floor_tree_usage.py::test_c55_pre_inventory_read_keeps_session_start_as_the_inventory_event + test_c55_absent_inventory_preserves_known_measurements; greens: C25 before implementation, seven prior cases before the scoped fixes; skipped: none
+  runs: `03f8ae5d` to `68510bea`, six intended failures and one passing parity control to seven passes. `b06d8d44` to `ca955f96`, eight new assertion failures and seven green controls to 15 passes. Each pair used matching test blobs with zero errors and skips. The final legacy selection passed 167 cases and ten adjacent recovery and deduplication tests. C25 compared ten exact named cases in each distribution. Independent merge `581f055b` passed all eight task commands (12, 20, 28, 16, 26, 30, 32 and 15 cases). Fresh copied standalone usage matched 14 IDs. Installed and standalone parity matched all ten named fixture variants. Receipts: `tree-usage-standalone-post-8.xml`, `tree-installation-pd-parity-post-8.xml` and `tree-installation-standalone-parity-post-8.xml`. Receipts: `tree-installation-refined-first.xml`, `tree-installation-review-refined-first.xml`, `tree-installation-review-refined-head.xml` and `tree-installation-post-8.xml`.
+Agents: 2 (one executor and one independent merger)
+Tokens: unknown (no workflow journal)

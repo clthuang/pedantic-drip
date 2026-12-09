@@ -15,7 +15,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-Managed local and GitHub merge admission passed. Finish descendant usage roll-ups and verify the same outcomes through installed pd and standalone Floor.
+All eight tasks have independent post-merge proof. Verify the complete branch against B1 to B12 and run the repository QA battery.
 
 ## Links
 
