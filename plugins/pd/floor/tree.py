@@ -306,7 +306,7 @@ def _apply_operation(root_id, snapshot, request):
             raise facts.Unreadable(f"unknown or retired task {task_id}")
     previous = {task_id: node["record"] for task_id, node in nodes.items()}
     operation = request["operation"]
-    entries = [f"{operation} {source} -> {target}", request["reason"].strip()]
+    entries = [f"{operation} {source} -> {target}", request["reason"]]
     log_kind, log_target = "decision", target
     refusal = None
 
@@ -355,14 +355,22 @@ def _apply_operation(root_id, snapshot, request):
         replacement = _contract(request["record"], node["record"])
         node["record"] = replacement
         if operation == "narrow":
-            entries.append("Deferred scope " + request["deferred"].strip())
+            entries.append("Deferred scope " + request["deferred"])
 
     if refusal is None:
         reopened = _reopen(nodes, target)
         if reopened:
             entries.append("Reopened " + ", ".join(reopened))
+    # The record parser reads the first line. Multiline user text continues the same entry.
+    summary, continuation = [], []
+    for part in entries:
+        if part.splitlines() == [part]:
+            summary.append(part)
+        else:
+            continuation.append(part)
+    message = "\n".join((". ".join(summary), *continuation))
     node = nodes[log_target]
-    node["record"] = _append_entry(node["record"], log_kind, ". ".join(entries))
+    node["record"] = _append_entry(node["record"], log_kind, message)
     for task_id, old_text in previous.items():
         node = nodes[task_id]
         if old_text != node["record"]:
