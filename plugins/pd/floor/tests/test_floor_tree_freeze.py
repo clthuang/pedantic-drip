@@ -235,3 +235,101 @@ def test_c17_sibling_cannot_consume_affected_parents_cap(repo, floor_cli, write_
     proposal.update(operation="redesign", target=ALPHA_ID)
     _submit(floor_cli, left, tmp_path, proposal, refusal="capped task must be the source")
     assert _show(floor_cli, right) == before and _pending(before, ALPHA_ID, "review")["freeze_commit"] == issued["commit"]
+
+
+FREEZE_PUBLICATION_FAILURE = """
+import runpy
+import sys
+from pathlib import Path
+
+cli, registry, *args = sys.argv[1:]
+sys.path.insert(0, str(Path(cli).parent))
+import tree
+
+publish = tree._publish
+
+def fail_registry(path, document):
+    if path == Path(registry):
+        raise OSError('fixture freeze publication paused')
+    return publish(path, document)
+
+tree._publish = fail_registry
+sys.argv = [cli, *args]
+runpy.run_path(cli, run_name='__main__')
+"""
+
+
+@pytest.mark.parametrize("interrupt", [False, True], ids=["create", "recover"])
+def test_c36_installed_freeze_creation_preserves_staged_and_unstaged_work(repo, floor_cli, write_call,
+                                                                         task_tree, hook, bash_call, interrupt):
+    import shlex
+    import sys
+    from pathlib import Path
+
+    from conftest import FLOOR_DIR, run
+
+    left, _ = task_tree(commandless=True)
+    source = left / "a.py"
+    source.write_text("print('staged fixture source')\n")
+    repo.git("add", "--", "a.py", cwd=left)
+    source.write_text("print('unstaged fixture source')\n")
+    for number in (1, 2, 3):
+        _observed_failure(repo, floor_cli, write_call, left, LEFT, number)
+
+    snapshot = _show(floor_cli, left)
+    head = repo.git("rev-parse", "HEAD", cwd=left).strip()
+    committed_tree = repo.git("rev-parse", "HEAD^{tree}", cwd=left)
+    index = Path(repo.git("rev-parse", "--path-format=absolute", "--git-path", "index", cwd=left).strip())
+    staged, unstaged = index.read_bytes(), source.read_bytes()
+    cli = FLOOR_DIR / "pd-floor"
+
+    def create_args(expected_head, revision):
+        return ["tree", "freeze", "review", "--create", "--head", expected_head, "--revision", str(revision)]
+
+    def command(args):
+        return shlex.join([str(cli), *args])
+
+    for expected_head, revision, diagnostic in (
+        ("0" * len(head), snapshot["revision"], "head"),
+        (head, snapshot["revision"] + 1, "revision"),
+    ):
+        result = bash_call(command(create_args(expected_head, revision)), left, agent_id="assessor")
+        assert result.pre_exit == 0 and result.ran and result.exit == 1 and result.post_exit == 0
+        assert LEFT in result.stderr and diagnostic in result.stderr, result.stderr
+        assert repo.git("rev-parse", "HEAD", cwd=left).strip() == head
+        assert _show(floor_cli, left) == snapshot
+        assert index.read_bytes() == staged and source.read_bytes() == unstaged
+
+    _pending(snapshot, LEFT, "review")
+    ordinary = {"tool_name": "Bash", "tool_input": {"command": "git commit -m 'ordinary fixture commit'"},
+                "tool_use_id": "cap-ordinary-commit"}
+    code, error = hook("PreToolUse", ordinary, cwd=left, agent_id="assessor")
+    assert code == 2 and "cap" in error, error
+
+    args = create_args(head, snapshot["revision"])
+    if interrupt:
+        payload = {"tool_name": "Bash", "tool_input": {"command": command(args)}, "tool_use_id": "freeze-recovery"}
+        code, error = hook("PreToolUse", payload, cwd=left, agent_id="assessor")
+        assert code == 0, error
+        attempted = run(sys.executable, "-B", "-c", FREEZE_PUBLICATION_FAILURE, str(cli),
+                        str(repo.store_path.with_name("task-trees.json")), *args, cwd=left,
+                        env={**hook.env(), "CLAUDECODE": "1"}, check=False)
+        assert attempted.returncode == 1 and "fixture freeze publication paused" in attempted.stderr, attempted.stderr
+        code, error = hook("PostToolUseFailure", payload, cwd=left, agent_id="assessor")
+        assert code == 0, error
+        assert _show(floor_cli, left) == snapshot
+        commit = repo.git("rev-parse", "HEAD", cwd=left).strip()
+        assert commit != head
+        result = bash_call(command(["tree", "freeze", "review", commit]), left, agent_id="assessor")
+    else:
+        result = bash_call(command(args), left, agent_id="assessor")
+    assert result.pre_exit == result.exit == result.post_exit == 0 and result.ran, result.pre_stderr + result.stderr
+    receipt = json.loads(result.stdout)
+    advanced = repo.git("rev-parse", "HEAD", cwd=left).strip()
+    assert receipt["commit"] == advanced != head
+    assert repo.git("rev-list", "--parents", "-n", "1", advanced, cwd=left).split() == [advanced, head]
+    assert repo.git("rev-parse", "HEAD^{tree}", cwd=left) == committed_tree
+    assert index.read_bytes() == staged and source.read_bytes() == unstaged
+    after = _show(floor_cli, left)
+    assert after["revision"] == receipt["issued_revision"] == snapshot["revision"] + 1
+    assert _pending(after, LEFT, "review")["freeze_commit"] == advanced
