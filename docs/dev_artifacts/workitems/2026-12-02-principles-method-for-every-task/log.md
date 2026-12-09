@@ -363,3 +363,17 @@ The DoD lines the parent wrote into the task record are the cases. The executor 
 
 ## 2026-12-09 16:46+08:00 note
 Resumed the breakdown approved at decision@2026-12-03 10:25+08:00. Root Floor landed in PR #53 at `577de737` and the essay amendments landed in PR #54 at `be55fb4d`. The Method branch uses the published roadmap's sequencing and preserves its earlier decision entries. B1 specifies the review outcome. Its evidence format belongs in Design. The revised Criteria start a fresh Calvin count. B3's count starts when the Method prose is reviewed.
+
+## 2026-12-09 16:55+08:00 review Method Criteria Calvin cycle 1 — Astra Max report adapter
+Stage: production
+Verdict: changes requested (9 blockers, 1 minor). Commit: 30ebfdba. Ledger: agent_sandbox/2026-12-09/2026-12-02-principles-method-for-every-task/calvin-cycle-1.md. The independent agent applied the Calvin skill in report mode to the pinned Criteria. Each question concerned wording or preservation of an approved source and went to the conductor.
+- C1 blocker shape.md:33 — Preserve the essay's other required full-depth cases in the size scope.
+- C2 blocker shape.md:34 — State that a depth refusal stops the split and records an escalation.
+- C3 blocker shape.md:72 — Apply the declared sizing rules to the scope exposed by a failure.
+- C4 blocker shape.md:78 — Check and QA combined work against the parent's definition of done.
+- C5 blocker shape.md:87 — Extend the B1 review outcomes to all Method guidance.
+- C6 blocker shape.md:87 — State the observable example provenance and retain owner review of the exposure.
+- C7 blocker shape.md:94 — Keep a changed candidate unapproved when its review budget is spent.
+- C8 blocker shape.md:97 — Put the backward phase entry in Method's log.
+- C9 blocker shape.md:97 — Reopen when a Floor record value used by Method changes.
+- C10 warning shape.md:84 — Identify the two numbered clauses as the audit's principles.

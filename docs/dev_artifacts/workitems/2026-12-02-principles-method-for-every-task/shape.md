@@ -30,8 +30,8 @@ The owner judges this exposure at sign-off and again at merge review, when the m
 ### Goals
 
 The method covers the clauses listed under B1, and this document fixes two of them so that the method can't set its own bar:
-- **The minimum depth for security and data-migration work:** `medium`, with all five stages. `medium` is the size for which today's `standard` depth runs; the secretary makes standard mandatory for both kinds. The method may add other kinds, as the essay's principle 2 does.
-- **The depth cap:** the method says what an agent does when 1a-tree's depth cap stops a split.
+- **The minimum depth for security and data-migration work:** `medium`, with all five stages. `medium` is the size for which today's `standard` depth runs. The method also preserves full depth for every other kind named in principle 2.
+- **The depth cap:** when 1a-tree refuses a split at its cap, the method calls for stopping that split and recording an escalation.
 
 ### Non-goals
 
@@ -54,7 +54,7 @@ The method covers the clauses listed under B1, and this document fixes two of th
 
 **Terms.**
 - **The method:** the files named in Design that installed pd ships beside the essay.
-- **The version under check:** one commit containing the method and the essay it extends. B1 to B3 must pass on that same version.
+- **The version under check:** one commit containing the method, the essay it extends and its applicable Floor record format. B1 to B3 must pass on that same version.
 - **Independent reviewer:** an agent who did not author any part of the method under check.
 
 **The clauses the method covers.**
@@ -69,32 +69,32 @@ The method covers the clauses listed under B1, and this document fixes two of th
 - **K7-K10, sizing:**
   - K7: explicit sizing rules;
   - K8: the minimum depth for security and data-migration work, as fixed in Goals;
-  - K9: when failure shows the chosen size is too small, split the task within the permitted bounds;
+  - K9: after a failure, apply the sizing rules to the scope the failure exposed. Split within the permitted bounds when that scope exceeds the chosen size;
   - K10: apply principle 1's hand-off for the actual planner and executor roles. One agent uses the task contract with parent-authored cases. Different agents use a separate plan hand-off.
 - **K11-K15, splitting and combining:**
   - K11: when a task stops splitting;
-  - K12: what an agent does at the depth cap;
+  - K12: stop the refused split and record an escalation at the depth cap;
   - K13: each split gets its own record;
-  - K14: the parent verifies its children's combined work;
+  - K14: the parent verifies and runs QA on the children's combined work against the parent's definition of done;
   - K15: the parent pushes back when a child's work needs changes.
 - **K16-K17, the capped-loop rule:**
   - K16: a third clarity-check cycle with a blocker stops the loop for an independent assessment of scope and one permitted breakdown when responsibilities can separate;
   - K17: a pre-code review or post-code fix cap stops work for an independent assessment of scope, design and approach. Follow the essay's limits on the resulting operation and repeat-cap escalation.
 - **K18-K19, the audit:**
-  - K18: non-convergence is a split signal (principle 1);
-  - K19: root cause before instance, so a fix covers the class or backlogs it (principle 2).
+  - K18: non-convergence is a split signal (audit principle 1);
+  - K19: root cause before instance, so a fix covers the class or backlogs it (audit principle 2).
 
-B1: an independent review of the version under check -> a review entry in log.md identifies the commit and confirms usable instructions for each of K1 to K19, agreement with the essay, no redundant restatements, no steps requiring pd, examples independent of named projects and the trial, and record values that match the Floor format. Any missing clause or violation leaves B1 open. (roadmap: the 1a-ii list and delta; essay, principle 5; audit; capped loop)
+B1: an independent review of the version under check -> a review entry in log.md identifies the commit and confirms usable instructions for each of K1 to K19. Across the entire method, all guidance agrees with the essay, adds to it, is usable without pd and uses record values from the Floor format. Each example has a stated synthetic source drawn from an ordinary fixture or invented task, with no named project or trial material. Any missing clause or violation leaves B1 open. (roadmap: the 1a-ii list and delta; essay, principle 5; audit; capped loop)
 
 B2: a search of the method's files at the version under check for the pattern `/pd:|pd:[a-z]|plugins/pd` -> 0 matches in each file. The search can be repeated independently of the reviewer. B1 also checks for steps that depend on pd without a literal reference. (roadmap: the trial's method arm runs without pd loaded)
 
 B3: calvin, run in report mode on the version under check -> its latest cycle read that commit and found no blocker-severity row, within 3 cycles. (roadmap: calvin reads the method before the trial; capped loop)
 - **Blocker:** a question an agent following the method would have to guess the answer to.
 - **The count:** the first Calvin report on the method's text starts the count for B3. Criteria reviews have their own count (decision@2026-12-03 09:50+08:00).
-- **A revision after a clean cycle:** it makes a new version under check, which needs one more cycle scoped to the change, within the same count.
+- **A revision after a clean cycle:** it needs a further review scoped to the change within the same count. If all three cycles are spent, the new revision stays unapproved and the log records the spent count.
 - **At the cap:** record the independent assessment and its outcome under principle 11. The version remains unapproved. A permitted operation with passing invariants can proceed under principles 11 and 13.
 
-B4: a change to the method's files or an essay rule it relies on after this item closes as done -> the item that makes the change reopens this one with a backward `phase` entry in its log.md. B1 to B3 run again on the new version, and B3 starts a new count of three scoped to the change. (roadmap: a failed trial test sends the work back to 1a)
+B4: a change after this item closes as done to a method file, an essay rule it relies on or a Floor record value it uses -> the item that makes the change reopens Method with a backward `phase` entry in Method's log.md. B1 to B3 run again on the new version, and B3 starts a new count of three scoped to the change. (roadmap: a failed trial test sends the work back to 1a)
 
 ### Scope
 
@@ -111,10 +111,10 @@ B4: a change to the method's files or an essay rule it relies on after this item
 **Edge cases.**
 - **The author revises the text after a Calvin cycle:** the revision becomes the version under check for B1 to B3.
 - **B1's review reaches its cap:** the independent assessment covers the item's scope, design and approach under principle 11.
-- **1a-i renaming a label after this item closed:** B4.
+- **Floor renames a record value the method uses after this item closed:** B4 applies as soon as the value changes.
 
 **Must-nots.**
 - **The method adds guidance for applying the essay.** Cite an existing rule where agents need it (B1).
 - **The method sends no step to a pd skill, command or agent.** The trial's method arm runs without pd loaded (B1, B2). Calvin isn't a pd component.
 - **The method never lets an executor write its own check's cases.** Otherwise nothing is proven (B1, K6).
-- **Use synthetic, project-independent examples.** The trial's problems and exposure to them are excluded from the criteria and examples. The owner examines the exposure at sign-off and merge review.
+- **Use synthetic examples with stated provenance.** Build criteria and examples from the listed sources and toy tasks. The owner reviews the disclosed exposure at sign-off and, with the examples present, at merge review.
