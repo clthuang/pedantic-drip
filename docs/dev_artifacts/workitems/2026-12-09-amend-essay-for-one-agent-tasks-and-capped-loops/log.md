@@ -204,3 +204,13 @@ Fixed: P5 by fd359a4 — C3 and C6 describe the clarity check and owner reservat
 Closes: review@2026-12-09 15:12+08:00#P3, review@2026-12-09 15:12+08:00#P4, review@2026-12-09 15:12+08:00#P5
 
 ## 2026-12-09 15:44+08:00 phase verify -> finish
+
+## 2026-12-09 15:54+08:00 review pr — Claude review
+Stage: production
+Verdict: one roadmap warning. Commit: b65a8e93.
+- P6 warning docs/dev_artifacts/plans/2026-12-02-principle-driven-problem-solving-every.md:84 — Essay edits moved the referenced lines and settled the small-task hand-off question.
+[PR review](https://github.com/clthuang/pedantic-drip/pull/54#issuecomment-7544164087)
+
+## 2026-12-09 15:54+08:00 note
+Replaced all five essay line citations in the active roadmap with stable section links and recorded the two settled hand-off cases. The targeted check resolved all five links to the correct current headings and found both hand-off provisions and both cited claims. The essay and proving test files match the full-QA commit `fd359a4` byte for byte. Verify and Finish both passed.
+Closes: review@2026-12-09 15:54+08:00#P6
