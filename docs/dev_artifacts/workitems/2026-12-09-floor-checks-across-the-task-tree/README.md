@@ -3,7 +3,7 @@ id: 2026-12-09-floor-checks-across-the-task-tree
 type: workitem
 title: Apply Floor checks across the task tree
 status: active
-phase: create-plan
+phase: implement
 mode: standard
 stage: production
 risk: security
@@ -15,7 +15,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-Write and review the ordered proving cases, starting with enrollment and a readable root.
+Build and prove repository enrollment and managed root initialization. Completion and merge remain closed on legacy-only evidence.
 
 ## Links
 

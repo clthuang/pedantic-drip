@@ -107,3 +107,10 @@ Verdict: changes requested (9 blockers). Commit: c9a337b5. The reviewed eight-wa
 - P7 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/plan.md:111 — Refuse a merge OID shared by two proved roots.
 - P8 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/plan.md:45 — Test an absent split parent as the missing relationship.
 - P9 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/plan.md:124 — Require the current proof and stale refusal in both installs, with named replay cases and the singleton control.
+
+## 2026-12-09 14:17+08:00 review plan scoped — Astra Max
+Stage: production
+Verdict: approved (0 blockers). Commit: 6fc21bbf. The eight ordered tasks preserve the signed criteria and accepted Design. The scope check verified the early closed paths, later proof controls and matching replay decisions. Implementation will run the cases.
+Closes: review@2026-12-09 14:15+08:00#P1, review@2026-12-09 14:15+08:00#P2, review@2026-12-09 14:15+08:00#P3, review@2026-12-09 14:15+08:00#P4, review@2026-12-09 14:15+08:00#P5, review@2026-12-09 14:15+08:00#P6, review@2026-12-09 14:15+08:00#P7, review@2026-12-09 14:15+08:00#P8, review@2026-12-09 14:15+08:00#P9
+
+## 2026-12-09 14:17+08:00 phase create-plan -> implement
