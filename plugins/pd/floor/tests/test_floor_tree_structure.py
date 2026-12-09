@@ -274,3 +274,57 @@ def test_c28_parent_done_refuses_while_linked_children_are_open(repo, tmp_path, 
     assert after == split
     assert all(record.parse(node["record"]).status == "open" and node["completion"] is None
                for node in after["nodes"].values())
+
+
+def test_c4_first_split_keeps_the_exact_previous_root_record(repo, tmp_path, make_record, floor_cli):
+    initial = _init(repo, tmp_path, make_record, floor_cli)
+    before = initial["nodes"][ALPHA_ID]
+    split = _accepted(floor_cli, repo.path, tmp_path,
+                      _request(initial, "split-down", children=_children(make_record, "left", "right")))
+    after = split["nodes"][ALPHA_ID]
+    assert after["record_version"] == before["record_version"] + 1
+    assert after["record"] != before["record"]
+    assert after["prior_records"] == [*before["prior_records"], before["record"]]
+
+
+def test_c5_redesign_entry_names_exactly_the_reopened_nodes(repo, tmp_path, make_record, floor_cli):
+    state = _init(repo, tmp_path, make_record, floor_cli)
+    source, checkout = ALPHA_ID, repo.path
+    for slug, sibling in (("completed-ancestor", "unrelated"), ("open-ancestor", "other-ancestor"),
+                          ("redesign-target", "other-target"), ("request-source", "other-source")):
+        state = _accepted(floor_cli, checkout, tmp_path,
+                          _request(state, "split-down", source, children=_children(make_record, slug, sibling)))
+        source = _id(slug)
+        checkout = repo.worktree(f"floor/{source}")
+
+    registry = _registry(repo)
+    document = json.loads(registry.read_text())
+    before = document["roots"][ALPHA_ID]
+    target, intermediate = _id("redesign-target"), _id("completed-ancestor")
+    unrelated = _id("unrelated")
+    reopened = {target, intermediate, ALPHA_ID}
+    head = repo.git("rev-parse", "HEAD").strip()
+    # Supply completed records in the fixture while managed done is still closed.
+    for task in reopened | {unrelated}:
+        node = before["nodes"][task]
+        node["completion"] = {"commit": head, "work_version": node["work_version"], "version": 1}
+        node["record"] = record.set_status(node["record"], "done")
+    registry.write_text(json.dumps(document))
+
+    after = _accepted(floor_cli, checkout, tmp_path,
+                      _request(before, "redesign", source, target=target,
+                               record=make_record(why="Rework the target contract.")))
+    actual = {task for task, node in before["nodes"].items()
+              if node["completion"] is not None and after["nodes"][task]["completion"] is None}
+    assert actual == reopened
+    assert all(record.parse(after["nodes"][task]["record"]).status == "open" for task in actual)
+    assert after["nodes"][unrelated] == before["nodes"][unrelated]
+    previous_log = record.parse(before["nodes"][target]["record"]).log
+    current_log = record.parse(after["nodes"][target]["record"]).log
+    assert len(current_log) == len(previous_log) + 1
+    entry = current_log[-1]
+    assert entry.kind == "decision" and entry.text.startswith(f"redesign {source} -> {target}")
+    _, label, listed = entry.text.rpartition(". Reopened ")
+    assert label, entry.text
+    reported = listed.split(", ")
+    assert len(reported) == len(actual) and set(reported) == actual
