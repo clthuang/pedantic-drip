@@ -167,6 +167,26 @@ def cmd_settings(args):
     print(json.dumps({"hooks": hooks}, indent=2))
 
 
+def _tree_freeze(options):
+    ref = active_task_of_cwd(None)
+    if ref is None or not ref.managed:
+        raise Refused(f"floor: {ref.id if ref else 'no task'}: no managed task tree")
+    pinned = (options.task, options.head, options.revision)
+    try:
+        if options.create:
+            if options.commit is not None or any(value is None for value in pinned):
+                raise facts.Unreadable("freeze creation requires --task, --head and --revision")
+            receipt = tree.freeze(ref, options.check, expected_task=options.task, expected_head=options.head,
+                                  expected_revision=options.revision)
+        else:
+            if options.commit is None or any(value is not None for value in pinned):
+                raise facts.Unreadable("freeze registration requires CHECK COMMIT")
+            receipt = tree.freeze(ref, options.check, commit=options.commit)
+    except facts.Unreadable as e:
+        raise facts.BindingUnreadable(ref.id, str(e)) from e
+    print(json.dumps(receipt))
+
+
 def cmd_tree(args):
     parser = TreeArguments(prog="pd-floor tree")
     actions = parser.add_subparsers(dest="action", required=True)
@@ -176,6 +196,13 @@ def cmd_tree(args):
     init.add_argument("--record", type=Path, required=True)
     apply = actions.add_parser("apply")
     apply.add_argument("file", type=Path)
+    freeze = actions.add_parser("freeze")
+    freeze.add_argument("check")
+    freeze.add_argument("commit", nargs="?")
+    freeze.add_argument("--create", action="store_true")
+    freeze.add_argument("--task")
+    freeze.add_argument("--head")
+    freeze.add_argument("--revision", type=int)
     show = actions.add_parser("show")
     show.add_argument("--record", action="store_true")
     options = parser.parse_args(args)
@@ -186,6 +213,8 @@ def cmd_tree(args):
         tree.initialize(Path.cwd(), options.max_depth, options.record)
     elif options.action == "apply":
         tree.apply(Path.cwd(), options.file)
+    elif options.action == "freeze":
+        _tree_freeze(options)
     else:
         ref = active_task_of_cwd(None)
         if ref is None or not ref.managed:

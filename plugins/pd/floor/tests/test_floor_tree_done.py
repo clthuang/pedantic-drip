@@ -284,4 +284,13 @@ def test_c35_clean_leaf_executes_first_check_before_later_missing_result(repo, f
 
     _refuse_done(floor_cli, right, RIGHT, "unit", "exit 17")
     assert (right / ".pytest_cache" / "first-check").read_text() == "ran"
-    assert _show(floor_cli, right) == snapshot
+    audited = _show(floor_cli, right)
+    node = audited["nodes"][RIGHT]
+    before_check = snapshot["nodes"][RIGHT]
+    assert audited["revision"] == snapshot["revision"] + 1
+    assert node["completion"] is before_check["completion"] is None
+    assert node["record"] == before_check["record"] and record.parse(node["record"]).status == "open"
+    assert node["evidence"][:len(before_check["evidence"])] == before_check["evidence"]
+    rounds = node["evidence"][len(before_check["evidence"]):]
+    assert [(event["kind"], event["check"], event["exit"], event["round"]) for event in rounds] == [("run", "unit", 17, 1)]
+    assert set(node["check_rounds"]) == {"unit"}
