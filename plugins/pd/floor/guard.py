@@ -246,6 +246,11 @@ def _refusal(task_ref, part, check=None):
     return checks.Verdict(False, task_ref.id if task_ref else None, check, part)
 
 
+def _unrecorded(verdict):
+    print(f"{verdict.message}. Tool outcome remains unrecorded.", file=sys.stderr)
+    return 2
+
+
 # ---- the events -------------------------------------------------------------------------------
 
 def _target_checkout(data):
@@ -622,9 +627,12 @@ def _post_managed(data, root, receipt, failed):
 
 
 def post(data, *, failed):
+    file_tool = data["tool_name"] in FILE_TOOLS
     checkout = _target_checkout(data)
-    if checkout is None or isinstance(checkout, checks.Verdict):
+    if checkout is None:
         return 0
+    if isinstance(checkout, checks.Verdict):
+        return 0 if failed and file_tool else _unrecorded(checkout)
     _, root = checkout
     receipt = facts.PendingObservation.read(_managed_pending(data, root))
     if receipt is not None:
@@ -633,15 +641,16 @@ def post(data, *, failed):
         if terminal:
             _retire_managed(root, receipt)
         return code
-    file_tool = data["tool_name"] in FILE_TOOLS
     if failed and file_tool:
         return 0
     location = _location(checkout)
-    if location is None or isinstance(location, checks.Verdict):
+    if location is None:
         return 0
+    if isinstance(location, checks.Verdict):
+        return _unrecorded(location)
     context = _bound_context(location)
     if isinstance(context, checks.Verdict):
-        return 0
+        return _unrecorded(context)
     return post_file(data, context) if file_tool else post_bash(data, context)
 
 
