@@ -464,8 +464,13 @@ def _record_changes(before, after):
         raise facts.Unreadable("the managed done check owns completion")
     for heading in ("Results", "Decision log"):
         history = _section_lines(before, heading)
-        if _section_lines(after, heading)[:len(history)] != history:
+        proposed = _section_lines(after, heading)
+        if proposed[:len(history)] != history:
             raise facts.Unreadable(f"{heading} is append-only")
+        if heading == "Decision log":
+            first_added = next((line for line in proposed[len(history):] if line.strip()), None)
+            if first_added is not None and record.ENTRY_LINE.fullmatch(first_added) is None:
+                raise facts.Unreadable("Decision log additions must begin a new entry")
     if _section_lines(before, "Token use") != _section_lines(after, "Token use"):
         raise facts.Unreadable("the managed writer owns Token use")
     if any(section in ("results", "log") for section, _ in new.malformed):
