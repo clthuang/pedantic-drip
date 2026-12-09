@@ -514,12 +514,12 @@ def _check_binding(task_ref, common, *, same_branch):
 @contextlib.contextmanager
 def _locked_task(task_ref, common, *, same_branch):
     with _locked_registry(task_ref.root) as (path, _, document):
-        _check_binding(task_ref, common, same_branch=same_branch)
         roots = document["roots"] if document is not None else {}
         try:
             snapshot = _tree_for_task(roots, task_ref.id)
         except facts.Unreadable as e:
             raise ObservationInvalid(str(e)) from e
+        _check_binding(task_ref, common, same_branch=same_branch)
         yield path, document, snapshot
 
 
