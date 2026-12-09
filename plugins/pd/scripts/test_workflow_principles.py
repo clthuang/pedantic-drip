@@ -91,6 +91,7 @@ def test_c5_repeat_cap_gets_a_new_independent_assessment_at_the_parent_level():
 def test_c6_cap_assessment_waits_for_an_owner_reserved_decision():
     principle = " ".join(_principle_paragraphs(13))
     assert "a check still failing after the third fix cycle" not in principle
+    assert "A stop also has to reach someone." not in principle
     assert "A capped check stops for the assessment in principle 11." in principle
     assert (
         "When the assessment raises a decision reserved for the owner under the one-way-door "
@@ -101,6 +102,7 @@ def test_c6_cap_assessment_waits_for_an_owner_reserved_decision():
         "A merge conflict and a criterion nobody can state as an observable outcome are "
         "irreducible stops."
     ) in principle
+    assert "A stop that needs human judgment has to reach the person who can decide." in principle
 
 
 def test_c7_parentless_root_repeat_cap_gets_an_independent_full_redesign_assessment():
