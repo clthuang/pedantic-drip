@@ -418,9 +418,11 @@ def _git_merge(words, cwd, repository):
     return LocalMerge(where, tuple(global_options), tuple(refs))
 
 
-def singleton_merge_heads(candidate, base):
+def singleton_merge_heads(candidate, base, *, checked_out=None):
     where = candidate.directory
-    if _checked_out(where) != base:
+    if checked_out is None:
+        checked_out = _checked_out(where)
+    if checked_out != base:
         return []
     remotes = {"origin"} | set(subprocess.run(["git", "-C", where, "remote"],
                                               capture_output=True, text=True).stdout.split())

@@ -274,7 +274,7 @@ def _target_checkout(data):
 
 
 def _location(checkout):
-    if not isinstance(checkout, tuple):
+    if checkout is None or isinstance(checkout, checks.Verdict):
         return checkout
     directory, root = checkout
     try:
@@ -360,14 +360,14 @@ def _judged_task_change(command, cwd, root):
                          or not all(shell._words_read_only(w) for w, _ in others))
 
 
-def _pre_bash(data, root, config, task_ref, store):
+def _pre_bash(data, root, task_ref, store):
     command = data["tool_input"]["command"]
     found = shell.merge_candidates(command, data["cwd"], repository=root)
     if isinstance(found, shell.Refused):
         return _refusal(task_ref, found.part)
     approved_merge = bool(found)
     for candidate in found:
-        verdict = checks.merge_candidate(candidate, root, config.base)
+        verdict = checks.merge_candidate(candidate, root)
         if verdict is None:
             approved_merge = False
         elif not verdict.ok:
@@ -460,9 +460,11 @@ def _note_session_task(data, task_ref, store):
 
 def pre(data):
     location = _location(_target_checkout(data))
-    context = _bound_context(location) if isinstance(location, tuple) else location
-    if context is None:
+    if location is None:
         return 0
+    if isinstance(location, checks.Verdict):
+        return _refuse(data, location)
+    context = _bound_context(location)
     if isinstance(context, checks.Verdict):
         return _refuse(data, context)
     directory, root, config, task_ref, store = context
@@ -472,7 +474,7 @@ def pre(data):
     except (facts.Unreadable, OSError) as e:
         return _refuse(data, _refusal(task_ref, f"facts store unwritable ({e})"))
     if data["tool_name"] == "Bash":
-        verdict = _pre_bash(data, root, config, task_ref, store)
+        verdict = _pre_bash(data, root, task_ref, store)
     else:
         verdict = _pre_file(data, directory, root, config, task_ref)
     return _refuse(data, verdict) if verdict else 0
@@ -621,7 +623,7 @@ def _post_managed(data, root, receipt, failed):
 
 def post(data, *, failed):
     checkout = _target_checkout(data)
-    if not isinstance(checkout, tuple):
+    if checkout is None or isinstance(checkout, checks.Verdict):
         return 0
     _, root = checkout
     receipt = facts.PendingObservation.read(_managed_pending(data, root))
@@ -635,10 +637,10 @@ def post(data, *, failed):
     if failed and file_tool:
         return 0
     location = _location(checkout)
-    if not isinstance(location, tuple):
+    if location is None or isinstance(location, checks.Verdict):
         return 0
     context = _bound_context(location)
-    if not isinstance(context, tuple):
+    if isinstance(context, checks.Verdict):
         return 0
     return post_file(data, context) if file_tool else post_bash(data, context)
 

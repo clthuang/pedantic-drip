@@ -297,23 +297,26 @@ def _merge_kinds(task_id, rec):
     return _refuse(task_id, ", ".join(missing)) if missing else _ok(task_id)
 
 
-def _local_merge_candidate(candidate, repository, base, enrolled, roots):
+def _local_merge_candidate(candidate, repository, enrolled, roots):
     operands = candidate.operands
-    managed = enrolled or (bool(roots) and (not operands or any(
-        tree._full_oid(ref) or facts.branch_task_id(ref) in roots for ref in operands)))
+    operand_tasks = [facts.usage_task_id(ref.removeprefix("refs/heads/")) for ref in operands]
+    managed = enrolled or (bool(roots) and (
+        not operands or any(tree._full_oid(ref) for ref in operands)
+        or any(task.partition("/")[0] in roots for task in operand_tasks if task)))
+    task = operand_tasks[0] if operand_tasks else None
+    if managed and not set(candidate.global_options) <= shell.MERGE_LOCATION_GIT_GLOBALS:
+        return _refuse(task, "merge: cannot identify the worktree with these Git globals")
+    destination, branch = facts.checkout(candidate.directory)
+    base = facts.active(destination).base
     if not managed:
         verdict = None
-        for branch in shell.singleton_merge_heads(candidate, base):
-            verdict = merge(branch)
+        for head in shell.singleton_merge_heads(candidate, base, checked_out=branch):
+            verdict = merge(head)
             if not verdict.ok:
                 break
         return verdict
 
-    task = facts.branch_task_id(operands[0]) if operands else None
-    if not set(candidate.global_options) <= shell.MERGE_LOCATION_GIT_GLOBALS:
-        return _refuse(task, "merge: cannot identify the worktree with these Git globals")
-    destination, branch = facts.checkout(candidate.directory)
-    if branch != facts.active(destination).base:
+    if branch != base:
         return None
     if len(operands) != 1 or not tree._full_oid(operands[0]):
         return _refuse(task, "merge: managed local base merge requires one full commit OID")
@@ -323,12 +326,12 @@ def _local_merge_candidate(candidate, repository, base, enrolled, roots):
     return _merge_kinds(task, rec)
 
 
-def merge_candidate(candidate, repository, base):
+def merge_candidate(candidate, repository):
     """Judge a recognized merge, or return None for ordinary local assembly."""
     try:
         enrolled, roots = tree.read_roots(repository)
         if isinstance(candidate, shell.LocalMerge):
-            return _local_merge_candidate(candidate, repository, base, enrolled, roots)
+            return _local_merge_candidate(candidate, repository, enrolled, roots)
         task = facts.branch_task_id(candidate.branch)
         if not enrolled and task not in roots:
             return merge(candidate.branch)
