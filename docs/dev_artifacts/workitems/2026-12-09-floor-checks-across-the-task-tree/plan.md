@@ -1,5 +1,5 @@
 ---
-from_shape: 07a529c6307dc48f1da040992281c0a4d318ddbd
+from_shape: f490c0fb80ef215a80481a2be0e52f51823b3a5f
 ---
 # Plan: Apply Floor checks across the task tree
 
@@ -131,8 +131,10 @@ flowchart LR
 - junit: agent_sandbox/junit/tree-merge.xml
 - test cases:
   - C21 [B2, B10] (fixture: root, child, grandchild and passing sibling): after a successful combine, separately observe a source edit, explicit reopen, ancestor redesign, replacement and added live sibling. The affected ancestor chain reopens, prior combines remain readable, and an unchanged sibling retains done proof.
-  - C22 [B10, B12] (fixture: current and stale root commits in real Git): refuse the proved root OID after a child changes. Refresh independent proof and admit the new exact OID. Refuse a mutable name, a tag name, an unproven OID and a child or task alias as managed merge candidates. With two currently proved roots at one commit, refuse ambiguity and leave the base unchanged. Advance the unique root branch between Pre and execution and assert only the originally approved OID enters the base.
+  - C22 [B10, B12] (fixture: current and stale root commits in real Git): refuse the proved root OID after a child changes. Refresh independent proof and admit the new exact OID using the original-object Git global. Refuse a mutable name, a tag name, an unproven OID and a child or task alias. With two currently proved roots at one commit, refuse ambiguity and leave the base unchanged. Advance the unique root branch between Pre and execution. Observe that Git receives the approved OID and global option and that only the originally approved commit enters the base.
   - C23 [B10, B12] (fake: GitHub CLI, fixture: root with passing merge checks): allow the named root and proved expected head. An absent or wrong expected head, stale root proof or missing merge check refuses before the fake CLI is called.
+  - C47 [B10, B12] (fixture: an enrolled repository with a currently proved root): check one exact proved OID and the original-object global on the same merge invocation. Refuse a missing or misplaced global and additional source operands at admission. A valid invocation admits the committed proof. Use ordinary Git objects.
+  - C48 [B7, B10] (fixture: linked worktrees in one enrolled repository with different configured base names): a merge aimed at the destination's configured base requires current exact proof. Refuse an unproved OID and admit the current proof at that base. Admit ordinary same-repository non-base assembly. Keep destination refs fixed during these admission checks.
 
 ### Wave 8
 

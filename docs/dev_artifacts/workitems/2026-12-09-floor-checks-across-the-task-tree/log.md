@@ -308,3 +308,7 @@ In-place execution and independent merge in the permitted checkout. No native wo
   runs: `d839c87a` to `8ff59dfa`, 18 intended failures to 18 passes. `a8503800` to `6ce38926`, 12 new assertion failures and 18 existing green controls to 30 passes, with the same test blob for each red and green pair. At the reviewed head, all 103 legacy cases, eight adjacent status cases and four copied standalone C36 cases passed. Independent merge `4969e5ab` repeated Tasks 1–6 (12, 20, 28, 16, 26 and 30 cases) with no failures, errors, missing cases or skips. The standalone C18/C45 replay passed the same four installed IDs. Receipt: `tree-integration-standalone-post-6.xml`. Receipts: `tree-integration-final-first.xml`, `tree-integration-review-refined-first.xml`, `tree-integration-review-refined-head.xml` and `tree-integration-post-6.xml`.
 Agents: 2 (one executor and one independent merger)
 Tokens: unknown (no workflow journal)
+
+## 2026-12-09 21:20+08:00 review Task 7 merge contract scoped — Astra Max
+Stage: production
+Verdict: approved (0 blockers). Base source: `6ce38926`. The new managed local base path requires the same original-object view used to certify the commit. The Git global is already recognized at `plugins/pd/floor/shell.py:220`. C22 and C47 cover the exact operand and its flag on one invocation. C48 verifies the destination worktree's own configured base.
