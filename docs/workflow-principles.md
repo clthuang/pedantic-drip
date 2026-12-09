@@ -44,8 +44,15 @@ The converse holds too. Two stages that a capable model could write in one sitti
 stages if they kill different unknowns. Design decides what crosses each boundary; planning decides
 the order and what proves each step. Those are two angles on the same problem, and folding them
 into one pass saves a document at the cost of one of the angles. For a small change the two can be
-written in one sitting, but each angle is still answered on its own terms, and the plan still
-reaches the executor as its own hand-off.
+written in one sitting, but each angle is still answered on its own terms.
+
+When different agents plan and execute, the executor receives the plan as a separate hand-off.
+
+When the same agent plans and executes, the task contract carries the hand-off. The parent writes
+the acceptance cases in the definition of done. The executor turns those cases into test code that
+preserves their meaning, and the independent check under principle 7 gives the verdict. A missing
+acceptance case pauses dispatch until the parent supplies it. Only then can the executor accept
+the hand-off.
 
 ### 2. Entry depth matches the uncertainty that arrived
 
