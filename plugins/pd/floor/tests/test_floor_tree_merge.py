@@ -322,17 +322,19 @@ def test_c47_local_merge_requires_one_operand_and_its_own_original_object_global
     base_before = _head(repo, base)
     git = f"git -C ../{base.name}"
     merge = f"{git} --no-replace-objects merge --ff-only"
+    one_commit = "one full commit OID"
+    original_objects = "--no-replace-objects before merge"
     unapproved = {
-        "zero-operands": merge,
-        "missing-global": f"{git} merge {proved}",
-        "misplaced-global": f"{git} merge --no-replace-objects {proved}",
-        "global-on-status": f"git --no-replace-objects status && {git} merge {proved}",
-        "additional-oid": f"{merge} {proved} {proved}",
-        "additional-base-name": f"{merge} {proved} main",
+        "zero-operands": (merge, one_commit),
+        "missing-global": (f"{git} merge {proved}", original_objects),
+        "misplaced-global": (f"{git} merge --no-replace-objects {proved}", original_objects),
+        "global-on-status": (f"git --no-replace-objects status && {git} merge {proved}", original_objects),
+        "additional-oid": (f"{merge} {proved} {proved}", one_commit),
+        "additional-base-name": (f"{merge} {proved} main", one_commit),
     }
-    for label, command in unapproved.items():
+    for label, (command, reason) in unapproved.items():
         code, error = _admit(hook, repo.path, command, label)
-        assert code == 2, (label, error)
+        assert code == 2 and reason in error, (label, error)
     code, error = _admit(hook, repo.path, f"{merge} {proved}", "original-object-local-merge")
     assert code == 0, error
     assert _head(repo, base) == base_before
