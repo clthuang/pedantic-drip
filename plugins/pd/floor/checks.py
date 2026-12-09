@@ -1,4 +1,5 @@
 """The judgements (contract: shape.md, checks.py)."""
+import os
 import subprocess
 from collections import namedtuple
 from pathlib import Path
@@ -125,8 +126,9 @@ def start(task_ref):
     return _start(task_ref)[0]
 
 
-def _run_command(command, root):
-    return subprocess.run(["bash", "-c", command], cwd=root).returncode
+def _run_command(command, root, *, no_replace_objects=False):
+    env = {**os.environ, "GIT_NO_REPLACE_OBJECTS": "1"} if no_replace_objects else None
+    return subprocess.run(["bash", "-c", command], cwd=root, env=env).returncode
 
 
 def _result_refusal(task_id, check, task_facts, result, *, executors=()):
@@ -188,7 +190,8 @@ def _managed_done(task_ref, common):
             result = counted[-1] if counted else None
             if proof is not None and (result is None or result.get("integration") != proof):
                 return _refuse(task_id, f"no current integration result for {tree.describe_integration(proof)}", check.name)
-            refusal = _result_refusal(task_id, check, task_facts, result, executors=prepared.executors)
+            executors = prepared.executors if proof is not None else ()
+            refusal = _result_refusal(task_id, check, task_facts, result, executors=executors)
             if refusal:
                 if proof is not None:
                     return _refuse(task_id, f"{refusal.part}. {tree.describe_integration(proof)}", check.name)
@@ -196,7 +199,7 @@ def _managed_done(task_ref, common):
             if clean and result.get("commit") != prepared.head:
                 return _refuse(task_id, "no independent result for the current clean commit", check.name)
         elif clean:
-            code = _run_command(check.command, task_ref.root)
+            code = _run_command(check.command, task_ref.root, no_replace_objects=proof is not None)
             try:
                 after, recorded = tree.record_command_round(task_ref, prepared, check, code)
             except (facts.Unreadable, record.Unreadable) as e:
@@ -218,7 +221,13 @@ def _managed_done(task_ref, common):
                 return _refuse(task_id, f"exit {code}", check.name)
     if not clean:
         return _dirty_checkout(task_id, prepared)
-    tree.complete(task_ref, prepared)
+    try:
+        tree.complete(task_ref, prepared)
+    except (facts.Unreadable, record.Unreadable) as e:
+        if not prepared.integrations:
+            raise
+        details = ". ".join(map(tree.describe_integration, prepared.integrations.values()))
+        return _refuse(task_id, f"could not publish integration completion. {e}. {details}")
     return _ok(task_id)
 
 

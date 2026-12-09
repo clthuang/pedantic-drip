@@ -582,8 +582,11 @@ def _record_changes(before, after):
     entries = new.log[len(old.log):]
     if any(entry.kind != "decision" for entry in entries):
         raise facts.Unreadable("the managed writer owns structural and cap entries")
+    checks_changed = old.checks != new.checks
+    if not checks_changed and any(section == "checks" for section, _ in old.malformed + new.malformed):
+        checks_changed = _section_lines(before, "Checks") != _section_lines(after, "Checks")
     reopened = ((old.status == "done" and new.status == "open")
-                or (old.why, old.dod, old.checks) != (new.why, new.dod, new.checks))
+                or (old.why, old.dod) != (new.why, new.dod) or checks_changed)
     return new.results[len(old.results):], entries, reopened
 
 
@@ -639,7 +642,7 @@ def checkout_head(root):
 
 def _checkout_state(task_ref):
     head = checkout_head(task_ref.root)
-    paths = facts.tree_paths(task_ref.root)
+    paths = facts.tree_paths(task_ref.root, no_replace_objects=True)
     if checkout_head(task_ref.root) != head:
         raise facts.Unreadable("HEAD changed while reading the checkout")
     projection = task_ref.record_path
@@ -711,7 +714,9 @@ def _current_child_completion(root, nodes, task):
     node = nodes[task]
     completion = node["completion"]
     rec = record.parse(node["record"])
-    if (completion is None or rec.status != "done" or pending_cap(node)
+    if problems := record.check_problems(rec):
+        raise facts.Unreadable(f"{task} has no current completion: {', '.join(problems)}")
+    if (completion is None or rec.status != "done" or not rec.checks or pending_cap(node)
             or not _nonnegative_int(completion.get("work_version"))
             or completion["work_version"] != node["work_version"]
             or not _full_oid(completion.get("commit")) or not _nonnegative_int(completion.get("version"))):
