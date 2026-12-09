@@ -87,3 +87,10 @@ Stage: production
 Verdict: changes requested (1 blocker). Commit: bbef38df. D1's assembly basis and expected GitHub head were accepted. D2 through D6 were accepted.
 - D1 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:105 — A named local branch can advance between hook admission and the original merge command. Use the proved commit as the executed operand and test the intervening branch change.
 Closes: review@2026-12-09 14:02+08:00#D2, review@2026-12-09 14:02+08:00#D3, review@2026-12-09 14:02+08:00#D4, review@2026-12-09 14:02+08:00#D5, review@2026-12-09 14:02+08:00#D6
+
+## 2026-12-09 14:07+08:00 review design scoped — Astra Max
+Stage: production
+Verdict: approved (0 blockers). Commit: bef23fcb. The full proved OID is the operand the local Git command executes. Admission resolves it to one current managed root and refuses mutable refs. The test strategy distinguishes the proved OID from a later branch head.
+Closes: review@2026-12-09 14:02+08:00#D1, review@2026-12-09 14:06+08:00#D1
+
+## 2026-12-09 14:07+08:00 phase design -> create-plan

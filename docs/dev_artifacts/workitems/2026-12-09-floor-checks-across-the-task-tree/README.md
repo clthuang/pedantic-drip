@@ -3,7 +3,7 @@ id: 2026-12-09-floor-checks-across-the-task-tree
 type: workitem
 title: Apply Floor checks across the task tree
 status: active
-phase: design
+phase: create-plan
 mode: standard
 stage: production
 risk: security
@@ -15,7 +15,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-Review the grounded Design for a shared transaction, immutable child binding, and versioned proof and usage across the managed tree.
+Write and review the ordered proving cases, starting with enrollment and a readable root.
 
 ## Links
 
