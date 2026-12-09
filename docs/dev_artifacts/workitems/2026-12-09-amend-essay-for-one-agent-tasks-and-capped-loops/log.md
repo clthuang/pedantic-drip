@@ -189,3 +189,6 @@ Verdict: one warning and two notes. Commit: a7d15008.
 ## 2026-12-09 15:12+08:00 phase finish -> verify (back)
 Reason: Document the existing stopping conditions and correct the internal references without changing the signed cap response.
 Invalidates: nothing
+
+## 2026-12-09 15:13+08:00 note
+C1, C3, C4, C6 and C7 failed the intended assertions at `b2a2f05`; all seven cases passed with the same test blob at `fd359a4`. Removing either new stop clause in memory independently failed its case. The essay retains the existing run budget across assessments, describes the outcome when there is no permitted operation, and points to principles 7 and 10 for their respective roles. The signed root fallback and owner reservations still apply. The full battery is running on `fd359a4`.

@@ -14,7 +14,7 @@ branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 
 ## Now
 
-Prove the cap's stopping conditions and clarify the essay's references after the latest review of pull request #54.
+The focused cases pass for the cap's stopping conditions and the corrected references. The full battery is running on the revised essay.
 
 ## Links
 
