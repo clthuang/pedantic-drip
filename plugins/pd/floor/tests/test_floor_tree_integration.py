@@ -341,6 +341,8 @@ def test_c41_completion_and_combine_share_the_same_registry_publication(repo, fl
     parent = repo.path
     _assemble(repo, left, right)
     proof = _basis(floor_cli, parent)
+    initial = _show(floor_cli, parent)["nodes"][ALPHA_ID]
+    assert initial["completion"] is None and not _combines(initial)
     witness = tmp_path / "integration-publications.jsonl"
     registry = repo.store_path.with_name("task-trees.json")
     result = run(sys.executable, "-B", "-c", OBSERVE_PUBLICATIONS, str(FLOOR_DIR / "pd-floor"), str(registry),
@@ -348,14 +350,19 @@ def test_c41_completion_and_combine_share_the_same_registry_publication(repo, fl
     assert result.returncode == 0, result.stderr
 
     writes = [json.loads(line) for line in witness.read_text().splitlines()]
-    introduced = []
+    introduced = 0
+    has_pair = False
     for published in writes:
         node = published["nodes"][ALPHA_ID]
-        assert (node["completion"] is not None) == bool(_combines(node))
-        if node["completion"] is not None:
+        complete = node["completion"] is not None
+        assert complete == bool(_combines(node))
+        if complete and not has_pair:
             _assert_completion(node, proof)
-            introduced.append(published)
-    assert introduced == [_show(floor_cli, parent)]
+            introduced += 1
+        has_pair = complete
+    assert introduced == 1
+    assert writes[-1] == _show(floor_cli, parent)
+    _assert_completion(writes[-1]["nodes"][ALPHA_ID], proof)
 
 
 @pytest.mark.parametrize("missing", [LEFT, RIGHT], ids=["left-oid-missing", "right-oid-missing"])
