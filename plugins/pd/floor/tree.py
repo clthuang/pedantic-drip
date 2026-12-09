@@ -699,7 +699,7 @@ def describe_integration(proof):
 def _assembled_children(root, nodes, task, head):
     children = []
     for child in _live_children(nodes, task):
-        completion = _current_child_completion(root, nodes, child)
+        completion = _current_completion(root, nodes, child)
         commit = completion["commit"]
         code, _ = facts._git(root, "--no-replace-objects", "merge-base", "--is-ancestor", commit, head)
         if code == 1:
@@ -710,7 +710,7 @@ def _assembled_children(root, nodes, task, head):
     return children
 
 
-def _current_child_completion(root, nodes, task):
+def _current_completion(root, nodes, task):
     node = nodes[task]
     completion = node["completion"]
     rec = record.parse(node["record"])
@@ -729,6 +729,13 @@ def _current_child_completion(root, nodes, task):
     return completion
 
 
+def _require_stored_integration(task, node, commit, children):
+    checks = _integration_checks(record.parse(node["record"])) if children else []
+    proofs = [_integration_proof(task, commit, node["work_version"], children, check) for check in checks]
+    if node["completion"].get("integration", []) != proofs:
+        raise facts.Unreadable(f"{task} completion has a stale integration basis")
+
+
 def _checked_subtree(root, nodes, task, head):
     children = _assembled_children(root, nodes, task, head)
     checked = {task}
@@ -739,13 +746,51 @@ def _checked_subtree(root, nodes, task, head):
         checked.add(child_task)
         descendants = _assembled_children(root, nodes, child_task, commit)
         if descendants:
-            node = nodes[child_task]
-            checks = _integration_checks(record.parse(node["record"]))
-            proofs = [_integration_proof(child_task, commit, node["work_version"], descendants, check) for check in checks]
-            if node["completion"].get("integration") != proofs:
-                raise facts.Unreadable(f"{child_task} completion has a stale integration basis")
+            _require_stored_integration(child_task, nodes[child_task], commit, descendants)
         pending.extend(descendants)
     return children, checked
+
+
+def _registered_root_at_commit(directory, roots, commit):
+    prefix = "refs/heads/workitem/"
+    code, refs = facts._git(directory, "--no-replace-objects", "for-each-ref",
+                           "--format=%(objectname) %(refname)", prefix.rstrip("/"))
+    if code != 0:
+        raise facts.Unreadable("cannot read the registered roots' canonical heads")
+    matches = []
+    for line in refs.splitlines():
+        oid, _, ref = line.partition(" ")
+        task = ref.removeprefix(prefix)
+        if ref.startswith(prefix) and task in roots and oid == commit:
+            matches.append(task)
+    if not matches:
+        raise facts.Unreadable(f"no registered root has {commit} at its current canonical head")
+    if len(matches) > 1:
+        raise facts.Unreadable(f"ambiguous root commit {commit}: {', '.join(matches)}")
+    return matches[0]
+
+
+def merge_record(directory, commit, *, branch=None):
+    """Read a current root completion from the repository and its locked registry."""
+    task = facts.branch_task_id(branch) if branch is not None else None
+    try:
+        if not _full_oid(commit):
+            raise facts.Unreadable("merge requires a full commit OID")
+        with _locked_registry(directory) as (_, _, document):
+            roots = document["roots"] if document is not None else {}
+            if branch is None:
+                task = _registered_root_at_commit(directory, roots, commit)
+            elif task not in roots or branch != _canonical_branch(task):
+                raise facts.Unreadable("merge requires an explicitly named registered workitem branch")
+            nodes = roots[task]["nodes"]
+            completion = _current_completion(directory, nodes, task)
+            if completion["commit"] != commit:
+                raise facts.Unreadable(f"expected head {commit} differs from the proved commit {completion['commit']}")
+            children, _ = _checked_subtree(directory, nodes, task, commit)
+            _require_stored_integration(task, nodes[task], commit, children)
+            return task, record.parse(nodes[task]["record"])
+    except (facts.Unreadable, record.Unreadable, OSError) as e:
+        raise facts.BindingUnreadable(task, str(e)) from e
 
 
 def _integration_inputs(task_ref, snapshot, rec, head, dirty_paths):
