@@ -94,3 +94,16 @@ Verdict: approved (0 blockers). Commit: bef23fcb. The full proved OID is the ope
 Closes: review@2026-12-09 14:02+08:00#D1, review@2026-12-09 14:06+08:00#D1
 
 ## 2026-12-09 14:07+08:00 phase design -> create-plan
+
+## 2026-12-09 14:15+08:00 review plan — Astra Max
+Stage: production
+Verdict: changes requested (9 blockers). Commit: c9a337b5. The reviewed eight-wave order can stand. The changes are focused cases that exercise the accepted Design.
+- P1 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/plan.md:31 — Enrollment must refuse legacy done and merge proof, and initial splits must keep the unfinished parent closed.
+- P2 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/plan.md:30 — Check agent enrollment refusal before the explicit owner enrollment and hooked init.
+- P3 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/plan.md:98 — Prove a valid recorded integration result that goes stale before done, and name the failed integration check.
+- P4 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/plan.md:73 — Prove dirty source refusal with otherwise sufficient current proof.
+- P5 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/plan.md:84 — Prove when command and commandless caps appear, and distinguish consumed receipt from stale revision.
+- P6 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/plan.md:60 — Prove the original child owns the observed file edit and no record is credited after a changed binding.
+- P7 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/plan.md:111 — Refuse a merge OID shared by two proved roots.
+- P8 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/plan.md:45 — Test an absent split parent as the missing relationship.
+- P9 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/plan.md:124 — Require the current proof and stale refusal in both installs, with named replay cases and the singleton control.
