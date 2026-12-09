@@ -14,7 +14,7 @@ branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 
 ## Now
 
-Review the essay criteria for the owner-approved one-agent hand-off and cap assessment rules.
+The independent one-agent hand-off is implemented and proved on the Task 1 branch at `8efb3d63`. Resolve the root-level repeated-cap ruling before advancing Criteria and implementing the cap amendment.
 
 ## Links
 

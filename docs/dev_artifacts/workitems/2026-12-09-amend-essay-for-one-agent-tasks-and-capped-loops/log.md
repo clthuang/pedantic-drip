@@ -73,3 +73,9 @@ The conductor aligned B1 and C1 on the observable order: pause the hand-off, rec
 
 ## 2026-12-09 12:09+08:00 review design+plan scoped — Astra Max
 Verdict: approved (0 blockers in scope). Commit: f38278dc. R4 is resolved. B1 and C1 agree on completing the parent cases before dispatch, with faithful test translation. The root-cap decision remains open at Criteria.
+
+## 2026-12-09 12:17+08:00 note
+Task 1 is implemented on `pd/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/task-1` with the worktree's two checked hand-off cases. `pd-proof` accepted the identical test blob at red `35d13648` (two assertion failures) and green `8efb3d63` (two passes), with no errors or skips. C1 is `test_c1_same_agent_handoff_carries_acceptance_cases_and_verdict`; C2 is `test_c2_different_agents_handoff_the_plan_separately`, both in `plugins/pd/scripts/test_workflow_principles.py`. The prior C1 accepted a fixture carrying both the old unconditional clause and the amended rule. The revised C1 rejected that fixture while C2 passed. JUnit copies: `agent_sandbox/junit/essay-handoff-conflict-first.xml` and `agent_sandbox/junit/essay-handoff-conflict-head.xml`.
+
+## 2026-12-09 12:17+08:00 review task-1 — Astra Max
+Verdict: approved (0 blockers in scope). Commit: 8efb3d63. The scoped re-review verified the old-clause check and identical red and green test blobs. The proof stays on the local task branch while the essay's Criteria ruling is pending.
