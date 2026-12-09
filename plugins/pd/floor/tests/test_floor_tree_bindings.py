@@ -583,3 +583,37 @@ def test_c31_malformed_pending_receipt_is_retained_without_dispatch(repo, tmp_pa
     assert not publisher_calls, "a malformed receipt reached the publisher stub"
     error = capsys.readouterr().err
     assert code == 2 and "pending observation unreadable" in error and damaged_field in error, error
+
+
+def test_verify_q1_terminal_repo_lookup_preserves_queued_observation(repo, tmp_path, make_record, floor_cli, hook):
+    _tree(repo, tmp_path, make_record, floor_cli, {LEFT: make_record(), RIGHT: make_record()})
+    before = _show(floor_cli, repo.path)
+    source = repo.path / "a.py"
+    changed = "print('fixture edit ready for observation')\n"
+    payload = _observe_write(hook, repo.path, source, changed, "terminal-lookup-failure", "fixture-editor")
+    source.write_text(changed)
+    facts_path = repo.store_path
+    registry = facts_path.with_name("task-trees.json")
+    receipt, = (facts_path.parent / "pending").glob("managed-*.json")
+    accepted, queued, facts_before = registry.read_bytes(), receipt.read_bytes(), facts_path.read_bytes()
+
+    head_path = repo.path / ".git" / "HEAD"
+    original_head = head_path.read_bytes()
+    try:
+        head_path.write_text("unreadable fixture HEAD\n")
+        code, error = _post(hook, repo.path, payload, "fixture-editor")
+        assert code == 2 and "repository unreadable" in error and "unrecorded" in error, error
+        assert "guard failed" not in error
+        assert registry.read_bytes() == accepted and receipt.read_bytes() == queued
+        assert facts_path.read_bytes() == facts_before
+    finally:
+        head_path.write_bytes(original_head)
+
+    code, error = _post(hook, repo.path, payload, "fixture-editor")
+    assert code == 0, error
+    after = _show(floor_cli, repo.path)
+    assert after["revision"] == before["revision"] + 1 and not receipt.exists()
+    new_evidence = after["nodes"][ALPHA_ID]["evidence"][len(before["nodes"][ALPHA_ID]["evidence"]):]
+    assert [(fact["path"], fact["agent"], fact["observation"]) for fact in new_evidence] == [
+        ("a.py", "fixture-editor", receipt.stem),
+    ]
