@@ -38,3 +38,18 @@ Verdict: changes requested (24 blockers in the ledger, of which 11 first appear 
 - C56 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:45 — when a combine entry is written.
 - C57 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:60 — which edits need an active task.
 The revised Criteria give the attribution, command-run and independent-verdict rules, the single writer's checks, the identity and freshness of proof and freeze evidence, the successful combine entry and the exact class of guarded file edits.
+
+## 2026-12-09 12:11+08:00 review C3 — calvin-runner
+Verdict: changes requested (3 blockers, 12 minor). Commit: 065d10f4. Ledger: agent_sandbox/2026-12-09/2026-12-09-floor-checks-across-the-task-tree/calvin-cycle-3.md.
+- C58 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:22 — define the writer identity that an independent result relies on.
+- C59 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:26 — name the descendant events that invalidate completion proof.
+- C60 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:32 — identify which completions a redesign reopens.
+The conductor used the root Floor definitions of an observed writer and observed edit (original Floor shape.md:69–82) to clarify the cases. The proposed redesign outcome says which task and ancestors reopen.
+
+## 2026-12-09 12:11+08:00 capped
+Deferred:
+- Owner sign-off on the three final wording dispositions and task-tree Criteria B1–B12.
+Follow-ups: none
+Decisions:
+- Use current Floor attribution and edit terminology in the Criteria.
+Assumptions: none

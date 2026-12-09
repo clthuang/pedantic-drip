@@ -15,7 +15,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-Review the proposed task-tree criteria against the accepted topology decisions and the installed Floor checks.
+The final Criteria record the received review findings and source-grounded corrections. Owner sign-off on B1–B12 is needed before Design.
 
 ## Links
 
