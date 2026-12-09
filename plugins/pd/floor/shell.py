@@ -548,22 +548,6 @@ def merges_only(command):
                                 for w, ts in parsed)
 
 
-def _retains_merge_directory(words):
-    # Unwrap builtin dispatch only for cwd tracking. Query options do not invoke their operand.
-    while words and words[0] in ("builtin", "command"):
-        dispatch, *words = words
-        if dispatch == "command":
-            while words and re.fullmatch(r"-p+", words[0]):
-                words = words[1:]
-        if words[:1] == ["--"]:
-            words = words[1:]
-    if not words:
-        return True
-    if words[0] == "cd":
-        return words == ["cd", "."]
-    return words[0] not in ("pushd", "popd", "eval", "source", ".")
-
-
 def merge_candidates(command, cwd, *, repository=None):
     shown = lambda pattern, text: len(list(pattern.finditer(text)))
     top = _parse(command, nested=False)
@@ -576,7 +560,7 @@ def merge_candidates(command, cwd, *, repository=None):
     directory = cwd
     for words, _ in top or []:
         # The command reader does not retain the shell conditions under which a directory change runs.
-        if not _retains_merge_directory(words):
+        if words[0] in ("cd", "pushd", "popd", "eval", "source", "."):
             directory = None
         found_gh = _gh_merge(words, directory) if _named(words[0]) == "gh" else None
         if isinstance(found_gh, Refused):
