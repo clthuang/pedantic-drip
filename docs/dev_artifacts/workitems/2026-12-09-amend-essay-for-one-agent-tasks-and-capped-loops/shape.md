@@ -22,19 +22,19 @@ An independent reviewer who did not edit the essay reads principles 1, 11 and 13
 
 The parent is the agent acting for the delegating task in these examples. The delegated contract carries the why, its definition of done and relevant constraints. The parent's definition of done sets the cases. The executor may write test code from them. The check follows [principle 7](../../../workflow-principles.md#7-a-task-is-dispatchable-only-when-it-is-objectively-verifiable), so the verdict comes from someone else or from the workflow executing the prescribed check itself.
 
-For a named loop in principle 11, count one pre-code Calvin or review cycle that still raises a blocker, or one post-code fix followed by a failed check, as one unsuccessful round. The third unsuccessful round reaches its cap and stops that loop. The assessor is independent of the author of the work that failed the check.
+For a named loop in principle 11, count each pre-code Calvin or review cycle that raises a blocker, or each post-code fix followed by a failed check, as one unsuccessful round. The third unsuccessful round reaches its cap and stops that loop. The conductor is the agent coordinating the work item. It calls an assessor who did not author the work that failed the check.
 
 The closed set of changes and its invariants are owned by [task-tree Floor](../../plans/2026-12-02-principle-driven-problem-solving-every.md#order). The workflow applies one allowed change once its invariants pass. A rejected operation leaves the work stopped and exposes the failed invariant. The resulting task or tasks have their own proof and review.
 
-B1: The parent delegates planning and execution to the same agent, with a definition of done -> the task contract is the hand-off, the parent sets the cases, and the executor can turn them into test code for the independent check.
+B1: The parent delegates planning and execution to the same agent -> the task contract is the hand-off, the parent sets the cases, and the executor turns them into test code that preserves what the cases test. When a required case is missing, the executor asks the parent before starting work.
 
 B2: The parent delegates planning and execution to different agents -> the executor receives the plan as a separate hand-off.
 
-B3: Calvin leaves a blocker after its third cycle on a task's criteria -> the current loop stops and the assessor considers scope, leading to one allowed task change if its invariants hold.
+B3: Calvin leaves a blocker after its third cycle on the criteria of a task with two separable responsibilities -> the current loop stops, an independent scope assessment leads to one permitted breakdown, and the resulting tasks receive their own proof and review.
 
-B4: A pre-code review leaves a blocker after its third cycle, or post-code review or QA still fails after the third fix cycle -> the current loop stops and the assessor considers scope, design and approach, leading to one allowed task change if its invariants hold.
+B4: A pre-code review leaves a blocker after its third cycle, or post-code review or QA still fails after the third fix cycle -> the current loop stops and the assessor considers scope, design and approach. The workflow applies one allowed change when its invariants pass, with proof and review for the resulting work. A failed invariant keeps work stopped.
 
-B5: A task still identified by the same record reaches another cap after the first assessment's operation was applied -> the agent acting for the parent task obtains the assessment at that level, with the earlier cap recorded.
+B5: A task with a parent reaches another cap under the same task record after the first assessment's operation was applied -> the agent acting for the parent task obtains a new independent assessment at that level, with the earlier cap recorded.
 
 B6: An assessment surfaces a decision that belongs to the owner under the roadmap's one-way-door rule -> the conductor sends the owner the assessment and its outcome and waits for the owner's decision before applying it.
 

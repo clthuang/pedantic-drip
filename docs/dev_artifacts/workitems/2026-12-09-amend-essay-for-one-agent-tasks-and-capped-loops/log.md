@@ -42,3 +42,26 @@ Verdict: changes requested (28 blockers in the ledger, of which 7 first appear h
 - C42 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:37 — who handles owner referral.
 - C43 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:37 — when an owner-reserved decision can be applied.
 The Criteria identify principle 7 as a review input, define the work the assessor must be independent of, keep work stopped on a failed invariant, identify another cap by the same task record, and state who acts at the parent and owner boundaries.
+
+## 2026-12-09 12:05+08:00 review C3 — calvin-runner
+Verdict: changes requested (3 blockers, 5 minor). Commit: a4d1e6d7. Ledger: agent_sandbox/2026-12-09/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/calvin-cycle-3.md.
+- C44 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:25 — identify the assessor and who calls them.
+- C45 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:39 — define the conductor.
+- C46 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:37 — decide the next action when the repeatedly capped task is the root.
+The conductor clarified the actors from the recorded rules. The root decision needs the owner.
+
+## 2026-12-09 12:05+08:00 capped
+Deferred:
+- Root-level repeated-cap response in the essay, pending the owner's ruling.
+Follow-ups: none
+Decisions:
+- Continue independent proof-plan corrections while the root ruling is pending.
+Assumptions: none
+
+## 2026-12-09 12:05+08:00 review-2 design+plan — Astra Max
+Verdict: changes requested (4 blockers, 1 warning). Commit: a4d1e6d7. Read-only joint review of both files.
+- R1 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:33 — the Calvin cap case must require a breakdown when scope contains separable responsibilities.
+- R2 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/plan.md:34 — the owner-referral case must distinguish true hard stops from the third failed fix.
+- R3 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/plan.md:32 — the proof must cover autonomous application and the ensuing proof and review.
+- R4 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/plan.md:19 — cover the missing parent case and preservation of case meaning.
+- R5 warning docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/plan.md:33 — require a new parent-level assessment and the prior cap record.
