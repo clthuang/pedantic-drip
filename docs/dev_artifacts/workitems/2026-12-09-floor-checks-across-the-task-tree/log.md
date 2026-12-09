@@ -123,3 +123,10 @@ Verdict: changes requested (2 blockers). Commit: 167846e442841c426fb56e5f3af5eb3
 
 ## 2026-12-09 14:33+08:00 note
 Task 1 is held at `167846e4`. The original proof stays pinned at red `51e6a98f` and green `167846e4`, with the same test blob and no setup errors. C29 and C30 exercise the newly reviewed cases. This advances the existing task binding and merge-candidate contract without opening completion during an intermediate wave.
+
+## 2026-12-09 14:40+08:00 review task-1 scoped — Astra Max
+Stage: production
+Verdict: changes requested (1 blocker). Commit: 501674d5. The corrected head passed 12 task cases, 89 focused legacy tests and 287 merge-reader tests. The captured initialization input and under-lock binding check resolve R2.
+- R1 blocker plugins/pd/floor/shell.py:360 — A caller-base filter can stop the destination identity from being checked when repositories use different base names. Compare repository identity before filtering by the current base, with an admission-only check and the linked-worktree control.
+- N1 note plugins/pd/floor/tree.py:145 — If both the enrolled registry and input file are unavailable, the input error is reported first. Neither path writes state.
+Closes: review@2026-12-09 14:33+08:00#R2

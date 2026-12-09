@@ -34,7 +34,7 @@ flowchart LR
   - C3 [B3, B4] (fixture: readable enrolled repo): refuse invalid root, negative depth and unreadable record with the named problem. Re-read to confirm no new root or partial entry.
   - C26 [B8, B10] (fixture: an unenrolled root with a passing independent result and valid singleton completion): enroll and initialize its equivalent managed open record without managed result evidence. Refuse managed done and both the old branch and full-OID local merge requests. A readable singleton proof cannot satisfy the managed check. Confirm the managed root still reads open.
   - C29 [B4, B7] (fake: canonical checkout identity observed again under the writer lock): if the selected binding changes before initialization publishes, refuse with the binding error and leave the accepted registry unchanged.
-  - C30 [B7, B10, B12] (fixture: two disposable repositories and a linked checkout of one): check local merge admission only. A candidate in a different repository cannot use the caller's singleton decision. A valid singleton candidate within the same repository uses its existing proof, including across linked worktrees.
+  - C30 [B7, B10, B12] (fixture: two disposable repositories and a linked checkout of one): check local merge admission only. A candidate in a different repository cannot use the caller's singleton decision, even when both base names differ and the caller's start contract passes. A valid singleton candidate within the same repository uses its existing proof, including across linked worktrees.
 
 ### Wave 2
 
