@@ -340,3 +340,12 @@ Tokens: unknown (no workflow journal)
 ## 2026-12-09 22:22+08:00 review-2 Task 8 usage projection scoped — Astra Max
 Stage: production
 Verdict: approved (0 blockers). The existing tree writer preserves the exact versioned projection required by B3. A changed section is reported with a deferral while a pending cap holds the root revision. C53 demonstrates the native handoff, preservation and later publication under B3, B5 and B11. C24 includes cached counts and retained predecessor usage. The scope adds `tree.py` to reuse the existing lock and publisher.
+
+## 2026-12-09 22:42+08:00 review task-8 source — Astra Max
+Stage: production
+Verdict: changes requested (2 blockers). Commit: 68510bea. Exact `03f8ae5d` red had six intended assertions and C25 green. At the same test blobs all seven cases passed. C25 covered ten selected IDs per distribution. Tasks 1–7, 167 legacy cases and six copied standalone usage cases passed.
+- R1 blocker plugins/pd/floor/tree.py:579 — Preserve the protected section's heading count at native admission. The managed writer must consolidate earlier duplicate measurement sections.
+- R2 blocker plugins/pd/floor/tokens.py:263 — A managed record before the installation inventory needs an explicit incomplete measurement so the first read cannot certify zero as complete.
+
+## 2026-12-09 22:42+08:00 note
+C54 and C55 exercise the prior review findings within B3 and B11. The first read reports missing inventory evidence and the existing registered hook establishes the inventory on SessionStart.
