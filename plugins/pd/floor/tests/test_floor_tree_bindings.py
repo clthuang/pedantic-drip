@@ -404,3 +404,137 @@ def test_c12_pending_observations_outlive_the_current_checkouts_floor_config(rep
     repo.git("switch", f"floor/{LEFT}", cwd=checkout)
     _post(hook, checkout, pending, "reviewer")
     assert _show(floor_cli, checkout) == after
+
+
+def test_c31_cached_record_cannot_publish_after_receipt_retirement(repo, tmp_path, make_record, floor_cli,
+                                                                   hook, write_call, monkeypatch, capsys):
+    import guard
+
+    _tree(repo, tmp_path, make_record, floor_cli, {LEFT: _child_record(make_record), RIGHT: make_record()})
+    checkout = repo.worktree(f"floor/{LEFT}")
+    path = repo.record_path(LEFT, checkout)
+    projection = _refresh(floor_cli, write_call, checkout, path)
+    before = _show(floor_cli, checkout)
+    proposal = _append_result(projection, "review waiting for publication")
+    pending = _observe_write(hook, checkout, path, proposal, "retired-receipt", "reviewer")
+    path.write_text(proposal)
+    data = {**pending, "cwd": str(checkout), "session_id": "s1", "agent_id": "reviewer",
+            "tool_response": {"success": True}}
+    receipt = guard._managed_pending(data, checkout)
+    observe = guard.tree.observe_record
+
+    def observe_after_retirement(*args, **kwargs):
+        assert guard.post(data, failed=True) == 0
+        assert not receipt.exists()
+        return observe(*args, **kwargs)
+
+    with monkeypatch.context() as cached:
+        cached.chdir(checkout)
+        cached.setattr(guard.tree, "observe_record", observe_after_retirement)
+        code = guard.post(data, failed=False)
+
+    assert _show(floor_cli, checkout) == before
+    error = capsys.readouterr().err
+    assert code == 2 and "pending observation" in error and "retired" in error, error
+
+
+def test_c31_unreadable_pending_receipt_is_diagnosed_and_retryable(repo, tmp_path, make_record, floor_cli,
+                                                                 hook, monkeypatch, capsys):
+    import guard
+
+    _tree(repo, tmp_path, make_record, floor_cli, {LEFT: make_record(), RIGHT: make_record()})
+    checkout = repo.worktree(f"floor/{LEFT}")
+    before = _show(floor_cli, checkout)
+    path = checkout / "a.py"
+    changed = "print('fixture work waiting for publication')\n"
+    pending = _observe_write(hook, checkout, path, changed, "unreadable-receipt", "editor")
+    path.write_text(changed)
+    data = {**pending, "cwd": str(checkout), "session_id": "s1", "agent_id": "editor",
+            "tool_response": {"success": True}}
+    receipt = guard._managed_pending(data, checkout)
+    observe = guard.tree.observe_edits
+
+    def observe_after_read_failure(*args, **kwargs):
+        receipt.chmod(0o000)
+        return observe(*args, **kwargs)
+
+    try:
+        with monkeypatch.context() as cached:
+            cached.chdir(checkout)
+            cached.setattr(guard.tree, "observe_edits", observe_after_read_failure)
+            code = guard.post(data, failed=False)
+        error = capsys.readouterr().err
+        assert code == 2 and "pending observation" in error and "unreadable" in error, error
+        assert receipt.exists() and _show(floor_cli, checkout) == before
+
+        code, error = _post(hook, checkout, pending, "editor")
+        assert code == 2 and "pending observation" in error and "unreadable" in error, error
+        assert receipt.exists() and _show(floor_cli, checkout) == before
+    finally:
+        receipt.chmod(0o600)
+
+    code, error = _post(hook, checkout, pending, "editor")
+    assert code == 0, error
+    after = _show(floor_cli, checkout)
+    assert not receipt.exists()
+    assert after["revision"] == before["revision"] + 1
+    assert [fact["observation"] for fact in after["nodes"][LEFT]["evidence"]] == [receipt.stem]
+
+
+@pytest.mark.parametrize(("config_state", "success"), [("missing-file", True), ("missing-key", False)])
+def test_c32_bash_terminal_reaches_its_pre_task_without_the_floor_marker(repo, tmp_path, make_record, floor_cli,
+                                                                        hook, monkeypatch, config_state, success):
+    from conftest import FLOOR_DIR
+
+    def remove_marker(config):
+        if config_state == "missing-file":
+            config.unlink()
+        else:
+            config.write_text("---\nbase_branch: main\n---\n")
+
+    config = repo.path / ".claude" / "pd.local.md"
+    active = config.read_text()
+    remove_marker(config)
+    stub = tmp_path / "python-stub"
+    stub.mkdir()
+    python = stub / "python3"
+    python.write_text("#!/bin/sh\n: > python-was-called\nexit 0\n")
+    python.chmod(0o755)
+    shell_hook = [FLOOR_DIR / "floor-guard.sh"]
+    payload = {"tool_name": "Bash", "tool_input": {"command": "printf 'pass\\n' > a.py"},
+               "tool_use_id": "before-floor-marker-removed"}
+    event = "PostToolUse" if success else "PostToolUseFailure"
+    with monkeypatch.context() as fast_path:
+        fast_path.setenv("PATH", f"{stub}{os.pathsep}{os.environ['PATH']}")
+        assert hook(event, payload, shell_hook, cwd=repo.path) == (0, "")
+        assert not (repo.path / "python-was-called").exists()
+    config.write_text(active)
+
+    _tree(repo, tmp_path, make_record, floor_cli, {LEFT: make_record(), RIGHT: make_record()})
+    checkout = repo.worktree(f"floor/{LEFT}")
+    inactive = repo.worktree(f"floor/{RIGHT}")
+    config = inactive / ".claude" / "pd.local.md"
+    remove_marker(config)
+    repo.git("add", "--", str(config), cwd=inactive)
+    repo.git("commit", "-qm", "remove the Floor marker on the fixture branch", cwd=inactive)
+    repo.git("switch", "--detach", cwd=inactive)
+
+    before = _show(floor_cli, checkout)
+    code, error = hook("PreToolUse", payload, cwd=checkout, agent_id="bash-editor")
+    assert code == 0, error
+    (checkout / "a.py").write_text("pass\n")
+    repo.git("switch", f"floor/{RIGHT}", cwd=checkout)
+    with monkeypatch.context() as fast_path:
+        fast_path.setenv("PATH", f"{stub}{os.pathsep}{os.environ['PATH']}")
+        fresh = {**payload, "tool_use_id": "after-floor-marker-removed"}
+        assert hook("PreToolUse", fresh, shell_hook, cwd=checkout) == (0, "")
+        assert not (checkout / "python-was-called").exists()
+
+    code, error = _post(hook, checkout, payload, "bash-editor", success=success)
+    assert code == 0, error
+    after = _show(floor_cli, repo.path)
+    assert after["nodes"][RIGHT] == before["nodes"][RIGHT]
+    node = after["nodes"][LEFT]
+    assert node["work_version"] == before["nodes"][LEFT]["work_version"] + 1
+    assert [(fact["task"], fact["path"], fact["agent"]) for fact in node["evidence"]] == [
+        (LEFT, "a.py", "bash-editor")]
