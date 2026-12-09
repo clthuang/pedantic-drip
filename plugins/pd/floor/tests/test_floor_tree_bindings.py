@@ -256,3 +256,48 @@ def test_c12_only_a_successful_matched_observation_credits_a_result(repo, tmp_pa
         ("write", "result", LEFT, "review", "observed-reviewer")]
     _post(hook, left, pending, "observed-reviewer")
     assert _show(floor_cli, left) == after
+
+
+def test_c10_partial_native_failure_records_unattributed_work_for_the_pre_task(repo, tmp_path, make_record,
+                                                                                floor_cli, hook):
+    _tree(repo, tmp_path, make_record, floor_cli, {LEFT: make_record(), RIGHT: make_record()})
+    checkout = repo.worktree(f"floor/{LEFT}")
+    before = _show(floor_cli, checkout)
+    path = checkout / "a.py"
+    pending = _observe_write(hook, checkout, path, "print('intended')\n", "partial-edited-file", "tool-actor")
+    path.write_text("print('partial')\n")
+    repo.git("switch", f"floor/{RIGHT}", cwd=checkout)
+    code, error = _post(hook, checkout, pending, "tool-actor", success=False)
+    assert code == 0, error
+
+    after = _show(floor_cli, checkout)
+    assert after["nodes"][RIGHT] == before["nodes"][RIGHT]
+    node = after["nodes"][LEFT]
+    assert node["work_version"] == before["nodes"][LEFT]["work_version"] + 1
+    assert [(fact["task"], fact["agent"], fact["path"]) for fact in node["evidence"]] == [
+        (LEFT, "unattributed", "a.py")]
+    _post(hook, checkout, pending, "tool-actor", success=False)
+    assert _show(floor_cli, checkout) == after
+
+
+def test_c11_intervening_work_rejects_a_result_on_the_old_work_version(repo, tmp_path, make_record, floor_cli,
+                                                                        hook, write_call):
+    _tree(repo, tmp_path, make_record, floor_cli, {LEFT: _child_record(make_record), RIGHT: _child_record(make_record)})
+    checkout = repo.worktree(f"floor/{LEFT}")
+    path = repo.record_path(LEFT, checkout)
+    projection = _refresh(floor_cli, write_call, checkout, path)
+    before = _show(floor_cli, checkout)["nodes"][LEFT]
+    proposal = _append_result(projection, "reviewed the earlier work")
+    pending = _observe_write(hook, checkout, path, proposal, "review-before-work-edit", "reviewer")
+
+    work = write_call("a.py", "print('intervening work')\n", checkout, agent_id="editor")
+    assert work.pre_exit == work.post_exit == 0 and work.ran, work.pre_stderr + work.post_stderr
+    intervened = _show(floor_cli, checkout)
+    current = intervened["nodes"][LEFT]
+    assert current["work_version"] == before["work_version"] + 1
+    assert current["record"] == before["record"] and current["record_version"] == before["record_version"]
+
+    path.write_text(proposal)
+    code, error = _post(hook, checkout, pending, "reviewer")
+    assert code == 2 and "work version" in error, error
+    assert _show(floor_cli, checkout) == intervened
