@@ -71,3 +71,13 @@ Closes: review@2026-12-09 12:11+08:00#C58, review@2026-12-09 12:11+08:00#C59, re
 
 ## 2026-12-09 13:52+08:00 note
 The read-only codebase explorer enumerated the active resolver, existing lock and file writer, native and Bash observation paths, completion and merge checks, token branch attribution, and both fixture installation routes at `9fc1c980`. The conductor verified the shared Git-common-directory lock and singleton task binding in `plugins/pd/floor/facts.py:14–17,62–76,134–152,206–217` before pinning the managed path.
+
+## 2026-12-09 14:02+08:00 review design — Astra Max
+Stage: production
+Verdict: changes requested (6 blockers). Commit: fd572291. The locked one-file transaction, depth refusal and token roll-up satisfy their design boundaries. No runtime tests were run.
+- D1 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:102 — A passing parent check can be recorded for child work absent from the checkout.
+- D2 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:102 — A recorded result needs the basis the writer reviewed, before intervening work changes.
+- D3 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:100 — The current version at PreToolUse cannot identify an older checkout projection.
+- D4 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:86 — Initialization and enrolled state loss need distinct admission.
+- D5 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:95 — Stored caps must require an issued freeze from before assessment.
+- D6 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:101 — Adding a sibling changes the checked membership and must reopen the affected parent.
