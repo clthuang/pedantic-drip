@@ -83,7 +83,7 @@ def _integration(*paths):
 
 @pytest.fixture
 def completed_tree(repo, floor_cli, write_call, make_record, tmp_path):
-    def setup(*, children=False, nested=False, security=True):
+    def setup(*, children=False, nested=False, security=True, review_left=False):
         checks = list(MERGE_CHECKS if security else MERGE_CHECKS[:-1])
         if children:
             checks.append(_integration("left.txt", "right.txt"))
@@ -102,10 +102,14 @@ def completed_tree(repo, floor_cli, write_call, make_record, tmp_path):
             path = f"{slug}.txt"
             _observe(write_call, checkout, path, f"Fixture work for {slug}\n", f"{slug}-executor")
             _commit_work(repo, checkout, path)
+            if review_left and task == LEFT:
+                _cli(floor_cli, checkout, "result", task, "child-review", "Owner reviewed the current child")
             _cli(floor_cli, checkout, "done", task)
 
         if children:
             left = make_record(checks=[_integration("leaf.txt", "peer.txt")]) if nested else make_record()
+            if review_left:
+                left = make_record(checks=["- child-review (review): cases 1"])
             split(ALPHA_ID, [(LEFT, left), (RIGHT, make_record())])
             if nested:
                 split(LEFT, [(LEAF, make_record()), (PEER, make_record())])
@@ -466,3 +470,195 @@ def test_c52_github_terminator_preserves_exactly_one_positional_root(repo, home,
         assert code == 2 and "explicitly name one registered workitem branch" in error, (extra, error)
     assert not (home.path / "gh-ran").exists()
     assert _head(repo, base) == base_before and _head(repo, repo.path) == proved
+
+
+def _append_review(text, name, note):
+    before, heading, after = text.partition("\n## Decision log")
+    assert heading and "## Results\n" in before
+    return before.rstrip("\n") + f"\n- {name}: pass - {note}\n" + heading + after
+
+
+@pytest.mark.parametrize("ineligible", ["dirty", "executor"])
+def test_verify_r1_ineligible_later_review_reopens_only_its_proved_chain(
+        repo, floor_cli, write_call, completed_tree, ineligible):
+    checkouts = completed_tree(children=True, review_left=True)
+    left = checkouts[LEFT]
+    path = repo.record_path(LEFT, left)
+    child_commit = _head(repo, left)
+
+    def review(writer, note):
+        projection = _cli(floor_cli, left, "tree", "show", "--record")
+        _observe(write_call, left, path, projection, writer)
+        _observe(write_call, left, path, _append_review(projection, "child-review", note), writer)
+
+    complete = _snapshot(floor_cli, left)["nodes"]
+    review("independent-reviewer", "Reviewed the same clean commit again")
+    before = _snapshot(floor_cli, left)
+    saved = before["nodes"]
+    assert saved[LEFT]["completion"] == complete[LEFT]["completion"] and saved[ALPHA_ID] == complete[ALPHA_ID]
+    assert saved[LEFT]["evidence"][-1]["commit"] == child_commit
+    _cli(floor_cli, left, "done", LEFT)
+    assert _snapshot(floor_cli, left) == before
+
+    source = left / "left.txt"
+    original = source.read_bytes()
+    if ineligible == "dirty":
+        source.write_bytes(original + b"Temporary fixture draft\n")
+    writer = "left-executor" if ineligible == "executor" else "independent-reviewer"
+    review(writer, f"Latest {ineligible} review")
+    after = _snapshot(floor_cli, left)
+    assert after["revision"] == before["revision"] + 1
+    for task in (LEFT, ALPHA_ID):
+        node = after["nodes"][task]
+        assert node["completion"] is None and record.parse(node["record"]).status == "open"
+        assert node["prior_completions"][-1] == saved[task]["completion"]
+        assert node["prior_records"][-1] == saved[task]["record"]
+        assert _combines(node) == _combines(saved[task])
+    assert after["nodes"][RIGHT] == saved[RIGHT]
+    latest = after["nodes"][LEFT]["evidence"][-1]
+    assert latest["writer"] == writer and latest["verdict"] == "pass"
+    assert latest.get("commit") == (None if ineligible == "dirty" else child_commit)
+    if ineligible == "dirty":
+        source.write_bytes(original)
+    review("independent-reviewer", "Reviewed the clean child for completion")
+    _cli(floor_cli, left, "done", LEFT)
+    _finish_root(floor_cli, repo.path)
+    restored = _snapshot(floor_cli, left)["nodes"]
+    child_proof = restored[LEFT]["completion"]
+    assert child_proof["commit"] == child_commit and child_proof["version"] == saved[LEFT]["completion"]["version"] + 1
+    combined = restored[ALPHA_ID]["completion"]["integration"][0]["basis"]["children"]
+    assert {"task": LEFT, "commit": child_commit, "version": child_proof["version"]} in combined
+    assert restored[RIGHT] == saved[RIGHT]
+
+
+@pytest.mark.parametrize("ineligible", ["missing-commit", "executor"])
+def test_verify_r1_saved_completion_requires_latest_independent_exact_commit(repo, completed_tree, hook, ineligible):
+    completed_tree()
+    proved = _head(repo, repo.path)
+    base = repo.worktree("main")
+    base_before = _head(repo, base)
+    code, error = _admit(hook, base, _local(proved), "proved-before-later-result")
+    assert code == 0, error
+
+    registry = repo.store_path.with_name("task-trees.json")
+    imported = json.loads(registry.read_bytes())
+    root = imported["roots"][ALPHA_ID]["nodes"][ALPHA_ID]
+    accepted = next(fact for fact in root["evidence"] if fact.get("check") == "root-review")
+    assert accepted["commit"] == proved and accepted["writer"] == "owner"
+    note = f"Imported {ineligible} result"
+    root["record"] = _append_review(root["record"], "root-review", note)
+    root["record_version"] += 1
+    latest = {**accepted, "note": note, "record_version": root["record_version"]}
+    if ineligible == "missing-commit":
+        del latest["commit"]
+        reason = "current clean commit"
+    else:
+        latest["writer"] = "root-executor"
+        reason = "independence"
+    root["evidence"].append(latest)
+    registry.write_text(json.dumps(imported))
+    preserved = registry.read_bytes()
+    code, error = _admit(hook, base, _local(proved), "latest-result-is-unusable")
+    assert code == 2 and ALPHA_ID in error and "root-review" in error and reason in error, error
+    assert registry.read_bytes() == preserved and root["completion"]["commit"] == proved
+    assert _head(repo, base) == base_before and _head(repo, repo.path) == proved
+
+
+def test_verify_r2_saved_completion_rejects_duplicate_check_names(repo, completed_tree, hook):
+    completed_tree()
+    proved = _head(repo, repo.path)
+    base = repo.worktree("main")
+    code, error = _admit(hook, base, _local(proved), "unique-checks-admit")
+    assert code == 0, error
+    registry = repo.store_path.with_name("task-trees.json")
+    imported = json.loads(registry.read_bytes())
+    root = imported["roots"][ALPHA_ID]["nodes"][ALPHA_ID]
+    root["record"] = root["record"].replace("\n## Results", "\n- root-review (qa): cases 1\n\n## Results", 1)
+    assert [check.name for check in record.parse(root["record"]).checks].count("root-review") == 2
+    registry.write_text(json.dumps(imported))
+    preserved, base_head = registry.read_bytes(), _head(repo, base)
+    code, error = _admit(hook, base, _local(proved), "duplicate-checks-refuse")
+    assert code == 2 and ALPHA_ID in error and "ambiguous" in error and "root-review" in error, error
+    assert registry.read_bytes() == preserved and _head(repo, base) == base_head
+
+
+def test_verify_r3_singleton_merge_uses_linked_destination_base(repo, floor_cli, make_record, hook):
+    path = repo.record_path(ALPHA_ID)
+    path.parent.mkdir(parents=True)
+    path.write_text(make_record(checks=MERGE_CHECKS))
+    _finish_root(floor_cli, repo.path)
+    _commit_work(repo, repo.path, path)
+
+    unproved_branch = f"workitem/{SECOND_ROOT}"
+    repo.git("branch", unproved_branch, "main")
+    unproved = repo.worktree(unproved_branch)
+    draft = repo.record_path(SECOND_ROOT, unproved)
+    draft.parent.mkdir(parents=True)
+    draft.write_text(make_record())
+    repo.git("branch", "release", "main")
+    base, assembly = repo.worktree("release"), repo.worktree("main")
+    config = "---\nfloor_checks: on\nbase_branch: release\n---\n"
+    for checkout in (base, assembly):
+        (checkout / ".claude/pd.local.md").write_text(config)
+    heads = [_head(repo, checkout) for checkout in (repo.path, base, assembly, unproved)]
+
+    def admit(destination, branch, label):
+        return _admit(hook, repo.path, f"git -C ../{destination.name} merge {branch}", label)
+
+    code, error = admit(base, unproved_branch, "unproved-destination-base")
+    assert code == 2 and SECOND_ROOT in error and "task is not done" in error, error
+    assert admit(base, ALPHA_BRANCH, "proved-destination-base") == (0, "")
+    assert admit(assembly, unproved_branch, "ordinary-linked-assembly") == (0, "")
+    assert [_head(repo, checkout) for checkout in (repo.path, base, assembly, unproved)] == heads
+
+
+def test_verify_r3_retained_registry_keeps_child_operands_managed(repo, completed_tree, hook):
+    checkouts = completed_tree(children=True)
+    proved = _head(repo, repo.path)
+    child = _head(repo, checkouts[LEFT])
+    base = repo.worktree("main")
+    base_before = _head(repo, base)
+    registry = repo.store_path.with_name("task-trees.json")
+    saved = registry.read_bytes()
+    assert LEFT in json.loads(saved)["roots"][ALPHA_ID]["nodes"]
+    repo.git("config", "--local", "--unset", "pd.floorTaskTree")
+    for operand in (f"floor/{LEFT}", f"refs/heads/floor/{LEFT}"):
+        code, error = _admit(hook, base, _local(operand), f"retained-{operand}")
+        assert code == 2 and "managed local base merge requires one full commit OID" in error, error
+    code, error = _admit(hook, base, _local(proved), "retained-registry-proved-root")
+    assert code == 0, error
+    assert registry.read_bytes() == saved and _head(repo, base) == base_before and _head(repo, checkouts[LEFT]) == child
+
+
+def test_verify_r4_imported_ambiguous_status_cannot_prove_and_can_repair_open(
+        repo, floor_cli, completed_tree, write_call, hook):
+    completed_tree()
+    proved = _head(repo, repo.path)
+    base = repo.worktree("main")
+    code, error = _admit(hook, base, _local(proved), "single-done-status")
+    assert code == 0, error
+
+    registry = repo.store_path.with_name("task-trees.json")
+    imported = json.loads(registry.read_bytes())
+    root = imported["roots"][ALPHA_ID]["nodes"][ALPHA_ID]
+    root["record"] = root["record"].replace("status: done\n", "status: open\nstatus: done\n", 1)
+    registry.write_text(json.dumps(imported))
+    preserved, base_head = registry.read_bytes(), _head(repo, base)
+    code, error = _admit(hook, base, _local(proved), "ambiguous-imported-status")
+    assert code == 2 and ALPHA_ID in error and "status" in error, error
+    assert registry.read_bytes() == preserved and _head(repo, base) == base_head
+
+    projection = _cli(floor_cli, repo.path, "tree", "show", "--record")
+    path = repo.record_path(ALPHA_ID)
+    _observe(write_call, repo.path, path, projection, "independent-reviewer")
+    still_done = projection.replace("status: open\nstatus: done\n", "status: done\n", 1)
+    payload = {"tool_name": "Write", "tool_input": {"file_path": str(path), "content": still_done},
+               "tool_use_id": "duplicate-status-cannot-authorize-done"}
+    code, error = hook("PreToolUse", payload, cwd=repo.path, agent_id="independent-reviewer")
+    assert code == 2 and "completion" in error, error
+    fixed = projection.replace("status: open\nstatus: done\n", "status: open\n", 1)
+    _observe(write_call, repo.path, path, fixed, "independent-reviewer")
+    after = _snapshot(floor_cli, repo.path)["nodes"][ALPHA_ID]
+    assert after["completion"] is None and after["prior_completions"][-1] == root["completion"]
+    assert after["prior_records"][-1] == root["record"]
+    assert after["record"].count("\nstatus:") == 1 and record.parse(after["record"]).status == "open"

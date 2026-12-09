@@ -277,3 +277,40 @@ def test_c30_local_merge_admission_keeps_the_effective_repository(repo, tmp_path
     assert code == 2 and ALPHA_ID in error and "another repository" in error, error
     assert repo.git("rev-parse", "HEAD", cwd=linked_base) == linked_head
     assert run("git", "rev-parse", "HEAD", cwd=foreign).stdout == foreign_head
+
+
+def test_verify_r4_managed_init_needs_single_status(repo, tmp_path, make_record, floor_cli):
+    _enable(floor_cli, repo.path)
+    registry = _registry(repo)
+    initial = registry.read_bytes()
+    contract = tmp_path / "status-record.md"
+    contract.write_text(make_record(status="done", extra_frontmatter=["status: open"]))
+    code, _, error = _init(floor_cli, repo.path, contract)
+    assert code == 1 and ALPHA_ID in error and "status" in error, error
+    assert registry.read_bytes() == initial
+
+    contract.write_text(make_record())
+    code, _, error = _init(floor_cli, repo.path, contract)
+    assert code == 0, error
+    assert _show(floor_cli, repo.path)["nodes"][ALPHA_ID]["record"].count("\nstatus:") == 1
+
+
+def test_verify_r4_native_proposal_needs_single_status(repo, tmp_path, make_record, floor_cli, write_call, hook):
+    _enable(floor_cli, repo.path)
+    contract = tmp_path / "status-record.md"
+    contract.write_text(make_record())
+    code, _, error = _init(floor_cli, repo.path, contract)
+    assert code == 0, error
+    code, projection, error = floor_cli("tree", "show", "--record", cwd=repo.path)
+    assert code == 0, error
+    path = repo.record_path(ALPHA_ID)
+    refreshed = write_call(path, projection, repo.path, agent_id="reviewer")
+    assert refreshed.pre_exit == refreshed.post_exit == 0 and refreshed.ran
+    registry = _registry(repo)
+    accepted, local = registry.read_bytes(), path.read_bytes()
+    proposed = projection.replace("status: open\n", "status: done\nstatus: open\n", 1)
+    payload = {"tool_name": "Write", "tool_input": {"file_path": str(path), "content": proposed},
+               "tool_use_id": "duplicate-managed-status"}
+    code, error = hook("PreToolUse", payload, cwd=repo.path, agent_id="reviewer")
+    assert code == 2 and ALPHA_ID in error and "status" in error, error
+    assert registry.read_bytes() == accepted and path.read_bytes() == local

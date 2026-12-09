@@ -294,3 +294,48 @@ def test_c35_clean_leaf_executes_first_check_before_later_missing_result(repo, f
     rounds = node["evidence"][len(before_check["evidence"]):]
     assert [(event["kind"], event["check"], event["exit"], event["round"]) for event in rounds] == [("run", "unit", 17, 1)]
     assert set(node["check_rounds"]) == {"unit"}
+
+
+@pytest.mark.parametrize("route", ["done", "owner-result", "native-result"])
+def test_verify_r2_ambiguous_check_names_cannot_earn_managed_proof(repo, floor_cli, write_call, hook, task_tree, route):
+    _, right = task_tree("mkdir -p .pytest_cache && printf ran > .pytest_cache/unique-check")
+    path = repo.record_path(RIGHT, right)
+    projection = _show(floor_cli, right, projection=True)
+    _write(write_call, right, path, projection, "reviewer")
+    before, heading, after = projection.partition("\n## Results")
+    assert heading
+    duplicate = before.rstrip("\n") + "\n- unit (review): cases 1\n" + heading + after
+    _write(write_call, right, path, duplicate, "reviewer")
+    accepted = _show(floor_cli, right)
+    node = accepted["nodes"][RIGHT]
+    assert [(check.name, check.kind) for check in record.parse(node["record"]).checks] == [
+        ("unit", "test"), ("unit", "review"),
+    ]
+    registry = repo.store_path.with_name("task-trees.json")
+    saved, local = registry.read_bytes(), path.read_bytes()
+    marker = right / ".pytest_cache" / "unique-check"
+
+    if route == "done":
+        _refuse_done(floor_cli, right, RIGHT, "ambiguous", "unit")
+    elif route == "owner-result":
+        code, _, error = floor_cli("result", RIGHT, "unit", "fail", "Checked the fixture", cwd=right)
+        assert code == 1 and "ambiguous" in error and "unit" in error, error
+    else:
+        current = _show(floor_cli, right, projection=True)
+        _write(write_call, right, path, current, "reviewer")
+        local = path.read_bytes()
+        proposed = current.replace("## Results\n", "## Results\n- unit: fail - Checked the fixture\n", 1)
+        payload = {"tool_name": "Write", "tool_input": {"file_path": str(path), "content": proposed},
+                   "tool_use_id": "ambiguous-check-result"}
+        code, error = hook("PreToolUse", payload, cwd=right, agent_id="reviewer")
+        assert code == 2 and "ambiguous" in error and "unit" in error, error
+
+    assert registry.read_bytes() == saved and path.read_bytes() == local and not marker.exists()
+    current = _show(floor_cli, right, projection=True)
+    _write(write_call, right, path, current, "reviewer")
+    _write(write_call, right, path, current.replace("- unit (review): cases 1\n", "", 1), "reviewer")
+    _cli(floor_cli, right, "done", RIGHT)
+    finished = _show(floor_cli, right)["nodes"][RIGHT]
+    assert record.parse(finished["record"]).status == "done" and marker.read_text() == "ran"
+    runs = [fact for fact in finished["evidence"] if fact["kind"] == "run"]
+    assert [(run["check"], run["round"]) for run in runs] == [("unit", 1)]
