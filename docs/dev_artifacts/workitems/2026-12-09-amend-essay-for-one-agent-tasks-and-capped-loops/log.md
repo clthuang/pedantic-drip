@@ -192,3 +192,15 @@ Invalidates: nothing
 
 ## 2026-12-09 15:13+08:00 note
 C1, C3, C4, C6 and C7 failed the intended assertions at `b2a2f05`; all seven cases passed with the same test blob at `fd359a4`. Removing either new stop clause in memory independently failed its case. The essay retains the existing run budget across assessments, describes the outcome when there is no permitted operation, and points to principles 7 and 10 for their respective roles. The signed root fallback and owner reservations still apply. The full battery is running on `fd359a4`.
+
+## 2026-12-09 15:44+08:00 qa
+Commit: fd359a4c4c18e4c549fe27f66725136dc8542118
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: none.
+The pinned battery exited 0 with 1,678 pytest cases passing. The two focused commands passed all seven essay cases. Receipts: `essay-pr54-reference-first.xml`, `essay-pr54-reference-head.xml`, `essay-pr54-bounds-first.xml` and `essay-pr54-bounds-head.xml`.
+Fixed: P3 by fd359a4 — C4 and C7 require stopping without a permitted operation and ending the run when the existing budget is spent.
+Fixed: P4 by fd359a4 — C1 ties the task cases to principle 7 and the executed verdict to principle 10.
+Fixed: P5 by fd359a4 — C3 and C6 describe the clarity check and owner reservations without relying on a local tool or a separate named rule.
+Closes: review@2026-12-09 15:12+08:00#P3, review@2026-12-09 15:12+08:00#P4, review@2026-12-09 15:12+08:00#P5
+
+## 2026-12-09 15:44+08:00 phase verify -> finish

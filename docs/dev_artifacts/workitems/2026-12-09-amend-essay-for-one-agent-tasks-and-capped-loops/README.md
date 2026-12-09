@@ -2,11 +2,10 @@
 id: 2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 type: workitem
 title: Amend the essay for one-agent tasks and capped loops
-status: active
-phase: verify
+status: done
+phase: finish
 mode: small
 stage: production
-branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 ---
 # Amend the essay for one-agent tasks and capped loops
 
@@ -14,7 +13,7 @@ branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 
 ## Now
 
-The focused cases pass for the cap's stopping conditions and the corrected references. The full battery is running on the revised essay.
+Done.
 
 ## Links
 
