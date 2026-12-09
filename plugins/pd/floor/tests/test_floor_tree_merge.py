@@ -365,18 +365,27 @@ def test_c48_linked_destination_uses_its_own_configured_base(repo, completed_tre
 def test_c49_relative_merge_destination_requires_established_directory(repo, completed_tree, hook):
     completed_tree()
     proved = _head(repo, repo.path)
-    base = repo.worktree("main")
-    base_before = _head(repo, base)
     directory = repo.path / "fixture-directory"
     directory.mkdir()
-    target = os.path.relpath(base, directory)
+    base = repo.path / "fixture-destination"
+    assembly = repo.path.parent / base.name
+    repo.git("worktree", "add", "-q", str(base), "main")
+    repo.git("worktree", "add", "-q", "-b", "assembly", str(assembly), "main")
+    base_before, assembly_before = _head(repo, base), _head(repo, assembly)
+    target = f"../{base.name}"
+    assert (repo.path / target).resolve() == assembly.resolve()
     assert (directory / target).resolve() == base.resolve()
+    assert repo.git("symbolic-ref", "--short", "HEAD", cwd=assembly).strip() == "assembly"
+    assert repo.git("symbolic-ref", "--short", "HEAD", cwd=base).strip() == "main"
+    for checkout in (base, assembly):
+        assert "base_branch: main" in (checkout / ".claude/pd.local.md").read_text()
     command = f"git -C {target} --no-replace-objects merge --ff-only {proved}"
     code, error = _admit(hook, repo.path, f"cd {directory.name} && {command}", "relative-merge-after-cd")
     assert code == 2 and "separate Bash call" in error, error
     code, error = _admit(hook, directory, command, "relative-merge-from-established-directory")
     assert code == 0, error
-    assert _head(repo, base) == base_before and _head(repo, repo.path) == proved
+    assert _head(repo, base) == base_before and _head(repo, assembly) == assembly_before
+    assert _head(repo, repo.path) == proved
 
 
 def test_c50_ordinary_assembly_requires_start_even_with_proved_base_merge(repo, completed_tree, hook):
@@ -424,8 +433,9 @@ def test_c52_github_terminator_preserves_exactly_one_positional_root(repo, home,
     command = f"gh pr merge --match-head-commit {proved} -- {ALPHA_BRANCH}"
     code, error = _admit(hook, base, command, "github-one-root-after-terminator")
     assert code == 0, error
-    for extra in ("another-branch", "--squash", "--body", "--repo"):
-        code, error = _admit(hook, base, f"{command} {extra}", f"github-extra-operand-{extra}")
+    for extra in ("another-branch", "--squash", "--body", "--body fixture-message", "--repo"):
+        label = extra.replace(" ", "-")
+        code, error = _admit(hook, base, f"{command} {extra}", f"github-extra-operand-{label}")
         assert code == 2 and "explicitly name one registered workitem branch" in error, (extra, error)
     assert not (home.path / "gh-ran").exists()
     assert _head(repo, base) == base_before and _head(repo, repo.path) == proved
