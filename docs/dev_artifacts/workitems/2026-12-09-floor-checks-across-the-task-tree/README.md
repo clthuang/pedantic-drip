@@ -15,7 +15,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-Build and prove repository enrollment and managed root initialization. Completion and merge remain closed on legacy-only evidence.
+Repository enrollment and managed root initialization passed. Implement and prove the six structural operations, revision conflicts, atomic publication and the depth limit.
 
 ## Links
 

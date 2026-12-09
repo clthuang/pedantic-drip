@@ -130,3 +130,16 @@ Verdict: changes requested (1 blocker). Commit: 501674d5. The corrected head pas
 - R1 blocker plugins/pd/floor/shell.py:360 — A caller-base filter can stop the destination identity from being checked when repositories use different base names. Compare repository identity before filtering by the current base, with an admission-only check and the linked-worktree control.
 - N1 note plugins/pd/floor/tree.py:145 — If both the enrolled registry and input file are unavailable, the input error is reported first. Neither path writes state.
 Closes: review@2026-12-09 14:33+08:00#R2
+
+## 2026-12-09 14:46+08:00 review task-1 scoped — Astra Max
+Stage: production
+Verdict: approved (0 blockers). Commit: 45843e4e. Repository identity precedes the local base filter. The same-repository linked and integration controls retain admission.
+Closes: review@2026-12-09 14:33+08:00#R1, review@2026-12-09 14:40+08:00#R1
+
+## 2026-12-09 14:46+08:00 run implement-tasks
+In-place execution and independent merge in the permitted checkout. No native workflow journal was produced.
+- task 1: merged, proof pass, cycles 2, branch pd/2026-12-09-floor-checks-across-the-task-tree/task-1
+  case_map: C1=plugins/pd/floor/tests/test_floor_tree_store.py::test_c1_owner_enrolls_and_hook_initializes_a_shared_root, C2=plugins/pd/floor/tests/test_floor_tree_store.py::test_c2_missing_or_unreadable_registry_refuses_without_singleton_fallback, C3=plugins/pd/floor/tests/test_floor_tree_store.py::test_c3_invalid_initialization_leaves_the_accepted_registry_intact, C26=plugins/pd/floor/tests/test_floor_tree_store.py::test_c26_managed_done_and_merge_cannot_reuse_singleton_proof, C29=plugins/pd/floor/tests/test_floor_tree_store.py::test_c29_init_rechecks_the_selected_binding_under_the_writer_lock, C30=plugins/pd/floor/tests/test_floor_tree_store.py::test_c30_local_merge_admission_keeps_the_effective_repository; greens: none; skipped: none
+  runs: `51e6a98f` failed eight assertions and `167846e4` passed the eight with the same test blob. The two supplemental cases ran in both variants on the corrected path. At `45843e4e` Task 1 passed 12 cases, the legacy selection passed 89 tests, and the merge-reader selection passed 287. Independent merge `66181387` passed all 12 again. Receipts: `tree-store-first.xml`, `tree-store-head.xml`, `tree-store-r1-scoped-head.xml`, `tree-store-merger-reviewed-head.xml` and `tree-store-post-1.xml`.
+Agents: 2 (one executor and one independent merger)
+Tokens: unknown (no workflow journal)
