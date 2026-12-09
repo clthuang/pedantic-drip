@@ -24,7 +24,7 @@ roadmap:
     after: [floor-checks-and-bounds-on-every-task, amend-essay-for-one-agent-tasks-and-capped-loops]
   - planned: method-probes-gate-the-trial
     after: [floor-checks-and-bounds-on-every-task, principles-method-for-every-task, floor-checks-across-the-task-tree]
-  - planned: floor-checks-across-the-task-tree
+  - workitem: workitems/2026-12-09-floor-checks-across-the-task-tree
     after: [floor-checks-and-bounds-on-every-task]
   - planned: emergence-trial-on-past-problems
     after: [method-probes-gate-the-trial]
