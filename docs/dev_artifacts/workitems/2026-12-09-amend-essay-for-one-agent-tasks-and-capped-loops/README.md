@@ -3,7 +3,7 @@ id: 2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 type: workitem
 title: Amend the essay for one-agent tasks and capped loops
 status: active
-phase: verify
+phase: finish
 mode: small
 stage: production
 branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
@@ -14,7 +14,7 @@ branch: workitem/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
 
 ## Now
 
-Both essay tasks are merged locally with seven passing cases. Run the full battery and the independent B1–B7 reading on the combined essay.
+All seven essay cases and the full QA battery passed. Record the retrospective and close out the work item.
 
 ## Links
 

@@ -129,8 +129,19 @@ Tokens: unknown (no workflow journal)
 ## 2026-12-09 13:50+08:00 phase implement -> verify
 
 ## 2026-12-09 13:56+08:00 review verify — Astra Max
+Stage: production
 Verdict: changes requested (1 blocker). Commit: 381713cc2a5b07f0719cd9e8042f686485873ed7. The independent source review checked B1–B7 and both task proof histories.
 - R1 blocker docs/workflow-principles.md:429 — Principle 13 routes every stop to a person. Principle 11 calls an ordinary cap a stop and requires the workflow to apply a permitted operation after its invariants pass. Scope human routing to stops requiring human judgment and strengthen C6 to reject the old wording.
 
 ## 2026-12-09 13:56+08:00 note
 Verify fix cycle 1 addresses R1. The strengthened C6 failed on the old essay at `232fff57`; the other four cap cases passed. The same test blob passed all five cap cases after `e3407d97`, with two hand-off cases also passing. JUnit copies: `essay-cap-verify-v1-first.xml`, `essay-cap-verify-v1-head.xml` and `essay-handoff-verify-v1-head.xml`. The risk scan had no hits. The isolation check exited zero with isolation skipped because the repository has no configured source or test paths and no top-level `src/` or `tests/`.
+
+## 2026-12-09 14:29+08:00 qa
+Commit: e3407d9703bf80cd3ca7bcff442af3887f33c484
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: none.
+The exact checkout's battery exited 0. Pytest passed 1,678 cases. The task proving commands passed all seven essay cases at the same commit.
+Fixed: R1 by e3407d97 — `test_c6_cap_assessment_waits_for_an_owner_reserved_decision` failed on the unconditional referral at `232fff57` and passed at the fixed commit with identical test bytes.
+Closes: review@2026-12-09 13:56+08:00#R1
+
+## 2026-12-09 14:29+08:00 phase verify -> finish
