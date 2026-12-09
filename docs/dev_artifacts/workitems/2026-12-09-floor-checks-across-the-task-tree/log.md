@@ -53,3 +53,9 @@ Follow-ups: none
 Decisions:
 - Use current Floor attribution and edit terminology in the Criteria.
 Assumptions: none
+
+## 2026-12-09 12:19+08:00 decision
+Q: Which earlier review findings remain before owner sign-off?
+A (conductor): The third corrected-scope report at 065d10f4 did not repeat the earlier blockers after their source-grounded dispositions. Its C58–C60 are the final clarifications submitted with B1–B12 at 93e6e33a.
+Closes: review@2026-12-09 11:57+08:00#C1, review@2026-12-09 11:57+08:00#C2, review@2026-12-09 11:57+08:00#C3, review@2026-12-09 11:57+08:00#C4, review@2026-12-09 11:57+08:00#C5, review@2026-12-09 11:57+08:00#C6, review@2026-12-09 11:57+08:00#C7, review@2026-12-09 11:57+08:00#C8, review@2026-12-09 11:57+08:00#C9, review@2026-12-09 11:57+08:00#C10, review@2026-12-09 11:57+08:00#C11, review@2026-12-09 11:57+08:00#C12, review@2026-12-09 11:57+08:00#C13
+Closes: review@2026-12-09 12:03+08:00#C47, review@2026-12-09 12:03+08:00#C48, review@2026-12-09 12:03+08:00#C49, review@2026-12-09 12:03+08:00#C50, review@2026-12-09 12:03+08:00#C51, review@2026-12-09 12:03+08:00#C52, review@2026-12-09 12:03+08:00#C53, review@2026-12-09 12:03+08:00#C54, review@2026-12-09 12:03+08:00#C55, review@2026-12-09 12:03+08:00#C56, review@2026-12-09 12:03+08:00#C57
