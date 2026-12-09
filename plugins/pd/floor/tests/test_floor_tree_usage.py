@@ -227,9 +227,15 @@ def test_c53_usage_projection_respects_native_edits_pending_freeze_and_completio
     proposal = _request(tmp_path, frozen["revision"], "revise", CHILD, record=make_record(),
                         freeze_commit=receipt["commit"])
     _call(floor_cli, capped, "tree", "apply", proposal)
+    applied = _show(floor_cli, capped)
+    round_state = applied["nodes"][CHILD]["check_rounds"]["unit"]
+    assert round_state["pending_cap"] is None
+    assert round_state["freeze_receipts"][-1] == {**receipt, "consumed_revision": applied["revision"]}
     consumed = registry.read_bytes()
+    retry = {**json.loads(proposal.read_text()), "revision": applied["revision"]}
+    proposal.write_text(json.dumps(retry))
     code, _, error = floor_cli("tree", "apply", proposal, cwd=capped)
-    assert code == 1 and registry.read_bytes() == consumed, error
+    assert code == 1 and "already consumed" in error and registry.read_bytes() == consumed, error
     before_publish = _show(floor_cli, measured)
     prior = before_publish["nodes"][SIBLING]
     assert prior["completion"] == completion
@@ -241,6 +247,12 @@ def test_c53_usage_projection_respects_native_edits_pending_freeze_and_completio
     assert current["record_version"] == prior["record_version"] + 1
     assert current["work_version"] == prior["work_version"] and current["completion"] == completion
     assert current["prior_records"][-1] == prior["record"] and published.strip() in current["record"]
+    exported_after = _call(floor_cli, measured, "tree", "show", "--record")
+    assert exported_after.count("\n## Token use\n") == 1
+    exported_section = exported_after.split("\n## Token use\n", 1)[1].split("\n## ", 1)[0]
+    for label in ("Own", "Live subtree", "Spent"):
+        assert sum(row.startswith(f"- {label} usage totals ") for row in exported_section.splitlines()) == 1
+    _verify_usage(exported_section, own=(11, 13, True), live=(11, 13, True), spent=(11, 13, True))
     written = registry.read_bytes()
     assert _call(floor_cli, measured, "tokens", SIBLING) == published
     assert registry.read_bytes() == written and local_record.read_bytes() == draft
