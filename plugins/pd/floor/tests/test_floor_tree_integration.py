@@ -396,11 +396,20 @@ def test_c43_ordinary_parent_result_uses_parent_local_independence(repo, floor_c
     parent = repo.path
     _assemble(repo, left, right)
     proof = _basis(floor_cli, parent)
-    path, projection, _ = _proposed_review(repo, floor_cli, write_call, proof, "left-executor")
-    qa = projection.replace("## Results\n", f"## Results\n- {qa_check}: pass\n", 1)
+    _review(repo, floor_cli, write_call, hook, proof, "independent-reviewer")
+    awaiting_qa = _show(floor_cli, parent)
+    _refuse(floor_cli, parent, "done", ALPHA_ID, messages=(ALPHA_ID, qa_check, "no result since the last edit"))
+    assert _show(floor_cli, parent) == awaiting_qa
+
+    path = repo.record_path(ALPHA_ID)
+    projection = _call(floor_cli, parent, "tree", "show", "--record")
+    _observe_source(write_call, parent, path, projection, "left-executor")
+    before, heading, results = projection.partition("## Results\n")
+    body, next_heading, rest = results.partition("\n## ")
+    assert heading and next_heading
+    qa = before + heading + body.rstrip("\n") + f"\n- {qa_check}: pass\n" + next_heading + rest
     reviewed = write_call(path, qa, parent, agent_id="left-executor")
     assert reviewed.pre_exit == reviewed.post_exit == 0 and reviewed.ran, reviewed.pre_stderr + reviewed.post_stderr
-    _review(repo, floor_cli, write_call, hook, proof, "independent-reviewer")
 
     nodes = _show(floor_cli, parent)["nodes"]
     assert any(event["kind"] == "edit" and event["agent"] == "left-executor" for event in nodes[LEFT]["evidence"])
@@ -434,6 +443,8 @@ def test_c44_malformed_child_check_invalidates_current_completion(repo, floor_cl
         assert stored["nodes"][LEFT]["completion"] == initial[LEFT]["completion"]
         assert record.check_problems(record.parse(stored["nodes"][LEFT]["record"]))
         _refuse(floor_cli, parent, "tree", "basis", CHECK, messages=(ALPHA_ID, LEFT, "checks line"))
+        assert _show(floor_cli, parent) == stored
+        _refuse(floor_cli, parent, "done", ALPHA_ID, messages=(ALPHA_ID, CHECK, LEFT, "checks line"))
         assert _show(floor_cli, parent) == stored
         return
 
@@ -483,7 +494,8 @@ import sys
 args = sys.argv[1:]
 if "status" in args:
     with open({str(trace)!r}, "a") as file:
-        file.write(json.dumps(args) + "\\n")
+        call = {{"arguments": args, "no_replace_objects": os.environ.get("GIT_NO_REPLACE_OBJECTS")}}
+        file.write(json.dumps(call) + "\\n")
 os.execv({actual_git!r}, [{actual_git!r}, *args])
 ''')
     git.chmod(0o755)
@@ -514,9 +526,11 @@ os.execv({actual_git!r}, [{actual_git!r}, *args])
     phases = [("basis", calls[:basis_end], 2), ("native admission", calls[basis_end:native_admission_end], 2),
               ("native publication", calls[native_admission_end:native_publication_end], 1),
               ("done admission, audit and completion", calls[native_publication_end:done_end], 3)]
-    for phase, args_list, least in phases:
-        assert len(args_list) >= least and all("--no-replace-objects" in args for args in args_list), (phase, args_list)
-    assert len(calls[done_end:]) == 1 and "--no-replace-objects" not in calls[-1]
+    for phase, phase_calls, least in phases:
+        assert len(phase_calls) >= least and all("--no-replace-objects" in call["arguments"]
+                                                 for call in phase_calls), (phase, phase_calls)
+    assert len(calls[done_end:]) == 1 and "--no-replace-objects" not in calls[-1]["arguments"]
+    assert calls[-1]["no_replace_objects"] is None
     assert output.read_text().splitlines() == ["1", assembled]
     node = _show(floor_cli, parent)["nodes"][ALPHA_ID]
     assert node["completion"]["commit"] == assembled == command_basis["basis"]["commit"]
@@ -525,8 +539,9 @@ os.execv({actual_git!r}, [{actual_git!r}, *args])
     assert run["exit"] == 0 and run["integration"] == command_basis
 
 
-def test_c46_final_completion_refuses_changed_child_with_captured_basis(repo, floor_cli, task_tree,
-                                                                       monkeypatch, capsys):
+@pytest.mark.parametrize("advanced", ["child", "parent"])
+def test_c46_final_completion_refuses_changed_commit_with_captured_basis(repo, floor_cli, task_tree, monkeypatch,
+                                                                        capsys, advanced):
     import runpy
 
     import tree
@@ -540,8 +555,10 @@ def test_c46_final_completion_refuses_changed_child_with_captured_basis(repo, fl
     initial = _show(floor_cli, parent)
     complete = tree.complete
     audited = []
+    checkout = left if advanced == "child" else parent
+    previous_head = _head(repo, checkout)
 
-    def advance_child_after_audit(task_ref, prepared):
+    def advance_after_audit(task_ref, prepared):
         snapshot = _show(floor_cli, parent)
         node = snapshot["nodes"][ALPHA_ID]
         assert node["completion"] is None and not _combines(node)
@@ -549,16 +566,20 @@ def test_c46_final_completion_refuses_changed_child_with_captured_basis(repo, fl
         assert audit["kind"] == "run" and audit["exit"] == 0 and audit["integration"] == proof
         assert snapshot["revision"] == initial["revision"] + 1
         audited.append(snapshot)
-        repo.git("commit", "--allow-empty", "-qm", "advance fixture child after command audit", cwd=left)
+        repo.git("commit", "--allow-empty", "-qm", "advance fixture after command audit", cwd=checkout)
+        if advanced == "parent":
+            current = _basis(floor_cli, parent)
+            assert current["basis"] == {**proof["basis"], "commit": _head(repo, parent)}
+            assert current["digest"] != proof["digest"]
         return complete(task_ref, prepared)
 
-    monkeypatch.setattr(tree, "complete", advance_child_after_audit)
+    monkeypatch.setattr(tree, "complete", advance_after_audit)
     monkeypatch.chdir(parent)
     cli = runpy.run_path(str(FLOOR_DIR / "pd-floor"))["main"]
     code = cli(["done", ALPHA_ID])
     error = capsys.readouterr().err
     assert len(audited) == 1 and _show(floor_cli, parent) == audited[0]
-    assert _head(repo, left) != initial["nodes"][LEFT]["completion"]["commit"]
+    assert _head(repo, checkout) != previous_head
     assert code == 1 and all(value in error for value in (ALPHA_ID, CHECK, proof["digest"])), error
     for child in proof["basis"]["children"]:
         assert f"{child['task']} at {child['commit']} version {child['version']}" in error
