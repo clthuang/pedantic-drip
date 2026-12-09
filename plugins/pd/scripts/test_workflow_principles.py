@@ -14,9 +14,14 @@ def _principle_one_paragraphs():
 
 
 def test_c1_same_agent_handoff_carries_acceptance_cases_and_verdict():
+    paragraphs = _principle_one_paragraphs()
+    old_handoff = "the plan still reaches the executor as its own hand-off"
+    assert all(old_handoff not in paragraph for paragraph in paragraphs), (
+        "principle 1 retains the old unconditional hand-off"
+    )
     condition = "When the same agent plans and executes,"
     handoff = next(
-        (paragraph for paragraph in _principle_one_paragraphs() if paragraph.startswith(condition)),
+        (paragraph for paragraph in paragraphs if paragraph.startswith(condition)),
         "",
     )
     assert handoff, "principle 1 has no hand-off for one agent planning and executing"
