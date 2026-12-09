@@ -3,6 +3,7 @@
 import contextlib
 import json
 import re
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -32,6 +33,14 @@ class OfflineRegistry(facts.Unreadable):
 
 class ObservationInvalid(facts.Unreadable):
     """The observation can no longer apply to the admitted state."""
+
+
+@dataclass(frozen=True)
+class LeafCompletionInput:
+    repository: str
+    head: str
+    dirty_paths: tuple[str, ...]
+    node: dict
 
 
 def _enrolled(directory):
@@ -492,12 +501,12 @@ def prepare_record(task_ref, before, after, *, full_write):
     current = record_projection(node)
     versions = node["record_version"], node["work_version"]
     if full_write and after == current:
-        return versions
+        return versions, False
     if before != current.encode("utf-8"):
         raise facts.Unreadable("stale record projection. Write the current projection first")
     canonical = _canonical_record(after, node["record_version"])
-    _record_changes(node["record"], canonical)
-    return versions
+    results, _, _ = _record_changes(node["record"], canonical)
+    return versions, bool(results)
 
 
 def _check_binding(task_ref, common, *, same_branch):
@@ -523,8 +532,81 @@ def _locked_task(task_ref, common, *, same_branch):
         yield path, document, snapshot
 
 
+def checkout_head(root):
+    """Read the full commit ID, with a failed read treated as unreadable."""
+    code, out = facts._git(root, "rev-parse", "HEAD")
+    if code != 0 or not out.strip():
+        raise facts.Unreadable(f"git rev-parse HEAD failed in {root}")
+    return out.strip()
+
+
+def _checkout_state(task_ref):
+    head = checkout_head(task_ref.root)
+    paths = facts.tree_paths(task_ref.root)
+    if checkout_head(task_ref.root) != head:
+        raise facts.Unreadable("HEAD changed while reading the checkout")
+    projection = task_ref.record_path
+    relative = str(projection.relative_to(task_ref.root)) if projection.is_relative_to(task_ref.root) else None
+    dirty_paths = tuple(sorted(path for path, (_, _, status) in paths.items()
+                               if path != relative or status not in (" M", "??")))
+    return head, dirty_paths
+
+
+def clean_checkout_head(task_ref):
+    head, dirty_paths = _checkout_state(task_ref)
+    return head if not dirty_paths else None
+
+
+def _leaf_completion_input(task_ref, common, snapshot):
+    task_id = task_ref.id
+    canonical = f"floor/{task_id}" if "/" in task_id else f"workitem/{task_id}"
+    if task_ref.branch != canonical:
+        raise facts.Unreadable(f"completion requires canonical branch {canonical}")
+    nodes = snapshot["nodes"]
+    if any(node["parent"] == task_id and node["replaced_by"] is None for node in nodes.values()):
+        raise facts.Unreadable("live children require integration proof")
+    head, dirty_paths = _checkout_state(task_ref)
+    _check_binding(task_ref, common, same_branch=True)
+    return LeafCompletionInput(common, head, dirty_paths, nodes[task_id])
+
+
+def leaf_completion_input(task_ref):
+    common = facts.git_common_dir(task_ref.root)
+    with _locked_task(task_ref, common, same_branch=True) as (_, _, snapshot):
+        return _leaf_completion_input(task_ref, common, snapshot)
+
+
+def complete_leaf(task_ref, expected):
+    common = expected.repository
+    with _locked_task(task_ref, common, same_branch=True) as (path, document, snapshot):
+        current = _leaf_completion_input(task_ref, common, snapshot)
+        if current != expected or current.dirty_paths:
+            raise facts.Unreadable("clean completion basis changed before publication")
+        node = current.node
+        completion = node["completion"]
+        work_version = node["work_version"]
+        if completion is not None and (completion["commit"], completion["work_version"]) == (current.head, work_version):
+            return
+        history = node.get("prior_completions", [])
+        if completion is not None:
+            history.append(completion)
+            node["prior_completions"] = history
+        version = history[-1]["version"] + 1 if history else 1
+        node["completion"] = {"commit": current.head, "work_version": work_version, "version": version}
+        previous = node["record"]
+        node["record"] = record.set_status(previous, "done")
+        _version_record(node, previous)
+        snapshot["revision"] += 1
+        _publish(path, document)
+
+
 def _already_observed(node, observation):
     return any(fact.get("observation") == observation for fact in node["evidence"])
+
+
+def _required_result_failed(canonical, results):
+    latest = {result.check: result.verdict for result in results}
+    return any(check.command is None and latest.get(check.name) == "fail" for check in record.parse(canonical).checks)
 
 
 def _record_update(snapshot, task_id, canonical, writer, session, *, observation=None, admitted_work_version=None):
@@ -536,6 +618,8 @@ def _record_update(snapshot, task_id, canonical, writer, session, *, observation
     results, entries, reopened = _record_changes(before, canonical)
     if results and admitted_work_version is not None and node["work_version"] != admitted_work_version:
         raise ObservationInvalid("stale work version at result observation")
+    if not reopened and node["completion"] is not None and results:
+        reopened = _required_result_failed(canonical, results)
     affected = _chain(nodes, task_id) if reopened else [task_id]
     previous = {key: nodes[key]["record"] for key in affected}
     node["record"] = canonical
@@ -573,7 +657,16 @@ def _require_pending_observation(path, receipt):
         raise ObservationInvalid("pending observation was retired or replaced")
 
 
-def observe_record(task_ref, common, target, *, versions, expected, writer, session, receipt):
+def _bind_record_results(task_ref, evidence, *, admitted_commit=None):
+    results = [event for event in evidence if event.get("what") == "result"]
+    if results:
+        head = clean_checkout_head(task_ref)
+        if head is not None and (admitted_commit is None or admitted_commit == head):
+            for result in results:
+                result["commit"] = head
+
+
+def observe_record(task_ref, common, target, *, versions, expected, writer, session, receipt, admitted_commit):
     record_version, work_version = versions
     with _locked_task(task_ref, common, same_branch=True) as (path, document, snapshot):
         node = snapshot["nodes"][task_ref.id]
@@ -584,6 +677,7 @@ def observe_record(task_ref, common, target, *, versions, expected, writer, sess
         if node["record_version"] != record_version:
             raise ObservationInvalid("stale record version at observation")
         _check_record_bytes(task_ref, target, expected)
+        evidence_start = len(node["evidence"])
         try:
             canonical = _canonical_record(expected, record_version)
             changed = _record_update(snapshot, task_ref.id, canonical, writer, session,
@@ -591,6 +685,8 @@ def observe_record(task_ref, common, target, *, versions, expected, writer, sess
         except (facts.Unreadable, record.Unreadable) as e:
             raise ObservationInvalid(str(e)) from e
         if changed:
+            if admitted_commit is not None:
+                _bind_record_results(task_ref, node["evidence"][evidence_start:], admitted_commit=admitted_commit)
             _check_binding(task_ref, common, same_branch=True)
             _check_record_bytes(task_ref, target, expected)
             _publish(path, document)
@@ -599,8 +695,11 @@ def observe_record(task_ref, common, target, *, versions, expected, writer, sess
 def owner_record_write(task_ref, update):
     common = facts.git_common_dir(task_ref.root)
     with _locked_task(task_ref, common, same_branch=True) as (path, document, snapshot):
-        canonical = update(snapshot["nodes"][task_ref.id]["record"])
+        node = snapshot["nodes"][task_ref.id]
+        canonical = update(node["record"])
+        evidence_start = len(node["evidence"])
         if _record_update(snapshot, task_ref.id, canonical, "owner", None):
+            _bind_record_results(task_ref, node["evidence"][evidence_start:])
             _check_binding(task_ref, common, same_branch=True)
             _publish(path, document)
 

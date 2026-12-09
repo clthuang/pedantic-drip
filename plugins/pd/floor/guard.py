@@ -144,7 +144,7 @@ def _managed_pending(data, root):
     return facts._store_dir(root) / "pending" / f"managed-{key}.json"
 
 
-def _queue_managed(data, task_ref, common, kind, **observation):
+def _queue_managed(data, task_ref, common, kind, *, has_results=False, **observation):
     observation.update(kind=kind, task=task_ref.id, root=task_ref.root, binding_branch=task_ref.branch,
                        record_path=str(task_ref.record_path), repository=common,
                        writer=_writer(data), tool=data["tool_name"], tool_input=data["tool_input"])
@@ -156,6 +156,8 @@ def _queue_managed(data, task_ref, common, kind, **observation):
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists():
             raise facts.BindingUnreadable(task_ref.id, "tool observation is already pending")
+        if has_results:
+            observation["clean_commit"] = tree.clean_checkout_head(task_ref)
         facts.write_text_atomically(path, json.dumps(observation))
 
 
@@ -195,6 +197,9 @@ def _decode_managed_receipt(receipt):
             versions = pending["versions"]
             if len(versions) != 2 or not all(tree._nonnegative_int(version) for version in versions) or not versions[0]:
                 raise ValueError("invalid versions field")
+            commit = pending.get("clean_commit")
+            if commit is not None and (not isinstance(commit, str) or not commit):
+                raise ValueError("invalid clean_commit field")
         return pending
     except (ValueError, RecursionError) as e:
         raise facts.Unreadable(f"pending observation unreadable ({e})") from e
@@ -428,8 +433,9 @@ def _pre_managed_file(data, task_ref):
             before = _file_bytes(path)
             old_text = before.decode("utf-8") if before is not None and tool == "Edit" else ""
             after = record.apply_edit(old_text, tool, data["tool_input"])
-            versions = tree.prepare_record(task_ref, before, after, full_write=tool == "Write")
-            _queue_managed(data, task_ref, common, "record", target=str(path), versions=versions, after=after)
+            versions, has_results = tree.prepare_record(task_ref, before, after, full_write=tool == "Write")
+            _queue_managed(data, task_ref, common, "record", target=str(path), versions=versions, after=after,
+                           has_results=has_results)
             return None
         verdict = checks.start(task_ref)
         if not verdict.ok:
@@ -595,7 +601,8 @@ def _post_managed(data, root, receipt, failed):
                 raise tree.ObservationInvalid("file binding changed during observation")
             if kind == "record":
                 tree.observe_record(task_ref, common, path, versions=pending["versions"], expected=pending["after"],
-                                    writer=writer, session=session, receipt=receipt)
+                                    writer=writer, session=session, receipt=receipt,
+                                    admitted_commit=pending.get("clean_commit"))
             elif (kind == "edit" and _digest(path) != pending["before"]
                   and facts.is_observed(path, root, record_path=task_ref.record_path)):
                 relative = str(path.relative_to(Path(root).resolve()))
