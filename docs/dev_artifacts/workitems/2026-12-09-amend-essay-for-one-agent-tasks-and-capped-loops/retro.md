@@ -15,6 +15,7 @@ Give one agent the task contract with parent-authored cases and an independent v
 - The owner chose independent full-redesign assessment for a repeated root cap. The conductor supplies the prior cap record, and the workflow applies one permitted operation after its invariants pass. [Owner decision](log.md)
 - The two task merges at `714f8527` and `b97dad31` had matching red and green test blobs. All seven focused cases passed after the second merge. The in-place run produced no workflow journal and token use is unknown. [Task proof history](log.md)
 - Independent Verify found that the essay still routed ordinary caps to a person. The strengthened C6 failed at `232fff57` and all seven focused cases passed at `e3407d97`. The full battery passed at the corrected commit, including 1,678 pytest cases. [Verify evidence](log.md)
+- The PR review asked readers to be able to identify Calvin and the project's owner-reserved decisions from the essay. C3 and C6 failed at `c846564`; all seven focused cases and the full battery passed after the definitions at `1b99a7e`. [PR review and recheck](log.md)
 
 ## Reflections
 

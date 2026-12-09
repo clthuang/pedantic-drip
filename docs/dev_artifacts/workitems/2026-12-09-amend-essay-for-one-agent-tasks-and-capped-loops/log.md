@@ -166,3 +166,14 @@ Invalidates: nothing
 
 ## 2026-12-09 14:39+08:00 note
 C3 and C6 failed on the earlier prose at `c846564` and passed with the identical test blob at `1b99a7e`. All five cap cases and both hand-off cases passed there. The definitions describe the clarity check and the project's owner-reserved choices. The cap response and ownership rule remain as signed off. JUnit copies: `essay-pr54-terms-first.xml`, `essay-pr54-terms-head.xml` and `essay-pr54-handoff-head.xml`.
+
+## 2026-12-09 15:05+08:00 qa
+Commit: 1b99a7e5f0094cfb3fd5ee4b27aa10df60435619
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: none.
+The complete battery exited 0 at the pinned revision. Pytest passed all 1,678 cases, and both focused proving commands passed all seven essay cases.
+Fixed: P1 by 1b99a7e — C6 now requires the project rule to define which hard-to-reverse decisions the owner reserves.
+Fixed: P2 by 1b99a7e — C3 now requires a definition of Calvin's clarity check.
+Closes: review@2026-12-09 14:38+08:00#P1, review@2026-12-09 14:38+08:00#P2
+
+## 2026-12-09 15:05+08:00 phase verify -> finish
