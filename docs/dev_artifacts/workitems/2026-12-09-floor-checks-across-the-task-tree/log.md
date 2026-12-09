@@ -432,3 +432,13 @@ The full battery exited 0. Its outer pytest ran all 1,885 cases without failures
 
 ## 2026-12-10 01:54+08:00 phase verify -> finish
 The Verify gate passed. Full QA ran at `8232f70d`.
+
+## 2026-12-10 01:59+08:00 review finish — security-reviewer
+Verdict: approved (0 findings). Commit: 106760ecd690d6248ae67224412e0458c90b89c2.
+Stage: production
+
+Native `pd:security-reviewer` ran on Claude Opus with high effort. It reviewed the signed shape and the full branch diff from `be55fb4d`. Its checks covered task binding, atomic writes, native observations, independent proof, cap freezes and merge admission. This was static review of the pinned source. Receipt: `finish-security-106760ec/verdict.json`.
+
+## 2026-12-10 01:59+08:00 metrics
+Mode: standard. Tokens: unknown (no gate state)
+Budget: workitem_token_budget=unset
