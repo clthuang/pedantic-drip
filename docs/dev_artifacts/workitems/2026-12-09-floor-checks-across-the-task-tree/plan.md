@@ -1,5 +1,5 @@
 ---
-from_shape: f658a7d62048ab3f3fcfaeff0df5d8b6dd033784
+from_shape: c9d8767438818f6af8134257c815fd053727d3c3
 ---
 # Plan: Apply Floor checks across the task tree
 
@@ -146,12 +146,14 @@ flowchart LR
 - contract: shape.md ## Design, Usage projection and Test strategy
 - files: plugins/pd/floor/facts.py, plugins/pd/floor/tokens.py, plugins/pd/floor/tree.py, plugins/pd/floor/pd-floor, plugins/pd/floor/tests/test_floor_tree_usage.py, plugins/pd/floor/tests/test_floor_installed_pd.py
 - uses: plugins/pd/floor/guard.py, plugins/pd/floor/tests/conftest.py, plugins/pd/floor/tests/test_floor_standalone.py
-- command: `uv run --project plugins/pd pytest -q plugins/pd/floor/tests/test_floor_tree_usage.py plugins/pd/floor/tests/test_floor_installed_pd.py -k 'c24 or c25 or c53' --junitxml=agent_sandbox/junit/tree-installation.xml`
+- command: `uv run --project plugins/pd pytest -q plugins/pd/floor/tests/test_floor_tree_usage.py plugins/pd/floor/tests/test_floor_installed_pd.py -k 'c24 or c25 or c53 or c54 or c55' --junitxml=agent_sandbox/junit/tree-installation.xml`
 - junit: agent_sandbox/junit/tree-installation.xml
 - test cases:
   - C24 [B11] (fixture: local transcripts for root, child and grandchild): supply own measured usage 10, 7 and 5. Report root 22 and child 12. Supply distinct cache reads and total them separately. Reread and duplicate transcript response leave the counts unchanged. A gap in the grandchild keeps the known counts and marks both sums incomplete. Superseding the grandchild preserves its usage once in the ancestor spent totals and excludes it from live totals. The new task reports zero live usage, and its spent total includes the predecessor's usage and gap.
   - C25 [B7, B8, B9, B10, B12] (fixture: installed pd and copied standalone Floor): use named child start, independent done, parent integration and root merge cases from C10, C13, C18 and C22. Compare their named JUnit results and require both wrappers to admit the current proved root OID and refuse the stale one, with the same task IDs. Run C2's passing singleton control in both setups. Verify retains the full wrapper suites.
   - C53 [B3, B5, B11] (fixture: synthetic usage, an exact native projection, and a child cap with an issued freeze): publish a measured section, export the accepted record, and use that exact version for a native decision. The protected Token use section refuses a user edit. With the freeze issued, leave a local draft and add a measurement. Tokens reports fresh counts and an explicit publication deferral. The local draft and accepted registry stay byte-for-byte intact, and the original receipt still permits its one operation. After the cap is consumed, persist the fresh section through the normal command. A repeated read of the same figures publishes nothing and preserves existing completion for unchanged work.
+  - C54 [B3, B11] (fixture: an accepted projection and an imported record with duplicate Token use sections): a native edit adding an empty duplicate refuses before writing. Publish measured usage for the imported record and read one exact fresh Token use section. Preserve surrounding record sections.
+  - C55 [B11] (fixture: an initialized managed root and a child before the installation inventory exists): a managed report marks own, live and spent counts incomplete. After the first registered SessionStart inventories the existing branches, the same known counts remain incomplete with their before-installation gap.
 
 ### Verify
 
