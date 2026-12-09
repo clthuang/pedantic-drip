@@ -7,7 +7,7 @@ import pytest
 
 import record
 
-from conftest import ALPHA_ID
+from conftest import ALPHA_ID, FLOOR_DIR, run
 
 
 LEFT = f"{ALPHA_ID}/left"
@@ -330,8 +330,6 @@ def test_c11_observation_retries_after_a_registry_write_failure_without_duplicat
                                                                                     floor_cli, hook):
     import sys
 
-    from conftest import FLOOR_DIR, run
-
     _tree(repo, tmp_path, make_record, floor_cli, {LEFT: make_record(), RIGHT: make_record()})
     checkout = repo.worktree(f"floor/{LEFT}")
     before = _show(floor_cli, checkout)
@@ -484,8 +482,6 @@ def test_c31_unreadable_pending_receipt_is_diagnosed_and_retryable(repo, tmp_pat
 @pytest.mark.parametrize(("config_state", "success"), [("missing-file", True), ("missing-key", False)])
 def test_c32_bash_terminal_reaches_its_pre_task_without_the_floor_marker(repo, tmp_path, make_record, floor_cli,
                                                                         hook, monkeypatch, config_state, success):
-    from conftest import FLOOR_DIR
-
     def remove_marker(config):
         if config_state == "missing-file":
             config.unlink()

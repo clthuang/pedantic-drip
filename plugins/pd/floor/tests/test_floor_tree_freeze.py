@@ -7,7 +7,7 @@ import pytest
 
 import record
 
-from conftest import ALPHA_ID
+from conftest import ALPHA_ID, FLOOR_DIR, run
 
 
 LEFT = f"{ALPHA_ID}/left"
@@ -267,8 +267,6 @@ def test_c36_installed_freeze_creation_preserves_staged_and_unstaged_work(repo, 
     import sys
     from pathlib import Path
 
-    from conftest import FLOOR_DIR, run
-
     left, right = task_tree(commandless=True)
     sibling_contract = _revise(_show(floor_cli, right), make_record, task=RIGHT)
     sibling_contract["record"] = make_record(checks=["- review (review): cases 1"])
@@ -389,8 +387,6 @@ def test_c37_concurrent_done_starts_only_one_final_command(repo, floor_cli, task
     import subprocess
     import sys
     import time
-
-    from conftest import FLOOR_DIR
 
     left, right = task_tree()
     starts = tmp_path / "starts"

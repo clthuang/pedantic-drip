@@ -7,7 +7,7 @@ import pytest
 
 import record
 
-from conftest import ALPHA_ID
+from conftest import ALPHA_ID, FLOOR_DIR, run
 
 
 LEFT = f"{ALPHA_ID}/left"
@@ -222,8 +222,6 @@ def test_c20_integration_command_discards_output_when_child_basis_changes(repo, 
     import time
     from concurrent.futures import ThreadPoolExecutor
 
-    from conftest import FLOOR_DIR
-
     started, release = tmp_path / "command-started", tmp_path / "command-release"
     check = (f"touch {shlex.quote(str(started))}; "
              f"while ! test -e {shlex.quote(str(release))}; do sleep 0.02; done")
@@ -335,8 +333,6 @@ runpy.run_path(cli, run_name='__main__')
 def test_c41_completion_and_combine_share_the_same_registry_publication(repo, floor_cli, task_tree, tmp_path):
     import sys
 
-    from conftest import FLOOR_DIR, run
-
     left, right = task_tree([f"{REVIEW_CHECK}; command: `test -f left.txt && test -f right.txt`"])
     parent = repo.path
     _assemble(repo, left, right)
@@ -368,8 +364,6 @@ def test_c41_completion_and_combine_share_the_same_registry_publication(repo, fl
 @pytest.mark.parametrize("missing", [LEFT, RIGHT], ids=["left-oid-missing", "right-oid-missing"])
 def test_c42_matching_file_changes_do_not_replace_a_child_ancestor(repo, floor_cli, task_tree, tmp_path, missing):
     import shlex
-
-    from conftest import run
 
     marker = tmp_path / "unassembled-command-started"
     left, right = task_tree([f"{REVIEW_CHECK}; command: `touch {shlex.quote(str(marker))}`"])
@@ -545,8 +539,6 @@ def test_c46_final_completion_refuses_changed_commit_with_captured_basis(repo, f
     import runpy
 
     import tree
-
-    from conftest import FLOOR_DIR
 
     left, right = task_tree([f"{REVIEW_CHECK}; command: `test -f left.txt && test -f right.txt`"])
     parent = repo.path
