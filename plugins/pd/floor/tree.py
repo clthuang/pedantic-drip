@@ -282,22 +282,20 @@ def _allocated_nodes(root_id, nodes, proposed, parent):
     return allocated
 
 
-def _remember_record(node):
-    history = node["prior_records"]
-    if not history or history[-1] != node["record"]:
-        history.append(node["record"])
-
-
 def _reopen(nodes, target):
+    reopened = []
     for task_id in _chain(nodes, target):
         node = nodes[task_id]
+        was_done = record.parse(node["record"]).status == "done"
+        if node["completion"] is not None or was_done:
+            reopened.append(task_id)
         if node["completion"] is not None:
             node.setdefault("prior_completions", []).append(node["completion"])
             node["completion"] = None
-        if record.parse(node["record"]).status == "done":
-            _remember_record(node)
+        if was_done:
             node["record"] = record.set_status(node["record"], "open")
         node["work_version"] += 1
+    return reopened
 
 
 def _apply_operation(root_id, snapshot, request):
@@ -337,7 +335,6 @@ def _apply_operation(root_id, snapshot, request):
             raise facts.Unreadable("supersede requires its non-root source as target")
         allocated = _allocated_nodes(root_id, nodes, [request["replacement"]], parent)
         replacement = next(iter(allocated))
-        _remember_record(old_node)
         old_node["replaced_by"] = replacement
         moved = []
         for child_id, child in nodes.items():
@@ -356,18 +353,22 @@ def _apply_operation(root_id, snapshot, request):
             raise facts.Unreadable(f"{operation} requires its source as target")
         node = nodes[target]
         replacement = _contract(request["record"], node["record"])
-        _remember_record(node)
         node["record"] = replacement
         if operation == "narrow":
             entries.append("Deferred scope " + request["deferred"].strip())
 
     if refusal is None:
-        _reopen(nodes, target)
+        reopened = _reopen(nodes, target)
+        if reopened:
+            entries.append("Reopened " + ", ".join(reopened))
     node = nodes[log_target]
     node["record"] = _append_entry(node["record"], log_kind, ". ".join(entries))
     for task_id, old_text in previous.items():
-        if old_text != nodes[task_id]["record"]:
-            nodes[task_id]["record_version"] += 1
+        node = nodes[task_id]
+        if old_text != node["record"]:
+            if old_text not in node["prior_records"]:
+                node["prior_records"].append(old_text)
+            node["record_version"] += 1
     return refusal
 
 
