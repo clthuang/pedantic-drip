@@ -1,5 +1,5 @@
 ---
-from_shape: 197365a3c98a3c3e91cd9053b2de107f4b9f4578
+from_shape: 07a529c6307dc48f1da040992281c0a4d318ddbd
 ---
 # Plan: Apply Floor checks across the task tree
 
@@ -104,7 +104,7 @@ flowchart LR
 
 #### Task 6: Prove that independent integration checked the assembled child commits
 - contract: shape.md ## Design, Integration and Tree CLI
-- files: plugins/pd/floor/tree.py, plugins/pd/floor/checks.py, plugins/pd/floor/guard.py, plugins/pd/floor/pd-floor, plugins/pd/floor/tests/test_floor_tree_integration.py
+- files: plugins/pd/floor/tree.py, plugins/pd/floor/checks.py, plugins/pd/floor/facts.py, plugins/pd/floor/guard.py, plugins/pd/floor/pd-floor, plugins/pd/floor/tests/test_floor_tree_integration.py
 - uses: plugins/pd/floor/record.py, plugins/pd/floor/facts.py, plugins/pd/floor/tree.py, plugins/pd/floor/tests/conftest.py
 - command: `uv run --project plugins/pd pytest -q plugins/pd/floor/tests/test_floor_tree_integration.py --junitxml=agent_sandbox/junit/tree-integration.xml`
 - junit: agent_sandbox/junit/tree-integration.xml
@@ -116,6 +116,10 @@ flowchart LR
   - C40 [B9, B10] (fixture: an assembled parent with a native independent result admitted at Pre): advance a checked child's exact canonical ref before Post while the parent record and work versions stay unchanged. Post refuses the stale basis and publishes neither the result nor completion or combine.
   - C41 [B9] (fixture: a successful integration check and an observation of each canonical registry publication): capture every candidate snapshot during parent done. Any first appearance of the new completion also carries its matching combine, and any first appearance of that combine carries the completion. An audit may publish separately. Require one publication that introduces both together.
   - C42 [B9] (fixture: a clean parent containing both children's file changes but only one of their commits as an ancestor): in each variant, prove one current child commit is absent using Git. Done names the absent child and refuses before starting the would-pass integration command.
+  - C43 [B8, B9] (fixture: an assembled parent requires a parent-only recorded QA result and an integration result): an observed child executor who did no parent work can provide the independent parent-only result. A different reviewer supplies the current integration result. Done credits both results under their respective scopes and completes the parent.
+  - C44 [B9, B10] (fixture: a completed tree and a previously stored child record with a malformed check declaration): in the completed tree, observe a malformed Checks edit. Archive and reopen that child and its parent, and preserve the untouched sibling's completion. For the previously stored record, refuse to build a parent basis from the invalid child even if its old completion metadata remains present.
+  - C45 [B9] (fixture: an ordinary assembled checkout and an observer of Git status calls and the integration process environment): verify managed cleanliness reads original objects at admission and revalidation. The real integration command uses the same Git object view and reads the exact OID recorded in the basis. The fixture needs no replacement refs.
+  - C46 [B9, B10] (fixture: current assembled work and a benign child ref advance after the passing run's audit): change the basis before final completion. Done refuses to publish completion or combine and names the captured integration check, digest and its checked children.
 
 ### Wave 7
 
