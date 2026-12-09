@@ -328,3 +328,40 @@ def test_c5_redesign_entry_names_exactly_the_reopened_nodes(repo, tmp_path, make
     assert label, entry.text
     reported = listed.split(", ")
     assert len(reported) == len(actual) and set(reported) == actual
+
+
+def test_c5_multiline_reason_keeps_ids_on_the_first_decision_line(repo, tmp_path, make_record, floor_cli):
+    initial = _init(repo, tmp_path, make_record, floor_cli)
+    split_reason = "Assign the two responsibilities.\n\nKeep the acceptance cases separate."
+    split = _accepted(floor_cli, repo.path, tmp_path,
+                      _request(initial, "split-down", reason=split_reason,
+                               children=_children(make_record, "left", "right")))
+    registry = _registry(repo)
+    document = json.loads(registry.read_text())
+    completed = document["roots"][ALPHA_ID]
+    root = completed["nodes"][ALPHA_ID]
+    root["completion"] = {"commit": repo.git("rev-parse", "HEAD").strip(),
+                          "work_version": root["work_version"], "version": 1}
+    root["record"] = record.set_status(root["record"], "done")
+    registry.write_text(json.dumps(document))
+
+    source = _id("left")
+    checkout = repo.worktree(f"floor/{source}")
+    redesign_reason = "Update the combined contract.\n\n## Keep the second paragraph in this entry."
+    after = _accepted(floor_cli, checkout, tmp_path,
+                      _request(completed, "redesign", source, target=ALPHA_ID, reason=redesign_reason,
+                               record=make_record(why="Rework the root contract.")))
+    after_root = after["nodes"][ALPHA_ID]
+    assert after_root["completion"] is None
+    parsed = record.parse(after_root["record"])
+    redesign = parsed.log[-1]
+    assert parsed.status == "open" and len(parsed.log) == 2
+    assert redesign.kind == "decision" and redesign.text.startswith(f"redesign {source} -> {ALPHA_ID}")
+    assert redesign.text.endswith(f". Reopened {ALPHA_ID}"), redesign.text
+
+    _assert_split(split, ALPHA_ID, [_id("left"), _id("right")])
+    for entry, reason in zip(parsed.log, (split_reason, redesign_reason), strict=True):
+        lines = reason.splitlines()
+        continuation = after_root["record"].splitlines()[entry.line:entry.line + len(lines)]
+        assert continuation == ["  " + line for line in lines]
+    assert not record.log_problems(parsed)
