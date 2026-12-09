@@ -81,3 +81,9 @@ Verdict: changes requested (6 blockers). Commit: fd572291. The locked one-file t
 - D4 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:86 — Initialization and enrolled state loss need distinct admission.
 - D5 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:95 — Stored caps must require an issued freeze from before assessment.
 - D6 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:101 — Adding a sibling changes the checked membership and must reopen the affected parent.
+
+## 2026-12-09 14:06+08:00 review design scoped — Astra Max
+Stage: production
+Verdict: changes requested (1 blocker). Commit: bbef38df. D1's assembly basis and expected GitHub head were accepted. D2 through D6 were accepted.
+- D1 blocker docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md:105 — A named local branch can advance between hook admission and the original merge command. Use the proved commit as the executed operand and test the intervening branch change.
+Closes: review@2026-12-09 14:02+08:00#D2, review@2026-12-09 14:02+08:00#D3, review@2026-12-09 14:02+08:00#D4, review@2026-12-09 14:02+08:00#D5, review@2026-12-09 14:02+08:00#D6
