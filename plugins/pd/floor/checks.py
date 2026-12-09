@@ -210,11 +210,16 @@ def _tree_of(branch):
     return None
 
 
-def merge(branch):
+def merge(branch, directory=None):
     task_id = facts.branch_task_id(branch)
     if not task_id:
         return _refuse(NO_TASK, f"{branch} names no task")
     try:
+        if directory is not None:
+            effective = Path(facts.git_common_dir(directory)).resolve(strict=True)
+            caller = Path(facts.git_common_dir(Path.cwd())).resolve(strict=True)
+            if effective != caller:
+                return _refuse(task_id, "merge: another repository")
         enrolled, roots = tree.read_roots(Path.cwd())
         if enrolled or task_id in roots:
             return _refuse(task_id, "managed merge requires managed completion")

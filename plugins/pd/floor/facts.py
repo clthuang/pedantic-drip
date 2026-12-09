@@ -170,11 +170,17 @@ def tree_paths(root):
     return paths
 
 
-def _store_dir(directory=None):
-    code, common = _git(directory or Path.cwd(), "rev-parse", "--path-format=absolute", "--git-common-dir")
-    if code != 0:
+def git_common_dir(directory):
+    code, common = _git(directory, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    path = common.rstrip("\n")
+    if code != 0 or not Path(path).is_absolute():
         raise Unreadable("not in a git repository")
-    key = hashlib.sha256(common.rstrip("\n").encode("utf-8")).hexdigest()[:16]
+    return path
+
+
+def _store_dir(directory=None):
+    common = git_common_dir(directory or Path.cwd())
+    key = hashlib.sha256(common.encode("utf-8")).hexdigest()[:16]
     return Path.home() / ".claude" / "pd" / "floor" / key
 
 

@@ -283,11 +283,11 @@ def _judged_task_change(command, cwd, root):
 
 def _pre_bash(data, root, config, task_ref, store):
     command = data["tool_input"]["command"]
-    found = shell.merges(command, data["cwd"], config.base)
+    found = shell.merge_candidates(command, data["cwd"], config.base)
     if isinstance(found, shell.Refused):
         return _refusal(task_ref, found.part)
-    for head in found:
-        verdict = checks.merge(head)
+    for candidate in found:
+        verdict = checks.merge(candidate.operand, candidate.directory)
         if not verdict.ok:
             return verdict
     started = checks.start(task_ref)

@@ -141,18 +141,21 @@ def initialize(directory, max_depth, record_path):
     if not _nonnegative_int(max_depth):
         raise facts.BindingUnreadable(task_id, "--max-depth must be a nonnegative integer")
     try:
+        common = facts.git_common_dir(root)
+        try:
+            text = (Path(directory) / record_path).read_text(encoding="utf-8")
+            parsed = record.parse(text)
+        except (OSError, UnicodeError, record.Unreadable) as e:
+            raise facts.Unreadable(f"initial record unreadable ({e})") from e
+        if parsed.status != "open" or RECORD_VERSION_FIELD in facts._frontmatter(text):
+            raise facts.Unreadable("initial record must be open without the reserved record version")
         with _locked_registry(root) as (path, enrolled, snapshot):
             if not enrolled:
                 raise facts.Unreadable("run pd-floor tree enable before tree init")
             if task_id in snapshot["roots"]:
                 raise facts.Unreadable("task tree already initialized")
-            try:
-                text = (Path(directory) / record_path).read_text(encoding="utf-8")
-                parsed = record.parse(text)
-            except (OSError, UnicodeError, record.Unreadable) as e:
-                raise facts.Unreadable(f"initial record unreadable ({e})") from e
-            if parsed.status != "open" or RECORD_VERSION_FIELD in facts._frontmatter(text):
-                raise facts.Unreadable("initial record must be open without the reserved record version")
+            if facts.checkout(directory) != (root, branch) or facts.git_common_dir(root) != common:
+                raise facts.Unreadable("canonical root binding changed before initialization")
             snapshot["roots"][task_id] = {
                 "revision": 1,
                 "max_depth": max_depth,
