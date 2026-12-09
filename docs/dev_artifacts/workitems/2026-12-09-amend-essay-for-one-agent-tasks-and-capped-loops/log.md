@@ -6,3 +6,28 @@ A (user, verbatim): "Yes."
 
 ## 2026-12-09 11:45+08:00 note
 Small mode fits two scoped prose changes in one essay and an independent consistency review. The implementation request follows the reviewed trial-readiness plan. The owner decisions are the Method log at `2c2dd160` (2026-12-03 10:25) and the roadmap's 2026-12-03 12:07 decisions.
+
+## 2026-12-09 11:53+08:00 review C1 — calvin-runner
+Verdict: changes requested (21 blockers, 9 minor rows shown, 6 further minor rows mentioned). Commit: 60db77a7. Ledger: agent_sandbox/2026-12-09/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/calvin-cycle-1.md. The ledger came from Opus report mode with the Calvin skill.
++- C1 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:1 — one-agent classification and task sizing.
+- C2 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:7 — small-task scope.
+- C3 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:7 — checks covered by the cap.
+- C4 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:7 — scope of the three-cycle rule.
+- C5 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:15 — identity of the parent.
+- C6 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:15 — independence of the verdict.
+- C7 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:16 — assessment versus escalation.
+- C8 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:16 — what the cap stops.
+- C9 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:16 — round, cycle and fix-cycle terms.
+- C10 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:20 — reviewer success criterion.
+- C11 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:22 — contents of the task contract.
+- C12 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:26 — independence of the assessor.
+- C13 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:26 — permitted changes.
+- C14 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:26 — source of the invariants.
+- C15 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:26 — actor applying a change.
+- C16 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:30 — repeated cap scope.
+- C17 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:30 — one-level escalation.
+- C18 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:30 — owner and permitted-operation boundary.
+- C19 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:30 — owner-reserved decisions.
+- C20 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:40 — criterion for an owner choice.
+- C21 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:5 — problem solved by the essay changes.
+The conductor used the recorded Method and roadmap decisions to define the hand-off, cases and check independence (rows 1–2, 5–6, 10–11, 26, 28–30), the covered loops, roles and consequences (rows 3–4, 7–9, 12–20, 23), and the goal and scope (rows 21–22, 24–25, 27). Recheck the edits against the ledger.
