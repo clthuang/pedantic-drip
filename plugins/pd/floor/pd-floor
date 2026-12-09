@@ -57,10 +57,17 @@ def cmd_done(args):
     print(f"floor: {ref.id}: done")
 
 
-def insert_in_section(text, heading, line):
+def insert_in_section(text, heading, line, *, managed=False):
     """Puts `line` as the section's last line, before the blank lines that end it."""
     lines = text.split("\n")
-    start = lines.index(f"## {heading}")
+    if managed:
+        matches = [index for index, current in enumerate(lines)
+                   if current.startswith("## ") and current[3:].strip() == heading]
+        if not matches:
+            return text.rstrip("\n") + f"\n\n## {heading}\n{line}\n"
+        start = matches[-1]
+    else:
+        start = lines.index(f"## {heading}")
     end = next((k for k in range(start + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
     at = start + 1
     for k in range(start + 1, end):
@@ -80,7 +87,13 @@ def owner_write(task_id, heading, line, fact):
     require_owner(task_id)
     ref = active_task_of_cwd(task_id)
     if ref.managed:
-        raise Refused(f"floor: {task_id}: managed record changes require the managed writer")
+        separator = "\n  " if heading == "Decision log" else " "
+        line = separator.join(line.splitlines())
+        try:
+            tree.owner_record_write(ref, lambda text: insert_in_section(text, heading, line, managed=True))
+        except (facts.Unreadable, record.Unreadable) as e:
+            raise Refused(f"floor: {task_id}: {e}") from e
+        return
     path = Path(ref.record_path)
     try:
         before = path.read_text()
