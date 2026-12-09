@@ -68,3 +68,6 @@ answers: capped@2026-12-09 12:11+08:00
 Closes: review@2026-12-09 12:11+08:00#C58, review@2026-12-09 12:11+08:00#C59, review@2026-12-09 12:11+08:00#C60
 
 ## 2026-12-09 13:35+08:00 phase specify -> design
+
+## 2026-12-09 13:52+08:00 note
+The read-only codebase explorer enumerated the active resolver, existing lock and file writer, native and Bash observation paths, completion and merge checks, token branch attribution, and both fixture installation routes at `9fc1c980`. The conductor verified the shared Git-common-directory lock and singleton task binding in `plugins/pd/floor/facts.py:14–17,62–76,134–152,206–217` before pinning the managed path.

@@ -15,7 +15,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-B1–B12 signed off. Pin the tree writer, worktree-to-task binding, and the proof and accounting contracts in Design.
+Review the grounded Design for a shared transaction, immutable child binding, and versioned proof and usage across the managed tree.
 
 ## Links
 
