@@ -323,3 +323,16 @@ Verdict: changes requested (3 blockers, 1 warning). Commit: 0bebcd7f. Corrected 
 
 ## 2026-12-09 21:42+08:00 note
 C49 to C52 cover the cited admission behavior within B7 and B10. They use the existing Task 7 files, ordinary Git refs and the existing fake GitHub CLI.
+
+## 2026-12-09 22:22+08:00 review task-7 source scoped — Astra Max
+Stage: production
+Verdict: approved (0 blockers). Commit: 02420392. R2 to R4 closed at `a7254458`. R1 closed at `37bfe3ed` after the reader handled explicit Bash directory dispatch and preserved known no-op and absolute destination cases. The final production bytes match that reviewed pin. The stronger singleton case verifies the normal active-task route after a no-op.
+Closes: review@2026-12-09 21:42+08:00#R1, review@2026-12-09 21:42+08:00#R2, review@2026-12-09 21:42+08:00#R3, review@2026-12-09 21:42+08:00#R4
+
+## 2026-12-09 22:22+08:00 run implement-tasks
+In-place execution and independent merge in the permitted checkout. No native workflow journal was produced.
+- task 7: merged, proof pass, cycles 2, branch pd/2026-12-09-floor-checks-across-the-task-tree/task-7
+  case_map: C21=test_floor_tree_merge.py::test_c21_changed_descendant_reopens_affected_ancestors, C22=test_floor_tree_merge.py::test_c22_local_merge_uses_the_proved_oid_after_root_ref_advance, C23=test_floor_tree_merge.py::test_c23_github_merge_requires_named_root_and_current_expected_head + test_c23_github_merge_refuses_a_stale_checked_child_at_the_same_root_head + test_c23_completed_root_without_security_refuses_github_merge, C47=test_floor_tree_merge.py::test_c47_local_merge_requires_one_operand_and_its_own_original_object_global, C48=test_floor_tree_merge.py::test_c48_linked_destination_uses_its_own_configured_base, C49=test_floor_tree_merge.py::test_c49_relative_merge_destination_requires_established_directory + test_c49_legacy_singleton_base_merge_still_accepts_named_branch, C50=test_floor_tree_merge.py::test_c50_ordinary_assembly_requires_start_even_with_proved_base_merge, C51=test_floor_tree_merge.py::test_c51_paginated_non_base_assembly_still_uses_normal_start, C52=test_floor_tree_merge.py::test_c52_github_terminator_preserves_exactly_one_positional_root; greens: ten C21 at original red, 22 earlier controls at the first review red and 28 at final red; skipped: none
+  runs: `ed241168` to `0bebcd7f`, 12 intended failures and ten controls to 22 passes. `780134f5` to `a7254458`, eight intended failures and 22 earlier passes to 30 passes. `53d70239` to `02420392`, four intended failures and 28 controls to 32 passes. Each pair used the same test blob and had no errors or skips. The final review head passed 716 legacy cases and its copied standalone checks. Independent merge `bcc47272` repeated Tasks 1–7 (12, 20, 28, 16, 26, 30 and 32 cases) with no failures, errors, missing cases or skips. The separate standalone replay passed all 16 corresponding installed IDs (`tree-merge-standalone-post-7.xml`). Receipts: `tree-merge-final-first.xml`, `tree-merge-directory-final-first.xml`, `tree-merge-directory-final-head.xml` and `tree-merge-post-7.xml`.
+Agents: 2 (one executor and one independent merger)
+Tokens: unknown (no workflow journal)

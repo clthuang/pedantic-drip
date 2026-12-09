@@ -15,7 +15,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-Parent completion and combine now require current independent proof of the exact assembled child commits. Next, verify affected ancestors reopen and that only the proved root commit is admitted for merge.
+Managed local and GitHub merge admission passed. Finish descendant usage roll-ups and verify the same outcomes through installed pd and standalone Floor.
 
 ## Links
 
