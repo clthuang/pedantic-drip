@@ -31,3 +31,14 @@ Verdict: changes requested (21 blockers, 9 minor rows shown, 6 further minor row
 - C20 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:40 — criterion for an owner choice.
 - C21 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:5 — problem solved by the essay changes.
 The conductor used the recorded Method and roadmap decisions to define the hand-off, cases and check independence (rows 1–2, 5–6, 10–11, 26, 28–30), the covered loops, roles and consequences (rows 3–4, 7–9, 12–20, 23), and the goal and scope (rows 21–22, 24–25, 27). Recheck the edits against the ledger.
+
+## 2026-12-09 12:00+08:00 review C2 — calvin-runner
+Verdict: changes requested (28 blockers in the ledger, of which 7 first appear here). Commit: 5ea84a84. Ledger: agent_sandbox/2026-12-09/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/calvin-cycle-2.md. The follow-up repeated the previous unanswered rows, even where their source text was replaced. The conductor included explicit dispositions with the next request.
++- C37 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:21 — whether principle 7 is reviewed.
+- C38 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:25 — assessor independence.
+- C39 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:25 — handling an invalid proposed operation.
+- C40 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:35 — retention of identity after a cap.
+- C41 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:35 — who commissions the parent-level assessment.
+- C42 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:37 — who handles owner referral.
+- C43 blocker docs/dev_artifacts/workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops/shape.md:37 — when an owner-reserved decision can be applied.
+The Criteria identify principle 7 as a review input, define the work the assessor must be independent of, keep work stopped on a failed invariant, identify another cap by the same task record, and state who acts at the parent and owner boundaries.
