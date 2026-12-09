@@ -4,6 +4,9 @@ import re
 import shlex
 import subprocess
 from dataclasses import dataclass
+from pathlib import Path
+
+import facts
 
 
 @dataclass
@@ -348,8 +351,8 @@ def _gh_merge(words, cwd):
     return positional[0]
 
 
-def _git_merge(words, cwd, base):
-    """Local candidates into base, an empty list on another branch, or None for another command."""
+def _git_merge(words, cwd, base, repository):
+    """Read local candidates, checking the target repository before selecting merges into base."""
     if _git(words) is None or _git(words)[0] != "merge":
         return None
     where, rest = str(cwd), words[1:]
@@ -357,6 +360,14 @@ def _git_merge(words, cwd, base):
         if rest[0] == "-C":
             where = os.path.join(where, rest[1])
         rest = rest[2:] if rest[0] in GIT_VALUE_GLOBALS else rest[1:]
+    if repository is not None:
+        try:
+            effective = Path(facts.git_common_dir(where)).resolve(strict=True)
+            caller = Path(facts.git_common_dir(repository)).resolve(strict=True)
+        except (facts.Unreadable, OSError) as e:
+            return Refused(f"merge: repository unreadable ({e})")
+        if effective != caller:
+            return Refused("merge: another repository")
     if _checked_out(where) != base:
         return []
     args, refs, i = _git(words)[1], [], 0
@@ -492,7 +503,7 @@ def merges_only(command):
                                 for w, ts in parsed)
 
 
-def merge_candidates(command, cwd, base):
+def merge_candidates(command, cwd, base, *, repository=None):
     shown = lambda pattern, text: len(list(pattern.finditer(text)))
     top = _parse(command, nested=False)
     if (top is None or not plain_exemption_text(command)) and shows_merge(joined(command)):
@@ -505,7 +516,9 @@ def merge_candidates(command, cwd, base):
         found_gh = _gh_merge(words, cwd) if _named(words[0]) == "gh" else None
         if isinstance(found_gh, Refused):
             return found_gh
-        found_git = _git_merge(words, cwd, base) if _named(words[0]) == "git" else None
+        found_git = _git_merge(words, cwd, base, repository) if _named(words[0]) == "git" else None
+        if isinstance(found_git, Refused):
+            return found_git
         if found_gh is not None:
             candidates.append(MergeCandidate(found_gh, None))
         candidates.extend(found_git or [])

@@ -263,5 +263,17 @@ def test_c30_local_merge_admission_keeps_the_effective_repository(repo, tmp_path
     assert code == 0, error
     code, error = admit_from_task(foreign, "foreign-singleton-admission")
     assert code == 2 and ALPHA_ID in error and "another repository" in error, error
+
+    integration_branch = "workitem/2026-01-03-integration"
+    repo.git("branch", integration_branch)
+    code, error = _merge_admission(hook, repo.path, integration_branch, "local-integration-admission")
+    assert code == 0, error
+
+    run("git", "branch", "-m", "trunk", cwd=foreign)
+    foreign_config = foreign / ".claude" / "pd.local.md"
+    foreign_config.parent.mkdir()
+    foreign_config.write_text("---\nfloor_checks: on\nbase_branch: trunk\n---\n")
+    code, error = admit_from_task(foreign, "foreign-different-base-admission")
+    assert code == 2 and ALPHA_ID in error and "another repository" in error, error
     assert repo.git("rev-parse", "HEAD", cwd=linked_base) == linked_head
     assert run("git", "rev-parse", "HEAD", cwd=foreign).stdout == foreign_head
