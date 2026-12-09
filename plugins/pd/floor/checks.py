@@ -132,23 +132,13 @@ def _run_command(command, root, *, no_replace_objects=False):
     return subprocess.run(["bash", "-c", command], cwd=root, env=env).returncode
 
 
-def _result_refusal(task_id, check, task_facts, result, *, executors=()):
-    if result is None:
-        return _refuse(task_id, "no result since the last edit", check.name)
-    if result["verdict"] != "pass":
-        return _refuse(task_id, "fail", check.name)
-    writer = result.get("writer")
-    if not writer or not _independent(writer, task_facts) or (writer != "owner" and writer in executors):
-        return _refuse(task_id, "independence", check.name)
-    return None
-
-
 def _check_result(task_id, check, task_facts):
     last_edit = max((i for i, f in task_facts if f["kind"] == "edit"), default=-1)
     after = max(last_edit, _last_reopen(task_facts))
     counting = [f for i, f in _counting_results(task_facts, check.name) if i > after]
     result = counting[-1] if counting else None
-    return _result_refusal(task_id, check, task_facts, result)
+    problem = tree.recorded_result_problem(result, (fact for _, fact in task_facts))
+    return _refuse(task_id, problem, check.name) if problem else None
 
 
 def _done_requirements(task_id, rec):
@@ -171,7 +161,7 @@ def _managed_done(task_ref, common):
     prepared = tree.completion_input(task_ref, common)
     if cap := tree.pending_cap(prepared.node):
         return _refuse(task_id, tree.MANAGED_CAP_PART, cap["check"])
-    rec = record.parse(prepared.node["record"])
+    rec = record.parse(prepared.node["record"], managed=True)
     started = _start_verdict(task_id, rec)
     if not started.ok:
         return started
@@ -179,26 +169,16 @@ def _managed_done(task_ref, common):
     if refusal:
         return refusal
 
-    task_facts = list(enumerate(prepared.node["evidence"]))
-    work_version = prepared.node["work_version"]
     clean = not prepared.dirty_paths
     for check in rec.checks:
         proof = prepared.integrations.get(check.name)
         if check.command is None:
-            counted = [fact for _, fact in _counting_results(task_facts, check.name)]
-            if proof is None:
-                counted = [fact for fact in counted if fact.get("work_version") == work_version]
-            result = counted[-1] if counted else None
-            if proof is not None and (result is None or result.get("integration") != proof):
-                return _refuse(task_id, f"no current integration result for {tree.describe_integration(proof)}", check.name)
             executors = prepared.executors if proof is not None else ()
-            refusal = _result_refusal(task_id, check, task_facts, result, executors=executors)
-            if refusal:
-                if proof is not None:
-                    return _refuse(task_id, f"{refusal.part}. {tree.describe_integration(proof)}", check.name)
-                return refusal
-            if clean and result.get("commit") != prepared.head:
-                return _refuse(task_id, "no independent result for the current clean commit", check.name)
+            node = prepared.node
+            problem = tree.managed_result_problem(node["evidence"], check.name, node["work_version"],
+                                                  prepared.head if clean else None, proof=proof, executors=executors)
+            if problem:
+                return _refuse(task_id, problem, check.name)
         elif clean:
             code = _run_command(check.command, task_ref.root, no_replace_objects=proof is not None)
             try:

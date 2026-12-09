@@ -231,7 +231,7 @@ def initialize(directory, max_depth, record_path):
         common = facts.git_common_dir(root)
         try:
             text = (Path(directory) / record_path).read_text(encoding="utf-8")
-            parsed = record.parse(text)
+            parsed = record.parse(text, managed=True)
         except (OSError, UnicodeError, record.Unreadable) as e:
             raise facts.Unreadable(f"initial record unreadable ({e})") from e
         if parsed.status != "open" or RECORD_VERSION_FIELD in facts._frontmatter(text):
@@ -293,7 +293,7 @@ def _contract(text, previous=""):
     """Copy the proposed contract and retain history only from the accepted record."""
     if not isinstance(text, str):
         raise facts.Unreadable("new record must be Markdown text")
-    parsed = record.parse(text)
+    parsed = record.parse(text, managed=True)
     if parsed.status != "open" or RECORD_VERSION_FIELD in facts._frontmatter(text):
         raise facts.Unreadable("new record must be open without the reserved record version")
     proposed = _sections(text)
@@ -344,7 +344,7 @@ def _reopen(nodes, target):
     reopened = []
     for task_id in _chain(nodes, target):
         node = nodes[task_id]
-        was_done = record.parse(node["record"]).status == "done"
+        was_done = record.parse(node["record"], managed=True).status == "done"
         if node["completion"] is not None or was_done:
             reopened.append(task_id)
         if node["completion"] is not None:
@@ -568,8 +568,14 @@ def _token_use_sections(text):
 
 
 def _record_changes(before, after):
-    old, new = record.parse(before), record.parse(after)
-    if new.status not in ("open", "done") or (new.status == "done" and old.status != "done"):
+    repaired_status = False
+    try:
+        old = record.parse(before, managed=True)
+    except record.InvalidManagedStatus:
+        old = record.parse(before)
+        repaired_status = True
+    new = record.parse(after, managed=True)
+    if new.status == "done" and (repaired_status or old.status != "done"):
         raise facts.Unreadable("the managed done check owns completion")
     for heading in ("Results", "Decision log"):
         history = _section_lines(before, heading)
@@ -590,9 +596,9 @@ def _record_changes(before, after):
     checks_changed = old.checks != new.checks
     if not checks_changed and any(section == "checks" for section, _ in old.malformed + new.malformed):
         checks_changed = _section_lines(before, "Checks") != _section_lines(after, "Checks")
-    reopened = ((old.status == "done" and new.status == "open")
+    reopened = (repaired_status or (old.status == "done" and new.status == "open")
                 or (old.why, old.dod) != (new.why, new.dod) or checks_changed)
-    return new.results[len(old.results):], entries, reopened
+    return new, new.results[len(old.results):], entries, reopened
 
 
 def prepare_record(task_ref, before, after, *, full_write, writer):
@@ -606,11 +612,11 @@ def prepare_record(task_ref, before, after, *, full_write, writer):
     if before != current.encode("utf-8"):
         raise facts.Unreadable("stale record projection. Write the current projection first")
     canonical = _canonical_record(after, node["record_version"])
-    results, _, reopened = _record_changes(node["record"], canonical)
+    rec, results, _, reopened = _record_changes(node["record"], canonical)
     if results:
-        _recorded_integration_proofs(task_ref, snapshot, canonical, results, writer, reopened)
+        _recorded_integration_proofs(task_ref, snapshot, rec, results, writer, reopened)
         preview = {**node, "check_rounds": deepcopy(node["check_rounds"])}
-        _record_result_rounds(preview, task_ref.id, canonical, results, writer)
+        _record_result_rounds(preview, task_ref.id, rec, results, writer)
     return versions, bool(results)
 
 
@@ -726,14 +732,18 @@ def _live_children(nodes, task):
     return sorted(child for child, node in nodes.items() if node["parent"] == task and node["replaced_by"] is None)
 
 
+def _require_unique_check_names(rec):
+    seen = set()
+    for check in rec.checks:
+        if check.name in seen:
+            raise facts.Unreadable(f"ambiguous managed check name {check.name}")
+        seen.add(check.name)
+
+
 def _integration_checks(rec):
     integrations = [check for check in rec.checks if check.kind == "integration"]
     if not integrations:
         raise facts.Unreadable("live children require an integration check")
-    names = [check.name for check in rec.checks]
-    for check in integrations:
-        if names.count(check.name) != 1:
-            raise facts.Unreadable(f"ambiguous integration check {check.name}")
     return integrations
 
 
@@ -768,7 +778,11 @@ def _assembled_children(root, nodes, task, head):
 def _current_completion(root, nodes, task):
     node = nodes[task]
     completion = node["completion"]
-    rec = record.parse(node["record"])
+    try:
+        rec = record.parse(node["record"], managed=True)
+        _require_unique_check_names(rec)
+    except (facts.Unreadable, record.Unreadable) as e:
+        raise facts.Unreadable(f"{task} has no current completion: {e}") from e
     if problems := record.check_problems(rec):
         raise facts.Unreadable(f"{task} has no current completion: {', '.join(problems)}")
     if (completion is None or rec.status != "done" or not rec.checks or pending_cap(node)
@@ -781,14 +795,37 @@ def _current_completion(root, nodes, task):
     code, head = facts._git(root, "--no-replace-objects", "show-ref", "--verify", "--hash", ref)
     if code != 0 or head.strip() != commit:
         raise facts.Unreadable(f"{task} completion does not match its current canonical head")
+    has_children = bool(_live_children(nodes, task))
+    for check in rec.checks:
+        if check.command is not None or (has_children and check.kind == "integration"):
+            continue
+        problem = managed_result_problem(node["evidence"], check.name, node["work_version"], commit)
+        if problem:
+            raise facts.Unreadable(f"{task} has no current completion: {check.name}: {problem}")
     return completion
 
 
-def _require_stored_integration(task, node, commit, children):
-    checks = _integration_checks(record.parse(node["record"])) if children else []
+def _observed_executors(nodes, checked):
+    return frozenset(fact["agent"] for task in checked for fact in nodes[task]["evidence"]
+                     if fact["kind"] == "edit" and fact["agent"] != "unattributed")
+
+
+def _require_stored_integration(task, nodes, commit, children):
+    node = nodes[task]
+    checks = _integration_checks(record.parse(node["record"], managed=True)) if children else []
     proofs = [_integration_proof(task, commit, node["work_version"], children, check) for check in checks]
     if node["completion"].get("integration", []) != proofs:
         raise facts.Unreadable(f"{task} completion has a stale integration basis")
+    reviewed = [(check, proof) for check, proof in zip(checks, proofs) if check.command is None]
+    if reviewed:
+        checked = (member for member, candidate in nodes.items()
+                   if candidate["replaced_by"] is None and task in _chain(nodes, member))
+        executors = _observed_executors(nodes, checked)
+        for check, proof in reviewed:
+            problem = managed_result_problem(node["evidence"], check.name, node["work_version"], commit,
+                                             proof=proof, executors=executors)
+            if problem:
+                raise facts.Unreadable(f"{task} has no current completion: {check.name}: {problem}")
 
 
 def _checked_subtree(root, nodes, task, head):
@@ -801,7 +838,7 @@ def _checked_subtree(root, nodes, task, head):
         checked.add(child_task)
         descendants = _assembled_children(root, nodes, child_task, commit)
         if descendants:
-            _require_stored_integration(child_task, nodes[child_task], commit, descendants)
+            _require_stored_integration(child_task, nodes, commit, descendants)
         pending.extend(descendants)
     return children, checked
 
@@ -842,8 +879,8 @@ def merge_record(directory, commit, *, branch=None):
             if completion["commit"] != commit:
                 raise facts.Unreadable(f"expected head {commit} differs from the proved commit {completion['commit']}")
             children, _ = _checked_subtree(directory, nodes, task, commit)
-            _require_stored_integration(task, nodes[task], commit, children)
-            return task, record.parse(nodes[task]["record"])
+            _require_stored_integration(task, nodes, commit, children)
+            return task, record.parse(nodes[task]["record"], managed=True)
     except (facts.Unreadable, record.Unreadable, OSError) as e:
         raise facts.BindingUnreadable(task, str(e)) from e
 
@@ -851,6 +888,7 @@ def merge_record(directory, commit, *, branch=None):
 def _integration_inputs(task_ref, snapshot, rec, head, dirty_paths):
     task = task_ref.id
     nodes = snapshot["nodes"]
+    _require_unique_check_names(rec)
     if not _live_children(nodes, task):
         return {}, frozenset()
     checks = _integration_checks(rec)
@@ -865,8 +903,7 @@ def _integration_inputs(task_ref, snapshot, rec, head, dirty_paths):
         raise facts.Unreadable(f"{checks[0].name}: {e}") from e
     work_version = nodes[task]["work_version"]
     proofs = {check.name: _integration_proof(task, head, work_version, children, check) for check in checks}
-    executors = frozenset(fact["agent"] for checked_task in checked for fact in nodes[checked_task]["evidence"]
-                          if fact["kind"] == "edit" and fact["agent"] != "unattributed")
+    executors = _observed_executors(nodes, checked)
     return proofs, executors
 
 
@@ -876,7 +913,7 @@ def _completion_input(task_ref, common, snapshot):
     head, dirty_paths = _checkout_state(task_ref)
     node = snapshot["nodes"][task_id]
     proofs, executors = ({}, frozenset()) if pending_cap(node) else _integration_inputs(
-        task_ref, snapshot, record.parse(node["record"]), head, dirty_paths)
+        task_ref, snapshot, record.parse(node["record"], managed=True), head, dirty_paths)
     _check_binding(task_ref, common, same_branch=True)
     return CompletionInput(common, head, dirty_paths, node, proofs, executors)
 
@@ -903,7 +940,7 @@ def integration_basis(task_ref, check):
         _require_canonical_branch(task_ref)
         node = snapshot["nodes"][task_ref.id]
         head, dirty_paths = _checkout_state(task_ref)
-        proofs, _ = _integration_inputs(task_ref, snapshot, record.parse(node["record"]), head, dirty_paths)
+        proofs, _ = _integration_inputs(task_ref, snapshot, record.parse(node["record"], managed=True), head, dirty_paths)
         _check_binding(task_ref, common, same_branch=True)
         if check not in proofs:
             raise facts.Unreadable(f"{check}: no such integration check for live children")
@@ -943,6 +980,31 @@ def complete(task_ref, expected):
 def independent_writer(writer, evidence):
     return writer == "owner" or all(fact["agent"] != writer for fact in evidence
                                      if fact["kind"] == "edit" and fact["agent"] != "unattributed")
+
+
+def recorded_result_problem(result, evidence, *, executors=()):
+    if result is None:
+        return "no result since the last edit"
+    if result["verdict"] != "pass":
+        return "fail"
+    writer = result.get("writer")
+    if not writer or not independent_writer(writer, evidence) or (writer != "owner" and writer in executors):
+        return "independence"
+    return None
+
+
+def managed_result_problem(evidence, check, work_version, commit, *, proof=None, executors=()):
+    result = next((fact for fact in reversed(evidence)
+                   if fact["kind"] == "write" and fact.get("what") == "result"
+                   and fact.get("check") == check and fact.get("counts")
+                   and fact.get("work_version") == work_version), None)
+    if proof is not None and (result is None or result.get("integration") != proof):
+        return f"no current integration result for {describe_integration(proof)}"
+    if problem := recorded_result_problem(result, evidence, executors=executors):
+        return f"{problem}. {describe_integration(proof)}" if proof is not None else problem
+    if commit is not None and result.get("commit") != commit:
+        return "no independent result for the current clean commit"
+    return None
 
 
 def pending_cap(node):
@@ -1083,15 +1145,30 @@ def _already_observed(node, observation):
     return any(fact.get("observation") == observation for fact in node["evidence"])
 
 
-def _required_result_failed(canonical, results):
-    latest = {result.check: result.verdict for result in results}
-    return any(check.command is None and latest.get(check.name) == "fail" for check in record.parse(canonical).checks)
+def _invalidates_completion(node, rec, outcomes):
+    completion = node["completion"]
+    if completion is None or not outcomes:
+        return False
+    latest = {outcome["check"]: outcome for outcome in outcomes}
+    evidence = node["evidence"] + outcomes
+    for check in rec.checks:
+        if check.command is not None or check.name not in latest:
+            continue
+        commit = completion.get("commit")
+        if not _full_oid(commit) or completion.get("work_version") != node["work_version"]:
+            return True
+        proof = latest[check.name].get("integration")
+        stored_integrations = completion.get("integration", [])
+        if proof is not None and (not isinstance(stored_integrations, list) or proof not in stored_integrations):
+            return True
+        if managed_result_problem(evidence, check.name, node["work_version"], commit, proof=proof):
+            return True
+    return False
 
 
-def _recorded_integration_proofs(task_ref, snapshot, canonical, results, writer, reopened):
+def _recorded_integration_proofs(task_ref, snapshot, rec, results, writer, reopened):
     if not results or not _live_children(snapshot["nodes"], task_ref.id):
         return {}
-    rec = record.parse(canonical)
     integration_names = {check.name for check in rec.checks if check.kind == "integration"}
     reviewed = [(index, result) for index, result in enumerate(results) if result.check in integration_names]
     if not reviewed:
@@ -1114,14 +1191,18 @@ def _recorded_integration_proofs(task_ref, snapshot, canonical, results, writer,
     return accepted
 
 
-def _record_result_rounds(node, task_id, canonical, results, writer):
+def _record_result_rounds(node, task_id, rec, results, writer):
     rounds = {}
-    if results and independent_writer(writer, node["evidence"]):
-        required = {check.name for check in record.parse(canonical).checks if check.command is None}
-        for index, result in enumerate(results):
-            _require_uncapped(node)
-            if result.check in required:
-                rounds[index] = _record_round(node, task_id, result.check, failed=result.verdict == "fail")
+    if not results:
+        return rounds
+    _require_unique_check_names(rec)
+    if not independent_writer(writer, node["evidence"]):
+        return rounds
+    required = {check.name for check in rec.checks if check.command is None}
+    for index, result in enumerate(results):
+        _require_uncapped(node)
+        if result.check in required:
+            rounds[index] = _record_round(node, task_id, result.check, failed=result.verdict == "fail")
     return rounds
 
 
@@ -1133,27 +1214,24 @@ def _record_update(snapshot, task_ref, canonical, writer, session, *, observatio
     before = node["record"]
     if before == canonical:
         return False
-    _require_uncapped(node)
-    results, entries, reopened = _record_changes(before, canonical)
-    if results and admitted_work_version is not None and node["work_version"] != admitted_work_version:
-        raise ObservationInvalid("stale work version at result observation")
-    integrations = _recorded_integration_proofs(task_ref, snapshot, canonical, results, writer, reopened)
-    if observation is not None:
-        for proof in integrations.values():
-            if proof["basis"]["commit"] != admitted_commit:
-                raise ObservationInvalid(f"integration basis differs from the admitted clean commit. {describe_integration(proof)}")
-    rounds = _record_result_rounds(node, task_id, canonical, results, writer)
-    if not reopened and node["completion"] is not None and results:
-        reopened = _required_result_failed(canonical, results)
-    affected = _chain(nodes, task_id) if reopened else [task_id]
-    previous = {key: nodes[key]["record"] for key in affected}
-    node["record"] = canonical
-    if reopened:
-        _reopen(nodes, task_id)
-    for key, old in previous.items():
-        _version_record(nodes[key], old)
+    try:
+        _require_uncapped(node)
+        rec, results, entries, reopened = _record_changes(before, canonical)
+        if results and admitted_work_version is not None and node["work_version"] != admitted_work_version:
+            raise ObservationInvalid("stale work version at result observation")
+        integrations = _recorded_integration_proofs(task_ref, snapshot, rec, results, writer, reopened)
+        if observation is not None:
+            for proof in integrations.values():
+                if proof["basis"]["commit"] != admitted_commit:
+                    raise ObservationInvalid(f"integration basis differs from the admitted clean commit. {describe_integration(proof)}")
+        rounds = _record_result_rounds(node, task_id, rec, results, writer)
+    except (facts.Unreadable, record.Unreadable) as e:
+        if observation is not None:
+            raise ObservationInvalid(str(e)) from e
+        raise
+
     observed = {"kind": "write", "task": task_id, "writer": writer, "session": session, "counts": True,
-                "work_version": node["work_version"], "record_version": node["record_version"]}
+                "work_version": node["work_version"]}
     if observation is not None:
         observed["observation"] = observation
     outcomes = [{**observed, "what": "result", "check": result.check, "verdict": result.verdict,
@@ -1163,6 +1241,22 @@ def _record_update(snapshot, task_ref, canonical, writer, session, *, observatio
     for index, proof in integrations.items():
         basis = proof["basis"]
         outcomes[index].update(integration=proof, commit=basis["commit"], work_version=basis["work_version"])
+    # An unreadable commit observation is retryable. Attribute it before judging a stored pass.
+    if observation is None or admitted_commit is not None:
+        _bind_record_results(task_ref, outcomes, admitted_commit=admitted_commit)
+    reopened = reopened or _invalidates_completion(node, rec, outcomes)
+    affected = _chain(nodes, task_id) if reopened else [task_id]
+    previous = {key: nodes[key]["record"] for key in affected}
+    node["record"] = canonical
+    if reopened:
+        _reopen(nodes, task_id)
+    for key, old in previous.items():
+        _version_record(nodes[key], old)
+    observed.update(work_version=node["work_version"], record_version=node["record_version"])
+    for outcome in outcomes:
+        outcome["record_version"] = node["record_version"]
+        if "integration" not in outcome:
+            outcome["work_version"] = node["work_version"]
     node["evidence"].extend(outcomes)
     node["evidence"].extend({**observed, "what": "entry", "check": None, "verdict": None,
                              "entry_kind": entry.kind, "text": entry.text} for entry in entries)
@@ -1208,17 +1302,12 @@ def observe_record(task_ref, common, target, *, versions, expected, writer, sess
         if node["record_version"] != record_version:
             raise ObservationInvalid("stale record version at observation")
         _check_record_bytes(task_ref, target, expected)
-        evidence_start = len(node["evidence"])
         try:
             canonical = _canonical_record(expected, record_version)
-            changed = _record_update(snapshot, task_ref, canonical, writer, session,
-                                     observation=observation, admitted_work_version=work_version,
-                                     admitted_commit=admitted_commit)
-        except (facts.Unreadable, record.Unreadable) as e:
+        except facts.Unreadable as e:
             raise ObservationInvalid(str(e)) from e
-        if changed:
-            if admitted_commit is not None:
-                _bind_record_results(task_ref, node["evidence"][evidence_start:], admitted_commit=admitted_commit)
+        if _record_update(snapshot, task_ref, canonical, writer, session, observation=observation,
+                          admitted_work_version=work_version, admitted_commit=admitted_commit):
             _check_binding(task_ref, common, same_branch=True)
             _check_record_bytes(task_ref, target, expected)
             _publish(path, document)
@@ -1229,9 +1318,7 @@ def owner_record_write(task_ref, update):
     with _locked_task(task_ref, common, same_branch=True) as (path, document, snapshot):
         node = snapshot["nodes"][task_ref.id]
         canonical = update(node["record"])
-        evidence_start = len(node["evidence"])
         if _record_update(snapshot, task_ref, canonical, "owner", None):
-            _bind_record_results(task_ref, node["evidence"][evidence_start:])
             _check_binding(task_ref, common, same_branch=True)
             _publish(path, document)
 
