@@ -15,7 +15,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-Child edits and versioned task-record updates passed. Implement independent completion against each leaf's clean committed work.
+Leaf completion passed against each leaf's exact clean commit. Implement the third-failure stop and the issued freeze receipt that permits one checked structural operation.
 
 ## Links
 

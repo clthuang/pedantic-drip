@@ -214,3 +214,16 @@ Verdict: changes requested (3 blockers). Commit: 4026830c. The six original case
 - R1 blocker plugins/pd/floor/guard.py:431 — A result admitted while source is dirty must not acquire proof of a later clean checkout during Post or retry.
 - R2 blocker plugins/pd/floor/tree.py:608 — When a new observed required result fails, archive the current leaf completion and reopen its status in the same publication.
 - R3 blocker plugins/pd/floor/checks.py:181 — Clean leaf checks must run in record order and identify the first failed check.
+
+## 2026-12-09 16:44+08:00 review task-4 scoped — Astra Max
+Stage: production
+Verdict: approved (0 blockers). Commit: aeaf0d7e. Native result admission and publication use the same clean OID. An observed failure of a required check reopens the leaf and archives its completion in one write. Clean leaf checks execute in record order.
+Closes: review@2026-12-09 16:32+08:00#R1, review@2026-12-09 16:32+08:00#R2, review@2026-12-09 16:32+08:00#R3
+
+## 2026-12-09 16:44+08:00 run implement-tasks
+In-place execution and independent merge in the permitted checkout. No native workflow journal was produced.
+- task 4: merged, proof pass, cycles 1, branch pd/2026-12-09-floor-checks-across-the-task-tree/task-4
+  case_map: C13=test_floor_tree_done.py::test_c13_observed_independent_check_completes_exact_leaf_commit, C14=test_floor_tree_done.py::test_c14_leaf_needs_current_clean_proof_after_observed_edit + test_c14_command_result_cannot_complete_changed_checkout, C33=test_floor_tree_done.py::test_c33_native_review_cannot_acquire_a_different_clean_basis, C34=test_floor_tree_done.py::test_c34_current_required_failure_reopens_and_archives_completion, C35=test_floor_tree_done.py::test_c35_clean_leaf_executes_first_check_before_later_missing_result; greens: six proved controls on the supplementary run; skipped: none
+  runs: `46f17644` to `4026830c`, six assertion failures to six passes. `053e14ea` to `aeaf0d7e`, ten new assertion failures to 16 passes, with the same supplementary test blob and the six earlier controls. At the reviewed head, 40 legacy tests passed. Independent merge `c7757699` passed all 76 cases from Tasks 1–4 with zero failures, errors, missing cases or skips. Receipts: `tree-store-post-4.xml`, `tree-structure-post-4.xml`, `tree-bindings-post-4.xml` and `tree-done-post-4.xml`.
+Agents: 2 (one executor and one independent merger)
+Tokens: unknown (no workflow journal)
