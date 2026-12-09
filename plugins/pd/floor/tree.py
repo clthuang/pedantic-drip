@@ -1,8 +1,10 @@
 """The shared registry of managed Floor task trees."""
 
 import contextlib
+import fcntl
 import json
 import re
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -582,7 +584,7 @@ def _record_changes(before, after):
     return new.results[len(old.results):], entries, reopened
 
 
-def prepare_record(task_ref, before, after, *, full_write):
+def prepare_record(task_ref, before, after, *, full_write, writer):
     node = bound_tree(task_ref)["nodes"][task_ref.id]
     current = record_projection(node)
     versions = node["record_version"], node["work_version"]
@@ -593,6 +595,9 @@ def prepare_record(task_ref, before, after, *, full_write):
         raise facts.Unreadable("stale record projection. Write the current projection first")
     canonical = _canonical_record(after, node["record_version"])
     results, _, _ = _record_changes(node["record"], canonical)
+    if results:
+        preview = {**node, "check_rounds": deepcopy(node["check_rounds"])}
+        _record_result_rounds(preview, task_ref.id, canonical, results, writer)
     return versions, bool(results)
 
 
@@ -662,8 +667,18 @@ def _leaf_completion_input(task_ref, common, snapshot):
     return LeafCompletionInput(common, head, dirty_paths, nodes[task_id])
 
 
-def leaf_completion_input(task_ref):
+@contextlib.contextmanager
+def done_lock(task_ref):
+    """Serialize done for one repository task while leaving the registry writer free."""
     common = facts.git_common_dir(task_ref.root)
+    path = facts._store_dir(common) / "done-locks" / f"{task_ref.id}.lock"
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with path.open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield common
+
+
+def leaf_completion_input(task_ref, common):
     with _locked_task(task_ref, common, same_branch=True) as (_, _, snapshot):
         return _leaf_completion_input(task_ref, common, snapshot)
 
@@ -818,6 +833,12 @@ def record_command_round(task_ref, expected, check, exit_code):
         node["evidence"].append({"kind": "run", "task": task_ref.id, "check": check.name,
                                  "command": check.command, "exit": exit_code, "commit": current.head,
                                  "work_version": node["work_version"], "round": number})
+        if exit_code != 0 and node["completion"] is not None:
+            nodes = snapshot["nodes"]
+            previous = {task: nodes[task]["record"] for task in _chain(nodes, task_ref.id)}
+            _reopen(nodes, task_ref.id)
+            for task, old_record in previous.items():
+                _version_record(nodes[task], old_record)
         snapshot["revision"] += 1
         _publish(path, document)
         return current, True
@@ -832,6 +853,17 @@ def _required_result_failed(canonical, results):
     return any(check.command is None and latest.get(check.name) == "fail" for check in record.parse(canonical).checks)
 
 
+def _record_result_rounds(node, task_id, canonical, results, writer):
+    rounds = {}
+    if results and independent_writer(writer, node["evidence"]):
+        required = {check.name for check in record.parse(canonical).checks if check.command is None}
+        for index, result in enumerate(results):
+            _require_uncapped(node)
+            if result.check in required:
+                rounds[index] = _record_round(node, task_id, result.check, failed=result.verdict == "fail")
+    return rounds
+
+
 def _record_update(snapshot, task_id, canonical, writer, session, *, observation=None, admitted_work_version=None):
     nodes = snapshot["nodes"]
     node = nodes[task_id]
@@ -842,6 +874,7 @@ def _record_update(snapshot, task_id, canonical, writer, session, *, observation
     results, entries, reopened = _record_changes(before, canonical)
     if results and admitted_work_version is not None and node["work_version"] != admitted_work_version:
         raise ObservationInvalid("stale work version at result observation")
+    rounds = _record_result_rounds(node, task_id, canonical, results, writer)
     if not reopened and node["completion"] is not None and results:
         reopened = _required_result_failed(canonical, results)
     affected = _chain(nodes, task_id) if reopened else [task_id]
@@ -857,12 +890,8 @@ def _record_update(snapshot, task_id, canonical, writer, session, *, observation
         observed["observation"] = observation
     outcomes = [{**observed, "what": "result", "check": result.check, "verdict": result.verdict,
                  "note": result.note, "entry_kind": None} for result in results]
-    if outcomes and independent_writer(writer, node["evidence"]):
-        required = {check.name for check in record.parse(canonical).checks if check.command is None}
-        for outcome in outcomes:
-            _require_uncapped(node)
-            if outcome["check"] in required:
-                outcome["round"] = _record_round(node, task_id, outcome["check"], failed=outcome["verdict"] == "fail")
+    for index, number in rounds.items():
+        outcomes[index]["round"] = number
     node["evidence"].extend(outcomes)
     node["evidence"].extend({**observed, "what": "entry", "check": None, "verdict": None,
                              "entry_kind": entry.kind, "text": entry.text} for entry in entries)
