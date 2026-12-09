@@ -380,12 +380,35 @@ def test_c49_relative_merge_destination_requires_established_directory(repo, com
     for checkout in (base, assembly):
         assert "base_branch: main" in (checkout / ".claude/pd.local.md").read_text()
     command = f"git -C {target} --no-replace-objects merge --ff-only {proved}"
-    code, error = _admit(hook, repo.path, f"cd {directory.name} && {command}", "relative-merge-after-cd")
-    assert code == 2 and "separate Bash call" in error, error
-    code, error = _admit(hook, directory, command, "relative-merge-from-established-directory")
-    assert code == 0, error
+    for label, dispatch in (("direct", "cd"), ("builtin", "builtin cd"),
+                            ("command", "command cd"), ("command-path", "command -p cd")):
+        code, error = _admit(hook, repo.path, f"{dispatch} {directory.name} && {command}", f"relative-after-{label}")
+        assert code == 2 and "separate Bash call" in error, (label, error)
+    absolute = f"git -C {base} --no-replace-objects merge --ff-only {proved}"
+    for label, checkout, submitted in (
+        ("established-directory", directory, command),
+        ("same-directory", directory, f"cd . && {command}"),
+        ("builtin-same-directory", directory, f"builtin cd . && {command}"),
+        ("command-lookup", directory, f"command -v cd && {command}"),
+        ("absolute-after-cd", repo.path, f"cd {directory.name} && {absolute}"),
+    ):
+        code, error = _admit(hook, checkout, submitted, label)
+        assert code == 0, (label, error)
     assert _head(repo, base) == base_before and _head(repo, assembly) == assembly_before
     assert _head(repo, repo.path) == proved
+
+
+def test_c49_legacy_singleton_base_merge_still_accepts_named_branch(repo, floor_cli, make_record, hook):
+    path = repo.record_path(ALPHA_ID)
+    path.parent.mkdir(parents=True)
+    path.write_text(make_record(checks=MERGE_CHECKS))
+    _finish_root(floor_cli, repo.path)
+    _commit_work(repo, repo.path, path)
+    base = repo.worktree("main")
+    base_before = _head(repo, base)
+    code, error = _admit(hook, base, f"git merge {ALPHA_BRANCH} && git status --short", "legacy-singleton-named-merge")
+    assert code == 0, error
+    assert _head(repo, base) == base_before
 
 
 def test_c50_ordinary_assembly_requires_start_even_with_proved_base_merge(repo, completed_tree, hook):
