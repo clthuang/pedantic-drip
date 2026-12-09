@@ -408,6 +408,10 @@ def test_c49_legacy_singleton_base_merge_still_accepts_named_branch(repo, floor_
     base_before = _head(repo, base)
     code, error = _admit(hook, base, f"git merge {ALPHA_BRANCH} && git status --short", "legacy-singleton-named-merge")
     assert code == 0, error
+    relative = f"cd . && git -C ../{base.name} merge {ALPHA_BRANCH}"
+    assert (repo.path / ".." / base.name).resolve() == base.resolve()
+    code, error = _admit(hook, repo.path, relative, "legacy-singleton-relative-after-cd-dot")
+    assert code == 0, error
     assert _head(repo, base) == base_before
 
 
