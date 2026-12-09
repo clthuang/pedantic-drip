@@ -266,3 +266,16 @@ In-place execution and independent merge in the permitted checkout. No native wo
   runs: `3e4ff541` to `2a524f38`, 20 assertions to 20 installed passes, plus four standalone C36 cases. The original correction red `b3a4931c` and strengthened red `aad1cb64` each recorded six intended failures and 20 green controls. Final `969a6c28` preserves both strengthened test blobs and passed 26 installed cases, all four copied standalone C36 cases, the 76 earlier task cases and 40 legacy checks. Independent merge `12ae0bca` repeated Tasks 1–5 (12, 20, 28, 16 and 26 cases) and the four standalone variants with no errors, failures or skips. Receipts: `tree-freeze-review-refined-first.xml`, `tree-freeze-review-refined-head.xml`, `tree-store-post-5.xml`, `tree-structure-post-5.xml`, `tree-bindings-post-5.xml`, `tree-done-post-5.xml`, `tree-freeze-post-5.xml` and `tree-freeze-standalone-post-5.xml`.
 Agents: 2 (one executor and one independent merger)
 Tokens: unknown (no workflow journal)
+
+## 2026-12-09 17:44+08:00 review Task 6 proving cases — Astra Max
+Stage: production
+Verdict: changes requested (6 blockers). Commit: f4d594a2. The review traced existing Integration outcomes to missing observations. The first tests-only receipt `tree-integration-first.xml` recorded ten intended assertion failures with zero errors or skips.
+- A1 blocker plugins/pd/floor/tests/test_floor_tree_integration.py:180 — Observe a once-current native basis becoming stale between admission and publication.
+- A2 blocker plugins/pd/floor/tests/test_floor_tree_integration.py:166 — Observe each registry publication to establish completion and combine become visible together.
+- A3 blocker plugins/pd/floor/tests/test_floor_tree_integration.py:147 — Check both partial assemblies with either child's exact OID absent from otherwise combined content.
+- A4 blocker plugins/pd/floor/tests/test_floor_tree_integration.py:138 — Observe both child contributions and the checkout's exact OID during the real integration command.
+- A5 blocker plugins/pd/floor/tests/test_floor_tree_integration.py:187 — Refuse an independence claim from each child executor and an observed parent executor.
+- A6 blocker plugins/pd/floor/tests/test_floor_tree_integration.py:124 — Compare the full check definition and each associated child ID, OID and completion version.
+
+## 2026-12-09 17:44+08:00 note
+C40 to C42, and the strengthened C18 and C19 assertions, cover these observations within the approved B9 and B10 requirements and the existing Task 6 files.
