@@ -538,3 +538,48 @@ def test_c32_bash_terminal_reaches_its_pre_task_without_the_floor_marker(repo, t
     assert node["work_version"] == before["nodes"][LEFT]["work_version"] + 1
     assert [(fact["task"], fact["path"], fact["agent"]) for fact in node["evidence"]] == [
         (LEFT, "a.py", "bash-editor")]
+
+
+@pytest.mark.parametrize("damaged_field", ["kind", "task", "before"])
+def test_c31_malformed_pending_receipt_is_retained_without_dispatch(repo, tmp_path, make_record, floor_cli,
+                                                                    hook, monkeypatch, capsys, damaged_field):
+    import io
+    import sys
+
+    import guard
+
+    _tree(repo, tmp_path, make_record, floor_cli, {LEFT: make_record(), RIGHT: make_record()})
+    checkout = repo.worktree(f"floor/{LEFT}")
+    before = _show(floor_cli, checkout)
+    path = checkout / "a.py"
+    changed = "print('queued fixture edit')\n"
+    pending = _observe_write(hook, checkout, path, changed, "malformed-receipt", "editor")
+    path.write_text(changed)
+    data = {**pending, "cwd": str(checkout), "hook_event_name": "PostToolUse", "session_id": "s1",
+            "agent_id": "editor", "tool_response": {"success": True}}
+    receipt = guard._managed_pending(data, checkout)
+    payload = json.loads(receipt.read_bytes())
+    if damaged_field == "kind":
+        payload["kind"] = "unrecognized"
+    else:
+        del payload[damaged_field]
+    malformed = json.dumps(payload).encode("utf-8")
+    receipt.write_bytes(malformed)
+
+    publisher_calls = []
+
+    def publisher_stub(*args, **kwargs):
+        publisher_calls.append(True)
+        raise AssertionError("malformed receipt reached the publisher stub")
+
+    with monkeypatch.context() as delivery:
+        delivery.chdir(checkout)
+        delivery.setattr(sys, "stdin", io.StringIO(json.dumps(data)))
+        delivery.setattr(guard.tree, "observe_edits", publisher_stub)
+        delivery.setattr(guard.tree, "observe_record", publisher_stub)
+        code = guard.main()
+
+    assert receipt.read_bytes() == malformed and _show(floor_cli, checkout) == before
+    assert not publisher_calls, "a malformed receipt reached the publisher stub"
+    error = capsys.readouterr().err
+    assert code == 2 and "pending observation unreadable" in error and damaged_field in error, error
