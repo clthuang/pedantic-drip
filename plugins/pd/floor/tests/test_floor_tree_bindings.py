@@ -266,7 +266,7 @@ def test_c10_partial_native_failure_records_unattributed_work_for_the_pre_task(r
     path = checkout / "a.py"
     pending = _observe_write(hook, checkout, path, "print('intended')\n", "partial-edited-file", "tool-actor")
     path.write_text("print('partial')\n")
-    repo.git("switch", f"floor/{RIGHT}", cwd=checkout)
+    repo.git("switch", "-c", f"floor/{RIGHT}", cwd=checkout)
     code, error = _post(hook, checkout, pending, "tool-actor", success=False)
     assert code == 0, error
 
@@ -301,3 +301,105 @@ def test_c11_intervening_work_rejects_a_result_on_the_old_work_version(repo, tmp
     code, error = _post(hook, checkout, pending, "reviewer")
     assert code == 2 and "work version" in error, error
     assert _show(floor_cli, checkout) == intervened
+
+
+OBSERVATION_REPLACE = """
+import os
+import runpy
+import sys
+from pathlib import Path
+
+guard, registry, condition = sys.argv[1:]
+replace = os.replace
+
+def fixture_replace(source, destination):
+    if Path(destination) != Path(registry):
+        return replace(source, destination)
+    if condition == 'before':
+        raise OSError('fixture registry replacement failed')
+    replace(source, destination)
+    os._exit(73)
+
+os.replace = fixture_replace
+runpy.run_path(guard, run_name='__main__')
+"""
+
+
+def test_c11_observation_retries_after_a_registry_write_failure_without_duplication(repo, tmp_path, make_record,
+                                                                                    floor_cli, hook):
+    import sys
+
+    from conftest import FLOOR_DIR, run
+
+    _tree(repo, tmp_path, make_record, floor_cli, {LEFT: make_record(), RIGHT: make_record()})
+    checkout = repo.worktree(f"floor/{LEFT}")
+    before = _show(floor_cli, checkout)
+    path = checkout / "a.py"
+    changed = "print('one accepted edit')\n"
+    pending = _observe_write(hook, checkout, path, changed, "registry-edit", "observed-editor")
+    path.write_text(changed)
+    data = {**pending, "cwd": str(checkout), "hook_event_name": "PostToolUse", "session_id": "s1",
+            "agent_id": "observed-editor", "tool_response": {"success": True}}
+    registry = repo.store_path.with_name("task-trees.json")
+
+    def observe_with_fault(condition):
+        return run(sys.executable, "-B", "-c", OBSERVATION_REPLACE, str(FLOOR_DIR / "guard.py"),
+                   str(registry), condition, cwd=checkout, input=json.dumps(data), check=False)
+
+    failed = observe_with_fault("before")
+    assert failed.returncode == 2 and "fixture registry replacement failed" in failed.stderr, failed.stderr
+    assert _show(floor_cli, checkout) == before
+
+    stopped = observe_with_fault("after")
+    assert stopped.returncode == 73, stopped.stderr
+    after = _show(floor_cli, checkout)
+    assert after["revision"] == before["revision"] + 1
+    node = after["nodes"][LEFT]
+    assert node["work_version"] == before["nodes"][LEFT]["work_version"] + 1
+    assert len(node["evidence"]) == 1 and node["evidence"][0]["observation"]
+    assert node["evidence"][0]["agent"] == "observed-editor"
+
+    code, error = _post(hook, checkout, pending, "observed-editor")
+    assert code == 0, error
+    assert _show(floor_cli, checkout) == after
+
+
+def test_c12_pending_observations_outlive_the_current_checkouts_floor_config(repo, tmp_path, make_record,
+                                                                              floor_cli, hook, write_call):
+    _tree(repo, tmp_path, make_record, floor_cli, {LEFT: _child_record(make_record), RIGHT: make_record()})
+    checkout = repo.worktree(f"floor/{LEFT}")
+    inactive = repo.worktree(f"floor/{RIGHT}")
+    config = inactive / ".claude" / "pd.local.md"
+    config.write_text("---\nfloor_checks: off\nbase_branch: main\n---\n")
+    repo.git("add", "--", str(config), cwd=inactive)
+    repo.git("commit", "-qm", "disable Floor on alternate fixture branch", cwd=inactive)
+    repo.git("switch", "--detach", cwd=inactive)
+
+    initial = _show(floor_cli, checkout)
+    path = checkout / "a.py"
+    changed = "print('observed before checkout changed')\n"
+    pending = _observe_write(hook, checkout, path, changed, "before-inactive-switch", "left-editor")
+    path.write_text(changed)
+    repo.git("switch", f"floor/{RIGHT}", cwd=checkout)
+    code, error = _post(hook, checkout, pending, "left-editor")
+    assert code == 0, error
+    after = _show(floor_cli, repo.path)
+    assert after["nodes"][RIGHT] == initial["nodes"][RIGHT]
+    assert after["nodes"][LEFT]["work_version"] == initial["nodes"][LEFT]["work_version"] + 1
+    assert after["nodes"][LEFT]["evidence"][-1]["agent"] == "left-editor"
+
+    config = checkout / ".claude" / "pd.local.md"
+    config.write_text("---\nfloor_checks: invalid\nbase_branch: main\n---\n")
+    repo.git("add", "--", str(config), cwd=checkout)
+    repo.git("commit", "-qm", "make alternate fixture configuration unreadable", cwd=checkout)
+    repo.git("switch", f"floor/{LEFT}", cwd=checkout)
+    projection_path = repo.record_path(LEFT, checkout)
+    projection = _refresh(floor_cli, write_call, checkout, projection_path)
+    proposal = _append_result(projection, "failed review write")
+    pending = _observe_write(hook, checkout, projection_path, proposal, "failed-after-switch", "reviewer")
+    projection_path.write_text(proposal)
+    repo.git("switch", f"floor/{RIGHT}", cwd=checkout)
+    _post(hook, checkout, pending, "reviewer", success=False)
+    repo.git("switch", f"floor/{LEFT}", cwd=checkout)
+    _post(hook, checkout, pending, "reviewer")
+    assert _show(floor_cli, checkout) == after
