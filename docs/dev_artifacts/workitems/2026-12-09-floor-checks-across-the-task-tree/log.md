@@ -279,3 +279,19 @@ Verdict: changes requested (6 blockers). Commit: f4d594a2. The review traced exi
 
 ## 2026-12-09 17:44+08:00 note
 C40 to C42, and the strengthened C18 and C19 assertions, cover these observations within the approved B9 and B10 requirements and the existing Task 6 files.
+
+## 2026-12-09 17:59+08:00 review Task 6 proving cases scoped — Astra Max and conductor
+Stage: production
+Verdict: approved (0 blockers). Commit: d839c87a. Astra verified native publication, partial ancestry, command inputs, executor identities and the full case basis at `f75e543d`. The conductor checked the named final C41 correction. It checks for half-state at every publication, counts the first appearance of the pair, then compares the last witness to `tree show`.
+Closes: review@2026-12-09 17:44+08:00#A1, review@2026-12-09 17:44+08:00#A2, review@2026-12-09 17:44+08:00#A3, review@2026-12-09 17:44+08:00#A4, review@2026-12-09 17:44+08:00#A5, review@2026-12-09 17:44+08:00#A6
+
+## 2026-12-09 17:59+08:00 review-2 task-6 source — Astra Max
+Stage: production
+Verdict: changes requested (3 blockers, 1 warning). Commit: 8ff59dfa. The exact tests-only commit `d839c87a` and source used the same integration test blob. All 18 tests failed their intended assertions before implementation and passed after it, with zero errors or skips. Earlier tasks, 65 legacy checks and the four copied standalone C36 cases passed.
+- R1 blocker plugins/pd/floor/checks.py:191 — Apply the checked subtree's executor set to integration results. Match the existing parent-local independence when consuming ordinary recorded results.
+- R2 blocker plugins/pd/floor/tree.py:714 — Refuse stored child completion when the current record has a malformed check. An observed malformed Checks edit must archive and reopen affected completions.
+- R3 blocker plugins/pd/floor/tree.py:642 — The exact-OID proof mixes original-object ancestry with default Git cleanliness and command views. Verify the checked source and ancestry in the same original-object view.
+- R4 warning plugins/pd/floor/tree.py:811 — Retain the captured check, digest and child identities when final publication refuses a changed basis.
+
+## 2026-12-09 17:59+08:00 note
+C43 to C46 exercise the existing B8 to B10 outcomes. The original-object cleanliness change adds the shared status reader to the task scope. Check its other callers retain their existing default. C45 observes the normal command wiring without creating replacement objects.
