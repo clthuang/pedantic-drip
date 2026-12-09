@@ -18,7 +18,7 @@ roadmap:
   - workitem: workitems/2026-12-02-yolo-baseline-on-a-real-item
   - workitem: workitems/2026-12-03-floor-checks-and-bounds-on-every-task
     after: [yolo-baseline-on-a-real-item]
-  - planned: amend-essay-for-one-agent-tasks-and-capped-loops
+  - workitem: workitems/2026-12-09-amend-essay-for-one-agent-tasks-and-capped-loops
     after: [yolo-baseline-on-a-real-item]
   - workitem: workitems/2026-12-02-principles-method-for-every-task
     after: [floor-checks-and-bounds-on-every-task, amend-essay-for-one-agent-tasks-and-capped-loops]
@@ -41,7 +41,7 @@ roadmap:
 
 ## Now
 
-The floor (1a-i) has completed Finish on its work-item branch. PR #53's checks and owner merge approval are next. The method item (1a-ii) resumes its outcome-level criteria after floor sign-off and `amend-essay-for-one-agent-tasks-and-capped-loops` (decision@2026-12-03 10:25+08:00 on its branch, `2c2dd160`). Its capped-loop rule takes backlog 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions as input. `floor-checks-across-the-task-tree` follows the floor, and `method-probes-gate-the-trial` follows its listed dependencies. The trial's picks are made and sealed (that item's log).
+The floor (1a-i) merged in PR #53 as `577de737`. The essay amendment passed Verify. The method item (1a-ii) resumes its outcome-level criteria after the essay lands, following the decision at 2026-12-03 10:25 +08:00 on its branch (`2c2dd160`). Method takes backlog 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions as input. The method and task-tree floor both precede the probes. The trial picks remain sealed.
 
 ## Links
 
@@ -81,7 +81,7 @@ The floor (1a-i) has completed Finish on its work-item branch. PR #53's checks a
 
   A script can see splits, escalations and combines, but not every other decision. The owner's blind audit samples for decisions that went unlogged.
 
-  Only the ceremony moves into the method as prose: which stages run, in what order, and which documents get written. This rests on the essay's best evidence: one defect class turned up seven times, "the gates caught all seven, and the written rule against it stopped none of them" (`docs/workflow-principles.md:416-421`).
+  Only the ceremony moves into the method as prose: which stages run, in what order, and which documents get written. This rests on the essay's best evidence: one defect class turned up seven times, "the gates caught all seven, and the written rule against it stopped none of them." [Principle 14](../../workflow-principles.md#14-lessons-become-checks-not-prose)
 - **Decision log** (decision-4@2026-12-02 15:00+08:00): every decision gets a one-line entry. A decision that changes structure, interfaces or dependencies gets a full record, with context, recommendation and what it supersedes.
 - **Calvin** runs on every cross-context handoff. It sits apart from the workflow's ceremony.
 - **Calvin's scope** (decision@2026-12-02 09:38+08:00 in `workitems/2026-12-02-agent-brief-carries-why-and-done/log.md`): "Every handed-over doc (Rec.)". Calvin runs on every document a brief points to, and on the briefs' fixed wording. It doesn't run on text written during a run.
@@ -169,8 +169,8 @@ The floor (1a-i) has completed Finish on its work-item branch. PR #53's checks a
    - **1a-tree, floor-checks-across-the-task-tree,** after 1a-i, carries the floor across a task's children: child records and their parent, `split` and `combine` entries, the parent's check of its children's combined work, reopening up the tree, the cap on depth, and a parent's token use as the sum of its own and its children's (decision-3@2026-12-03 12:07+08:00). The cap on depth is a mechanical bound: a task that reaches it stops and escalates. It also takes the work topology (decision-4@2026-12-03 12:07+08:00): one store with one writer; a closed set of operations (revise, narrow, split down, split sideways under the parent, redesign an ancestor, supersede with the work kept); their invariants; and the freeze, a commit before anyone reacts to a cap.
    - **1a-ii, principles-method-for-every-task,** writes the method. Its expectations are an independent section-by-section review, a search for pd references, and calvin. The method covers:
      - **The task contract:** the why, the measurable DoD, the principles and examples the task works from, and clarifying upward when any is missing.
-     - **Each stage's objective and check,** where the check is never written by the stage's executor (`docs/workflow-principles.md:197-199`).
-     - **Explicit sizing rules,** including a minimum depth for security and data-migration work (today's list: the secretary's depth rules). A task that fails is split, rather than its size being trusted to the agent's self-judgment. Whether the essay's "the plan still reaches the executor as its own hand-off" (`docs/workflow-principles.md:46-48`) still holds for a small change is part of 1a's delta, and the small test above passes either way.
+     - **Each stage's objective and check.** The stage's executor uses acceptance cases chosen independently. [Principle 7](../../workflow-principles.md#7-a-task-is-dispatchable-only-when-it-is-objectively-verifiable)
+     - **Explicit sizing rules,** including a minimum depth for security and data-migration work (today's list: the secretary's depth rules). A task that fails is split, rather than its size being trusted to the agent's self-judgment. The task contract carries the small-task hand-off when one agent plans and executes. When different agents fill those roles, the plan reaches the executor as a separate hand-off. [Principle 1](../../workflow-principles.md#1-every-stage-kills-a-named-class-of-unknown)
      - **When a task stops splitting,** and a cap on depth. Each split gets its own record (the owner's "ticket", decision@2026-12-01 21:19+08:00). The parent verifies and QAs its children's combined work, and pushes back when changes are needed (same decision).
      - **When a capped loop doesn't pass** (decision@2026-12-03 00:55+08:00 in 1a's log). Calvin not passing after 3 rounds triggers a holistic review of the task's scope and a further breakdown. A review or QA agent not passing after 3 rounds triggers a holistic assessment of the scope, the design and the approach. Either replaces a fourth round or a sign-off past the cap. The assessor isn't the task's author, and it proposes one operation, which is applied without the owner: each resulting task's DoD proof and review cycle are the control (decision@2026-12-03 12:07+08:00). A second cap on the same task sends the assessment one level up, and each level may escalate one more, up to a full redesign (decision-2@2026-12-03 12:07+08:00). Which role runs at which event is the method's prose (decision-4@2026-12-03 12:07+08:00).
      - **The delta** beyond the 15 principles `docs/workflow-principles.md` already states, without restating them.
@@ -303,8 +303,8 @@ A (user, verbatim): "One line each, full record if significant (Recommended)"
 ## 2026-12-02 15:00+08:00 review fable — independent reviewer
 Report: agent_sandbox/2026-12-02/fable-review-principle-driven/review.md (verdict: proceed with changes). The conductor checked its pd claims at file:line:
 - 13 of 16 backward moves were real defects (PRD:353);
-- the essay's seven-for-seven line (`docs/workflow-principles.md:416-421`);
-- the executor never chooses its own proof (`docs/workflow-principles.md:197-199`);
+- the essay's seven-for-seven line. [Principle 14](../../workflow-principles.md#14-lessons-become-checks-not-prose)
+- the executor never chooses its own proof. [Principle 7](../../workflow-principles.md#7-a-task-is-dispatchable-only-when-it-is-objectively-verifiable)
 - no README carries `mode: express`, and two carry `mode: small`;
 - the 25% bar could be met by removing about 3,484 lines of test files outside tests/ plus about 3,151 data-science lines, with no structure touched. The count is re-scoped to 14,071 workflow-only lines.
 
