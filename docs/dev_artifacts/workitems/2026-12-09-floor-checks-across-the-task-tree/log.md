@@ -143,3 +143,16 @@ In-place execution and independent merge in the permitted checkout. No native wo
   runs: `51e6a98f` failed eight assertions and `167846e4` passed the eight with the same test blob. The two supplemental cases ran in both variants on the corrected path. At `45843e4e` Task 1 passed 12 cases, the legacy selection passed 89 tests, and the merge-reader selection passed 287. Independent merge `66181387` passed all 12 again. Receipts: `tree-store-first.xml`, `tree-store-head.xml`, `tree-store-r1-scoped-head.xml`, `tree-store-merger-reviewed-head.xml` and `tree-store-post-1.xml`.
 Agents: 2 (one executor and one independent merger)
 Tokens: unknown (no workflow journal)
+
+## 2026-12-09 15:06+08:00 review task-2 — Astra Max
+Stage: production
+Verdict: changes requested (2 blockers). Commit: 90ed5a75. All 14 focused cases and 12 enrollment cases passed. The source review found two B2 audit gaps.
+- R1 blocker plugins/pd/floor/tree.py:368 — Preserve exact prior record text when a split advances the version of an open parent.
+- R2 blocker plugins/pd/floor/tree.py:367 — Include the completed ancestors that reopen in the published operation entry.
+- N1 note plugins/pd/floor/facts.py:251 — A process interrupted before replacement can leave its registry temporary file. The canonical snapshot remains whole.
+
+## 2026-12-09 15:06+08:00 review-2 task-2 scoped — Astra Max
+Stage: production
+Verdict: changes requested (1 blocker). Commit: 682869fa. The new assertions failed as intended at `c44de856` and all 18 focused cases passed with identical test bytes after the correction. R1 is resolved.
+- R2 blocker plugins/pd/floor/tree.py:360 — Put reopened IDs on the parsed first decision line even when the request's reason has multiple lines. Preserve the reason in the entry.
+Closes: review@2026-12-09 15:06+08:00#R1
