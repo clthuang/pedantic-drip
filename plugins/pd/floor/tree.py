@@ -568,12 +568,19 @@ def _check_record_bytes(task_ref, target, expected):
         raise ObservationInvalid("record content differs from the observed tool write")
 
 
-def observe_record(task_ref, common, target, *, versions, expected, writer, session, observation):
+def _require_pending_observation(path, receipt):
+    if not receipt.is_current(path):
+        raise ObservationInvalid("pending observation was retired or replaced")
+
+
+def observe_record(task_ref, common, target, *, versions, expected, writer, session, receipt):
     record_version, work_version = versions
     with _locked_task(task_ref, common, same_branch=True) as (path, document, snapshot):
         node = snapshot["nodes"][task_ref.id]
+        observation = receipt.path.stem
         if _already_observed(node, observation):
             return
+        _require_pending_observation(path, receipt)
         if node["record_version"] != record_version:
             raise ObservationInvalid("stale record version at observation")
         _check_record_bytes(task_ref, target, expected)
@@ -598,14 +605,16 @@ def owner_record_write(task_ref, update):
             _publish(path, document)
 
 
-def observe_edits(task_ref, common, paths, writer, session, observation):
+def observe_edits(task_ref, common, paths, writer, session, receipt):
     if not paths:
         return
     with _locked_task(task_ref, common, same_branch=False) as (path, document, snapshot):
         nodes = snapshot["nodes"]
         node = nodes[task_ref.id]
+        observation = receipt.path.stem
         if _already_observed(node, observation):
             return
+        _require_pending_observation(path, receipt)
         previous = {key: nodes[key]["record"] for key in _chain(nodes, task_ref.id)}
         _reopen(nodes, task_ref.id)
         for key, old in previous.items():

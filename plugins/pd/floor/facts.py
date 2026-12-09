@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 from collections import namedtuple
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -28,6 +29,29 @@ class BindingUnreadable(Unreadable):
         self.task = task
         self.offline_record = offline_record
         super().__init__(reason)
+
+
+@dataclass(frozen=True)
+class PendingObservation:
+    path: Path
+    identity: tuple[int, int, int]
+    content: bytes
+
+    @classmethod
+    def read(cls, path):
+        try:
+            with path.open("rb") as receipt:
+                status = os.fstat(receipt.fileno())
+                identity = (status.st_dev, status.st_ino, status.st_ctime_ns)
+                return cls(path, identity, receipt.read())
+        except FileNotFoundError:
+            return None
+        except OSError as e:
+            raise Unreadable(f"pending observation unreadable ({e})") from e
+
+    def is_current(self, store_file):
+        """Compare the receipt under the lock for its repository store."""
+        return self.path.parent == store_file.parent / "pending" and self == self.read(self.path)
 
 
 def _git(cwd, *args):

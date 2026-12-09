@@ -156,14 +156,13 @@ def _queue_managed(data, task_ref, common, kind, **observation):
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists():
             raise facts.BindingUnreadable(task_ref.id, "tool observation is already pending")
-        observation["observation"] = path.stem
         facts.write_text_atomically(path, json.dumps(observation))
 
 
-def _retire_managed(path, pending):
-    with facts.locked():
-        if _load(path) == pending:
-            path.unlink(missing_ok=True)
+def _retire_managed(root, receipt):
+    with facts.locked(root) as store:
+        if receipt.is_current(store):
+            receipt.path.unlink(missing_ok=True)
 
 
 # ---- facts ------------------------------------------------------------------------------------
@@ -529,7 +528,13 @@ def post_bash(data, context):
     return 0
 
 
-def _post_managed(data, root, pending, failed):
+def _post_managed(data, root, receipt, failed):
+    try:
+        pending = json.loads(receipt.content)
+        if not isinstance(pending, dict):
+            raise ValueError("expected an observation object")
+    except ValueError as e:
+        raise facts.Unreadable(f"pending observation unreadable ({e})") from e
     task_ref = facts.TaskRef(pending["task"], Path(pending["record_path"]), pending["root"], True,
                              pending["binding_branch"])
     try:
@@ -540,7 +545,6 @@ def _post_managed(data, root, pending, failed):
                 or _writer(data) != pending["writer"]):
             raise tree.ObservationInvalid("tool observation does not match the admitted call")
         writer, session = pending["writer"], data["session_id"]
-        observation = pending["observation"]
         if pending["kind"] == "bash":
             after = _snapshot(root, None)
             if after["branch"] != pending["branch"] and shell.changes_task(data["tool_input"]["command"]):
@@ -548,7 +552,7 @@ def _post_managed(data, root, pending, failed):
             changed, committed = _bash_changes(root, pending, after)
             paths = {path for path in changed + committed
                      if facts.is_observed(Path(root) / path, root, record_path=task_ref.record_path)}
-            tree.observe_edits(task_ref, common, paths, writer, session, observation)
+            tree.observe_edits(task_ref, common, paths, writer, session, receipt)
         else:
             response = data.get("tool_response")
             successful = (not failed and response is not None
@@ -560,11 +564,11 @@ def _post_managed(data, root, pending, failed):
                 raise tree.ObservationInvalid("file binding changed during observation")
             if pending["kind"] == "record":
                 tree.observe_record(task_ref, common, path, versions=pending["versions"], expected=pending["after"],
-                                    writer=writer, session=session, observation=observation)
+                                    writer=writer, session=session, receipt=receipt)
             elif _digest(path) != pending["before"] and facts.is_observed(path, root, record_path=task_ref.record_path):
                 relative = str(path.relative_to(Path(root).resolve()))
                 editor = writer if successful else "unattributed"
-                tree.observe_edits(task_ref, common, {relative}, editor, session, observation)
+                tree.observe_edits(task_ref, common, {relative}, editor, session, receipt)
     except tree.ObservationInvalid as e:
         return _refuse(data, _refusal(task_ref, str(e))), True
     except (facts.Unreadable, record.Unreadable, OSError, UnicodeError) as e:
@@ -577,13 +581,12 @@ def post(data, *, failed):
     if not isinstance(checkout, tuple):
         return 0
     _, root = checkout
-    path = _managed_pending(data, root)
-    pending = _load(path)
-    if pending is not None:
+    receipt = facts.PendingObservation.read(_managed_pending(data, root))
+    if receipt is not None:
         os.chdir(root)
-        code, terminal = _post_managed(data, root, pending, failed)
+        code, terminal = _post_managed(data, root, receipt, failed)
         if terminal:
-            _retire_managed(path, pending)
+            _retire_managed(root, receipt)
         return code
     file_tool = data["tool_name"] in FILE_TOOLS
     if failed and file_tool:
