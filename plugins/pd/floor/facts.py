@@ -180,9 +180,10 @@ def _stamp(root, path):
         return [None, None]
 
 
-def tree_paths(root):
+def tree_paths(root, *, no_replace_objects=False):
     """{path: [mtime, size, status]} for every path `git status` lists in the tree; Unreadable when git can't say."""
-    code, out = _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+    options = ("--no-replace-objects",) if no_replace_objects else ()
+    code, out = _git(root, *options, "status", "--porcelain=v1", "-z", "--untracked-files=all")
     if code != 0:
         raise Unreadable(f"git status failed in {root}")
     tokens_z, paths, i = out.split("\0"), {}, 0

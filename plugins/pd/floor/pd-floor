@@ -205,6 +205,8 @@ def cmd_tree(args):
     freeze.add_argument("--revision", type=int)
     show = actions.add_parser("show")
     show.add_argument("--record", action="store_true")
+    basis = actions.add_parser("basis")
+    basis.add_argument("check")
     options = parser.parse_args(args)
     if options.action == "enable":
         require_owner("tree enable")
@@ -220,6 +222,9 @@ def cmd_tree(args):
         if ref is None or not ref.managed:
             raise Refused(f"floor: {ref.id if ref else 'no task'}: no managed task tree")
         try:
+            if options.action == "basis":
+                print(json.dumps(tree.integration_basis(ref, options.check)))
+                return
             snapshot = tree.bound_tree(ref)
         except facts.Unreadable as e:
             raise facts.BindingUnreadable(ref.id, str(e)) from e

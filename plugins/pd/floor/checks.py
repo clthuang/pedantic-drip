@@ -1,4 +1,5 @@
 """The judgements (contract: shape.md, checks.py)."""
+import os
 import subprocess
 from collections import namedtuple
 from pathlib import Path
@@ -125,17 +126,18 @@ def start(task_ref):
     return _start(task_ref)[0]
 
 
-def _run_command(command, root):
-    return subprocess.run(["bash", "-c", command], cwd=root).returncode
+def _run_command(command, root, *, no_replace_objects=False):
+    env = {**os.environ, "GIT_NO_REPLACE_OBJECTS": "1"} if no_replace_objects else None
+    return subprocess.run(["bash", "-c", command], cwd=root, env=env).returncode
 
 
-def _result_refusal(task_id, check, task_facts, result):
+def _result_refusal(task_id, check, task_facts, result, *, executors=()):
     if result is None:
         return _refuse(task_id, "no result since the last edit", check.name)
     if result["verdict"] != "pass":
         return _refuse(task_id, "fail", check.name)
     writer = result.get("writer")
-    if not writer or not _independent(writer, task_facts):
+    if not writer or not _independent(writer, task_facts) or (writer != "owner" and writer in executors):
         return _refuse(task_id, "independence", check.name)
     return None
 
@@ -165,7 +167,7 @@ def _dirty_checkout(task_id, state, check=None):
 
 def _managed_done(task_ref, common):
     task_id = task_ref.id
-    prepared = tree.leaf_completion_input(task_ref, common)
+    prepared = tree.completion_input(task_ref, common)
     if cap := tree.pending_cap(prepared.node):
         return _refuse(task_id, tree.MANAGED_CAP_PART, cap["check"])
     rec = record.parse(prepared.node["record"])
@@ -180,27 +182,52 @@ def _managed_done(task_ref, common):
     work_version = prepared.node["work_version"]
     clean = not prepared.dirty_paths
     for check in rec.checks:
+        proof = prepared.integrations.get(check.name)
         if check.command is None:
-            current = [f for _, f in _counting_results(task_facts, check.name) if f.get("work_version") == work_version]
-            result = current[-1] if current else None
-            refusal = _result_refusal(task_id, check, task_facts, result)
+            counted = [fact for _, fact in _counting_results(task_facts, check.name)]
+            if proof is None:
+                counted = [fact for fact in counted if fact.get("work_version") == work_version]
+            result = counted[-1] if counted else None
+            if proof is not None and (result is None or result.get("integration") != proof):
+                return _refuse(task_id, f"no current integration result for {tree.describe_integration(proof)}", check.name)
+            executors = prepared.executors if proof is not None else ()
+            refusal = _result_refusal(task_id, check, task_facts, result, executors=executors)
             if refusal:
+                if proof is not None:
+                    return _refuse(task_id, f"{refusal.part}. {tree.describe_integration(proof)}", check.name)
                 return refusal
             if clean and result.get("commit") != prepared.head:
                 return _refuse(task_id, "no independent result for the current clean commit", check.name)
         elif clean:
-            code = _run_command(check.command, task_ref.root)
-            after, recorded = tree.record_command_round(task_ref, prepared, check, code)
+            code = _run_command(check.command, task_ref.root, no_replace_objects=proof is not None)
+            try:
+                after, recorded = tree.record_command_round(task_ref, prepared, check, code)
+            except (facts.Unreadable, record.Unreadable) as e:
+                if proof is None:
+                    raise
+                return _refuse(task_id, f"could not publish the integration check outcome. {e}. {tree.describe_integration(proof)}",
+                               check.name)
             if after.dirty_paths:
                 return _dirty_checkout(task_id, after, check.name)
             if not recorded:
+                if proof is not None:
+                    return _refuse(task_id, f"integration basis changed during the check. {tree.describe_integration(proof)}",
+                                   check.name)
                 return _refuse(task_id, "clean completion basis changed during the check", check.name)
             prepared = after
             if code != 0:
+                if proof is not None:
+                    return _refuse(task_id, f"exit {code}. {tree.describe_integration(proof)}", check.name)
                 return _refuse(task_id, f"exit {code}", check.name)
     if not clean:
         return _dirty_checkout(task_id, prepared)
-    tree.complete_leaf(task_ref, prepared)
+    try:
+        tree.complete(task_ref, prepared)
+    except (facts.Unreadable, record.Unreadable) as e:
+        if not prepared.integrations:
+            raise
+        details = ". ".join(map(tree.describe_integration, prepared.integrations.values()))
+        return _refuse(task_id, f"could not publish integration completion. {e}. {details}")
     return _ok(task_id)
 
 
