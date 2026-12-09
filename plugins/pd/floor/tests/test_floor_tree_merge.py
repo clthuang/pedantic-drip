@@ -360,3 +360,72 @@ def test_c48_linked_destination_uses_its_own_configured_base(repo, completed_tre
     assert code == 0, error
     assert _head(repo, destination) == destination_before and _head(repo, assembly) == assembly_before
     assert _head(repo, repo.path) == proved
+
+
+def test_c49_relative_merge_destination_requires_established_directory(repo, completed_tree, hook):
+    completed_tree()
+    proved = _head(repo, repo.path)
+    base = repo.worktree("main")
+    base_before = _head(repo, base)
+    directory = repo.path / "fixture-directory"
+    directory.mkdir()
+    target = os.path.relpath(base, directory)
+    assert (directory / target).resolve() == base.resolve()
+    command = f"git -C {target} --no-replace-objects merge --ff-only {proved}"
+    code, error = _admit(hook, repo.path, f"cd {directory.name} && {command}", "relative-merge-after-cd")
+    assert code == 2 and "separate Bash call" in error, error
+    code, error = _admit(hook, directory, command, "relative-merge-from-established-directory")
+    assert code == 0, error
+    assert _head(repo, base) == base_before and _head(repo, repo.path) == proved
+
+
+def test_c50_ordinary_assembly_requires_start_even_with_proved_base_merge(repo, completed_tree, hook):
+    completed_tree()
+    proved = _head(repo, repo.path)
+    base = repo.worktree("main")
+    assembly = repo.worktree("assembly")
+    base_before, assembly_before = _head(repo, base), _head(repo, assembly)
+    proved_merge = _local(proved)
+    ordinary_merge = f"git -C ../{assembly.name} merge {ALPHA_BRANCH}"
+
+    code, error = _admit(hook, base, f"{proved_merge} && git status --short", "proved-with-reader")
+    assert code == 0, error
+    for label, command in (
+        ("assembly-alone", ordinary_merge),
+        ("proved-before-assembly", f"{proved_merge} && {ordinary_merge}"),
+        ("assembly-before-proved", f"{ordinary_merge} && {proved_merge}"),
+    ):
+        code, error = _admit(hook, base, command, label)
+        assert code == 2 and "no active task" in error, (label, error)
+    assert _head(repo, base) == base_before and _head(repo, assembly) == assembly_before
+
+
+def test_c51_paginated_non_base_assembly_still_uses_normal_start(repo, completed_tree, hook):
+    completed_tree()
+    proved = _head(repo, repo.path)
+    base = repo.worktree("main")
+    assembly = repo.worktree("assembly")
+    base_before, assembly_before = _head(repo, base), _head(repo, assembly)
+    for option in ("--paginate", "-p"):
+        command = f"git -C ../{assembly.name} {option} merge {ALPHA_BRANCH}"
+        code, error = _admit(hook, repo.path, command, f"active-assembly-{option}")
+        assert code == 0, error
+        code, error = _admit(hook, base, command, f"unbound-assembly-{option}")
+        assert code == 2 and "no active task" in error, error
+    assert _head(repo, base) == base_before and _head(repo, assembly) == assembly_before
+    assert _head(repo, repo.path) == proved
+
+
+def test_c52_github_terminator_preserves_exactly_one_positional_root(repo, home, completed_tree, fake_gh, hook):
+    completed_tree()
+    proved = _head(repo, repo.path)
+    base = repo.worktree("main")
+    base_before = _head(repo, base)
+    command = f"gh pr merge --match-head-commit {proved} -- {ALPHA_BRANCH}"
+    code, error = _admit(hook, base, command, "github-one-root-after-terminator")
+    assert code == 0, error
+    for extra in ("another-branch", "--squash", "--body", "--repo"):
+        code, error = _admit(hook, base, f"{command} {extra}", f"github-extra-operand-{extra}")
+        assert code == 2 and "explicitly name one registered workitem branch" in error, (extra, error)
+    assert not (home.path / "gh-ran").exists()
+    assert _head(repo, base) == base_before and _head(repo, repo.path) == proved
