@@ -89,7 +89,7 @@ def _assemble(repo, *children):
     return _head(repo, repo.path)
 
 
-def _review(repo, floor_cli, write_call, hook, proof, writer, *, refusal=None):
+def _proposed_review(repo, floor_cli, write_call, proof, writer):
     path = repo.record_path(ALPHA_ID)
     projection = _call(floor_cli, repo.path, "tree", "show", "--record")
     refreshed = write_call(path, projection, repo.path, agent_id=writer)
@@ -99,6 +99,11 @@ def _review(repo, floor_cli, write_call, hook, proof, writer, *, refusal=None):
     assert heading and next_heading
     line = f"\n- {CHECK}: pass - reviewed fixture work basis={proof['digest']}\n"
     proposed = before + heading + body.rstrip("\n") + line + next_heading + rest
+    return path, projection, proposed
+
+
+def _review(repo, floor_cli, write_call, hook, proof, writer, *, refusal=None):
+    path, projection, proposed = _proposed_review(repo, floor_cli, write_call, proof, writer)
     if refusal is None:
         reviewed = write_call(path, proposed, repo.path, agent_id=writer)
         assert reviewed.pre_exit == reviewed.post_exit == 0 and reviewed.ran, reviewed.pre_stderr + reviewed.post_stderr
@@ -123,7 +128,7 @@ def _assert_completion(node, proof):
     assert len(entries) == 1
     assert all(value in entries[0] for value in (CHECK, f"basis={proof['digest']}", completion["commit"]))
     for child in proof["basis"]["children"]:
-        assert child["task"] in entries[0] and child["commit"] in entries[0] and f"version {child['version']}" in entries[0]
+        assert f"{child['task']} at {child['commit']} version {child['version']}" in entries[0]
 
 
 def test_c18_parent_requires_assembly_and_records_matching_command_and_combine(repo, floor_cli, task_tree,
@@ -136,8 +141,10 @@ def test_c18_parent_requires_assembly_and_records_matching_command_and_combine(r
 
     starts, fail_check = tmp_path / "integration-starts", tmp_path / "fail-integration"
     check = (f"printf 'ran\\n' >> {shlex.quote(str(starts))}; "
-             f"if test -e {shlex.quote(str(fail_check))}; then exit 17; fi; "
-             "if test -f left.txt; then test -f right.txt; fi")
+             "if test -f left.txt && test -f right.txt; then "
+             "printf '%s + %s\\n' \"$(cat left.txt)\" \"$(cat right.txt)\"; "
+             "printf 'parent commit %s\\n' \"$(git rev-parse HEAD)\"; fi; "
+             f"if test -e {shlex.quote(str(fail_check))}; then exit 17; fi")
     preassembly = _show(floor_cli, parent)
     _apply(floor_cli, parent, tmp_path, {
         "operation": "revise", "source": ALPHA_ID, "target": ALPHA_ID, "revision": preassembly["revision"],
@@ -150,7 +157,8 @@ def test_c18_parent_requires_assembly_and_records_matching_command_and_combine(r
 
     assembled = _assemble(repo, left, right)
     proof = _basis(floor_cli, parent)
-    assert proof["basis"]["commit"] == assembled and proof["basis"]["check"]["command"] == check
+    assert proof["basis"]["commit"] == assembled
+    assert proof["basis"]["check"] == {"name": CHECK, "kind": "integration", "cases": [1], "command": check}
     assert proof["basis"]["children"] == [
         {"task": LEFT, "commit": _head(repo, left), "version": 1},
         {"task": RIGHT, "commit": _head(repo, right), "version": 1},
@@ -164,7 +172,8 @@ def test_c18_parent_requires_assembly_and_records_matching_command_and_combine(r
     assert not_done["evidence"][-1]["integration"] == proof and not_done["evidence"][-1]["exit"] == 17
 
     fail_check.unlink()
-    _call(floor_cli, parent, "done", ALPHA_ID)
+    output = _call(floor_cli, parent, "done", ALPHA_ID)
+    assert "left fixture work + right fixture work" in output and f"parent commit {assembled}\n" in output
     completed = _show(floor_cli, parent)["nodes"][ALPHA_ID]
     assert starts.read_text().splitlines() == ["ran", "ran"]
     assert completed["evidence"][-1]["integration"] == proof and completed["evidence"][-1]["exit"] == 0
@@ -177,17 +186,25 @@ def test_c19_both_record_routes_require_current_basis_and_subtree_independence(r
     left, right = task_tree([REVIEW_CHECK])
     parent = repo.path
     _assemble(repo, left, right)
+    _observe_source(write_call, parent, "parent.txt", "parent fixture work\n", "parent-executor")
+    repo.git("add", "--", "parent.txt", cwd=parent)
+    repo.git("commit", "-qm", "commit the parent fixture contribution", cwd=parent)
     former = _basis(floor_cli, parent)
     _finish_child(repo, floor_cli, write_call, left, LEFT, "left.txt", "revised left fixture\n", "left-executor")
     _assemble(repo, left)
     current = _basis(floor_cli, parent)
-    assert current["digest"] != former["digest"] and current["basis"]["children"][0]["version"] == 2
+    assert current["digest"] != former["digest"]
+    assert current["basis"]["children"] == [
+        {"task": LEFT, "commit": _head(repo, left), "version": 2},
+        {"task": RIGHT, "commit": _head(repo, right), "version": 1},
+    ]
     initial = _show(floor_cli, parent)
 
     _review(repo, floor_cli, write_call, hook, former, "reviewer", refusal="basis")
     _refuse(floor_cli, parent, "result", ALPHA_ID, CHECK, "pass", f"basis={former['digest']}",
             messages=(ALPHA_ID, CHECK, "basis"))
-    _review(repo, floor_cli, write_call, hook, current, "left-executor", refusal="independence")
+    for executor in ("left-executor", "right-executor", "parent-executor"):
+        _review(repo, floor_cli, write_call, hook, current, executor, refusal="independence")
     assert _show(floor_cli, parent) == initial
 
     _review(repo, floor_cli, write_call, hook, current, "independent-reviewer")
@@ -265,3 +282,102 @@ def test_c27_stored_result_requires_new_basis_after_reassembly(repo, floor_cli, 
     assert approved["evidence"][-1]["writer"] == "owner" and approved["evidence"][-1]["integration"] == current
     _call(floor_cli, parent, "done", ALPHA_ID)
     _assert_completion(_show(floor_cli, parent)["nodes"][ALPHA_ID], current)
+
+
+def test_c40_native_post_rejects_a_basis_after_the_child_ref_advances(repo, floor_cli, write_call, hook, task_tree):
+    left, right = task_tree([REVIEW_CHECK])
+    parent = repo.path
+    _assemble(repo, left, right)
+    proof = _basis(floor_cli, parent)
+    writer = "independent-reviewer"
+    path, _, proposed = _proposed_review(repo, floor_cli, write_call, proof, writer)
+    payload = {"tool_name": "Write", "tool_input": {"file_path": str(path), "content": proposed},
+               "tool_use_id": "integration-result-before-child-advance"}
+    code, error = hook("PreToolUse", payload, cwd=parent, agent_id=writer)
+    assert code == 0, error
+    initial = _show(floor_cli, parent)
+    former_head = _head(repo, left)
+    repo.git("commit", "--allow-empty", "-qm", "advance the child fixture ref", cwd=left)
+    assert _head(repo, left) != former_head and _show(floor_cli, parent) == initial
+    path.write_text(proposed)
+    post = {**payload, "tool_response": {"success": True}}
+    code, error = hook("PostToolUse", post, cwd=parent, agent_id=writer)
+    assert code == 2 and ALPHA_ID in error and CHECK in error and "canonical head" in error, error
+    assert _show(floor_cli, parent) == initial
+    node = initial["nodes"][ALPHA_ID]
+    assert node["completion"] is None and not _combines(node)
+
+
+OBSERVE_PUBLICATIONS = """
+import json
+import os
+import runpy
+import sys
+from pathlib import Path
+
+cli, registry, witness, task = sys.argv[1:]
+registry = Path(registry)
+replace = os.replace
+
+def capture_publication(source, target):
+    replace(source, target)
+    if Path(target) == registry:
+        document = json.loads(registry.read_text())
+        with open(witness, 'a') as captured:
+            captured.write(json.dumps(document['roots'][task]) + '\\n')
+
+os.replace = capture_publication
+sys.argv = [cli, 'done', task]
+runpy.run_path(cli, run_name='__main__')
+"""
+
+
+def test_c41_completion_and_combine_share_the_same_registry_publication(repo, floor_cli, task_tree, tmp_path):
+    import sys
+
+    from conftest import FLOOR_DIR, run
+
+    left, right = task_tree([f"{REVIEW_CHECK}; command: `test -f left.txt && test -f right.txt`"])
+    parent = repo.path
+    _assemble(repo, left, right)
+    proof = _basis(floor_cli, parent)
+    witness = tmp_path / "integration-publications.jsonl"
+    registry = repo.store_path.with_name("task-trees.json")
+    result = run(sys.executable, "-B", "-c", OBSERVE_PUBLICATIONS, str(FLOOR_DIR / "pd-floor"), str(registry),
+                 str(witness), ALPHA_ID, cwd=parent, check=False)
+    assert result.returncode == 0, result.stderr
+
+    writes = [json.loads(line) for line in witness.read_text().splitlines()]
+    introduced = []
+    for published in writes:
+        node = published["nodes"][ALPHA_ID]
+        assert (node["completion"] is not None) == bool(_combines(node))
+        if node["completion"] is not None:
+            _assert_completion(node, proof)
+            introduced.append(published)
+    assert introduced == [_show(floor_cli, parent)]
+
+
+@pytest.mark.parametrize("missing", [LEFT, RIGHT], ids=["left-oid-missing", "right-oid-missing"])
+def test_c42_matching_file_changes_do_not_replace_a_child_ancestor(repo, floor_cli, task_tree, tmp_path, missing):
+    import shlex
+
+    from conftest import run
+
+    marker = tmp_path / "unassembled-command-started"
+    left, right = task_tree([f"{REVIEW_CHECK}; command: `touch {shlex.quote(str(marker))}`"])
+    parent = repo.path
+    omitted, included = (left, right) if missing == LEFT else (right, left)
+    _assemble(repo, included)
+    omitted_oid, included_oid = _head(repo, omitted), _head(repo, included)
+    repo.git("cherry-pick", omitted_oid, cwd=parent)
+    assembled = _head(repo, parent)
+    for path in ("left.txt", "right.txt"):
+        assert repo.git("show", f"{assembled}:{path}") == (left if path.startswith("left") else right).joinpath(path).read_text()
+    assert repo.git("status", "--porcelain", cwd=parent) == ""
+    assert run("git", "--no-replace-objects", "merge-base", "--is-ancestor", included_oid, assembled, cwd=parent).returncode == 0
+    absent = run("git", "--no-replace-objects", "merge-base", "--is-ancestor", omitted_oid, assembled, cwd=parent, check=False)
+    assert absent.returncode == 1, absent.stderr
+    initial = _show(floor_cli, parent)
+    _refuse(floor_cli, parent, "done", ALPHA_ID, messages=(ALPHA_ID, CHECK, "assembled", missing, omitted_oid))
+    assert not marker.exists() and _show(floor_cli, parent) == initial
