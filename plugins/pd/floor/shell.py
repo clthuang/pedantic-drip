@@ -4,11 +4,20 @@ import re
 import shlex
 import subprocess
 from dataclasses import dataclass
+from pathlib import Path
+
+import facts
 
 
 @dataclass
 class Refused:
     part: str
+
+
+@dataclass(frozen=True)
+class MergeCandidate:
+    operand: str
+    directory: str | None  # The effective local Git directory, absent for GitHub.
 
 
 # quoted operators are data: _prepare swaps them for these characters, _parse swaps them back in the words
@@ -342,8 +351,8 @@ def _gh_merge(words, cwd):
     return positional[0]
 
 
-def _git_merge(words, cwd, base):
-    """The heads a `git merge` brings into base ([] when another branch is checked out), None if not a merge."""
+def _git_merge(words, cwd, base, repository):
+    """Read local candidates, checking the target repository before selecting merges into base."""
     if _git(words) is None or _git(words)[0] != "merge":
         return None
     where, rest = str(cwd), words[1:]
@@ -351,6 +360,14 @@ def _git_merge(words, cwd, base):
         if rest[0] == "-C":
             where = os.path.join(where, rest[1])
         rest = rest[2:] if rest[0] in GIT_VALUE_GLOBALS else rest[1:]
+    if repository is not None:
+        try:
+            effective = Path(facts.git_common_dir(where)).resolve(strict=True)
+            caller = Path(facts.git_common_dir(repository)).resolve(strict=True)
+        except (facts.Unreadable, OSError) as e:
+            return Refused(f"merge: repository unreadable ({e})")
+        if effective != caller:
+            return Refused("merge: another repository")
     if _checked_out(where) != base:
         return []
     args, refs, i = _git(words)[1], [], 0
@@ -362,7 +379,8 @@ def _git_merge(words, cwd, base):
         i += 1
     remotes = {"origin"} | set(subprocess.run(["git", "-C", str(where), "remote"],
                                               capture_output=True, text=True).stdout.split())
-    return [r for r in refs if r != base and not any(r == f"{x}/{base}" for x in remotes)]
+    return [MergeCandidate(ref, where) for ref in refs
+            if ref != base and not any(ref == f"{remote}/{base}" for remote in remotes)]
 
 
 # Text the parser can't read (a call that doesn't parse; for merges, also one that isn't plain) is read failing closed:
@@ -485,7 +503,7 @@ def merges_only(command):
                                 for w, ts in parsed)
 
 
-def merges(command, cwd, base):
+def merge_candidates(command, cwd, base, *, repository=None):
     shown = lambda pattern, text: len(list(pattern.finditer(text)))
     top = _parse(command, nested=False)
     if (top is None or not plain_exemption_text(command)) and shows_merge(joined(command)):
@@ -493,16 +511,27 @@ def merges(command, cwd, base):
         return Refused("merge: unreadable form")
     if _xargs_merges(joined(command)):
         return Refused("merge: unreadable form")
-    heads = []
+    candidates = []
     for words, _ in top or []:
         found_gh = _gh_merge(words, cwd) if _named(words[0]) == "gh" else None
         if isinstance(found_gh, Refused):
             return found_gh
-        found_git = _git_merge(words, cwd, base) if _named(words[0]) == "git" else None
-        heads += ([found_gh] if found_gh is not None else []) + (found_git or [])
+        found_git = _git_merge(words, cwd, base, repository) if _named(words[0]) == "git" else None
+        if isinstance(found_git, Refused):
+            return found_git
+        if found_gh is not None:
+            candidates.append(MergeCandidate(found_gh, None))
+        candidates.extend(found_git or [])
         # each command's own words are counted on their own: a read merge accounts for at most one occurrence there
         own = " ".join(words)
         if (shown(GH_MERGE_TEXT, own) > (found_gh is not None) or GH_API_MERGE_TEXT.search(own)
                 or shown(GIT_MERGE_TEXT, own) > (found_git is not None)):
             return Refused("merge: unreadable form")
-    return heads
+    return candidates
+
+
+def merges(command, cwd, base):
+    candidates = merge_candidates(command, cwd, base)
+    if isinstance(candidates, Refused):
+        return candidates
+    return [candidate.operand for candidate in candidates]

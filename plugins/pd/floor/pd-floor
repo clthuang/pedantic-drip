@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """The CLI (contract: shape.md, CommandLine). Exit 0 on success, 1 on a refusal."""
+import argparse
 import json
 import os
 import subprocess
@@ -14,6 +15,7 @@ import checks  # noqa: E402
 import facts  # noqa: E402
 import record  # noqa: E402
 import tokens  # noqa: E402
+import tree  # noqa: E402
 
 SETTINGS_EVENTS = {
     "SessionStart": "startup|resume|clear|compact",
@@ -25,6 +27,11 @@ SETTINGS_EVENTS = {
 
 class Refused(Exception):
     pass
+
+
+class TreeArguments(argparse.ArgumentParser):
+    def error(self, message):
+        raise Refused(f"floor: tree: {message}")
 
 
 def active_task_of_cwd(task_id):
@@ -63,11 +70,17 @@ def insert_in_section(text, heading, line):
     return "\n".join(lines)
 
 
-def owner_write(task_id, heading, line, fact):
-    """The owner's write: checked as a record write, then the line and a counting write fact."""
+def require_owner(task_id):
     if os.environ.get("CLAUDECODE"):
         raise Refused(f"floor: {task_id}: only the owner writes this; CLAUDECODE is set")
+
+
+def owner_write(task_id, heading, line, fact):
+    """The owner's write: checked as a record write, then the line and a counting write fact."""
+    require_owner(task_id)
     ref = active_task_of_cwd(task_id)
+    if ref.managed:
+        raise Refused(f"floor: {task_id}: managed record changes require the managed writer")
     path = Path(ref.record_path)
     try:
         before = path.read_text()
@@ -98,9 +111,28 @@ def cmd_log(args):
 
 
 def cmd_tokens(args):
-    ref = active_task_of_cwd(args[0] if args else None)
+    task_id = args[0] if args else None
+    try:
+        ref = active_task_of_cwd(task_id)
+    except facts.BindingUnreadable as e:
+        # Preserve the legacy gap report during a store outage. It grants no task binding.
+        if e.offline_record is None or task_id not in (None, e.task):
+            raise
+        section = tokens._section(e.task)
+        if section[0] != "- total: unknown":
+            raise
+        print("\n".join(section))
+        try:
+            text = e.offline_record.read_text()
+            record.parse(text)
+            facts.write_text_atomically(e.offline_record, tokens._replace_section(text, section))
+        except (OSError, UnicodeError, record.Unreadable) as unreadable:
+            raise Refused(f"floor: {e.task}: record unreadable ({unreadable})") from unreadable
+        raise Refused(f"floor: {e.task}: facts store unreadable") from e
     if ref is None:
         raise Refused("floor: no task")
+    if ref.managed:
+        raise Refused(f"floor: {ref.id}: managed usage projection unavailable")
     try:
         section = tokens.write_record(ref)
     except tokens.RecordUnreadable as e:
@@ -122,17 +154,50 @@ def cmd_settings(args):
     print(json.dumps({"hooks": hooks}, indent=2))
 
 
-COMMANDS = {"done": cmd_done, "result": cmd_result, "log": cmd_log, "tokens": cmd_tokens, "settings": cmd_settings}
+def cmd_tree(args):
+    parser = TreeArguments(prog="pd-floor tree")
+    actions = parser.add_subparsers(dest="action", required=True)
+    actions.add_parser("enable")
+    init = actions.add_parser("init")
+    init.add_argument("--max-depth", type=int, required=True)
+    init.add_argument("--record", type=Path, required=True)
+    show = actions.add_parser("show")
+    show.add_argument("--record", action="store_true")
+    options = parser.parse_args(args)
+    if options.action == "enable":
+        require_owner("tree enable")
+        tree.enable(Path.cwd())
+    elif options.action == "init":
+        tree.initialize(Path.cwd(), options.max_depth, options.record)
+    else:
+        ref = active_task_of_cwd(None)
+        if ref is None or not ref.managed:
+            raise Refused(f"floor: {ref.id if ref else 'no task'}: no managed task tree")
+        try:
+            snapshot = tree.bound_tree(ref)
+        except facts.Unreadable as e:
+            raise facts.BindingUnreadable(ref.id, str(e)) from e
+        if options.record:
+            print(tree.record_projection(snapshot["nodes"][ref.id]), end="")
+        else:
+            print(json.dumps(snapshot))
+
+
+COMMANDS = {"done": cmd_done, "result": cmd_result, "log": cmd_log, "tokens": cmd_tokens,
+            "settings": cmd_settings, "tree": cmd_tree}
 
 
 def main(argv):
     if not argv or argv[0] not in COMMANDS:
-        print("usage: pd-floor done|result|log|tokens|settings ...", file=sys.stderr)
+        print("usage: pd-floor done|result|log|tokens|settings|tree ...", file=sys.stderr)
         return 1
     try:
         COMMANDS[argv[0]](argv[1:])
     except Refused as e:
         print(e, file=sys.stderr)
+        return 1
+    except facts.BindingUnreadable as e:
+        print(f"floor: {e.task or 'no task'}: {e}", file=sys.stderr)
         return 1
     except (facts.Unreadable, record.Unreadable, OSError, ValueError) as e:
         print(f"floor: unreadable: {e}", file=sys.stderr)
