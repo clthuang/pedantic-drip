@@ -15,7 +15,7 @@ branch: workitem/2026-12-09-floor-checks-across-the-task-tree
 
 ## Now
 
-Leaf completion passed against each leaf's exact clean commit. Implement the third-failure stop and the issued freeze receipt that permits one checked structural operation.
+The third-failure stop and the issued freeze passed the installed and standalone checks. Next, require the parent to verify the exact assembled child commits before recording completion and combine.
 
 ## Links
 

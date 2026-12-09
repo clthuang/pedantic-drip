@@ -253,3 +253,16 @@ Verdict: changes requested (3 blockers). Commit: 2a524f38. All 20 installed Task
 
 ## 2026-12-09 17:11+08:00 note
 C37 to C39 exercise the three reported paths within B5, B7, B8 and B10. Native pre-admission adds `guard.py` to the task scope. Its existing actor selection also feeds publication, so the new early validation must apply the same independence rule to the same writer. The additional done lock is scoped to one task. The shared registry writer continues to accept changes elsewhere during command execution.
+
+## 2026-12-09 17:34+08:00 review task-5 scoped — Astra Max
+Stage: production
+Verdict: approved (0 blockers). Commit: 969a6c28. The production files byte-match the reviewed source at `002b24a7`. Astra approved the strengthened C38 and C39 controls at `aad1cb64`. Per-task admission serializes command starts. The same whole-batch result check runs at Pre and publication. A current failed command archives completion and reopens the affected chain in one write. C36 now compares the entire sibling node.
+Closes: review@2026-12-09 17:11+08:00#R1, review@2026-12-09 17:11+08:00#R2, review@2026-12-09 17:11+08:00#R3, review@2026-12-09 17:11+08:00#N1
+
+## 2026-12-09 17:34+08:00 run implement-tasks
+In-place execution and independent merge in the permitted checkout. No native workflow journal was produced.
+- task 5: merged, proof pass, cycles 1, branch pd/2026-12-09-floor-checks-across-the-task-tree/task-5
+  case_map: C15=test_floor_tree_freeze.py::test_c15_third_admitted_failure_publishes_cap_and_closes_next_round, C16=test_floor_tree_freeze.py::test_c16_registered_freeze_is_assessed_then_consumed_once, C17=test_floor_tree_freeze.py::test_c17_register_refuses_ordinary_commit_and_wrong_trailer + test_c17_refuses_issued_freeze_after_bound_state_changes + test_c17_sibling_cannot_consume_affected_parents_cap, C35=test_floor_tree_done.py::test_c35_clean_leaf_executes_first_check_before_later_missing_result, C36=test_floor_tree_freeze.py::test_c36_installed_freeze_creation_preserves_staged_and_unstaged_work, C37=test_floor_tree_freeze.py::test_c37_concurrent_done_starts_only_one_final_command, C38=test_floor_tree_freeze.py::test_c38_native_pre_refuses_complete_batch_crossing_cap, C39=test_floor_tree_freeze.py::test_c39_current_failed_command_archives_completion_and_reopens_leaf; greens: original 20 controls on the final supplemental proof; skipped: none
+  runs: `3e4ff541` to `2a524f38`, 20 assertions to 20 installed passes, plus four standalone C36 cases. The original correction red `b3a4931c` and strengthened red `aad1cb64` each recorded six intended failures and 20 green controls. Final `969a6c28` preserves both strengthened test blobs and passed 26 installed cases, all four copied standalone C36 cases, the 76 earlier task cases and 40 legacy checks. Independent merge `12ae0bca` repeated Tasks 1–5 (12, 20, 28, 16 and 26 cases) and the four standalone variants with no errors, failures or skips. Receipts: `tree-freeze-review-refined-first.xml`, `tree-freeze-review-refined-head.xml`, `tree-store-post-5.xml`, `tree-structure-post-5.xml`, `tree-bindings-post-5.xml`, `tree-done-post-5.xml`, `tree-freeze-post-5.xml` and `tree-freeze-standalone-post-5.xml`.
+Agents: 2 (one executor and one independent merger)
+Tokens: unknown (no workflow journal)
