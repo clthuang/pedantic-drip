@@ -425,9 +425,9 @@ The same goes for the finish line. Whether unattended work is done has to be dec
 that runs the checks itself, not by a judge reading the run's own account of them. A run that can
 end itself by saying the tests passed has a finish line it can talk itself past.
 
-A stop also has to reach someone. An agent deep inside a fan-out cannot ask anyone anything; when
-it is stuck, what comes back is just a result. The stop has to surface where a person is
-listening.
+A stop that needs human judgment has to reach the person who can decide. An agent deep inside a
+fan-out may only be able to return a result. The conductor surfaces the question with the
+evidence from that result.
 
 ---
 
