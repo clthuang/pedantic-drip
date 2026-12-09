@@ -501,12 +501,12 @@ def prepare_record(task_ref, before, after, *, full_write):
     current = record_projection(node)
     versions = node["record_version"], node["work_version"]
     if full_write and after == current:
-        return versions
+        return versions, False
     if before != current.encode("utf-8"):
         raise facts.Unreadable("stale record projection. Write the current projection first")
     canonical = _canonical_record(after, node["record_version"])
-    _record_changes(node["record"], canonical)
-    return versions
+    results, _, _ = _record_changes(node["record"], canonical)
+    return versions, bool(results)
 
 
 def _check_binding(task_ref, common, *, same_branch):
@@ -550,6 +550,11 @@ def _checkout_state(task_ref):
     dirty_paths = tuple(sorted(path for path, (_, _, status) in paths.items()
                                if path != relative or status not in (" M", "??")))
     return head, dirty_paths
+
+
+def clean_checkout_head(task_ref):
+    head, dirty_paths = _checkout_state(task_ref)
+    return head if not dirty_paths else None
 
 
 def _leaf_completion_input(task_ref, common, snapshot):
@@ -599,6 +604,11 @@ def _already_observed(node, observation):
     return any(fact.get("observation") == observation for fact in node["evidence"])
 
 
+def _required_result_failed(canonical, results):
+    latest = {result.check: result.verdict for result in results}
+    return any(check.command is None and latest.get(check.name) == "fail" for check in record.parse(canonical).checks)
+
+
 def _record_update(snapshot, task_id, canonical, writer, session, *, observation=None, admitted_work_version=None):
     nodes = snapshot["nodes"]
     node = nodes[task_id]
@@ -608,6 +618,8 @@ def _record_update(snapshot, task_id, canonical, writer, session, *, observation
     results, entries, reopened = _record_changes(before, canonical)
     if results and admitted_work_version is not None and node["work_version"] != admitted_work_version:
         raise ObservationInvalid("stale work version at result observation")
+    if not reopened and node["completion"] is not None and results:
+        reopened = _required_result_failed(canonical, results)
     affected = _chain(nodes, task_id) if reopened else [task_id]
     previous = {key: nodes[key]["record"] for key in affected}
     node["record"] = canonical
@@ -645,16 +657,16 @@ def _require_pending_observation(path, receipt):
         raise ObservationInvalid("pending observation was retired or replaced")
 
 
-def _bind_record_results(task_ref, evidence):
+def _bind_record_results(task_ref, evidence, *, admitted_commit=None):
     results = [event for event in evidence if event.get("what") == "result"]
     if results:
-        head, dirty_paths = _checkout_state(task_ref)
-        if not dirty_paths:
+        head = clean_checkout_head(task_ref)
+        if head is not None and (admitted_commit is None or admitted_commit == head):
             for result in results:
                 result["commit"] = head
 
 
-def observe_record(task_ref, common, target, *, versions, expected, writer, session, receipt):
+def observe_record(task_ref, common, target, *, versions, expected, writer, session, receipt, admitted_commit):
     record_version, work_version = versions
     with _locked_task(task_ref, common, same_branch=True) as (path, document, snapshot):
         node = snapshot["nodes"][task_ref.id]
@@ -673,7 +685,8 @@ def observe_record(task_ref, common, target, *, versions, expected, writer, sess
         except (facts.Unreadable, record.Unreadable) as e:
             raise ObservationInvalid(str(e)) from e
         if changed:
-            _bind_record_results(task_ref, node["evidence"][evidence_start:])
+            if admitted_commit is not None:
+                _bind_record_results(task_ref, node["evidence"][evidence_start:], admitted_commit=admitted_commit)
             _check_binding(task_ref, common, same_branch=True)
             _check_record_bytes(task_ref, target, expected)
             _publish(path, document)

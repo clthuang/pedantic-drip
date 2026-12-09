@@ -177,7 +177,7 @@ def _managed_done(task_ref):
 
     task_facts = list(enumerate(prepared.node["evidence"]))
     work_version = prepared.node["work_version"]
-    results = {}
+    clean = not prepared.dirty_paths
     for check in rec.checks:
         if check.command is None:
             current = [f for _, f in _counting_results(task_facts, check.name) if f.get("work_version") == work_version]
@@ -185,15 +185,9 @@ def _managed_done(task_ref):
             refusal = _result_refusal(task_id, check, task_facts, result)
             if refusal:
                 return refusal
-            results[check.name] = result
-    if prepared.dirty_paths:
-        return _dirty_checkout(task_id, prepared)
-    for name, result in results.items():
-        if result.get("commit") != prepared.head:
-            return _refuse(task_id, "no independent result for the current clean commit", name)
-
-    for check in rec.checks:
-        if check.command is not None:
+            if clean and result.get("commit") != prepared.head:
+                return _refuse(task_id, "no independent result for the current clean commit", check.name)
+        elif clean:
             code = _run_command(check.command, task_ref.root)
             after = tree.leaf_completion_input(task_ref)
             if after.dirty_paths:
@@ -202,6 +196,8 @@ def _managed_done(task_ref):
                 return _refuse(task_id, "clean completion basis changed during the check", check.name)
             if code != 0:
                 return _refuse(task_id, f"exit {code}", check.name)
+    if not clean:
+        return _dirty_checkout(task_id, prepared)
     tree.complete_leaf(task_ref, prepared)
     return _ok(task_id)
 
