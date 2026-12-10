@@ -1,15 +1,18 @@
 """The judgements (contract: shape.md, checks.py)."""
+import os
 import subprocess
 from collections import namedtuple
 from pathlib import Path
 
 import facts
 import record
+import shell
 import tokens
+import tree
 
 NO_TASK = "no task"
 CAP_PART = "cap: three failed rounds, no independent assessment since"
-CAP_ROUNDS = 3
+CAP_ROUNDS = tree.CAP_ROUNDS
 MERGE_KINDS = ("review", "qa", "security")
 PD_FLOOR = Path(__file__).resolve().parent / "pd-floor"
 
@@ -45,12 +48,8 @@ def _task_facts(task):
     return [(i, f) for i, f in enumerate(facts.read()) if f.get("task") == task]
 
 
-def _executors(task_facts):
-    return {f["agent"] for _, f in task_facts if f["kind"] == "edit" and f["agent"] != "unattributed"}
-
-
 def _independent(writer, task_facts):
-    return writer == "owner" or writer not in _executors(task_facts)
+    return tree.independent_writer(writer, (fact for _, fact in task_facts))
 
 
 def _counting_results(task_facts, check):
@@ -103,43 +102,114 @@ def _start(task_ref):
     if task_ref is None:
         return _refuse(NO_TASK, "no active task: git switch -c workitem/<id>, then write task.md"), None
     try:
-        rec = _read_record(task_ref.record_path)
-    except record.Unreadable as e:
+        if task_ref.managed:
+            snapshot = tree.bound_tree(task_ref)
+            node = snapshot["nodes"][task_ref.id]
+            if cap := tree.pending_cap(node):
+                return _refuse(task_ref.id, tree.MANAGED_CAP_PART, cap["check"]), None
+            rec = record.parse(node["record"])
+        else:
+            rec = _read_record(task_ref.record_path)
+    except (facts.Unreadable, record.Unreadable) as e:
         return _refuse(task_ref.id, f"record unreadable ({e})"), None
+    verdict = _start_verdict(task_ref.id, rec)
+    return verdict, rec if verdict.ok else None
+
+
+def _start_verdict(task_id, rec):
     problems = record.start_problems(rec)
     if problems:
-        return _refuse(task_ref.id, "the record needs: " + ", ".join(problems)), None
-    return _ok(task_ref.id), rec
+        return _refuse(task_id, "the record needs: " + ", ".join(problems))
+    return _ok(task_id)
 
 
 def start(task_ref):
     return _start(task_ref)[0]
 
 
-def _run_command(command, root):
-    return subprocess.run(["bash", "-c", command], cwd=root).returncode
-
-
-def _head(root):
-    """HEAD's full commit ID; a failed read is Unreadable, never an equal revision."""
-    code, out = facts._git(root, "rev-parse", "HEAD")
-    if code != 0 or not out.strip():
-        raise facts.Unreadable(f"git rev-parse HEAD failed in {root}")
-    return out.strip()
+def _run_command(command, root, *, no_replace_objects=False):
+    env = {**os.environ, "GIT_NO_REPLACE_OBJECTS": "1"} if no_replace_objects else None
+    return subprocess.run(["bash", "-c", command], cwd=root, env=env).returncode
 
 
 def _check_result(task_id, check, task_facts):
     last_edit = max((i for i, f in task_facts if f["kind"] == "edit"), default=-1)
     after = max(last_edit, _last_reopen(task_facts))
-    counting = [(i, f) for i, f in _counting_results(task_facts, check.name) if i > after]
-    if not counting:
-        return _refuse(task_id, "no result since the last edit", check.name)
-    result = counting[-1][1]
-    if result["verdict"] != "pass":
-        return _refuse(task_id, "fail", check.name)
-    if not _independent(result["writer"], task_facts):
-        return _refuse(task_id, "independence", check.name)
+    counting = [f for i, f in _counting_results(task_facts, check.name) if i > after]
+    result = counting[-1] if counting else None
+    problem = tree.recorded_result_problem(result, (fact for _, fact in task_facts))
+    return _refuse(task_id, problem, check.name) if problem else None
+
+
+def _done_requirements(task_id, rec):
+    if not rec.status:
+        return _refuse(task_id, "status: the record has no status line")
+    problems = record.log_problems(rec) + record.check_problems(rec)
+    if problems:
+        return _refuse(task_id, ", ".join(problems))
+    if not rec.checks:
+        return _refuse(task_id, "checks: none listed")
     return None
+
+
+def _dirty_checkout(task_id, state, check=None):
+    return _refuse(task_id, "dirty checkout: " + ", ".join(state.dirty_paths), check)
+
+
+def _managed_done(task_ref, common):
+    task_id = task_ref.id
+    prepared = tree.completion_input(task_ref, common)
+    if cap := tree.pending_cap(prepared.node):
+        return _refuse(task_id, tree.MANAGED_CAP_PART, cap["check"])
+    rec = record.parse(prepared.node["record"], managed=True)
+    started = _start_verdict(task_id, rec)
+    if not started.ok:
+        return started
+    refusal = _done_requirements(task_id, rec)
+    if refusal:
+        return refusal
+
+    clean = not prepared.dirty_paths
+    for check in rec.checks:
+        proof = prepared.integrations.get(check.name)
+        if check.command is None:
+            executors = prepared.executors if proof is not None else ()
+            node = prepared.node
+            problem = tree.managed_result_problem(node["evidence"], check.name, node["work_version"],
+                                                  prepared.head if clean else None, proof=proof, executors=executors)
+            if problem:
+                return _refuse(task_id, problem, check.name)
+        elif clean:
+            code = _run_command(check.command, task_ref.root, no_replace_objects=proof is not None)
+            try:
+                after, recorded = tree.record_command_round(task_ref, prepared, check, code)
+            except (facts.Unreadable, record.Unreadable) as e:
+                if proof is None:
+                    raise
+                return _refuse(task_id, f"could not publish the integration check outcome. {e}. {tree.describe_integration(proof)}",
+                               check.name)
+            if after.dirty_paths:
+                return _dirty_checkout(task_id, after, check.name)
+            if not recorded:
+                if proof is not None:
+                    return _refuse(task_id, f"integration basis changed during the check. {tree.describe_integration(proof)}",
+                                   check.name)
+                return _refuse(task_id, "clean completion basis changed during the check", check.name)
+            prepared = after
+            if code != 0:
+                if proof is not None:
+                    return _refuse(task_id, f"exit {code}. {tree.describe_integration(proof)}", check.name)
+                return _refuse(task_id, f"exit {code}", check.name)
+    if not clean:
+        return _dirty_checkout(task_id, prepared)
+    try:
+        tree.complete(task_ref, prepared)
+    except (facts.Unreadable, record.Unreadable) as e:
+        if not prepared.integrations:
+            raise
+        details = ". ".join(map(tree.describe_integration, prepared.integrations.values()))
+        return _refuse(task_id, f"could not publish integration completion. {e}. {details}")
+    return _ok(task_id)
 
 
 def done(task_ref):
@@ -150,25 +220,24 @@ def done(task_ref):
 
 
 def _done(task_ref):
+    if task_ref and task_ref.managed:
+        with tree.done_lock(task_ref) as common:
+            return _managed_done(task_ref, common)
     verdict, rec = _start(task_ref)
     if not verdict.ok:
         return verdict
     task_id = task_ref.id
-    if not rec.status:  # set_status only replaces an existing line
-        return _refuse(task_id, "status: the record has no status line")
-    problems = record.log_problems(rec) + record.check_problems(rec)
-    if problems:
-        return _refuse(task_id, ", ".join(problems))
-    if not rec.checks:
-        return _refuse(task_id, "checks: none listed")
+    refusal = _done_requirements(task_id, rec)
+    if refusal:
+        return refusal
     for check in rec.checks:
         task_facts = _task_facts(task_id)
         if _capped(task_facts, check.name, check.command is not None):
             return _refuse(task_id, CAP_PART, check.name)
         if check.command is not None:
-            before, head_before = facts.tree_paths(task_ref.root), _head(task_ref.root)
+            before, head_before = facts.tree_paths(task_ref.root), tree.checkout_head(task_ref.root)
             code = _run_command(check.command, task_ref.root)
-            after, head_after = facts.tree_paths(task_ref.root), _head(task_ref.root)
+            after, head_after = facts.tree_paths(task_ref.root), tree.checkout_head(task_ref.root)
             # what the command wrote, each path's entry before and after: its own, not an edit, while untouched since
             wrote = {p: [before.get(p), after.get(p)] for p in set(before) | set(after) if before.get(p) != after.get(p)}
             facts.append({"kind": "run", "task": task_id, "check": check.name, "exit": code,
@@ -203,16 +272,74 @@ def _tree_of(branch):
     return None
 
 
+def _merge_kinds(task_id, rec):
+    missing = [kind for kind in MERGE_KINDS if not any(check.kind == kind for check in rec.checks)]
+    return _refuse(task_id, ", ".join(missing)) if missing else _ok(task_id)
+
+
+def _local_merge_candidate(candidate, repository, enrolled, roots):
+    operands = candidate.operands
+    operand_tasks = [facts.usage_task_id(ref.removeprefix("refs/heads/")) for ref in operands]
+    managed = enrolled or (bool(roots) and (
+        not operands or any(tree._full_oid(ref) for ref in operands)
+        or any(task.partition("/")[0] in roots for task in operand_tasks if task)))
+    task = operand_tasks[0] if operand_tasks else None
+    if managed and not set(candidate.global_options) <= shell.MERGE_LOCATION_GIT_GLOBALS:
+        return _refuse(task, "merge: cannot identify the worktree with these Git globals")
+    destination, branch = facts.checkout(candidate.directory)
+    base = facts.active(destination).base
+    if not managed:
+        verdict = None
+        for head in shell.singleton_merge_heads(candidate, base, checked_out=branch):
+            verdict = merge(head)
+            if not verdict.ok:
+                break
+        return verdict
+
+    if branch != base:
+        return None
+    if len(operands) != 1 or not tree._full_oid(operands[0]):
+        return _refuse(task, "merge: managed local base merge requires one full commit OID")
+    if "--no-replace-objects" not in candidate.global_options:
+        return _refuse(task, "merge: managed local base merge requires --no-replace-objects before merge")
+    task, rec = tree.merge_record(repository, operands[0])
+    return _merge_kinds(task, rec)
+
+
+def merge_candidate(candidate, repository):
+    """Judge a recognized merge, or return None for ordinary local assembly."""
+    try:
+        enrolled, roots = tree.read_roots(repository)
+        if isinstance(candidate, shell.LocalMerge):
+            return _local_merge_candidate(candidate, repository, enrolled, roots)
+        task = facts.branch_task_id(candidate.branch)
+        if not enrolled and task not in roots:
+            return merge(candidate.branch)
+        if not candidate.explicitly_named:
+            return _refuse(task, "merge: explicitly name one registered workitem branch")
+        if len(candidate.expected_heads) != 1:
+            return _refuse(task, "merge: supply one --match-head-commit value")
+        task, rec = tree.merge_record(repository, candidate.expected_heads[0], branch=candidate.branch)
+        return _merge_kinds(task, rec)
+    except facts.BindingUnreadable as e:
+        return _refuse(e.task, f"merge: {e}")
+    except (facts.Unreadable, OSError) as e:
+        return _refuse(None, f"merge: unreadable ({e})")
+
+
 def merge(branch):
     task_id = facts.branch_task_id(branch)
     if not task_id:
         return _refuse(NO_TASK, f"{branch} names no task")
     try:
-        tree = _tree_of(branch)
+        enrolled, roots = tree.read_roots(Path.cwd())
+        if enrolled or task_id in roots:
+            return _refuse(task_id, "managed merge requires managed completion")
+        checkout = _tree_of(branch)
         top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
         relative = f"{facts.active(top).artifacts_root}/workitems/{task_id}/task.md"
-        if tree:
-            rec = _read_record(Path(tree) / relative)
+        if checkout:
+            rec = _read_record(Path(checkout) / relative)
         else:  # refs/heads/ because a same-named tag wins the short form
             shown = subprocess.run(["git", "show", f"refs/heads/{branch}:{relative}"], capture_output=True, text=True)
             if shown.returncode != 0:
@@ -226,15 +353,14 @@ def merge(branch):
     done_at = _last_done(task_facts)
     if any(i > done_at for i, f in task_facts if f["kind"] == "edit"):
         return _refuse(task_id, "edit since done")
-    missing = [k for k in MERGE_KINDS if not any(c.kind == k for c in rec.checks)]
-    if missing:
-        return _refuse(task_id, ", ".join(missing))
-    return _ok(task_id)
+    return _merge_kinds(task_id, rec)
 
 
 def record_write(task_ref, before, after, writer):
     """A Write or Edit of a task record; `writer` is part of the contract's signature, no rule reads it."""
     task_id = task_ref.id
+    if task_ref.managed:
+        return _refuse(task_id, "managed record changes require the managed writer")
     try:
         new = record.parse(after)
         old = _parse_or_empty(before)

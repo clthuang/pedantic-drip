@@ -24,7 +24,7 @@ roadmap:
     after: [floor-checks-and-bounds-on-every-task, amend-essay-for-one-agent-tasks-and-capped-loops]
   - planned: method-probes-gate-the-trial
     after: [floor-checks-and-bounds-on-every-task, principles-method-for-every-task, floor-checks-across-the-task-tree]
-  - planned: floor-checks-across-the-task-tree
+  - workitem: workitems/2026-12-09-floor-checks-across-the-task-tree
     after: [floor-checks-and-bounds-on-every-task]
   - planned: emergence-trial-on-past-problems
     after: [method-probes-gate-the-trial]
@@ -41,7 +41,7 @@ roadmap:
 
 ## Now
 
-The floor (1a-i) merged in PR #53 as `577de737`. The essay amendment passed Verify. The method item (1a-ii) resumes its outcome-level criteria after the essay lands, following the decision at 2026-12-03 10:25 +08:00 on its branch (`2c2dd160`). Method takes backlog 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions as input. The method and task-tree floor both precede the probes. The trial picks remain sealed.
+Root Floor (1a-i) merged in PR #53 as `577de737`. The essay amendment merged in PR #54 as `be55fb4d`. The task-tree Floor passed local Verify and Finish after independent proof of all eight tasks. The Method item (1a-ii) awaits owner sign-off on the reviewed outcome criteria at `1110dfc6`. Method takes backlog 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions as input. Method and task-tree Floor precede the Method probe gate, which comes before the sealed emergence trial.
 
 ## Links
 

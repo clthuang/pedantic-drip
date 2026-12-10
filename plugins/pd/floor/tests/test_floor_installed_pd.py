@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -90,3 +91,33 @@ def test_c4_pd_selection_is_every_matching_hooks_json_command(repo, home, hook, 
                 for h in entry["hooks"]]
     assert hook.commands("PreToolUse", "Write") == expected
     assert any(c.endswith("hooks/floor-guard.sh") for c in expected)
+
+
+def test_c25_named_task_tree_cases_agree_in_pd_and_standalone(tmp_path):
+    selected = {
+        "test_floor_tree_bindings": "test_c10_registered_start_and_edits_use_the_target_child",
+        "test_floor_tree_done": "test_c13_observed_independent_check_completes_exact_leaf_commit",
+        "test_floor_tree_integration": "test_c18_parent_requires_assembly_and_records_matching_command_and_combine",
+        "test_floor_tree_merge": "test_c22_local_merge_uses_the_proved_oid_after_root_ref_advance",
+        "test_floor_tree_store": "test_c2_missing_or_unreadable_registry_refuses_without_singleton_fallback",
+    }
+    expected = sorted((module, f"{name}[{fields}]") for module, name in selected.items()
+                      for fields in ("plain", "workflow_fields"))
+    standalone = tmp_path / "floor"
+    shutil.copytree(FLOOR_DIR, standalone, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
+    assert not (standalone.parent / "hooks").exists()
+    base_env = {key: value for key, value in os.environ.items() if key not in ("CLAUDE_PLUGIN_ROOT", "PYTHONPATH")}
+
+    def replay(directory, registration, report):
+        cases = [f"{directory}/tests/{module}.py::{name}" for module, name in selected.items()]
+        env = {**base_env, "FLOOR_REGISTRATION": registration}
+        run = subprocess.run([sys.executable, "-Bm", "pytest", "-q", "-p", "no:cacheprovider", *cases,
+                              f"--junitxml={report}"], cwd=tmp_path, env=env, capture_output=True, text=True)
+        assert run.returncode == 0, run.stdout[-3000:] + run.stderr[-1000:]
+        recorded = ET.parse(report).findall(".//testcase")
+        assert all(case.find(outcome) is None for case in recorded for outcome in ("failure", "error", "skipped"))
+        return sorted((case.attrib["classname"].rsplit(".", 1)[-1], case.attrib["name"]) for case in recorded)
+
+    installed = replay(FLOOR_DIR, "pd", tmp_path / "installed-tree.xml")
+    copied = replay(standalone, f"settings:{standalone}", tmp_path / "standalone-tree.xml")
+    assert installed == copied == expected
