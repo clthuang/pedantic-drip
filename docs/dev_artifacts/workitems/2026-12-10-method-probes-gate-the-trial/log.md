@@ -473,3 +473,7 @@ The battery exited zero and recorded 2,280 Python passes and `test-all: every su
 At probe source `6335e615`, the normal CLI used Method and Floor at `798a5a5db63d553f74eb9574b51044737aa1eaf5`. The default interpreter and Python 3.14.10 both produced set `c3eca35ceb70f8d34288ee92bdf7badf401a4356e027da0b47e6d77c20434dd1`. Each separate `report` command reproduced its run’s report byte for byte. The independent witness table matched all 30 IDs, including all 17 expected passes and all 13 expected failures with their named criterion or operation. Qualification recorded zero live passes and the trial gate stayed closed.
 
 The reports sit under `agent_sandbox/2026-12-10/2026-12-10-method-probes-gate-the-trial/`. The default `campaign-rehearsal-6335e615/report.json` has SHA-256 `e34ed29bb730b830951153de05fee1845d6c785b2db120d88e0272b27a7dfd12`. The `campaign-rehearsal-6335e615-py314/report.json` has SHA-256 `04a4accc9521d7622144569c9107117a1e8dc757d9094b4563a8466503c452a6`.
+
+## 2026-12-11 05:13+08:00 gate verify — blocked
+Commit: c481c171951560d128fae2f8540945a9814c2c02
+The Verify gate exited 1 with exactly five diagnostics. The open live qualification blocker is `qa@2026-12-11 05:11+08:00#Q1`. The other four diagnostics are the pending scanner rulings in Q2 through Q5 of that entry. The raw log is `agent_sandbox/2026-12-10/2026-12-10-method-probes-gate-the-trial/verify-6335e615/phase-gate.log`, SHA-256 `8ce6311242a5d46fa80f00cd34e4ec6649890dc5618b0bccb77b6d909ea7e54c`.
