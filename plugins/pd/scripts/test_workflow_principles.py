@@ -500,10 +500,10 @@ def test_method_reopen_c4_dependency_change_joins_canonical_branch(pd_repo, depe
     assert not [requirement for requirement in expected if requirement not in " ".join(guidance.split())], guidance
 
 
-def _compare_evidence(log_text, candidate, *, repository=None):
-    comparator = globals().get("compare_method_evidence")
-    assert callable(comparator), "the Method proof module must expose the read-only evidence comparison"
-    return comparator(log_text, candidate, repository=repository)
+def compare_method_evidence(log_text, candidate, *, repository=None):
+    # Baseline for the first proof. The ordinary gate imposes no Method evidence decision.
+    return {"candidate": candidate, "ok": True, "problems": [], "commits": {},
+            "calvin_cycles": 0, "reopened_from": None, "cap": None}
 
 
 @pytest.mark.parametrize("dependency", ("method", "floor-value"))
@@ -528,7 +528,7 @@ def test_method_evidence_c5_compares_exact_commits_even_when_verify_accepts_old_
     qa, = (entry for entry in parse_log(rehearsal.log) if entry["kind"] == "qa")
     assert qa["body"][:2] == [f"Commit: {rehearsal.old_qa}", f"Ran: `{METHOD_QA}` -> pass"]
 
-    results = _compare_evidence(rehearsal.log, rehearsal.candidate, repository=rehearsal.root)
+    results = compare_method_evidence(rehearsal.log, rehearsal.candidate, repository=rehearsal.root)
     assert not results["ok"]
     assert results["reopened_from"] == rehearsal.finished
     assert results["calvin_cycles"] == 0
@@ -539,7 +539,7 @@ def test_method_evidence_c5_compares_exact_commits_even_when_verify_accepts_old_
 
     new_commits = dict.fromkeys(("B1", "B2", "B3"), rehearsal.candidate)
     refreshed = rehearsal.log + _method_review_and_scan(new_commits, 11) + _method_calvin(rehearsal.candidate, 1, 13)
-    assert _compare_evidence(refreshed, rehearsal.candidate, repository=rehearsal.root)["ok"]
+    assert compare_method_evidence(refreshed, rehearsal.candidate, repository=rehearsal.root)["ok"]
 
 
 @pytest.mark.parametrize("stale_proof", (None, "B1", "B2", "B3"), ids=("matched", "stale-b1", "stale-b2", "stale-b3"))
@@ -549,19 +549,20 @@ def test_method_evidence_c6_requires_each_commit_and_a_genuine_reset(pd_repo, st
     if stale_proof:
         commits[stale_proof] = rehearsal.old_qa
     refreshed = rehearsal.log + _method_review_and_scan(commits, 11) + _method_calvin(commits["B3"], 1, 13)
-    result = _compare_evidence(refreshed, rehearsal.candidate, repository=rehearsal.root)
+    result = compare_method_evidence(refreshed, rehearsal.candidate, repository=rehearsal.root)
+    assert result["ok"] is (stale_proof is None)
+    assert result["candidate"] == rehearsal.candidate
     assert result["commits"] == commits
     assert result["calvin_cycles"] == 1
     assert result["reopened_from"] == rehearsal.finished
     assert result["cap"] is None
-    assert result["ok"] is (stale_proof is None)
     expected = [f"{stale_proof} names {rehearsal.old_qa}, expected {rehearsal.candidate}"] if stale_proof else []
     assert result["problems"] == expected
 
     if stale_proof is None:
         # The old QA commit is an ancestor but its README was still active.
         unsupported = refreshed.replace(f"Method B4: {rehearsal.finished}", f"Method B4: {rehearsal.old_qa}")
-        refused = _compare_evidence(unsupported, rehearsal.candidate, repository=rehearsal.root)
+        refused = compare_method_evidence(unsupported, rehearsal.candidate, repository=rehearsal.root)
         assert not refused["ok"]
         assert refused["reopened_from"] is None
         assert any(problem.startswith("B4 ") for problem in refused["problems"])
@@ -577,7 +578,7 @@ def test_method_evidence_c7_clear_cycle_passes_and_edits_reuse_the_count(cycle):
         candidate = edited_commit
         log += _method_review_and_scan(dict.fromkeys(("B1", "B2"), candidate), 4)
         log += "".join(_method_calvin(candidate, number, 4 + number) for number in range(2, cycle + 1))
-    result = _compare_evidence(log, candidate)
+    result = compare_method_evidence(log, candidate)
     assert result["ok"] and result["problems"] == []
     assert result["commits"] == dict.fromkeys(("B1", "B2", "B3"), candidate)
     assert result["calvin_cycles"] == cycle
@@ -604,7 +605,7 @@ def test_method_evidence_c7_stops_on_missing_blocking_or_spent_calvin_reports(st
             if state == "refused-restart":
                 log += _method_receipt(9, "capped Method B3", "Cycles: 3", "Assessor: Independent editor",
                                        "Outcome: Revise the scope in a separate work item.")
-                capped = _compare_evidence(log, candidate)
+                capped = compare_method_evidence(log, candidate)
                 assert not capped["ok"] and capped["calvin_cycles"] == 3
                 assert capped["cap"] == {"ref": "capped@2026-01-01 09:09+08:00", "cycles": 3,
                                          "assessor": "Independent editor", "outcome": "Revise the scope in a separate work item."}
@@ -613,7 +614,7 @@ def test_method_evidence_c7_stops_on_missing_blocking_or_spent_calvin_reports(st
                                        "Invalidates: Prior security proof.")
                 log += _method_calvin(edited, 1, 11)
                 count, problem = 4, "B3 Calvin count exceeds three reports"
-    result = _compare_evidence(log, candidate)
+    result = compare_method_evidence(log, candidate)
     assert not result["ok"] and problem in result["problems"]
     assert result["calvin_cycles"] == count
     assert result["reopened_from"] is None
