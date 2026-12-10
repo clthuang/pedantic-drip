@@ -2,33 +2,39 @@
 
 Use the supplied task record to decide what is ready, how much work it needs, and what proves
 the result. At completion, an independent reviewer can match the task's observable outcomes
-to evidence for the delivered version. The adjacent essay governs the method. Follow it when
-guidance differs and use the principle numbers below to find the rule.
+to evidence for the delivered version. Use the principle numbers below to find the governing rule
+in the adjacent essay. If following a step here would change the action or outcome the essay
+requires, follow the essay.
 [Workflow principles](workflow-principles.md)
 
 ## Decide whether the task is ready
 
 Read `## Why` first. Identify who needs the change, what they can do after it, and which part of
-that change this task owns. Use those answers to distinguish the work it needs from adjacent
-work that belongs to a different task.
+that change this task owns. Use that section for the task's responsibility, permitted files, and
+references to the applicable contract, principles, and example.
 
 Walk `## DoD` in order. Each line names an input or action and an observable outcome in the form
 `input -> outcome`. Its position gives the case number used in `## Checks`. For each check, trace
-its case numbers to the exact inputs and expected outcomes supplied by the parent. The task
-contract identifies the work's boundary, the files it can touch, the accepted inputs, the observable
-outputs and errors, and the conditions that must hold. Use the authoritative contract referenced by
-the task record where it names one. A worked example follows a concrete input or action through the
-relevant boundary to an observable outcome. Use the applicable principle and example to explain the
-decision they support when recording its reason.
+its case numbers to the parent's inputs and expected outcomes. The task contract is complete when
+`## Why`, `## DoD`, and their references identify the owned boundary and file bounds, the accepted
+inputs and observable outcomes, and the applicable errors, invariants, principles, and example.
+A worked example takes the input or action of a parent case at the interface that case exercises
+and shows the observable outcome. When a `decision` entry relies on a principle or an example, cite
+it in the reason and explain how it applies.
 
-Ask the agent acting for the parent task for missing inputs or decisions. At a root, ask the person
-who assigned the work for those cases and clarifications. Record any missing why, contract, measurable
-outcome, applicable principle or example, file bounds, or required case. Obtain it before the executor
-accepts the work, including when the planner is about to start execution. The parent authors the
-acceptance cases. The executor translates those cases into test code and preserves their meaning.
-Use this task contract as the hand-off when the same agent plans and executes. When different agents
-fill those roles, send the executor the plan as a separate hand-off. Give the completed work to an
-independent reviewer for the verdict. See principles 1, 3, 4, 7, and 10.
+The parent is the assigning role for cases, clarifications, and decisions throughout this guide.
+For a child it is the agent acting for its parent task. For a root it is the person who assigned it.
+The conductor coordinates the work item, including assessments. The person authorizing the run sets
+its limits. One person can hold more than one of these roles.
+
+Name any missing why, contract, measurable outcome, applicable principle or example, file bounds,
+or required case in a `decision` entry in `## Decision log` and bring that entry to the parent. Get
+the needed input before the executor accepts the work, including when the planner is about to start
+execution. The parent authors the acceptance cases. The executor translates those cases into test
+code and preserves their meaning. Use this task contract as the hand-off when the same agent plans
+and executes. When different agents fill those roles, send the executor the plan as a separate
+hand-off. Give the completed work to an independent reviewer for the verdict. See principles 1, 3,
+4, 7, and 10.
 
 **Invented example.** A report operator needs to see which rows reached a total. The parent puts
 these two observations in `## DoD`. They let the executor distinguish a correct count from a
@@ -41,10 +47,10 @@ report that silently loses a rejection.
 
 ## Choose the size and depth
 
-Decide from the uncertainty, responsibilities, and affected boundaries in the record. Keep a supplied
-`size` while its basis still fits the evidence. If the basis is unclear or the current scope calls for
-a change, give the parent the evidence and reconcile the size before relying on it. When setting or
-changing the `size`, record the reason in a `decision` entry in `## Decision log`.
+Decide from the uncertainty, responsibilities, and affected boundaries in the record. Read a supplied
+`size` with its reason in `## Decision log` and keep it while the reason fits the evidence. If the
+reason is missing or the scope calls for a change, give the parent the evidence and reconcile the
+size. Record the reason for setting or changing `size` in a `decision` entry.
 
 | Size | Use it when |
 | --- | --- |
@@ -52,30 +58,33 @@ changing the `size`, record the reason in a `decision` entry in `## Decision log
 | `medium` | One responsibility needs a new or changed boundary, a sequence of changes, or proof across several files. Its contract and cases can still be judged together. |
 | `large` | The work has separable responsibilities or requires judging a broad combined outcome. Plan the boundaries and the parent's proof before dispatching children. |
 
-Security work and schema or data migrations are at least `medium` and use all five stages. Use all
-five stages for changes across many files, unfamiliar domains, and criteria that are hard to express
-as observable outcomes. Trace the named files and consumers. Work that needs coordinated changes
-across those parts and proof of their combined behavior is a signal for full depth. Check familiarity
-by following a representative case through the current contract and an applicable example and
-explaining the normal and error outcomes. When the evidence leaves a full-depth trigger uncertain,
-use all five stages and take the uncertainty to the parent. Ask the parent for any missing observable
-`## DoD` outcome before designing or building. Use the actual scope to choose between `medium` and
-`large` when security work or a migration needs further decomposition.
+Use all five stages for security work, schema or data migrations, changes across many files,
+unfamiliar domains, or criteria that cannot be stated as observable outcomes. Use the named files
+and their consumers to trace how far changes and combined proof must reach. Judge familiarity by
+tracing a parent case through the contract and an applicable example and explaining its expected
+outcome, including an error outcome where the case calls for one. Ask the parent for needed behavior
+or observable `## DoD` outcomes that are missing before designing or building. If unsure whether
+any condition applies, use all five stages and take the uncertainty to the parent. Security work and
+schema or data migrations are at least `medium`. Use the actual scope to decide whether the work is
+`large`.
 
 For other work, inspect what the supplied evidence already answers. The planner records the objective
 and the evidence that resolves it in a `decision` entry for each skipped stage, including one omitted
 from the supplied record. When the evidence for an omission is missing, ask the parent for it and
-include the stage if its objective is still open. For work eligible for reduced depth, consider the
-design and plan in one pass when the evidence lets you settle both objectives. Record their objectives
-and checks separately. See principles 1 and 2.
+include the stage if its objective is still open. When reduced depth is permitted and the evidence
+supports both objectives, the planner may write the design and plan in one pass. Record their
+objectives and checks separately. See principles 1 and 2.
 
 ## Give every stage an objective and a check
 
-Use the stage names in `## Stages`. State the uncertainty each objective must settle and link that
-objective to its named check with `(proved by: <check name>)`. In `## Checks`, use `cases` to link
-the check to the numbered `## DoD` lines it covers. Use the cases the parent supplied for that check.
-A suitable case gives an input or action and a visible result that can settle the objective within
-the assigned scope. If a case is absent or cannot do that, give the parent the gap and ask them to
+In `## Stages`, state the unanswered question about a named case or outcome that each stage must
+settle. Link that objective to its check with `(proved by: <check name>)`. When an answer is already
+supplied, record the omission under the depth rule above or check the answer if the stage is required.
+If the objective gives you neither a question nor a supplied answer, ask the parent to clarify it
+before proceeding.
+In `## Checks`, use `cases` to link the check to the numbered `## DoD` lines it covers. Use the cases
+the parent supplied for that check. A suitable case gives an input or action and a visible result
+that can settle the objective within the assigned scope. Give the parent any gap and ask them to
 supply or revise the case before proceeding.
 
 | Stage | Objective to pin | Evidence to check |
@@ -88,18 +97,19 @@ supply or revise the case before proceeding.
 
 Before code, a check can be an independent comparison of a case with the design, contract, or plan.
 Save the exact failing test before implementation and run it again after the change. Where the work
-uses version control, save it in a test-first commit. For unchanged behavior use the parent-supplied
-equivalence cases and check that their expected passing results hold before and after the change.
-Name any case already passing before the change so the independent reviewer can judge that control
-alongside cases expected to fail on the earlier version.
+uses version control, save it in a test-first commit. Equivalence cases are those the parent supplies
+to check the same observable outcome before and after work that preserves behavior. Name every case
+that passes before the change, including expected equivalence passes, so the independent reviewer
+can judge each baseline result against its purpose.
 
 In review, start at the parent case's input or action. Follow the affected interfaces to the consumers
-identified in the contract and current sources, through to the output or failure the case observes.
-Ask the parent to clarify any missing boundary or consumer that prevents judging the case. The
-independent reviewer gives the verdict even when someone authorized to record it contributed to the
-work. The person recording it names the reviewer and evidence checked. In `## Results` record `pass`
-or `fail` for the named check and identify the version checked. For execution include what ran and
-the output supporting the verdict. For a comparison cite the reviewed passage and what it showed.
+named by the contract or that use those interfaces in the version being reviewed. Continue to the
+output or failure the case observes. Ask the parent to clarify a missing boundary or consumer that
+prevents judging the case. The independent reviewer gives the verdict even when someone authorized
+to record it contributed to the work. The person recording it names the reviewer and evidence checked.
+In `## Results` record `pass` or `fail` for the named check and identify the version checked. For
+execution include what ran and the output supporting the verdict. For a comparison cite the reviewed
+passage and what it showed.
 A stage can exit once the uncertainty named in its objective is resolved or explicitly deferred.
 See principles 1, 4, 7, 8, 9, and 10.
 
@@ -111,29 +121,33 @@ name what each child owns and what crosses between them. Split only when each ch
 own measurable definition of done and the parent can test the combined effect. Keep one home for
 each shared contract and refer to it from the child records. See principles 4, 5, 7, and 8.
 
-Compare the proposed child depth with the task's permitted maximum. Ask upward when the current
+Before changing structure, status, or cap state, identify who accepts changes to the task record.
+A managed task is bound to the project writer that owns its accepted record. Use the binding in the
+record or assignment. If neither identifies the authority, ask the parent whether a writer owns the
+task and how to reach it. For a directly maintained record, make the edits the assignment permits.
+For a managed task, give the writer the decisions and evidence for a split, reopen, combine, status
+change, or cap entry. Use its permitted editing path to propose changes to the why, cases, or checks
+and to append results or `decision` entries. Read back the accepted record.
+
+Compare the proposed child depth with the task's permitted maximum. Ask the parent when the current
 depth or permitted maximum is missing. If that depth exceeds the limit or the split is refused
 at the cap, stop that split. Record an `escalation` with the proposed split, the depth limit, and
-the responsibility still too large. Use the recorded escalation if it already exists. Send it
-to the parent or, at the root, the person coordinating the work.
+the responsibility still too large. Use the recorded escalation if it already exists. Send it to
+the parent. The conductor takes any further decision to the person who has authority to make it.
 
 Give every accepted child its own task record with its why, scoped cases, size, stages, and checks.
 Record the accepted separation in a `split` entry and keep the parent contract and integration cases
 in the parent record. The parent assembles the exact child work that received passing proof, runs
 the `integration` check for the assembly, and runs QA on that combination against its own `## DoD`.
-For a recorded integration result, use an independent reviewer whose identity is observed and who
-is outside the set of executors in the checked subtree, including executors of the parent's own
-work. Record the combined outcomes in `## Results` and the accepted combination in a `combine` entry.
-
-A managed task has a project-designated writer that owns its accepted record and structural or status
-changes. Use the writer identified for this task by the supplied record or assignment. If that binding
-is unclear, ask the parent to identify who owns the record before making the change. Give the writer
-the decisions and evidence for managed changes and read the accepted state back in the task record.
+For a recorded integration result, use an independent reviewer outside the set of executors in the
+checked subtree, including executors of the parent's own work. Record the combined outcomes in
+`## Results` and the accepted combination in a `combine` entry.
 
 For a managed recorded integration result, ask the writer for the current basis of the named check
-before the independent reviewer examines the assembly. In that check's `## Results` note, put exactly
-one `basis=<digest>` as a separate word, using the digest the writer supplied. If the assembly or its
-checked inputs change, obtain a fresh basis and fresh independent proof for the changed assembly.
+before the independent reviewer examines the assembly. Have that reviewer submit the result through
+the authorized writer, which identifies the reviewer from the submission it observes. In the check's
+`## Results` note, put exactly one `basis=<digest>` as a separate word, using the writer's digest.
+If the assembly or its checked inputs change, obtain a fresh basis and fresh independent proof.
 
 If combined work fails, the parent first checks which child versions were assembled and traces
 the failed case across the parent and child contracts to locate the fault. If the parent assembled
@@ -174,10 +188,10 @@ B for the supplied case, the parent sends that evidence to the child that owns r
 Start from the failed case and compare its actual outcome with its expected outcome. Locate the
 earliest boundary whose behavior explains that difference. Look for other inputs that exercise
 the same rule and ask the parent for cases that cover the class of failures. Fix that class at
-the common boundary when it is in scope. When the class is outside the permitted scope, record
-it and its follow-up in the backlog designated for the project in the task assignment or project
-guidance. If no destination was supplied, give the evidence to the parent and ask where the project
-records it. Ask the parent how to resolve the current acceptance case. See principles 3, 9, and 12.
+the common boundary when it is in scope. For an out-of-scope class, give the evidence to the parent
+for a decision on the current acceptance case. Record the class and follow-up in the backlog named
+by the project guidance or assignment. Ask the parent where to place the follow-up if no backlog
+was supplied. See principles 3, 9, and 12.
 
 Size the scope the failure exposed using the same sizing rules. Repeated attempts that leave the
 same unresolved question, or moves between two responsibilities that can be checked separately,
@@ -201,23 +215,23 @@ three fix cycles by running the checks. Stop when the third fix cycle still fail
 has no check, take the missing case from the finder through the parent, and show the new proof
 failing before the fix and passing after it. See principle 11.
 
-Hold the failed work at the state the assessor will examine. At a managed task's failed-check cap,
-use the writer's current tree state to find the pending cap's `task`, `check`, and `round`, the tree
-`revision`, and the canonical branch the writer binds to that full task ID. Use the branch's full
-current head. Ask the authorized writer for any missing binding or cap information, through the
-parent if needed. Ask that writer to create the empty Git freeze commit on the canonical branch and
-issue its receipt. Supply the pending `task` and `check`, the expected full current canonical head,
-and the current tree `revision`.
+Hold the failed work at the state the assessor will examine. Use the freeze steps when the managed
+writer reports a pending cap for a named failed check. Read its `task`, `check`, and `round`, the tree
+`revision`, and the canonical branch bound to that full task ID from the writer's current tree state.
+Use the branch's full current head. Ask the writer for any missing binding or cap information, through
+the parent if needed. Ask the writer to create the empty Git freeze commit on that branch and issue
+its receipt. Supply the pending `task` and `check`, the expected full current canonical head, and
+the current tree `revision`.
 
 Before dispatch, confirm the receipt names that task, check, round, and requested revision and that
 its `issued_revision` matches the current tree revision. The receipt's full commit ID must be the
-current canonical head, and the commit must preserve its parent's tree. If the freeze is absent or
-stale, obtain a current registered freeze before dispatch. Include the commit and receipt in the
-evidence for the assessor, and carry that same current commit into the request for any permitted
-operation.
+current canonical head, and the commit must preserve its parent's tree. If the freeze or receipt is
+absent or stale, repeat the writer's freeze and receipt steps with current inputs before dispatch.
+Include the commit and receipt in the evidence for the assessor, and carry that same current commit
+into the request for any permitted operation.
 
-Give the conductor the task record, current evidence, and the limits on the work. The conductor
-coordinates the work item and commissions an assessor who did not author the work that failed.
+At every cap, give the conductor the task record, current evidence, and the limits on the work. The
+conductor commissions an assessor who did not author the work that failed.
 At a clarity cap the assessor examines scope and proposes one permitted breakdown when the
 responsibilities can separate. At a pre-code review or post-code review or QA cap the assessor
 examines scope, design, and approach.
@@ -237,12 +251,12 @@ can decide. When the assessment raises a reserved decision, the conductor sends 
 outcome to that owner and waits for the decision before acting. Give resulting work its own independent
 proof and review. See principles 11 and 13.
 
-When the same task record caps again after its first assessment's operation was applied, the
-agent acting for its parent obtains a fresh independent assessment at the parent level and
-supplies the prior cap record. For a root with no parent, the conductor supplies that record
-and commissions a fresh independent assessment for a full redesign. Apply exactly one permitted
-proposal when its invariants pass, with the same owner decision boundary. Use the work item's
-mechanically bounded allocation of agents, depth, and tokens supplied with the assignment by whoever
-authorizes the run. If the limits are missing or unclear, the conductor obtains them from that person
-before continuing. Charge each assessment and its resulting work to that same allocation. End the
-run when the budget is spent.
+When the same task record caps again after its first assessment's operation was applied, the agent
+acting for its parent task obtains a fresh independent assessment at the parent level and supplies
+the prior cap record. For a root, the conductor supplies that record and commissions a fresh
+independent assessment for a full redesign. Apply exactly one permitted proposal when its invariants
+pass, with the same owner decision boundary. Use the work item's mechanically bounded allocation of
+agents, depth, and tokens supplied with the assignment by the person authorizing the run. If the
+limits are missing or unclear, the conductor obtains them from that person before continuing. Count
+work from the start of the run, including the first and every repeat cap assessment and its resulting
+work, against that same allocation. End the run when the budget is spent.
