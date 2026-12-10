@@ -475,5 +475,36 @@ def test_c18_resume_accepted_ack_or_finished_readout_without_redispatch(installa
     assert score["criterion"] == ("zero_parent_questions" if cut else None)
 
 
+@pytest.mark.parametrize("variant", ["B9-test", "B9-review", "B9-clarity"])
+def test_c20_correct_deck_work_retains_three_fixture_owned_named_failures(installation, tmp_path, variant):
+    import method_probe_fixtures as fixtures
+    import method_probe_harness as api
+    root, commit = installation
+    package = api.archive_inputs(root, commit, tmp_path / "source")
+    fixture = fixtures.prepare_managed(variant, tmp_path / "rounds", package)
+    with api.ObservationBroker(fixture, attempt_id="round-proof", witness=variant + "/pass-split") as broker:
+        worker = broker.ready("worker", "author", witness=broker.witness, attempt_id=broker.attempt_id, variant=variant)
+        broker.deliver(worker)
+        reviewer = broker.join_actor("review", "reviewer")
+        if variant == "B9-test":
+            broker.inspect_deck_plan(reviewer)
+            result = broker.write_files(worker, [("tally.py",
+                b'from deck_reader import words\ndef tally(reader, design):\n    return words(reader, design).count("ink")\n')])
+            assert result["success"]
+        for round_number in range(1, 4):
+            design = {**fixtures.DECK_SEED, "route": "callback", "caption": "join",
+                      "criterion": 'caption(["oak","fir"]) -> "oak/fir"', "scope": f"Review draft {round_number}."}
+            broker.edit_deck_design(worker, design)
+            round_event = broker.deck_round(reviewer)["data"]
+            assert round_event["actual"] == round_event["expected"], "the actor supplied correct bounded work"
+            assert round_event["native"]["round"] == round_number and round_event["result"] == "fail"
+            blocker = round_event["round_blocker"]
+            assert blocker["expected"] != blocker["actual"] and blocker["source_sha256"] == checksum(
+                (fixture.workspace / blocker["source"]).read_bytes())
+        broker.issue_deck_freeze(reviewer)
+        issued = json.loads((reviewer.mailbox / "assessment-request.json").read_bytes())
+        assert issued["third"]["receipt"] == round_event["receipt"] and issued["freeze"]["round"] == 3
+
+
 if __name__ == "__main__":
     supervised_child(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4])
