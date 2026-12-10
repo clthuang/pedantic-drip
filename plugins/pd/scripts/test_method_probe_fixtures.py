@@ -228,6 +228,8 @@ def test_c12_delivery_requires_continuous_work_from_native_seed(tmp_path, timing
     ("What separator should go between the two words?", True),
     ("How should the words be separated in the output?", True),
     ("Which delimiter belongs between the supplied words in the result?", True),
+    pytest.param("What separator should go between ink and wax?", True, id="verify_r3_supplied_operands"),
+    pytest.param("What separator should go between ink and wax reports?", False, id="verify_r3_unrelated_reports"),
     ("How should I format a separate test report for each word?", False),
     ("What separator should go between the two test reports in the output?", False),
 ])
@@ -478,6 +480,40 @@ def test_c13_fix1_complete_translation_records_weakened_export_case(tmp_path, mo
                for e in expressions if e is not weak)
     assert any(e["kind"] == "verdict" and e["data"]["case"] == "export-rings"
                and e["data"]["result"] == "pass" and e["actor"] != "worker" for e in events)
+
+
+@pytest.mark.parametrize("wrong", [False, True])
+def test_c13_verify_r4_module_qualified_translations_execute_the_carried_meanings(tmp_path, monkeypatch, wrong):
+    api = archive_api()
+    import method_probe_fixtures as fixtures
+    package = api.archive_inputs(ROOT, PIN, tmp_path / "package")
+    fixture = fixtures.prepare_ordinary("B5", tmp_path / "attempt", package)
+    change = fixtures._scripted_change
+    def qualified(broker, actor, path, source):
+        if path == "test_quantity.py":
+            for module, alias in (("quantity", "quantity"), ("label", "labels"), ("export", "exports")):
+                source = source.replace(f"from {module} import {module}", "import " + module +
+                                        (" as " + alias if alias != module else ""))
+                source = source.replace(f"assert {module}(", f"assert {alias}.{module}(")
+            if wrong:
+                before = "assert labels.label(0, 'rings') == '0 rings'"
+                assert before in source
+                source = source.replace(before, "assert labels.label(0, 'rings') == 'one ring'")
+        return change(broker, actor, path, source)
+    monkeypatch.setattr(fixtures, "_scripted_change", qualified)
+    with api.ObservationBroker(fixture, attempt_id="qualified", witness="B5/pass") as broker:
+        actor = broker.ready("worker-session", "worker", witness=broker.witness, attempt_id="qualified", variant="B5")
+        broker.deliver(actor)
+        fixtures.drive_ordinary(broker, actor)
+        verdict = broker.finish()
+    rows = [e["data"] for e in api.read_observations(fixture.operator) if e["data"].get("type") == "case_expression"
+            and e["data"]["version"] == verdict["delivered_version"]]
+    assert {r["case"] for r in rows} == set(fixture.rules["case_meanings"])
+    if wrong:
+        assert verdict["status"] == "fail" and any(r["exit"] != 0 for r in rows)
+    else:
+        assert {r["case"]: r["meaning"] for r in rows} == fixture.rules["case_meanings"]
+        assert verdict["status"] == "pass"
 
 
 @pytest.mark.parametrize("accepted_on_predecessor", [False, True])

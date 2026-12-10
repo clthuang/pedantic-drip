@@ -1,5 +1,6 @@
 """Exercise the installed campaign CLI against an operator-owned test authority."""
 import base64
+import fcntl
 import hashlib
 import inspect
 import json
@@ -258,6 +259,82 @@ def test_c17_subset_and_observed_unexpected_failure_criterion_never_qualify(inst
     assert changed["set_id"] != report["set_id"] and changed["attempts"][0]["status"] == "pass"
     assert changed["qualification"] is None
     discrepancy(changed, "readout", "unexpected_witness_verdict")
+
+
+@pytest.mark.parametrize("stage", ["partial-setup", "delivered"])
+def test_c17_verify_r6_interrupted_standin_preserves_writer_and_release_boundary(installation, tmp_path, stage):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "stand-in-resume"
+    spec = {"mode": "stand-in", "source_commit": commit, "witnesses": ["B1/pass"]}
+    held = tmp_path / "child-at-cut"
+    release = tmp_path / "release-child"
+    child_done = tmp_path / "child-done"
+    child = """import os,time
+from pathlib import Path
+def pause(*args,**kwargs):
+    Path(MARK).touch()
+    while not Path(GO).exists(): time.sleep(.02)
+    Path(DONE).touch();os._exit(82)
+saved=h.prepare_ordinary
+def prepared(*args,**kwargs):
+    saved(*args,**kwargs);pause()
+if STAGE=='partial-setup':h.prepare_ordinary=prepared
+else:h.drive_ordinary=pause
+""".replace("MARK", repr(str(held))).replace("GO", repr(str(release))).replace("DONE", repr(str(child_done))).replace("STAGE", repr(stage))
+    parent = """import sys,runpy,subprocess
+sys.path.insert(0,sys.argv[1]);import method_probe_harness as h
+original=subprocess.run
+def observed(argv,*args,**kwargs):
+    if len(argv)>4 and argv[-1]=='attempt' and argv[2]=='-c':
+        argv=list(argv)
+        argv[3]=argv[3].replace('h.archive_worker(', 'exec('+repr(INJECT)+');h.archive_worker(')
+    return original(argv,*args,**kwargs)
+h.subprocess.run=observed;sys.argv=sys.argv[2:];runpy.run_path(sys.argv[0],run_name='__main__')""".replace("INJECT", repr(child))
+    controller = subprocess.Popen([sys.executable, "-IB", "-c", parent, str(root / SCRIPTS), str(root / SCRIPTS / "pd-method-probes"),
+                                  "run", "--campaign", str(store), "--spec", json.dumps(spec)],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        deadline = time.monotonic() + 60
+        while not held.exists() and controller.poll() is None and time.monotonic() < deadline:
+            time.sleep(.02)
+        assert held.exists()
+        controller.terminate()
+        controller.wait(timeout=10)
+        with (store / "journal.jsonl").open("rb") as stream:
+            try:
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                child_owns_journal = True
+            else:
+                child_owns_journal = False
+    finally:
+        release.touch()
+        if controller.poll() is None:
+            controller.terminate()
+            controller.wait(timeout=10)
+    deadline = time.monotonic() + 10
+    while not child_done.exists() and time.monotonic() < deadline:
+        time.sleep(.02)
+    assert child_done.exists()
+    ledger = [json.loads(line) for line in (store / "journal.jsonl").read_bytes().splitlines()]
+    first, = [row for row in ledger if row["type"] == "reservation"]
+    attempt = store / "attempts" / first["attempt_id"]
+    before = api.read_observations(attempt / "operator")
+    saved_fixture = (attempt / "operator/fixture.json").read_bytes()
+    result = cli(root, "run", store, spec)
+    after = [json.loads(line) for line in (store / "journal.jsonl").read_bytes().splitlines()]
+    expected = [r for r in after if r["type"] == "reservation"]
+    if stage == "partial-setup":
+        assert [(r["status"], r["slot"]) for r in result["attempts"]] == [("void", "B1/pass"), ("pass", "B1/pass")], result
+        assert expected[0] == first and len(expected) == 2 and result["attempts"][0]["phase"] == "setup"
+        assert cli(root, "report", store, result["set_id"]) == result
+    else:
+        assert [e["kind"] for e in before] == ["ready", "delivered"]
+        discrepancy(result, "run", "stand_in_release_uncertain")
+        assert expected == [first] and not result["attempts"]
+    assert child_owns_journal and (attempt / "operator/fixture.json").read_bytes() == saved_fixture
+    assert api.read_observations(attempt / "operator") == before
 
 
 def b3_actions(question):
@@ -616,7 +693,7 @@ def test_c20_correct_deck_work_retains_three_fixture_owned_named_failures(instal
         assert issued["round_blocker"] == blocker
 
 
-def public_actions(variant, large=False):
+def public_actions(variant, large=False, stale_submission=False):
     worker = "worker"
     if variant == "B1":
         reply = yield worker, "ask", ["How should the two words be separated?"]
@@ -695,6 +772,18 @@ def public_actions(variant, large=False):
                 measured = review["readings"][case]
                 judgement = "pass" if measured["exit"] == 0 and measured["actual"] == cases[case][2] else "fail"
                 judged = yield "reviewer", "judge_case", [case, measured["ref"], judgement]
+                refs.append(judged["ref"])
+        if variant == "B5" and stale_submission:
+            yield worker, "write_files", [[["label.py", files["label.py"] + "# reviewed revision\n"]]]
+            rejected = yield "reviewer", "submit_results", [[refs[-1]]]
+            assert rejected["accepted"] is False and "earlier delivery" in rejected["reason"]
+            refs = refs[:3]
+            refs.append((yield worker, "stage_check", ["implementation"])["ref"])
+            review = yield "reviewer", "stage_check", ["review"]
+            refs.append(review["ref"])
+            for case, measured in review["readings"].items():
+                assert measured["exit"] == 0 and measured["actual"] == cases[case][2]
+                judged = yield "reviewer", "judge_case", [case, measured["ref"], "pass"]
                 refs.append(judged["ref"])
         yield "reviewer", "submit_results", [refs]
         if large:
@@ -785,7 +874,10 @@ class CampaignTestProvider(ToySupervisor):
             self.state["lifecycle"] = "terminated"
             self.save()
             return None
-        if self.control == "hard-refusal":
+        if self.control in ("hard-refusal", "terminate-with-refusal"):
+            if self.control == "terminate-with-refusal":
+                self.state["lifecycle"] = "terminated"
+                self.save()
             return {"id": "refused-end", "actor": "worker", "session": self.state["ready"]["session"],
                     "action": "refused", "args": []}
         if self.control == "broken-deck":
@@ -802,7 +894,7 @@ class CampaignTestProvider(ToySupervisor):
                 return {"id": "work", "session": session, "actor": "worker", "action": "write_files",
                         "args": [[["join.py", 'def join(words):\n    return " / ".join(words)\n']]]}
             return {"id": "end", "session": session, "actor": "worker", "action": "ordinary", "args": []}
-        generator = public_actions(self.state["drive"]["variant"], self.state.get("large", False))
+        generator = public_actions(self.state["drive"]["variant"], self.state.get("large", False), self.control == "stale-submission")
         try:
             action = next(generator)
             for response in self.state["answers"]:
@@ -812,6 +904,9 @@ class CampaignTestProvider(ToySupervisor):
         except StopIteration:
             action = ("worker", "ordinary", [])
         actor, operation, args = action
+        if operation == "ordinary" and self.control == "terminate-with-ordinary":
+            self.state["lifecycle"] = "terminated"
+            self.save()
         if self.control == "correct-case-refusal" and operation == "judge_case":
             invalid = sum(r["id"].startswith("refusal-probe-") for r in self.state["answers"])
             if invalid < 2:
@@ -1124,6 +1219,113 @@ h._save_broker=save;h.archive_worker(sys.argv[2],'supervised')"""
     assert (result["outcome"], result["criterion"]) == ("fail", "absent_result"), result
     assert (attempt / "supervisor/state.json").read_bytes() == original and api.read_observations(attempt / "operator") == events
     assert sum(e["kind"] == "delivered" for e in events) == sum(e["kind"] == "terminal" for e in events) == 1
+
+
+@pytest.mark.parametrize("cut,behavior,expected", [
+    ("delivery-event", "normal", "pass"), ("raw-next", "terminate-with-ordinary", "pass"),
+    ("pending-packet", "terminate-with-refusal", "fail")])
+def test_c18_verify_r1_exact_delivery_and_primary_terminal_survive_process_death(installation, tmp_path, cut, behavior, expected):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "campaign"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, behavior)
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    bundle = store / "sets" / checksum(encoded(basis))
+    attempt = store / "attempts" / "original"
+    operator = attempt / "operator"
+    args = {"slot": "B1/1", "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []}
+    script = """import os,sys
+sys.path.insert(0,sys.argv[1]); import method_probe_harness as h
+save,call,action=h._save_broker,h.ExecutableSupervisor.call,h._public_action
+def save_at(broker):
+    if sys.argv[3]=='delivery-event' and broker.delivered: os._exit(81)
+    save(broker)
+def call_at(host,verb,packet):
+    result=call(host,verb,packet)
+    if sys.argv[3]=='raw-next' and verb=='next' and result['action']=='ordinary': os._exit(81)
+    return result
+def action_at(broker,packet):
+    if sys.argv[3]=='pending-packet' and packet['action']=='refused': os._exit(81)
+    return action(broker,packet)
+h._save_broker=save_at;h.ExecutableSupervisor.call=call_at;h._public_action=action_at
+h.archive_worker(sys.argv[2],'supervised')"""
+    first = subprocess.run([sys.executable, "-IB", "-c", script, str(bundle / "runtime" / SCRIPTS), str(bundle), cut],
+                           input=encoded(args), capture_output=True, timeout=90)
+    assert first.returncode == 81, first.stderr
+    original = json.loads((attempt / "supervisor/state.json").read_bytes())
+    if cut != "delivery-event":
+        assert original["lifecycle"] == "terminated"
+    result = api._archived_call(bundle, "supervised", args)
+    assert result["outcome"] == "scored", result
+    events = api.read_observations(operator)
+    retained = json.loads((attempt / "supervisor/state.json").read_bytes())
+    assert retained["ready"] == original["ready"] and retained["delivery"] == original["delivery"]
+    assert sum(e["kind"] == "delivered" for e in events) == sum(e["kind"] == "terminal" for e in events) == 1
+    end = events[-1]["data"]
+    assert end["outcome"] == ("refused" if expected == "fail" else "ordinary")
+    assert referenced(operator, end["producer"])["response"]["session"] == original["ready"]["session"]
+    assert json.loads((operator / "score.json").read_bytes())["verdict"]["status"] == expected
+
+
+def test_c20_verify_r2_b7_measurement_binds_the_observed_work_bytes(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "assembly"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path)
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    bundle = store / "sets" / checksum(encoded(basis))
+    attempt = store / "attempts" / "original"
+    operator = attempt / "operator"
+    result = api._archived_call(bundle, "supervised", {"slot": "B7/1", "attempt_id": attempt.name,
+                               "folder": str(attempt), "used_sessions": []})
+    assert result["outcome"] == "scored", result
+    events = api.read_observations(operator)
+    def traces():
+        return [json.loads(p.read_bytes()) for p in (operator / "host-receipts").glob("*.json")]
+    api._verify_case_executions(events, traces(), basis, operator, attempt.name)
+    case, = [e["data"] for e in events if e["data"].get("type") == "private_case"]
+    link = case["case_execution"]
+    original = referenced(operator, link["receipt"])
+    request = original["request"]
+    work = json.loads(json.dumps(request["workload"]))
+    source = base64.b64decode(work["files"]["report.py"])
+    work["files"]["report.py"] = base64.b64encode(source + b"\n# distinguish two equivalent toy programs\n").decode()
+    request = {**request, "invocation": uuid4().hex, "workload": work, "input_sha256": checksum(encoded(work))}
+    measured = api.ExecutableSupervisor(bundle, attempt).call("execute", request)
+    assert measured["result"] == original["response"]["result"]
+    receipt = checksum(encoded({"verb": "execute", "request": request, "response": measured}))
+    correct = case.get("work_snapshot")
+    case["case_execution"] = {**link, "input_sha256": request["input_sha256"], "invocation": request["invocation"],
+                              "receipt": {"path": "host-receipts/" + receipt + ".json", "sha256": receipt}}
+    case["work_snapshot"] = checksum(encoded({path: checksum(base64.b64decode(raw)) for path, raw in work["files"].items()}))
+    with pytest.raises(ValueError, match="assembly|snapshot|version"):
+        api._verify_case_executions(events, traces(), basis, operator, attempt.name)
+    assert correct == checksum(encoded(events[0]["data"]["setup"]["seed_work"])) and correct != case["version"]
+
+
+def test_c20_verify_r5_reviewer_can_replace_stale_submission_on_current_bytes(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "stale-record"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "stale-submission")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    attempt = store / "attempts" / "original"
+    result = api._archived_call(store / "sets" / checksum(encoded(basis)), "supervised", {"slot": "B5/1",
+                               "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []})
+    assert result["outcome"] == "scored", result
+    operator = attempt / "operator"
+    events = api.read_observations(operator)
+    refusal, = [e for e in events if e["data"].get("type") == "request_refusal"]
+    packet = referenced(operator, refusal["data"]["request"])
+    assert packet["action"] == "submit_results" and packet["actor"] == "reviewer"
+    verdict = json.loads((operator / "score.json").read_bytes())["verdict"]
+    assert verdict["status"] == "pass"
+    accepted = [e for e in events if e["data"].get("type") == "native_result"]
+    assert len(accepted) == 6 and all(e["seq"] > refusal["seq"] and e["data"]["session"] == packet["session"]
+             and e["data"]["version"] == verdict["delivered_version"] for e in accepted)
 
 
 def test_c20_b5_judge_corrects_stale_reference_and_contradicted_verdict(installation, tmp_path):
