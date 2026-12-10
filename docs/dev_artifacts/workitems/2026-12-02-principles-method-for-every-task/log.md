@@ -394,3 +394,6 @@ Q: criteria signed off?
 A (user, verbatim): "Merge and continue"
 
 The status report immediately before this reply named the reviewed Method Criteria at `1110dfc6` as the gate before Design. The conductor applies “continue” to B1–B4 at that exact revision, with the exposure disclosed in its Requirements. The Method branch's Requirements match those reviewed bytes after integrating task-tree Floor from `bd5647ae`. Review the exposure again alongside the examples at merge.
+
+## 2026-12-10 08:49+08:00 phase specify -> design
+The Specify gate passed with the reviewed Criteria and the owner's continuation decision.

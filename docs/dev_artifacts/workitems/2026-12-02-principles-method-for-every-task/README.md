@@ -3,7 +3,7 @@ id: 2026-12-02-principles-method-for-every-task
 type: workitem
 title: One principle-based method every task follows, at any size
 status: active
-phase: specify
+phase: design
 mode: standard
 stage: production
 branch: workitem/2026-12-02-principles-method-for-every-task
@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-Root Floor and the essay amendments are merged. The third Calvin review of the revised Criteria at `1110dfc6` found no open questions. Owner sign-off is pending before Design.
+The owner directed continuation on the reviewed Criteria at `1110dfc6`. Design the installed Method and essay pair, the independent review evidence for B1–B3, and the reopening rule in B4.
 
 ## Links
 
