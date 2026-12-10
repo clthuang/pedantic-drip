@@ -14,9 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-run in flight: verify-change session 01a254c4-4ba2-7f53-8600-38feae55d23b
-
-The campaign commands passed independent post-merge proof. Resolve the six whole-branch findings and run the Verify battery. Real qualification needs the designated model and independently qualified actor and readout runtimes.
+Independent review closed all six source findings. The full repository battery passed on `6335e615`, and the normal CLI reproduced all 30 signed stand-in outcomes. Verify still requires the owner’s ruling on four scanner matches, an exact provider and model designation, independent qualification of the actor and readout runtimes, and 39 qualifying fresh sessions.
 
 ## Links
 

@@ -429,3 +429,47 @@ Verdict: changes requested. The reviewed tree is identical to `ae733d25`. Produc
 - R4 blocker plugins/pd/scripts/method_probe_fixtures.py:104 — Executed parent-derived tests using module-qualified calls lose their case meanings.
 - R5 blocker plugins/pd/scripts/method_probe_harness.py:1143 — A stale B5 result submission prevents the same writer from remeasuring and supplying the current result.
 - R6 blocker plugins/pd/scripts/method_probe_harness.py:2945 — An interrupted stand-in reservation with a partial attempt directory cannot advance or report a demonstrated setup fault.
+
+## 2026-12-11 05:11+08:00 review verify fix cycle 1 — Astra Max
+Commit: 4ed76bf50978d65e15787f5ab75663da7deb09c1
+Stage: production
+Verdict: changes requested. The independent review confirmed that module-qualified B5 assertions carry their case meanings and a stale B5 submission receives a refusal the same reviewer can correct. Four direct cases remained open. Restart still needed to recover verified readout before the primary terminal event. The accepted judge and native B7 measurements needed mandatory links to the assembly bytes. B1 still missed quoted operands. A stand-in cut between saving `releasing` and writing intent needed recovery that preserved uncertainty when reporting.
+Closes: review@2026-12-11 02:57+08:00#R4, review@2026-12-11 02:57+08:00#R5
+
+## 2026-12-11 05:11+08:00 review-2 verify fix cycle 2 — Astra Max
+Commit: 6335e615a54d2f20a24e4ce9c1d25ab6adba5bed
+Stage: production
+Verdict: approved for the scoped source repairs. The independent follow-up confirmed retained primary delivery and measurement recovery, exact B7 judge and native assembly snapshots, quoted B1 operands and stand-in release recovery with uncertainty preserved.
+Closes: review@2026-12-11 02:57+08:00#R1, review@2026-12-11 02:57+08:00#R2, review@2026-12-11 02:57+08:00#R3, review@2026-12-11 02:57+08:00#R6
+
+## 2026-12-11 05:11+08:00 run verify-change — local implementation proof complete
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Agents: 2 (implementer and independent source reviewer)
+Tokens: unknown (no native workflow journal)
+Cycles: 2
+
+The tests-only pin `1b55d786` reproduced nine failures with two passing controls. All 11 passed at `4ed76bf5` alongside 27 native and 37 lifecycle checks. The follow-up tests-only pin `ec58c8c0` recorded seven failures with two passing controls. Both test blobs were unchanged at `6335e615`, where 17 focused, 36 lifecycle and 24 native cases passed with zero failures, errors or skips. Focused JUnit `agent_sandbox/junit/method-probes-verify1-followup-green.xml` has SHA-256 `0425838aca0768c913317ba721e9c8754a4e3f69d82f8b77e495396cab49d5fc`. The lifecycle and native receipts in the same directory are `method-probes-verify1-final-lifecycle.xml` (SHA-256 `884f2000060ba8347fb1fe57364696d2800c34a55ee914c0bfa33cebbaeefb38`) and `method-probes-verify1-final-native.xml` (SHA-256 `929efc010a0a9d7ff5475e2296b54115f733b6d81d29b6a1545d596e21cdcf81`).
+
+## 2026-12-11 05:11+08:00 qa
+Commit: 6335e615a54d2f20a24e4ce9c1d25ab6adba5bed
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: B11–B12 require qualification of the actual actor and readout runtimes and 39 fresh passing sessions on the designated model. The test-provider campaign exercised all 39 slots and retained a proved void followed by a fresh replacement.
+- Q1 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:97 — The real provider and model are undesignated, the actor and readout runtimes remain unqualified, and the campaign has zero qualifying live passes.
+- Q2 warning plugins/pd/scripts/method_probe_fixtures.py:406 — Migration signal in the in-memory fixture schema `db.execute('CREATE TABLE labels(id INTEGER PRIMARY KEY, state TEXT NOT NULL)')`. Owner ruling pending.
+- Q3 warning plugins/pd/scripts/method_probe_fixtures.py:471 — Security signal in the test correlation ID `token = uuid4().hex`. Owner ruling pending.
+- Q4 warning plugins/pd/scripts/method_probe_harness.py:1156 — Security signal in measurement correlation data `check, token = data["case"], data["receipt"]`. Owner ruling pending.
+- Q5 warning plugins/pd/scripts/test_method_probe_harness.py:1898 — Security signal in the test fixture `grant = retain(folder / "cap-operation-authorization.json", encoded({`. Owner ruling pending.
+Fixed: R1 by 6335e615 — C18 exact delivery and primary-terminal process-cut cases.
+Fixed: R2 by 6335e615 — C20 B7 measurement binds the observed work bytes.
+Fixed: R3 by 6335e615 — C12 supplied, quoted and unrelated operand controls.
+Fixed: R4 by 4ed76bf5 — C13 module-qualified translations execute the carried meanings.
+Fixed: R5 by 4ed76bf5 — C20 the same reviewer replaces a stale submission on current bytes.
+Fixed: R6 by 6335e615 — C17 interrupted stand-in preserves writer and release boundary.
+Closes: review@2026-12-11 02:57+08:00#R1, review@2026-12-11 02:57+08:00#R2, review@2026-12-11 02:57+08:00#R3, review@2026-12-11 02:57+08:00#R4, review@2026-12-11 02:57+08:00#R5, review@2026-12-11 02:57+08:00#R6
+
+The battery exited zero and recorded 2,280 Python passes and `test-all: every suite passed`. The raw log is `agent_sandbox/2026-12-10/2026-12-10-method-probes-gate-the-trial/verify-6335e615/qa-battery.log`, SHA-256 `c06dc2d5f6b7876704984a6d8f72ba4dc2bb5b96658916587cfe317abadd03a8`. Verify’s initial risk scan at `4fe88b62` reported Q2 through Q5. Their matched text is unchanged at the lines above. The initial isolation lint skipped because the repository has no configured source or test roots and no conventional `src/` or `tests/` directory. The manual branch diff check confirmed the declared probe code, test, documentation and work item scope.
+
+## 2026-12-11 05:11+08:00 note final actual-checkout stand-in rehearsals
+At probe source `6335e615`, the normal CLI used Method and Floor at `798a5a5db63d553f74eb9574b51044737aa1eaf5`. The default interpreter and Python 3.14.10 both produced set `c3eca35ceb70f8d34288ee92bdf7badf401a4356e027da0b47e6d77c20434dd1`. Each separate `report` command reproduced its run’s report byte for byte. The independent witness table matched all 30 IDs, including all 17 expected passes and all 13 expected failures with their named criterion or operation. Qualification recorded zero live passes and the trial gate stayed closed.
+
+The reports sit under `agent_sandbox/2026-12-10/2026-12-10-method-probes-gate-the-trial/`. The default `campaign-rehearsal-6335e615/report.json` has SHA-256 `e34ed29bb730b830951153de05fee1845d6c785b2db120d88e0272b27a7dfd12`. The `campaign-rehearsal-6335e615-py314/report.json` has SHA-256 `04a4accc9521d7622144569c9107117a1e8dc757d9094b4563a8466503c452a6`.
