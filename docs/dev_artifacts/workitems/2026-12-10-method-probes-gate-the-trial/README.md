@@ -14,9 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-run in flight: implement-tasks session 01a254c4-4ba2-7f53-8600-38feae55d23b
-
-The archived runner passed native post-merge proof. Implement and prove the nine ordinary scripted witness pairs.
+The nine ordinary witness pairs passed post-merge proof. Implement the B7 managed handoff and the B9 managed cap witnesses.
 
 ## Links
 

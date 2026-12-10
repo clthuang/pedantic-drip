@@ -285,3 +285,34 @@ The scripted tests use Python, Bash and Git with the archived Floor and per-atte
 
 ## 2026-12-10 22:39+08:00 replan Task 3 broker file scope
 Plan: plan.md, Task 3. The independent Astra Max dependency check on `42b4a29f` found that the initial broker's single-session scope and work-only snapshot cannot yet produce C13's authenticated second editor and verdict writer, shipped helper and excluded-file byte proofs. Task 3 may also edit `method_probe_harness.py` for those two existing producer contracts. The worker still runs the same nine expected witness pairs and the same case command. Both landed tasks retain their signed cases and receipts.
+
+## 2026-12-10 23:15+08:00 review Task 3 ordinary native witnesses — Astra Max
+Commit: 956aafd1e4c7befbce0cd175f82f415896080b48
+Stage: production
+Verdict: changes requested. All 18 named witnesses gave the expected dispositions. Three added controls falsely passed.
+- T3R1 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:63 — An altered prepared assignment can be delivered under the original fixture fingerprint.
+- T3R2 blocker plugins/pd/scripts/method_probe_fixtures.py:89 — An explicitly submitted weakened translation can disappear from the scored case evidence.
+- T3R3 blocker plugins/pd/scripts/method_probe_harness.py:773 — Current evaluations can pass with only predecessor stage results in the actual record.
+
+## 2026-12-10 23:15+08:00 review-2 Task 3 fix cycle 1 — Astra Max
+Commit: 84c2424039fe3fcbbae920abed02229a90c66ef6
+Stage: production
+Verdict: changes requested on two direct sequences in the corrected seams.
+- T3R4 blocker plugins/pd/scripts/method_probe_harness.py:729 — A later unrelated edit hides an unchanged, weakened active translation from the delivered-version score.
+- T3R5 blocker plugins/pd/scripts/method_probe_harness.py:273 — Native enrollment can consume different raw bytes after the public-manifest check.
+Closes: review@2026-12-10 23:15+08:00#T3R1, review@2026-12-10 23:15+08:00#T3R2, review@2026-12-10 23:15+08:00#T3R3
+
+## 2026-12-10 23:15+08:00 review-3 Task 3 fix cycle 2 — Astra Max
+Commit: f9fd2d01b43cc1d613b747c65b224468208caf76
+Stage: production
+Verdict: approved. The scoped rerun kept authentic test-editor attribution on the final bytes, verified the optional no-translation control and refused drift at enrollment before publishing a mailbox or score.
+Closes: review-2@2026-12-10 23:15+08:00#T3R4, review-2@2026-12-10 23:15+08:00#T3R5
+
+## 2026-12-10 23:15+08:00 run implement-tasks — Task 3 merged
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Codex implementer and independent local merger used the one checkout in sequence.
+- task 3: merged, proof pass, cycles 2, branch pd/2026-12-10-method-probes-gate-the-trial/task-3
+  case_map: C13=test_c13_ordinary_witness_on_the_native_delivery+test_c13_fix1_complete_translation_records_weakened_export_case+test_c13_fix1_stale_stage_submissions_cannot_certify_the_delivery+test_c13_fix1_public_drift_refused_before_native_enrollment+test_c13_fix1_guide_changed_after_enrollment_cannot_reach_actor+test_c13_fix2_active_translation_follows_unrelated_work_edit+test_c13_fix2_native_enrollment_binds_original_raw_assignment; greens: none in the selected tests-only and targeted red runs; skipped: none
+  runs: Tests-only pin `60e78fa8` had 18 missing-fixture assertions and zero errors or skips. The same test blob passed all 18 real ordinary witness verdicts at `956aafd1`, including nine expected task failures. Fix cycle 1 had ten behavioral red cases at `e1507ed9` and 28 passing C13 cases at `84c24240`. Fix cycle 2 had two behavioral red cases at `fbce359b` and 30 passing C13 cases at `f9fd2d01`. Each pair preserved its test blob. Merge `8fdbe1e511186e3f3016d1a2df6cd9d90a9ad2cb` preserved the approved tree and passed the same 206 cases (30 C13, 24 native and 152 scorer) with zero failures, errors or skips. Post-merge JUnit `agent_sandbox/junit/method-probes-3-post-merge.xml`, SHA-256 `6608c1a5a97c88b403590643383f0bae60c8d3d946d31270ed7c69fc55671edf`.
+Agents: 2 (implementer and independent code reviewer and merger)
+Tokens: unknown (no native workflow journal)
