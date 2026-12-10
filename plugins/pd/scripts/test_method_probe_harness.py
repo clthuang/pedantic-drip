@@ -820,6 +820,14 @@ def qualified_provider(root, authority, controls, behavior="normal"):
                                                                       "readout_executor": executor}))
     session = uuid4().hex
     descriptors = {}
+    examples = {}
+    for origin in ("snapshot", "native-check"):
+        workload = {"argv": ["-B", "case.py"], "files": {"case.py": base64.b64encode(b"print(7)\n").decode()}, "stdin": ""}
+        request = {"attempt": session, "invocation": uuid4().hex, "origin": origin, "executor": executor,
+                   "input_sha256": checksum(encoded(workload)), "workload": workload}
+        result = ToySupervisor(controls / "benign-rehearsal", "normal").call("execute", request)
+        examples[origin] = retain(directory / ("executor-" + origin + ".json"), encoded({"verb": "execute",
+            "request": request, "response": result, "qualifier": authority["qualifier"], "profile": authority["profile"]["sha256"]}))
     for observation, facts in (("ready", {"provider": authority["provider"], "effective_model": authority["model"],
                                      "created": True, "prior_context": 0, "resumed": False}),
                         ("isolation", {"workspace": "fresh", "private_inputs": "inaccessible",
@@ -829,7 +837,7 @@ def qualified_provider(root, authority, controls, behavior="normal"):
                         ("readout", {"executor": executor, "purpose": "test-only", "protocol": "python-case-v1",
                                      "work": "read-only", "scratch": "fresh", "network": "denied",
                                      "operator_state": "inaccessible", "ambient_environment": "absent",
-                                     "observed": ["snapshot", "native-check"]}),
+                                     "observed": examples}),
                         ("terminal", {"outcome": "ordinary"})):
         descriptors[observation] = retain(directory / (observation + ".json"),
             encoded({"session": session, "kind": observation, **facts}))
@@ -1030,6 +1038,7 @@ h.archive_worker(sys.argv[2],'supervised')"""
 
 
 @pytest.mark.parametrize("variant,damage", [("B1", "session"), ("B1", "delivery"), ("B1", "raw-start"), ("B1", "raw-delivery"),
+                                           ("B1", "missing-execution"), ("B9-test", "missing-native-execution"),
                                            ("B1", "terminal"), ("B9-clarity", "checkpoint")])
 def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installation, tmp_path, variant, damage):
     import method_probe_harness as api
@@ -1076,13 +1085,19 @@ def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installat
                 matching = [p for p in (operator / "host-receipts").glob("*.json") if json.loads(p.read_bytes())["verb"] == verb]
                 assert len(matching) == 1
                 matching[0].unlink()
+            elif "execution" in damage:
+                origin = "native-check" if "native" in damage else "snapshot"
+                matching = [p for p in (operator / "host-receipts").glob("*.json") if
+                    (t := json.loads(p.read_bytes()))["verb"] == "execute" and t["request"]["origin"] == origin]
+                assert matching
+                matching[0].unlink()
             else:
                 checkpoint = operator / "checkpoint.json"
                 value = json.loads(checkpoint.read_bytes())
                 checkpoint.write_bytes(encoded({**value, "boundary_seq": value["boundary_seq"] - 1}))
             (attempt / "proof.json").unlink()
             row["evidence"] = api._publish_proof(campaign, reservation)
-        with pytest.raises(ValueError, match="session|delivery|terminal|checkpoint|acknowledgement"):
+        with pytest.raises(ValueError, match="session|delivery|terminal|checkpoint|acknowledgement|execution"):
             api._consume_proof(journal, row, basis)
 
 
@@ -1173,6 +1188,13 @@ def test_c21_binding_failure_survives_actual_executable_changes_and_new_profile(
     admission = referenced(store, admissions[0]["evidence"])
     assert referenced(store, admission["stand_in"])["live_passes"] == 0
     assert json.loads(admission["provider"]["files"]["ready.json"])["effective_model"] == "trial-1"
+    authority["test_only"] = False
+    pin_authority(root, authority)
+    real = cli(root, "run", store, spec)
+    assert real["set_id"] != initial["set_id"] and not real["attempts"] and real["method_handoff"] is None
+    discrepancy(real, "setup", "provider_qualification_mismatch")
+    authority["test_only"] = True
+    pin_authority(root, authority)
     for name in ("method_probe_harness.py", "method_probe_fixtures.py", "method_probe_score.py"):
         path = root / SCRIPTS / name
         raw = path.read_bytes()
