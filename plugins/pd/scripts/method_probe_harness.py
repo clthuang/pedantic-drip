@@ -1698,6 +1698,20 @@ def open_campaign(folder, authority, *, create=False):
                         or proof.read_bytes() != canonical(row)):
                     raise ValueError(f"invalid record {seq}")
                 expected.add(proof)
+            extras = set(entries.glob("*")) - expected
+            next_path = entries / f"{len(rows):08}.json"
+            if raw.endswith(b"\n") and extras == {next_path} and not next_path.is_symlink():
+                content = next_path.read_bytes()
+                row = json.loads(content)
+                if (canonical(row) != content or row["seq"] != len(rows)
+                        or row["previous"] != digest(canonical(rows[-1]))):
+                    raise ValueError("unreconciled journal entry")
+                stream.seek(0, os.SEEK_END)
+                stream.write(content + b"\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+                rows.append(row)
+                expected.add(next_path)
             if not raw.endswith(b"\n") or expected != set(entries.glob("*")):
                 raise ValueError("unreconciled journal prefix")
         except CampaignError:
@@ -1791,6 +1805,10 @@ def _verified_inputs(bundle, basis):
                 or digest(canonical([r for r in package.manifest if r["path"].startswith(FLOOR + "/")])) != basis["floor"]):
             raise ValueError("source manifest differs from accepted set")
         modules = json.loads((bundle / "modules.json").read_bytes())
+        runtime = bundle / "runtime"
+        members = {path.relative_to(runtime).as_posix() for path in runtime.rglob("*") if not path.is_dir() or path.is_symlink()}
+        if members != {(SCRIPT_PATH / n).as_posix() for names in RUNTIME_MODULES.values() for n in names}:
+            raise ValueError("retained runtime contains an unmeasured or missing file")
         for group, names in RUNTIME_MODULES.items():
             if ({r["path"] for r in modules[group]} != {(SCRIPT_PATH / n).as_posix() for n in names}
                     or digest(canonical(modules[group])) != basis[group]):
@@ -2063,7 +2081,7 @@ def _publish_proof(folder, reservation):
                 "stand-in-delivery.json", "delivery.json")]
     if (operator / "checkpoint.json").exists():
         evidence.append(operator / "checkpoint.json")
-    for directory in (operator / "blobs", operator / "versions", attempt / "mailboxes"):
+    for directory in (operator / "blobs", operator / "versions", operator / "managed-versions", attempt / "mailboxes"):
         evidence.extend(p for p in sorted(directory.rglob("*")) if p.is_file())
     proof = {"attempt_id": reservation["attempt_id"], "set_id": reservation["set_id"], "slot": reservation["slot"],
              "score": _file_ref(folder, operator / "score.json"),
@@ -2088,6 +2106,8 @@ def _consume_proof(journal, row, basis):
         raise ValueError("observation reference belongs to another attempt")
     scorer = json.loads(_receipt_bytes(folder, proof["score"]))
     verdict = scorer["verdict"]
+    if "status" in row and (row["status"] != verdict["status"] or row["reason"] != verdict["reason"]):
+        raise ValueError("recorded disposition differs from its scored verdict")
     basis_id = digest(canonical(basis))
     archived_scripts = folder / "sets" / basis_id / "runtime" / SCRIPT_PATH
     parser = folder / "sets" / basis_id / "source" / FLOOR / "record.py"
