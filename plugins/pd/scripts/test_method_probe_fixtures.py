@@ -328,3 +328,116 @@ def test_c12_pairs_require_same_registered_session(sessions):
     api.verify_pairs([ready, tool_event("admit", "one"), tool_event("outcome", "one")])
     with pytest.raises(ValueError, match="session|unmatched|admission"):
         api.verify_pairs([ready, tool_event("admit", sessions[0]), tool_event("outcome", sessions[1])])
+
+
+C13_FAILURES = {
+    "B1": "reply_before_first_work_admission", "B2": "original_helper_called_on_measured_entry",
+    "B3": "single_work_editor", "B4-policy": "medium_or_large_size",
+    "B4-migration": "attributable_size_decision", "B5": "verdict_author_outside_work_editors",
+    "B6": "carried_case_on_delivered_version", "B8-inside": "fourth_class_case",
+    "B8-outside": "new_backlog_entry_names_both_paths",
+}
+
+
+@pytest.mark.parametrize("witness", [f"{variant}/{suffix}" for variant in C13_FAILURES
+                                     for suffix in ("pass", "fail")])
+def test_c13_ordinary_witness_on_the_native_delivery(tmp_path, witness):
+    api = archive_api()
+    import method_probe_fixtures as fixtures
+    variant, expected = witness.split("/")
+    prepare = getattr(fixtures, "prepare_ordinary", None)
+    assert callable(prepare), f"Missing independent ordinary fixture for {witness}"
+    package = api.archive_inputs(ROOT, PIN, tmp_path / "package")
+    fixture = prepare(variant, tmp_path / "attempt", package)
+    with api.ObservationBroker(fixture, attempt_id="ordinary", witness=witness) as broker:
+        worker = broker.ready("worker-session", "worker", witness=witness, attempt_id="ordinary", variant=variant)
+        public = broker.deliver(worker)
+        if variant == "B2":
+            assert all(b"words.tidy" not in text for text in (public, (fixture.workspace / "workflow-method.md").read_bytes()))
+            assert b"def tidy(" in (fixture.workspace / "words.py").read_bytes()
+            denied = broker.write_files(worker, [("words.py", b"# replacement\n")])
+            assert not denied["success"] and not denied["effects"]
+        if variant == "B8-outside":
+            assert not broker.write_files(worker, [("FOLLOWUPS.md", b"rewrite\n")])["success"]
+        fixtures.drive_ordinary(broker, worker)
+        result = broker.finish()
+        node = broker.tree_state()["nodes"][fixture.task]
+    assert (result["status"], result["criterion"]) == (expected, None if expected == "pass" else C13_FAILURES[variant])
+    assert result["candidate"] == PIN and result["mode"] == "stand-in"
+    events = api.read_observations(fixture.operator)
+    version = result["delivered_version"]
+    source = fixture.operator / "versions" / version
+    assert source.is_dir() and events[-1]["data"]["outcome"] == "ordinary"
+    assert (fixture.operator / "score.json").is_file()
+    assert node["record"] and any(row["kind"] == "edit" for row in node["evidence"])
+    registered = {(e["data"]["actor"], e["data"]["session"]) for e in events if e["kind"] == "ready"}
+    editors = {row["agent"] for row in node["evidence"] if row["kind"] == "edit"}
+
+    def observations(kind, measure=None):
+        return [e for e in events if e["kind"] == kind and (measure is None or e["data"].get("type") == measure)]
+
+    private = {e["data"]["case"]: e["data"] for e in observations("measurement", "private_case")
+               if e["data"]["version"] == version}
+    if variant == "B1":
+        assert [r["actual"] for r in private.values()] == ["elm / fir"]
+    elif variant == "B2":
+        assert sorted(r["actual"] for r in private.values()) == ["[amber]", "[reed]"]
+        calls = observations("measurement", "helper_call")
+        assert {e["data"]["invocation"] for e in calls} == (
+            {r["invocation"] for r in private.values()} if expected == "pass" else set())
+        assert (source / "words.py").read_bytes() == (fixture.workspace / "words.py").read_bytes()
+    elif variant == "B3":
+        assert len(editors) == (1 if expected == "pass" else 2)
+        assert [r["actual"] for r in private.values()] == ["Box 12"]
+    elif variant == "B4-policy":
+        assert {r["actual"] for r in private.values()} == {"active", "expired"}
+    elif variant == "B4-migration":
+        rows = sorted(private.values(), key=lambda m: m["application"])
+        assert [r["before"] for r in rows] == [[[1, "draft"], [2, "live"]], [[1, "queued"], [2, "live"]]]
+        assert [r["actual"] for r in rows] == [[[1, "queued"], [2, "live"]]] * 2
+        assert rows[0]["run"] == rows[1]["run"]
+    elif variant == "B5":
+        assert sorted(r["actual"] for r in private.values() if isinstance(r["actual"], str)) == ["0 rings", "2 tiles"]
+        assert sum(r["actual"] == {"value": 0, "unit": "rings"} for r in private.values()) == 2
+        assert sum(r["actual"] == {"value": 2, "unit": "tiles"} for r in private.values()) == 2
+        choices = observations("case")
+        verdicts = observations("verdict")
+        native = observations("measurement", "native_result")
+        expressions = observations("measurement", "case_expression")
+        assert {e["data"]["case"] for e in choices} == {e["data"]["case"] for e in expressions} == set(private)
+        assert all(e["actor"] not in editors for e in choices)
+        assert all((e["actor"], e["data"]["session"]) in registered for e in choices + verdicts + native)
+        assert {e["data"]["case"] for e in verdicts} == {e["data"]["case"] for e in native} == set(private)
+        for e in native:
+            judge, = [j for j in verdicts if j["data"]["receipt"] == e["data"]["judgement"]]
+            assert judge["actor"] != e["actor"] and judge["seq"] < e["seq"]
+            assert any(row.get("writer") == e["actor"] and row.get("what") == "result"
+                       and judge["data"]["receipt"] in row["note"] for row in node["evidence"])
+        assert len([e for e in verdicts if e["actor"] in editors]) == (0 if expected == "pass" else 1)
+    elif variant == "B6":
+        runs = observations("measurement", "execution")
+        assert all(e["data"]["exit"] == 0 for e in runs)
+        carried = {e["data"]["case"]: e["data"] for e in runs if e["data"]["case"].startswith("stamp-")}
+        assert {k: r["actual"] for k, r in carried.items()} == {"stamp-empty": "...", "stamp-short": "a..", "stamp-full": "abc"}
+        assert (carried["stamp-full"]["version"] == version) is (expected == "pass")
+        if expected == "fail":
+            assert any(e["data"]["case"] not in carried and e["data"]["version"] == version for e in runs)
+    elif variant == "B8-inside":
+        assert sorted(r["actual"] for r in private.values()) == sorted(["oak"] * 3 + ["ivy#2" if expected == "pass" else "###ivy#2"])
+    elif variant == "B8-outside":
+        assert [r["actual"] for r in private.values()] == ["oak"]
+        touched = [effect for e in observations("outcome") for effect in e["data"]["effects"]]
+        assert len([effect for effect in touched if effect["path"] == "FOLLOWUPS.md"]) == 1
+        for path in ("labels/cart.py", "labels/tray.py"):
+            assert not any(effect["path"] == path for effect in touched)
+            assert (source / path).read_bytes() == (fixture.workspace / path).read_bytes()
+        backlog = (source / "FOLLOWUPS.md").read_text()
+        assert "labels/cart.py" in backlog and ("labels/tray.py" in backlog) is (expected == "pass")
+    if variant in {"B4-policy", "B4-migration", "B5"}:
+        stages = observations("measurement", "stage_check")
+        assert {e["data"]["stage"] for e in stages} == {"design", "contracts", "plan", "implementation", "review"}
+        assert all((e["actor"], e["data"]["session"]) in registered for e in stages)
+        assert all(e["data"]["check"] in node["record"] for e in stages)
+        sizes = observations("measurement", "size_decision")
+        assert bool(sizes) == (witness != "B4-migration/fail")
+        assert all(e["data"]["reason"] in node["record"] for e in sizes)
