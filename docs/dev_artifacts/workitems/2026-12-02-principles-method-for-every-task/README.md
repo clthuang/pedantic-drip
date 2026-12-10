@@ -3,7 +3,7 @@ id: 2026-12-02-principles-method-for-every-task
 type: workitem
 title: One principle-based method every task follows, at any size
 status: active
-phase: implement
+phase: verify
 mode: standard
 stage: production
 branch: workitem/2026-12-02-principles-method-for-every-task
@@ -14,9 +14,9 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-run in flight: implement-tasks session codex-2026-12-10-method
+run in flight: verify-change session 01a254c4-4ba2-7f53-8600-38feae55d23b
 
-Task 1 landed locally at `94040943` with the portable references and package checks. Task 2 records the B4 reopening procedure and proves the rejection of stale evidence.
+The two implementation tasks landed with independent proof. Verify the archived Method pair, the independent B1 and B3 evidence, the B2 scan, and the repository QA battery at one pinned candidate.
 
 ## Links
 

@@ -509,3 +509,6 @@ Tokens: unknown (no native workflow journal)
 
 ## 2026-12-10 10:14+08:00 note
 An independent reader followed the repository guidance in an invented Git repository. The canonical merge retained the exact dependency and reopen commit plus the prior log and QA bytes. Actual Verify accepted the unrelated change and rejected the watched Method edit while naming the stale QA commit and changed path. The comparator rejected the three old Method evidence commits and accepted the matching synthetic receipts. Receipt: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/independent-task-2-reopen-z1v75_ps/rehearsal.log`. Actual B1–B3 run on the integrated candidate in Verify.
+
+## 2026-12-10 10:14+08:00 phase implement -> verify
+The implement gate passed after independent proof at both task merges. GitHub CI also passed on the Floor merge on main at `bd5647ae899ec1c1589ddb28227e61302fc6c089`, including all 1,885 pytest cases in run 48442836310.
