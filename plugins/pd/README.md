@@ -4,6 +4,9 @@ Structured development workflow with skills, agents, and commands for methodical
 
 See the [workflow diagram](../../README.md#workflow) in the repository README.
 
+- [Workflow Method](references/workflow-method.md)
+- [Workflow Principles](references/workflow-principles.md)
+
 ## Components
 
 | Type | Count |
