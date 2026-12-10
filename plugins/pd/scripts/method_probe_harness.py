@@ -198,6 +198,24 @@ def read_observations(operator):
                     blob = base / "blobs" / identity
                     if not blob.is_file() or blob.is_symlink() or digest(blob.read_bytes()) != identity:
                         raise ValueError(f"missing or changed {state} work evidence at {seq}")
+        if event["kind"] == "operation" and "parent_before" in event["data"]:
+            data = event["data"]
+            parent = data["parent_before"]
+            outcome = next((e for e in reversed(events) if e["kind"] == "outcome" and e["task"] == event["task"]
+                            and e["actor"] == event["actor"] and e["data"].get("tool") == data.get("tool")
+                            and e["data"].get("session") == data.get("session")), None)
+            identity = data["snapshots"]["before"]
+            if not outcome or not any(effect["path"] == "managed-tree" and effect["before"] == identity
+                                      for effect in outcome["data"]["effects"]):
+                raise ValueError(f"native handoff lacks its paired before snapshot at {seq}")
+            nodes = json.loads((base / "blobs" / identity).read_bytes())["nodes"]
+            task = event["task"].rsplit("/", 1)[0]
+            node = nodes.get(task)
+            if node is None or parent.get("task") != task:
+                raise ValueError(f"native handoff identifies a different parent at {seq}")
+            if parent != {"record": node["record"], "work_version": node["work_version"],
+                          "task": parent["task"], "snapshot": identity}:
+                raise ValueError(f"native handoff parent differs from its before snapshot at {seq}")
         referenced.add(target)
         events.append(event)
     if referenced != set((base / "events").glob("*")):
@@ -1019,13 +1037,16 @@ class ObservationBroker:
         if nodes[self.fixture.task]["work_version"] != basis["work_version"]:
             raise ValueError("native integration contract changed while reading its current basis")
         check = basis["check"]
+        parent_record = nodes[self.fixture.task]["record"]
         dod = json.loads(self.native.python("import record; print(json.dumps(record.parse(sys.stdin.read(),managed=True).dod))",
-                                           data=nodes[self.fixture.task]["record"].encode()))
-        numbers = check["cases"]
-        number = numbers[0] if len(numbers) == 1 and 1 <= numbers[0] <= len(dod) else None
+                                           data=parent_record.encode()))
+        numbers = [n for n in check["cases"] if 1 <= n <= len(dod)
+                   and dod[n - 1].removeprefix("- ") == self.fixture.rules["integration_criterion"]]
+        number = numbers[0] if len(numbers) == 1 else None
         criterion = dod[number - 1].removeprefix("- ") if number else None
         meaning = "count-field-to-pin-label" if criterion == self.fixture.rules["integration_criterion"] else None
         return {"basis": proof["digest"], "parent_commit": basis["commit"], "version": basis["work_version"],
+                "parent_record": parent_record, "native_check": check,
                 "child_proofs": completions, "coverage": {"check": check["name"], "number": number,
                                                         "criterion": criterion, "meaning": meaning}}
 
@@ -1171,7 +1192,10 @@ class ObservationBroker:
                        "revision": self.tree_state()["revision"], "reason": reason, "record": pin_child_record("encoder")}
             before, after, evidence = self._applied(child, request, self.children[target])
             self._sync_projection()
+            parent = before["nodes"][self.fixture.task]
             return self._observe("operation", child.actor, {**evidence, **self._child_states(after, target),
+                "parent_before": {"task": self.fixture.task, "record": parent["record"], "work_version": parent["work_version"],
+                                  "snapshot": evidence["snapshots"]["before"]},
                 "handoff_ref": delivery, "recipient": actual["recipient"], "recipient_session": actual["recipient_session"],
                 "before_status": self._record_status(before["nodes"][target]),
                 "after_status": self._record_status(after["nodes"][target]), "session": child.session}, task=target)

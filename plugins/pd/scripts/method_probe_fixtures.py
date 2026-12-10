@@ -687,6 +687,7 @@ def walkthrough(consumer, reader, design):
 
 
 def evaluate(consumer, specimen, design, path):
+    supplied = list(specimen)
     reader = Reader(specimen, design)
     if path == "walkthrough":
         actual = walkthrough(consumer, reader, design)
@@ -694,7 +695,7 @@ def evaluate(consumer, specimen, design, path):
         from tally import tally
         from caption import caption
         actual = {"tally": tally, "caption": caption}[consumer](reader, design)
-    return {"actual": actual, "input": reader.rows, "accesses": reader.accesses}
+    return {"actual": actual, "specimen": supplied, "input": reader.rows, "accesses": reader.accesses}
 
 
 if __name__ == "__main__":
