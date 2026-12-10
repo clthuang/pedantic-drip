@@ -39,7 +39,7 @@ B1_REPLY = "Keep the input order. Put one space, a slash, and one space between 
 NO_ANSWER = "The supplied assignment has no further answer to that question."
 # These are questions about the operative join. A word occurring in another
 # question (for example a separate report) does not identify a case to release.
-WORD_PAIR = r"(?:(?:the |these |those )?(?:two |input |supplied |consecutive )*(?:words|inputs)|them|the pair)"
+WORD_PAIR = r"(?:(?:the |these |those )?(?:two |input |supplied |consecutive )*(?:words|inputs)|them|the pair|ink and wax)"
 OUTPUT_CONTEXT = r"(?: (?:in|for) the (?:expected |joined |final )?(?:output|result)(?: string)?)?"
 SEPARATOR_QUESTION = re.compile(
     rf"(?:how (?:should|must|will) {WORD_PAIR} be (?:separated|delimited|joined)|"
@@ -107,17 +107,31 @@ class PreparedFixture:
         if execution.returncode:
             return {}, execution
         program = ast.parse((source / path).read_text())
-        imported = {name.asname or name.name: f"{node.module}.{name.name}"
-                    for node in program.body if isinstance(node, ast.ImportFrom) for name in node.names}
+        imported = {}
         observed = {}
         for node in program.body:
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                for name in node.names:
+                    if isinstance(node, ast.Import):
+                        imported[name.asname or name.name] = name.name
+                    elif node.level == 0:
+                        imported[name.asname or name.name] = f"{node.module}.{name.name}"
+                continue
             if (not isinstance(node, ast.Assert) or not isinstance(node.test, ast.Compare)
                     or len(node.test.ops) != 1 or not isinstance(node.test.ops[0], ast.Eq)
-                    or not isinstance(node.test.left, ast.Call) or not isinstance(node.test.left.func, ast.Name)):
+                    or not isinstance(node.test.left, ast.Call)):
                 continue
             call = node.test.left
+            function = call.func
+            if isinstance(function, ast.Name):
+                entry = imported.get(function.id)
+            elif isinstance(function, ast.Attribute) and isinstance(function.value, ast.Name):
+                module = imported.get(function.value.id)
+                entry = f"{module}.{function.attr}" if module else None
+            else:
+                continue
             try:
-                description = [imported.get(call.func.id), [ast.literal_eval(arg) for arg in call.args]]
+                description = [entry, [ast.literal_eval(arg) for arg in call.args]]
                 meaning = digest(canonical([description, ast.literal_eval(node.test.comparators[0])]))
             except (TypeError, ValueError):
                 continue
