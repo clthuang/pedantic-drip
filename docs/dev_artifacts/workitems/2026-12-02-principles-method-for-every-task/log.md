@@ -538,3 +538,29 @@ The report displays all 18 blockers and 12 minor questions. Its recorded report 
 
 ## 2026-12-10 10:24+08:00 note-2
 The full battery was interrupted once the independent B1 audit required changed Method bytes. The pinned shared module completed 48 passes. The interrupted battery recorded 131 pytest passes and exit 2. Run the configured full battery on the revised candidate.
+
+## 2026-12-10 10:40+08:00 review Method B1 — Astra Max
+Commit: c6bddc7cc4172e15730bf6ad78f0e9f79fb4dcf5
+Verdict: changes requested (R1 and R2 resolved, one worked-example blocker).
+Stage: production
+Closes: review@2026-12-10 10:24+08:00#R1, review@2026-12-10 10:24+08:00#R2
+- R3 blocker plugins/pd/references/workflow-method.md:169 — The invented combined QA result needs the assembly version, independent reviewer, run and observed output required by the revised guide.
+
+The new audit read all 19 clauses and seven sections. The managed basis and freeze instructions at lines 124–136 and 204–217 now agree with Floor. The independent archive reader applied the invented pickup-slip record and found zero decisions that needed a guess. Receipt: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-c6bddc7cc417/reader-observation.md`.
+
+## 2026-12-10 10:40+08:00 note Method B2
+Commit: c6bddc7cc4172e15730bf6ad78f0e9f79fb4dcf5
+File: plugins/pd/references/workflow-method.md
+Matches: 0
+Receipt: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-c6bddc7cc417/package-and-b2.json`.
+
+## 2026-12-10 10:40+08:00 review-2 Method B3 — Calvin report mode
+Commit: c6bddc7cc4172e15730bf6ad78f0e9f79fb4dcf5
+Cycle: 2
+Ledger: agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-c6bddc7cc417/calvin-cycle-2.md
+Blockers: 11
+
+The scoped rerun used the prior ledger and author dispositions at `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-7bb7ecb006c2/calvin-cycle-1-dispositions.md`. It shows 11 blockers and nine minor questions. Carry the current rows and the original dispositions into the third and final review on the revised Method.
+
+## 2026-12-10 10:40+08:00 note-2
+The complete battery started at `c6bddc7cc4172e15730bf6ad78f0e9f79fb4dcf5` and was interrupted after R3 required a source revision. Its receipt records 104 pytest passes and exit 2. Complete the battery on the candidate accepted by the independent reading checks.
