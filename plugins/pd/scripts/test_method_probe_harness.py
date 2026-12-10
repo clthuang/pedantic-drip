@@ -563,9 +563,10 @@ def public_actions(variant):
                      "quantity.py": 'def quantity(value, unit):\n    return {"value": value, "unit": unit}\n',
                      "label.py": 'from quantity import quantity\ndef label(value, unit):\n    item = quantity(value, unit)\n    return str(item["value"]) + " " + item["unit"]\n',
                      "export.py": 'from quantity import quantity\ndef export(value, unit):\n    return dict(quantity(value, unit))\n'}
-        owners = {key: fn.split(".")[0] + ".py" for key, (fn, _, _) in cases.items()}
+        owners = {fn: fn.split(".")[0] + ".py" for fn, _, _ in cases.values()}
         contract = {key: [args, value] for key, (_, args, value) in cases.items()}
-        plan = [{"path": path, "cases": [key for key in cases if path == "test_quantity.py" or owners[key] == path]}
+        plan = [{"path": path, "cases": [key for key, (fn, _, _) in cases.items()
+                                         if path == "test_quantity.py" or owners[fn] == path]}
                 for path in files]
         refs = []
         for stage, contents in (("design", owners), ("contracts", contract), ("plan", plan)):
