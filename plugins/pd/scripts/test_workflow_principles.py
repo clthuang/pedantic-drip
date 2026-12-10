@@ -537,7 +537,8 @@ def test_method_reopen_c4_dependency_change_joins_canonical_branch(pd_repo, depe
 
     guidance = sections((ROOT / "CLAUDE.md").read_text(encoding="utf-8")).get("Reopen the Workflow Method", "")
     expected = (str(METHOD_ITEM), "previously finished", "Method file", "through another rule", "Floor record value",
-                "`status: active`", "`phase: verify`", "`Now`", "`phase finish -> verify (back)`",
+                "`status: active`", "`phase: verify`", f"`branch: {METHOD_BRANCH}`", "frontmatter",
+                "`Now`", "`phase finish -> verify (back)`",
                 "`Reason`", "`Invalidates`", "`Method B4:", "canonical branch", "before reproof")
     assert not [requirement for requirement in expected if requirement not in " ".join(guidance.split())], guidance
 
