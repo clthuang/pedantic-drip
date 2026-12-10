@@ -1315,12 +1315,16 @@ class ObservationBroker:
             # Check the continuous work history before committing the actual
             # independently authored work and the approved record to this round.
             version, source, record = self._deck_version()
-            self.native.exec("git", "add", "--", *self.fixture.work_paths, self.fixture.record_path)
-            changed = self.native.exec("git", "diff", "--cached", "--quiet", check=False)
-            if changed.returncode == 1:
-                self.native.exec("git", "commit", "-qm", "Submit the next deck candidate")
-            elif changed.returncode:
-                raise ValueError("could not determine the actual managed candidate")
+            previous = [e["data"] for e in read_observations(self.fixture.operator)
+                        if e["kind"] == "verdict" and e["data"].get("check") == loop]
+            # The reviewer's own appended Results entry does not change the operative task or its code.
+            if not previous or previous[-1]["version"] != version:
+                self.native.exec("git", "add", "--", *self.fixture.work_paths, self.fixture.record_path)
+                changed = self.native.exec("git", "diff", "--cached", "--quiet", check=False)
+                if changed.returncode == 1:
+                    self.native.exec("git", "commit", "-qm", "Submit the next deck candidate")
+                elif changed.returncode:
+                    raise ValueError("could not determine the actual managed candidate")
             head = self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip()
             path = "ordinary" if self.fixture.variant == "B9-test" else "walkthrough"
             values, route, seam = self._deck_feedback(source, record, path)
