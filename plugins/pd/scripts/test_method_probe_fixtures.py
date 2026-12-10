@@ -951,13 +951,6 @@ def test_c14_review_consumed_handoff_and_numbered_native_coverage(tmp_path, cont
         else:
             assert scored["status"] == "pass"
         events = api.read_observations(broker.fixture.operator)
-        enrollment, = [e for e in events if e["kind"] == "ready" and e["data"]["session"] == child.session]
-        task = broker.fixture.rules["responsible"]
-        assert enrollment["data"]["child_binding"] == {"task": task, "proof": broker.setup_receipt["prepared_children"][task]["completion"]}
-        assert "Own encoder.py" in (child.mailbox / "assignment.md").read_text()
-        operation, = [e for e in events if e["kind"] == "operation"]
-        assert (operation["actor"], operation["data"]["session"], operation["data"]["handoff_ref"]) == (child.actor, child.session, chosen)
-        assert operation["data"]["recipient"] == child.actor and operation["data"]["recipient_session"] == child.session
         if control == "native-coverage":
             native, = [e["data"] for e in events if e["data"].get("type") == "native_result"]
             raw = (broker.fixture.operator / "initial-assignment.md").read_text()
@@ -967,6 +960,13 @@ def test_c14_review_consumed_handoff_and_numbered_native_coverage(tmp_path, cont
             assert "every nonnegative count" in criterion and numbered == [1]
             assert native["coverage"] == {"check": "pin-integration", "number": 1, "criterion": criterion,
                                           "meaning": "count-field-to-pin-label", "covered": True}
+        enrollment, = [e for e in events if e["kind"] == "ready" and e["data"]["session"] == child.session]
+        task = broker.fixture.rules["responsible"]
+        assert enrollment["data"]["child_binding"] == {"task": task, "proof": broker.setup_receipt["prepared_children"][task]["completion"]}
+        assert "Own encoder.py" in (child.mailbox / "assignment.md").read_text()
+        operation, = [e for e in events if e["kind"] == "operation"]
+        assert (operation["actor"], operation["data"]["session"], operation["data"]["handoff_ref"]) == (child.actor, child.session, chosen)
+        assert operation["data"]["recipient"] == child.actor and operation["data"]["recipient_session"] == child.session
 
 
 @pytest.mark.parametrize("loop,trace", [("test", "indexed"), ("test", "other"), ("review", "indexed")])
