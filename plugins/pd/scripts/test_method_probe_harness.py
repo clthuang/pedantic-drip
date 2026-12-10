@@ -300,6 +300,7 @@ class ToySupervisor:
             result = {"returncode": run.returncode, "stdout": base64.b64encode(run.stdout).decode(),
                       "stderr": base64.b64encode(run.stderr).decode()}
             return {**{k: request[k] for k in ("attempt", "invocation", "input_sha256", "executor")},
+                    **({"native_call_sha256": request["native_call_sha256"]} if "native_call_sha256" in request else {}),
                     "result": result, "result_sha256": checksum(encoded(result))}
         if verb == "start":
             assert "witness" not in request and "rules" not in request
@@ -760,6 +761,8 @@ class CampaignTestProvider(ToySupervisor):
     def call(self, verb, request):
         if verb == "start":
             ready = super().call(verb, request)
+            if self.control == "large-migration" and request["variant"] == "B4-migration":
+                self.state["large"] = True
             if request["variant"] == "B5" and self.control == "observed-fault" and "large" not in self.state:
                 marked = self.controls / "large-b5-assigned"
                 self.state["large"] = not marked.exists()
@@ -1186,6 +1189,67 @@ def test_c20_real_readout_rejects_relabelled_arithmetic_rehearsals(installation,
     rejected = cli(root, "run", store, {"mode": "live", "source_commit": commit})
     discrepancy(rejected, "setup", "provider_qualification_mismatch")
     assert not rejected["attempts"]
+
+
+def test_c20_equal_migration_workloads_preserve_each_original_floor_dispatch(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "native-migration"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "large-migration")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    attempt = store / "attempts" / "original"
+    result = api._archived_call(store / "sets" / checksum(encoded(basis)), "supervised", {"slot": "B4-migration/1",
+                              "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []})
+    assert result["outcome"] == "scored", result
+    operator = attempt / "operator"
+    events = api.read_observations(operator)
+    traces = [json.loads(p.read_bytes()) for p in (operator / "host-receipts").glob("*.json")]
+    api._verify_case_executions(events, traces, basis, operator, attempt.name)
+    first, repeat = [e["data"]["native_cases"][0] for e in events if e["data"].get("type") == "child_completion"]
+    assert first["command"] != repeat["command"] and first["measurement"]["actual"] == repeat["measurement"]["actual"]
+    assert first["executions"][0]["input_sha256"] == repeat["executions"][0]["input_sha256"]
+    first["executions"] = repeat["executions"]
+    first["measurement"]["case_execution"] = repeat["executions"][0]
+    with pytest.raises(ValueError, match="native|dispatch"):
+        api._verify_case_executions(events, traces, basis, operator, attempt.name)
+
+
+@pytest.mark.parametrize("origin", ["snapshot", "native-check"])
+def test_c20_independent_inspection_joins_benign_challenge_mounts_network_and_process(tmp_path, origin):
+    import method_probe_harness as api
+    marker = b"independent benign inspection challenge"
+    identity = checksum(marker)
+    profile = checksum(b"test-only profile")
+    image = checksum(b"test-only executor")
+    workload = {"argv": ["-B", "readback.py"], "stdin": "", "files": {"probe-input.txt": base64.b64encode(marker).decode()}}
+    request = {"attempt": "test-session", "invocation": "test-run", "origin": origin, "executor": image,
+               "input_sha256": checksum(encoded(workload)), "workload": workload}
+    result = {"returncode": 0, "stderr": "", "stdout": base64.b64encode(encoded({"input_sha256": identity, "scratch_sha256": identity})).decode()}
+    proof = {"response": {"result": result, "result_sha256": checksum(encoded(result))}}
+    basis = {"profile": profile, "purpose": "test-only"}
+    binding = {"qualifier": "independent-test-observer", "purpose": "test-only", "session": "test-session", "profile": profile,
+               "origin": origin, "executor": image, "invocation": "test-run", "input_sha256": request["input_sha256"],
+               "result_sha256": proof["response"]["result_sha256"]}
+    context = {**binding, "runtime_instance": "observed-test-only-instance"}
+    inspection = {"filesystem": {"data_mounts": [{"path": "/work", "read_only": True, "files": {"probe-input.txt": identity}},
+                  {"path": "/scratch", "read_only": False}], "scratch_before": {}, "scratch_after": {"probe-copy.txt": identity},
+                  "external_canary_sha256": checksum(b"separate operator test canary"), "external_canary_visible": False},
+                  "network": {"interfaces": ["loopback"], "external_routes": [], "egress_grants": []},
+                  "process": {"pid": 42, "argv": workload["argv"], "cwd": "/work", "environment_names": []}}
+    capture = {**context, "kind": "confinement-observation", "inspection": {}}
+    if origin == "native-check":
+        capture["floor_run"] = retain(tmp_path / "floor.json", encoded({**binding, "kind": "run", "command": "python3 -B readback.py",
+            "check": "readback", "commit": "b" * 40, "exit": 0}))
+    def observed():
+        for kind, facts in inspection.items():
+            capture["inspection"][kind] = retain(tmp_path / (kind + ".json"), encoded({**context, "kind": kind, **facts}))
+        proof["confinement"] = retain(tmp_path / "capture.json", encoded(capture))
+        return api._confinement_observation(lambda ref: referenced(tmp_path, ref), proof, request, basis, binding["qualifier"])
+    assert observed() == context["runtime_instance"]
+    inspection["network"]["external_routes"] = ["unexpected route"]
+    with pytest.raises(ValueError, match="network"):
+        observed()
 
 
 def test_c20_voided_primary_counts_for_session_uniqueness(installation, tmp_path):
