@@ -63,14 +63,34 @@ actor’s public tools. It implements the following operations.
 | `next` | Return the next authenticated actor/session, stable request ID, public action and arguments. A null response leaves an owned attempt pending. The primary host reports `ordinary`, `timeout`, `refused` or `interrupted` on its own session. |
 | `ack` | Accept the broker’s retained response idempotently by request ID. Advance the session only after acknowledging that response. |
 | `stop` | Stop the owned session at the issued B9 boundary and durably acknowledge the exact attempt, event, sequence, actor and session. |
+| `participant` | Attest the current participant’s actor, session and prepared child task, if assigned. |
+| `execute` | Run the supplied Python workload in the independently qualified readout runtime. Return its actual exit, stdout and stderr with the original attempt, invocation, executor digest, input digest and result digest. |
 
 The independent rehearsal receipt binds the qualifier, provider, effective model,
 driver and profile digests, and observed session. Its `observations` references
 the ready, isolation, hook-admission and ordinary terminal records from that
-session. The live gate also requires a complete matching catalog qualification
+session. Its `readout` observation pins independent `snapshot` and `native-check`
+execution receipts for the profile’s `readout_executor` digest. Before real
+admission the independent qualifier must exercise the actual host and that exact
+executor, including read-only case files, fresh scratch, disabled networking and
+isolation from the ambient environment and operator state. The executor receives
+the `files`, `argv` and `stdin` of one workload. File content, stdin, stdout and
+stderr use base64. The operator retains private expectations and compares the
+returned output. Floor runs its writer in the operator process and dispatches
+each accepted check through the same restricted executor. A missing execution
+receipt keeps the gate closed. An explicitly designated `test_only` journal
+receipt carries `purpose: test-only`. Real qualification uses a distinct set
+and failure history even when all executable and model bytes match.
+
+The live gate also requires a complete matching catalog qualification
 and three fresh passes per variant. Run the same request again to reconcile a
 pending slot with its existing host. The report retains void attempts and their
 replacements.
+
+B4, B5 and B7 actors read the named examples through `public_assignment`.
+Reviewers receive the observed values, exits and case references for those
+examples. B7’s parent can use the native child ownership listed in the public
+assignment and the failed integration result to address its handoff.
 
 Each live set retains its original verified provider designation, rehearsal observations
 and full catalog qualification in its admission receipt. A qualifying failure returns

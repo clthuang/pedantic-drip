@@ -2843,6 +2843,14 @@ def _admission(journal, set_id, *, provider=None, stand_in=None):
         recorded = json.loads(_receipt_bytes(journal.folder, rows[0]["evidence"]))
         if recorded["set_id"] != set_id:
             raise ValueError("admission belongs to another set")
+        basis = json.loads((path.parent / "basis.json").read_bytes())
+        decision = recorded["provider"]["decision"]
+        authority = json.loads(decision["raw"])
+        if (digest(decision["raw"].encode()) != decision["reference"]["sha256"]
+                or authority["journal_id"] != journal.rows[0]["journal_id"]
+                or ("test-only" if authority.get("test_only") is True else "real-session") != basis["purpose"]
+                or any(authority[key] != basis[key] for key in ("provider", "model"))):
+            raise ValueError("original admission has a different designation, evidence class or journal")
         qualification = json.loads(_receipt_bytes(journal.folder, recorded["stand_in"]))
         if not any(r["type"] == "qualification" and r["set_id"] == qualification["set_id"] and
                    r["evidence"] == recorded["stand_in"] and r["seq"] < rows[0]["seq"] for r in journal.rows):
@@ -2911,6 +2919,13 @@ def _verify_other_result(folder, row):
             row["attempt_id"], row["status"], row["phase"], row["criterion"]):
         raise ValueError("retained runner disposition differs")
     operator = folder / "attempts" / row["attempt_id"] / "operator"
+    if row["criterion"] in ("proven_no_delivery", "absent_result"):
+        status = json.loads((operator / "host-status.json").read_bytes())
+        traces = [json.loads(_receipt_bytes(operator, {"path": p.relative_to(operator).as_posix(), "sha256": p.stem}))
+                  for p in (operator / "host-receipts").glob("*.json")]
+        if not any(t["verb"] == "status" and t["request"].get("attempt") == row["attempt_id"] and
+                   t["request"].get("session") in (None, status.get("session")) and t["response"] == status for t in traces):
+            raise ValueError("original host status exchange is missing")
     if row["status"] == "void" and row["criterion"] == "verified_scorer_drift":
         score_name = SCRIPT_PATH / "method_probe_score.py"
         source = folder / "sets" / row["set_id"] / "runtime" / score_name
@@ -2931,7 +2946,15 @@ def _verify_other_result(folder, row):
         status = json.loads((operator / "host-status.json").read_bytes())
         ready = events[0]["data"]
         receipt = json.loads((operator / "host-delivery.json").read_bytes())
+        drive = json.loads((operator / "drive.json").read_bytes())
+        intent = json.loads((operator / "release-intent.json").read_bytes())
+        basis = json.loads((folder / "sets" / row["set_id"] / "basis.json").read_bytes())
+        _ready_identity(ready["supervisor"], row["attempt_id"], ready["variant"], basis)
+        _receipt_bytes(operator.parent, {"path": receipt["mailbox"], "sha256": receipt["sha256"]})
         if (status != value["evidence"] or status.get("state") != "terminated"
+                or {"verb": "start", "request": drive, "response": ready["supervisor"]} not in traces
+                or intent != {"attempt": row["attempt_id"], "session": ready["session"], "actor": ready["actor"], "assignment": receipt["sha256"]}
+                or (receipt["attempt"], receipt["session"], receipt["recipient"]) != (row["attempt_id"], ready["session"], ready["actor"])
                 or (status["attempt"], status["session"]) != (row["attempt_id"], ready["session"])
                 or row.get("session", ready["session"]) != ready["session"]
                 or status.get("delivery") != {k: v for k, v in receipt.items() if k != "mailbox"}
