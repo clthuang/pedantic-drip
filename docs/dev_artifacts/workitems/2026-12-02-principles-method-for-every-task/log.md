@@ -512,3 +512,29 @@ An independent reader followed the repository guidance in an invented Git reposi
 
 ## 2026-12-10 10:14+08:00 phase implement -> verify
 The implement gate passed after independent proof at both task merges. GitHub CI also passed on the Floor merge on main at `bd5647ae899ec1c1589ddb28227e61302fc6c089`, including all 1,885 pytest cases in run 48442836310.
+
+## 2026-12-10 10:24+08:00 review Method B1 — Astra Max
+Commit: 7bb7ecb006c2c2801fdfcfb1e24b58236a33b7a1
+Verdict: changes requested (2 blockers).
+Stage: production
+- R1 blocker plugins/pd/references/workflow-method.md:100 — A managed recorded integration result needs the current basis before review and its digest in the result note.
+- R2 blocker plugins/pd/references/workflow-method.md:172 — The authorized writer creates and registers the managed freeze against the expected canonical head and tree revision.
+
+The independent audit covered every K1–K19 clause and all seven Method sections. K14 and K17 stay open. The independent reader exercised the archived pair and an invented pickup-slip task, and found zero required decisions that forced a guess in that record. Receipt: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-7bb7ecb006c2/reader-observation.md`.
+
+## 2026-12-10 10:24+08:00 note Method B2
+Commit: 7bb7ecb006c2c2801fdfcfb1e24b58236a33b7a1
+File: plugins/pd/references/workflow-method.md
+Matches: 0
+The literal search returned exit 1 with empty output. The archive contains both exact reference files, and the companion equals the canonical essay. Receipt: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-7bb7ecb006c2/package-and-b2.json`.
+
+## 2026-12-10 10:24+08:00 review-2 Method B3 — Calvin report mode
+Commit: 7bb7ecb006c2c2801fdfcfb1e24b58236a33b7a1
+Cycle: 1
+Ledger: agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-7bb7ecb006c2/calvin-cycle-1.md
+Blockers: 18
+
+The report displays all 18 blockers and 12 minor questions. Its recorded report cap withheld ten further minor observations. Review the revised prose against the Cycle 1 ledger, carrying each displayed question's disposition forward in the same three-cycle count.
+
+## 2026-12-10 10:24+08:00 note-2
+The full battery was interrupted once the independent B1 audit required changed Method bytes. The pinned shared module completed 48 passes. The interrupted battery recorded 131 pytest passes and exit 2. Run the configured full battery on the revised candidate.
