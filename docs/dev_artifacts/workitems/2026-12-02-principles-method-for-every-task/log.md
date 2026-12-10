@@ -439,3 +439,38 @@ Closes: review@2026-12-10 09:07+08:00#P1, review@2026-12-10 09:07+08:00#P2, revi
 
 ## 2026-12-10 09:09+08:00 phase create-plan -> implement
 The Plan gate passed against the approved Design blob. The two tasks run in sequence with independent proof before each merge into the work-item branch.
+
+## 2026-12-10 09:37+08:00 review Task 1 source — Astra Max
+Verdict: changes requested (4 blockers, 1 warning, 1 note). Commit: d889c14de4cc2cf0e0e0876af6354d15e53ddd92.
+Stage: production
+- R1 blocker plugins/pd/references/workflow-method.md:104 — Identify the failed boundary before reopening a child, and retain unaffected proof.
+- R2 blocker plugins/pd/references/workflow-method.md:147 — Carry the review-loop count across changed blockers.
+- R3 blocker plugins/pd/references/workflow-method.md:155 — Confirm a current registered freeze before a managed failed-check assessment.
+- R4 blocker plugins/pd/scripts/test_workflow_principles.py:180 — Enforce each advertised link's destination and use links visible to a reader.
+- N1 warning plugins/pd/references/workflow-method.md:99 — Apply integration reviewer independence across the checked subtree.
+- N2 note plugins/pd/scripts/test_workflow_principles.py:269 — Check that present invalid UTF-8 fails the Method search.
+
+## 2026-12-10 09:37+08:00 review-2 Task 1 source scoped — Astra Max
+Verdict: changes requested (R1 and R4 remain open, R5 new). Commit: 22fc885d031a06db45b02567154233110f347f95.
+Stage: production
+Closes: review@2026-12-10 09:37+08:00#R2, review@2026-12-10 09:37+08:00#R3
+- R5 blocker plugins/pd/references/workflow-method.md:101 — Keep the verdict independent when an owner who executed part of the work records the result.
+
+N1 and N2 are addressed. R1 still needs the case of a faulty shared contract that both children implemented as agreed. R4 still needs to exclude links shown only in inline code.
+
+## 2026-12-10 09:37+08:00 review-3 Task 1 source scoped — Astra Max
+Verdict: approved (all prior findings resolved and no new issues in the revision). Commit: 2be22979a433820a39a138b850a6db8b00efd498.
+Stage: production
+Closes: review@2026-12-10 09:37+08:00#R1, review@2026-12-10 09:37+08:00#R4, review-2@2026-12-10 09:37+08:00#R5
+
+The guide names the shared contract's owner, preserves unaffected proof, and keeps the recorded verdict independent. The package proof rejects swapped, fenced and inline-only links. The guide retains the registered freeze precondition and the original review-loop count.
+
+## 2026-12-10 09:37+08:00 run implement-tasks — Task 1
+Codex implementer and independent merger used one checkout in sequence.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Budget: workitem_token_budget=50000000
+- task 1: merged, proof pass, cycles 2, branch pd/2026-12-02-principles-method-for-every-task/task-1
+  case_map: C1=test_method_package_c1_links_and_companion_bytes, C2=test_method_package_c2_names_each_fault_in_a_copy + test_method_package_c2_rejects_swapped_advertised_readme_links + test_method_package_c2_rejects_fenced_links_as_visible_evidence + test_method_package_c2_rejects_inline_code_as_visible_link_evidence, C3=test_method_reference_c3_shipped_guide_has_zero_matches + test_method_reference_c3_reports_exact_matching_lines_and_missing_file + test_method_reference_c3_rejects_a_present_invalid_utf8_method; greens: the original synthetic scan and read control, five earlier controls at the first review red, seven controls at the final red; skipped: none
+  runs: `0e8c297a` to `d889c14d` had three intended failures and one control to four passes. `f4d968f8` to `22fc885d` had two intended failures and five controls to seven passes. `8be38d59` to `2be22979` had one intended failure and seven controls to eight passes. Each pair held its test assertions and IDs. Merge `94040943` repeated all eight with zero errors, skips or missing cases. The full module passed 15 cases at the approved tip. A marketplace archive at that tip contained the two exact references, three usable links, an essay copy equal to the canonical bytes, and zero B2 matches. Final receipts are under `agent_sandbox/junit/` with prefix `method-package-merge-inline-`.
+Agents: 2 (one executor and one independent merger)
+Tokens: unknown (no native workflow journal)

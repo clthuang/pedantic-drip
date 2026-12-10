@@ -16,7 +16,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 run in flight: implement-tasks session codex-2026-12-10-method
 
-Land the portable Method pair and package checks first, then rehearse the B4 reopening procedure and evidence comparison. The Codex implementer and independent merger share this checkout in sequence.
+Task 1 landed locally at `94040943` with the portable references and package checks. Task 2 records the B4 reopening procedure and proves the rejection of stale evidence.
 
 ## Links
 
