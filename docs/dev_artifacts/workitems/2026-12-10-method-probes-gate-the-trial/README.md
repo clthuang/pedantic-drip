@@ -14,7 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-Design the harness and its evidence boundaries from the signed Criteria, including the stand-in and live run paths.
+Review the harness, observation and scoring contracts before planning the implementation tasks.
 
 ## Links
 

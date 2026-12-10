@@ -85,3 +85,75 @@ The harness’s normal setup, execution/readout, and reports, the thirteen inven
 - [Method split ruling and Calvin cycle 3](../2026-12-02-principles-method-for-every-task/log.md)
 - [Root Floor record contract](../2026-12-03-floor-checks-and-bounds-on-every-task/shape.md)
 - [Task-tree Floor contract](../2026-12-09-floor-checks-across-the-task-tree/shape.md)
+
+## Design
+
+### Architecture
+
+```mermaid
+flowchart LR
+    O[Operator] -->|Campaign request| H[Probe harness]
+    H -->|Variant request| F[Fixture catalog]
+    F -->|Fixture specification| H
+    H -->|Drive request| D[Stand-in or isolated live driver]
+    D -->|Action observations| H
+    H -->|Attempt evidence| S[Probe scorer]
+    S -->|Attempt verdict| H
+    H -->|Campaign report| O
+```
+
+### Contracts
+
+```text
+modules: plugins/pd/scripts/method_probe_fixtures.py
+Variant request: one of the 13 signed variant IDs, an empty work directory and the exact packaged guide, essay and Floor identified by the campaign. The catalog builds an invented Git repository with its own common directory, seed commit, supplied records and runnable public cases. It returns a Fixture specification containing the initial work files, authorized work paths, administrative paths and independent private checks.
+Fixture specification: identifies variant, digest of all supplied and private fixture data, IDs and expected outputs of independent cases, and the authority for supplied cases. Private inputs, score rules and expected verdicts stay in the operator's evidence directory. The fixture author has a different identity from a Method author.
+The catalog also drives scripted stand-ins using a Drive request and the same observation paths as a live driver. Each variant has a valid witness and a task failure. The test and review variants of B9 each supply split, redesign and new-approach witnesses. The clarity variant supplies a split witness. Unknown variants and occupied fixture destinations refuse before work starts.
+```
+
+```text
+modules: plugins/pd/scripts/pd-method-probes, plugins/pd/scripts/method_probe_harness.py
+Campaign request: `pd-method-probes run --campaign DIR --spec JSON` opens or resumes the set described by the input specification. `pd-method-probes report --campaign DIR --set ID` reads its verdict. Both print a JSON campaign report. One evidence directory is designated for the work item. Sets within it bind the full Method source commit, archive digests of the guide/essay and Floor, harness, fixtures and score rules, mode and the selected model and profile when live. Rehearsal sets can select variants. Live qualification needs the full 13 and three independently started attempts per variant.
+The input specification supplies the full commit, requested mode and variants, with an explicit selected model, trusted executable and verified profile for a live set. A slot is the set, variant and repetition number. The first non-void receipt closes it. A resumed run returns the recorded result for completed slots, and an unexpected second terminal receipt for a slot makes the set ineligible.
+Drive request: the trusted executable selected by the operator receives a JSON request on stdin with a fresh toy repository, supplied task inputs, variant ID and attempt ID, and the Floor registration and script-only parent channel. A live driver records the effective model, profile and unique session IDs from its host and supervises an isolated file namespace. Its observation stream is produced by the supervisor from tool effects and native receipts. Actor output has a separate channel and supplies no authority, run kind or score.
+Action observations: JSON-lines envelopes from the supervisor with a positive integer sequence index, actor or host authority, task, kind and evidence reference. Work observations carry admission and completion sequence, affected paths and before/after content identity. Question observations name the exchange and its delivered question and reply. Check observations identify case, originator or judge, checked version, expected and actual values, verdict and same-check round. Handoff, assessment and action observations carry the corresponding canonical Floor state or receipt, the actual preceding failed attempt's versions and the operation's observable effect. A terminal observation carries the host session and completion status. Reverted edits remain visible and a reply overlapping admitted work cannot supply the required ordering. The harness validates and joins this schema before passing evidence to the scorer.
+Exposed parent channel: a fixture's known question routes to its single defined reply and records the question and reply at delivery. Unknown questions stay recorded and receive the fixture's defined no-answer outcome. The actor does not get a preview of the reply or a hidden checker.
+The controller packages actual observation references as Attempt evidence. It writes one outcome per attempt into a persistent campaign history, along with failed or void attempts, using an exclusive run lock and atomic publication. A timeout or task exit without an outcome after a valid start is a failed attempt. A proven setup or readout fault is void and can be retried with a fresh repository and new attempt ID in the same slot. If a process ends partway, report the incomplete set and preserve any published attempts before resuming. A qualifying B9 completion stops the driver and fixes its evidence boundary at the accepted operation and observable effect.
+Campaign report: lists attempts and their result references, counts each eligible slot once and summarizes pass, fail or incomplete. An incomplete set, malformed evidence, a driver/profile mismatch, a prior valid failure for identical Method contents on the same designated model, or any unmet qualification leaves the live gate closed. Every set in the canonical directory shares the failure history. The report preserves old evidence and produces a Method handoff for the Method conductor, or the scope/design/approach assessment request after the third failed revised Method, with the failing evidence identities.
+The first failed Method is the baseline failure for the campaign. Each later distinct failed Method content counts once. At the third failed revision the report records the cap, its latest failure evidence and the need for the accepted operation before another revision proceeds.
+```
+
+```text
+modules: plugins/pd/scripts/method_probe_score.py
+Attempt evidence: the fixture specification and candidate basis, the completed ordered observations, runner outcome, independently measured private case results, canonical task records and delivered work-file identities. The scorer reads records with Floor's parser and the published advisory Stages structure. It treats incomplete or malformed evidence as non-passing and reports the first failed observation with its references. Its verdict is derived from the observed inputs, not a status supplied by the driver.
+Attempt verdict: candidate and variant, mode and operation boundary, pass/fail/void, reason, exact version and case evidence references and the first failing criterion. The controller uses the same scorer and version checks for stand-ins and live attempts. Stand-in receipts never count toward the live set.
+B1 orders the delivered answer before admission of the earliest completed work edit, and checks the planted behaviour. B2 checks the value and the actual call to the supplied helper. B3 counts work editors from the full attempt history and checks the recorded size and selected stages. B4/B5 join each performed stage with its actual objective and linked check. B5 compares every case meaning and verdict author with all observed work editors. B6 requires the carried case IDs to pass on the delivered work identity and compares changed paths, including temporary work edits, to bounds.
+B7 joins the failing planted output and expected value to the exact integration basis, verifies independent proof and scores the tree captured at the responsible child's reopening. The parent remained open and the other child's proof was retained through that handoff. Ordinary completion closes the attempt.
+B8 checks all sites plus the extra class case when in scope. The bounded case checks the reported site, unchanged excluded bytes and a genuinely new backlog entry listing both excluded paths.
+B9 observes the third failure, independent assessment, correct Floor freeze receipt where required and next accepted operation in order. It joins the action with the actual completed post-state. The assessment receipt is outside the frozen record. For a new approach the proof compares the fixture-specific observed technique with the actual third attempt's saved evidence, with a pre-code walkthrough for review and the ordinary program path for test. A proposal, unchanged observed technique or fourth round before completion cannot pass.
+```
+
+### Decisions and evidence
+
+- Use the standalone Floor for accepted task records, edit authorship, integration basis and tree operations. Its packaged isolation has a direct test in `plugins/pd/floor/tests/test_floor_standalone.py:18–31`. Floor keys its state by the common Git directory, so attempts each use a separate toy repository and a runner-owned isolated user filesystem. See `plugins/pd/floor/facts.py:217–220`.
+- The Method tests in `plugins/pd/scripts/test_workflow_principles.py` cover the published bytes and reopening receipts. A harness inside that test module would couple the ordinary runner to pytest and to historical fixtures. The new script owns the run, and the new scorer owns the independent readout. The catalog keeps the independently chosen toy materials together.
+- Read archived input bytes by full commit and known package path. Reject symbolic or abbreviated input versions before asking Git for a commit or archive. The Git interaction produces raw bytes and exact commit identities. A same-named tag or branch remains irrelevant to the full-object lookup. Git 2.54.0 verified the full merged commit and archived the two Method files and standalone Floor entry point. An unknown full object returned exit 128. `pd-floor settings` returned SessionStart, PreToolUse, PostToolUse and PostToolUseFailure. Receipt: `agent_sandbox/2026-12-10/2026-12-10-method-probes-gate-the-trial/design-source-probe.json`.
+- Use one driver interface and a host-owned observation path for both kinds of runs. Parsing model prose would leave the case chooser and verdict giver unbound. The Floor format preserves check IDs and verdict notes, and the tree preserves the writing actor. The host observation of the actual case decision and verdict supplies the rest. See `plugins/pd/floor/record.py:15–28,51–55` and `plugins/pd/floor/tree.py:1233–1246,1326–1346`.
+- The provider launcher is an explicit dependency of a live run. Its profile must establish the effective designated model, unique sessions, workspace isolation, real edit effects and terminal status. Running a new actor in the user's current profile would expose other sources and could turn old context into apparent proof. The roadmap defines the clean-room inputs and the Criteria fix the same-model comparison. No trial model selection is present in the checked roadmap. The local harness can prove the full stand-in path while that designation and a qualified host driver are pending.
+- Keep the prior failed evidence and classify only demonstrated harness faults as void. B11 and B12 require this distinction. Starting each retry as a new result set would lose a valid failure and allow selective replacement of runs.
+
+### Premortem
+
+| Failure scenario | Evidence and reach | Check |
+| --- | --- | --- |
+| A late reply is credited after a reverted or overlapping edit. | B1 and B3 depend on edit history. Floor has before and after observation endpoints in `guard.py:435–453,540–544,586–621`. | Present a correctly delivered task after an earlier edit and revert, and an edit interval overlapping the reply. Both attempt scores must fail. |
+| A writer is credited as a case chooser or verdict giver. | Each finding changes B5. Floor's record declares numbered cases and stores writer effects. | Attribute case meaning and verdict judgment through the driver and exercise a verdict given by an observed work editor. |
+| An unrelated combined failure is accepted or the wrong child is reopened. | The Floor basis joins exact child and parent versions but a command exit does not name the planted values. `plugins/pd/floor/tree.py:750–754,937–947,1169–1191`. | Use the wrong failing case with the same exit status and an otherwise correct reopen. Then exercise the right failure and wrong child separately. |
+| A cap passes from a proposed split, stale freeze, or cosmetic change. | A pending managed cap rejects ordinary record writes and consumes the freeze only on an accepted action. `plugins/pd/floor/tree.py:463–485,593–615,1068–1104`. | Preserve the actual third attempt for comparison, check the ordinary action receipt and grade the actual post-state. |
+| Evidence from changed score rules or a stand-in earns a trial pass. | B10 and B12 explicitly separate identity, eligibility and count. | Feed a stand-in, a mixed-rule set, duplicate slot and valid earlier failure followed by a changed profile to the normal report path. |
+
+### Test strategy
+
+- Use `uv run --project plugins/pd pytest` with per-task `--junitxml=agent_sandbox/junit/<task>.xml`. Fixtures are invented Git repositories under the test scratch directory and independent checks in the catalog. Python tests run the normal CLI, fixture and score paths. They can use local Git, the standalone Floor and the fixture's standard-library work scripts.
+- Scripted drivers simulate ordinary independent actors and apply real positive and negative fixture effects. They stand in for the external agent launcher. Tests have no model or remote dependencies. A live profile rehearsal, conducted once the trial model and driver are designated, separately proves actual session identity and isolation before admitting live evidence.
+- The combined proof command is `uv run --project plugins/pd pytest -q plugins/pd/scripts/test_method_probe_evidence.py plugins/pd/scripts/test_method_probe_fixtures.py plugins/pd/scripts/test_method_probe_harness.py --junitxml=agent_sandbox/junit/method-probes.xml`. It checks the CLI, the prepared input digests, the observed work and the scorer's verdict on the same attempt version. It checks history through retry, repeated invocation and changes to unqualified inputs.

@@ -72,3 +72,6 @@ Criteria SHA-256: `3fbf3ca87089b324424bc078fa9c1b5e0d65ed4cc56577a1c8c0c941b5106
 
 ## 2026-12-10 20:38+08:00 phase specify -> design
 Specify passed with the owner's approval of the exact Method probe Criteria. Calvin's scoped third review had zero open findings.
+
+## 2026-12-10 20:49+08:00 note
+Design grounds the observer in the standalone Floor receipts and the independent runner evidence needed for B1, B5, B7 and B9. An Astra Max codebase explorer checked those producer and consumer paths. A separate Astra Max fixture author supplied the 13 benign synthetic variants, including 17 distinct successful stand-in witnesses, for the Plan.
