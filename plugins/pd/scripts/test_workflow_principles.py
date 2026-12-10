@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from pd_common import blank_fences, parse_log, sections, split_frontmatter
+from pd_common import ISSUE_RE, blank_fences, parse_log, sections, split_frontmatter
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -366,6 +366,8 @@ METHOD_ITEM = Path("docs/dev_artifacts/workitems") / METHOD_ITEM_ID
 METHOD_BRANCH = f"workitem/{METHOD_ITEM_ID}"
 METHOD_SOURCE = Path("plugins/pd") / METHOD
 METHOD_INVALIDATION = "prior Method B1, B2 and B3 evidence"
+METHOD_COMMIT = re.compile(r"[0-9a-f]{40}")
+METHOD_CALVIN_LIMIT = 3
 METHOD_QA = f"test -s {METHOD_SOURCE}"
 INVENTED_METHOD_BASIS = "Follow principle 13 and use the advisory implementation stage.\n"
 REOPEN_DEPENDENCIES = {
@@ -500,10 +502,132 @@ def test_method_reopen_c4_dependency_change_joins_canonical_branch(pd_repo, depe
     assert not [requirement for requirement in expected if requirement not in " ".join(guidance.split())], guidance
 
 
+def _method_field(entry, key):
+    if entry is None:
+        return None
+    prefix = f"{key}: "
+    values = [line.removeprefix(prefix).strip() for line in entry["body"] if line.startswith(prefix)]
+    if len(values) != 1:
+        return None
+    return values[0] or None
+
+
+def _method_git_read(repository, *arguments):
+    result = subprocess.run(
+        ["git", "--no-optional-locks", "--no-replace-objects", *arguments], cwd=repository, capture_output=True,
+    )
+    return result.stdout if result.returncode == 0 and not result.stderr else None
+
+
+def _method_reopened_from(repository, candidate, log_text, entry, prior_scope):
+    closed = _method_field(entry, "Method B4")
+    if (repository is None or not closed or not METHOD_COMMIT.fullmatch(closed) or closed == candidate
+            or not _method_field(entry, "Reason") or _method_field(entry, "Invalidates") != METHOD_INVALIDATION):
+        return None
+    if _method_git_read(repository, "merge-base", "--is-ancestor", closed, candidate) is None:
+        return None
+
+    readme = _method_git_read(repository, "show", f"{closed}:{METHOD_ITEM / 'README.md'}")
+    closed_log = _method_git_read(repository, "show", f"{closed}:{METHOD_ITEM / 'log.md'}")
+    candidate_log = _method_git_read(repository, "show", f"{candidate}:{METHOD_ITEM / 'log.md'}")
+    prefix = ("\n".join(log_text.split("\n")[:entry["line"] - 1]) + "\n").encode("utf-8")
+    if (not readme or not closed_log or not candidate_log or len(closed_log.splitlines()) < prior_scope
+            or not prefix.startswith(closed_log) or not candidate_log.startswith(prefix)):
+        return None
+    try:
+        fields, _, _ = split_frontmatter(readme.decode("utf-8"))
+        stored = next((e for e in parse_log(candidate_log.decode("utf-8")) if e["line"] == entry["line"]), None)
+    except ValueError:
+        return None
+    if not fields or (fields.get("status"), fields.get("phase")) != ("done", "finish"):
+        return None
+    if stored is None or stored["heading"] != entry["heading"]:
+        return None
+    return closed if "\n".join(stored["body"]).rstrip() == "\n".join(entry["body"]).rstrip() else None
+
+
+def _method_has_blocker(entry):
+    return any(issue and issue["sev"] == "blocker" for issue in map(ISSUE_RE.match, entry["body"]))
+
+
+def _method_proof_problem(proof, entry, commit, candidate, scope):
+    if entry is None:
+        return {"B1": "B1 has no independent review", "B2": "B2 has no recorded scan",
+                "B3": "B3 has no Calvin report"}[proof]
+    if not commit or not METHOD_COMMIT.fullmatch(commit):
+        return f"{proof} needs one full Commit field"
+    if commit != candidate:
+        return f"{proof} names {commit}, expected {candidate}"
+    if entry["line"] <= scope:
+        return f"{proof} predates the recorded Method reopening"
+    if proof == "B1" and (_method_field(entry, "Verdict") != "approved" or _method_has_blocker(entry)):
+        return "B1 needs an approved independent review"
+    if proof == "B2" and (_method_field(entry, "File") != str(METHOD_SOURCE) or _method_field(entry, "Matches") != "0"):
+        return f"B2 needs a zero-match scan of {METHOD_SOURCE}"
+    if proof == "B3":
+        if _method_field(entry, "Blockers") != "0" or _method_has_blocker(entry):
+            return "B3 latest Calvin report has blockers"
+        if not _method_field(entry, "Ledger"):
+            return "B3 latest Calvin report needs a ledger pointer"
+    return None
+
+
 def compare_method_evidence(log_text, candidate, *, repository=None):
-    # Baseline for the first proof. The ordinary gate imposes no Method evidence decision.
-    return {"candidate": candidate, "ok": True, "problems": [], "commits": {},
-            "calvin_cycles": 0, "reopened_from": None, "cap": None}
+    """Compare the Method log's evidence and report the current Calvin count without writes."""
+    entries = parse_log(log_text)
+    valid_candidate = METHOD_COMMIT.fullmatch(candidate)
+    problems = [] if valid_candidate else ["candidate needs a full commit ID"]
+    scope, reopened_from = 0, None
+    receipts = {"B1": [], "B2": [], "B3": []}
+    for entry in entries:
+        kind, title = entry["kind"], entry["rest"]
+        if kind == "phase" and title == "finish -> verify (back)" and any(
+            line.startswith("Method B4:") for line in entry["body"]
+        ):
+            closed = valid_candidate and _method_reopened_from(repository, candidate, log_text, entry, scope)
+            if closed:
+                scope, reopened_from = entry["line"], closed
+            else:
+                problems.append(f"B4 {entry['ref']} does not record a confirmed reopening from a done ancestor")
+        elif kind == "note" and title == "Method B2":
+            receipts["B2"].append(entry)
+        elif kind == "review":
+            for proof in ("B1", "B3"):
+                prefix = f"Method {proof} — "
+                if title.startswith(prefix) and title.removeprefix(prefix).strip():
+                    receipts[proof].append(entry)
+
+    commits = {}
+    for proof, reports in receipts.items():
+        latest = reports[-1] if reports else None
+        commits[proof] = _method_field(latest, "Commit")
+        problem = _method_proof_problem(proof, latest, commits[proof], candidate, scope)
+        if problem:
+            problems.append(problem)
+
+    calvin = [entry for entry in receipts["B3"] if entry["line"] > scope]
+    if len(calvin) > METHOD_CALVIN_LIMIT:
+        problems.append("B3 Calvin count exceeds three reports")
+    elif any(_method_field(entry, "Cycle") != str(cycle) for cycle, entry in enumerate(calvin, 1)):
+        problems.append("B3 Calvin report numbers must follow the current scope's count")
+
+    cap = None
+    cap_entry = next((entry for entry in entries if entry["kind"] == "capped"
+                      and entry["rest"] == "Method B3" and entry["line"] > scope), None)
+    if cap_entry:
+        spent = sum(entry["line"] < cap_entry["line"] for entry in calvin)
+        assessor = _method_field(cap_entry, "Assessor")
+        outcome = _method_field(cap_entry, "Outcome")
+        if spent == METHOD_CALVIN_LIMIT and _method_field(cap_entry, "Cycles") == str(spent) and assessor and outcome:
+            cap = {"ref": cap_entry["ref"], "cycles": spent, "assessor": assessor, "outcome": outcome}
+            problems.append(f"B3 capped after {spent} reports at {cap_entry['ref']}")
+        else:
+            problems.append("B3 cap needs three counted reports, an independent assessor and an outcome")
+    elif len(calvin) >= METHOD_CALVIN_LIMIT and any(problem.startswith("B3 ") for problem in problems):
+        problems.append("B3 Calvin count is spent; record the independent assessment")
+
+    return {"candidate": candidate, "ok": not problems, "problems": problems, "commits": commits,
+            "calvin_cycles": len(calvin), "reopened_from": reopened_from, "cap": cap}
 
 
 @pytest.mark.parametrize("dependency", ("method", "floor-value"))
