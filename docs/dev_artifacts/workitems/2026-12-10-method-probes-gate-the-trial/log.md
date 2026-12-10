@@ -75,3 +75,30 @@ Specify passed with the owner's approval of the exact Method probe Criteria. Cal
 
 ## 2026-12-10 20:49+08:00 note
 Design grounds the observer in the standalone Floor receipts and the independent runner evidence needed for B1, B5, B7 and B9. An Astra Max codebase explorer checked those producer and consumer paths. A separate Astra Max fixture author supplied the 13 benign synthetic variants, including 17 distinct successful stand-in witnesses, for the Plan.
+
+## 2026-12-10 21:04+08:00 review Method probe Design cycle 1 — Astra Max
+Commit: 38270daa1079b236e2e7829e13a1306e9def671c
+Stage: production
+Verdict: changes requested (12 blockers, one warning).
+- D1 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:111 — A variant ID cannot select each B9 operation witness, and the live gate lacks a matching qualification receipt.
+- D2 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:121 — An interrupted valid start can disappear before terminal publication and permit replacement.
+- D3 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:116 — Caller-supplied directory and model can select a fresh history and evade a binding failure.
+- D4 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:123 — The cap request has no accepted operation or blocking disposition to enforce before a further revision.
+- D5 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:118 — Live admission has no qualification receipt binding the driver executable and profile to the actual designated model and clean session.
+- D6 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:119 — Positive sequence numbers and Bash endpoint snapshots cannot establish complete observation of reverted work.
+- D7 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:141 — A writer can transcribe an executor’s verdict and receive false independence credit.
+- D8 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:130 — B3 through B6 omit required task, sizing, stage and check distinctions.
+- D9 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:131 — The B7 score can credit a reopen caused by an edit even when the responsible child received no reason.
+- D10 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:133 — B9 needs the matching native request, substantive effect and an incremental stopping point.
+- D11 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:109 — Printing settings can leave Floor inactive and preparation can leave B7 proofs stale.
+- D12 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:122 — The CLI lacks a set ID and phase contract, and the diagram omits parent and private-check producers.
+- D13 warning docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:140 — The archive probe covers one Floor file and misses an existing noncommit object.
+
+## 2026-12-10 21:04+08:00 review-2 Method probe Design cycle 1 author response
+Closes: review@2026-12-10 21:04+08:00#D1, review@2026-12-10 21:04+08:00#D2, review@2026-12-10 21:04+08:00#D3, review@2026-12-10 21:04+08:00#D4, review@2026-12-10 21:04+08:00#D5, review@2026-12-10 21:04+08:00#D6, review@2026-12-10 21:04+08:00#D7, review@2026-12-10 21:04+08:00#D8, review@2026-12-10 21:04+08:00#D9, review@2026-12-10 21:04+08:00#D10, review@2026-12-10 21:04+08:00#D11, review@2026-12-10 21:04+08:00#D12, review@2026-12-10 21:04+08:00#D13
+
+- D1, D5, D11 and D12: Pin the full witness matrix and matching receipts, real qualification, normal Floor enrollment and current child proofs, and both caller and evidence-producer contracts. Verified the native setup and readout sources in `plugins/pd/floor/pd-floor:165–171,194–238`, `facts.py:79–93` and `tree.py:223–249,764–806`.
+- D2, D3 and D4: Publish a reservation and observed start before work, join reports to the designated journal and enforce the recorded cap disposition before a further candidate.
+- D6 and D7: Require complete broker-mediated effects and independently attributed case and verdict events. Confirmed that the native Bash snapshot and result writer alone lack these facts in `plugins/pd/floor/guard.py:540–545,596–603` and `tree.py:1233–1246`.
+- D8, D9 and D10: Carry every signed scoring predicate into the scorer; bind the B7 reopen to the parent’s delivered reason; join B9’s native effect and freeze to the first completed action. Confirmed edit-triggered reopening and operation publication in `plugins/pd/floor/tree.py:343–355,416–485,515–524,1326–1343`.
+- D13: The archive probe verified all 34 Floor files, rejected the existing full tree object and independently checked equal content across unequal tar metadata. The 11,512 approved Requirements bytes still match the signed SHA-256. The design gate passed on the new text.
