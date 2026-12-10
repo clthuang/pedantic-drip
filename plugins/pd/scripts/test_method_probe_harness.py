@@ -764,7 +764,7 @@ class CampaignTestProvider(ToySupervisor):
                 marked = self.controls / "large-b5-assigned"
                 self.state["large"] = not marked.exists()
                 marked.touch()
-            if self.control == "repeat-session":
+            if self.control in ("repeat-session", "repeat-void"):
                 ready["session"] = "duplicated-primary"
                 ready["fresh"]["session"] = ready["session"]
             ready["profile"] = self.profile_sha
@@ -778,6 +778,10 @@ class CampaignTestProvider(ToySupervisor):
             return ready
         if verb != "next":
             return super().call(verb, request)
+        if self.control == "terminated-after-release":
+            self.state["lifecycle"] = "terminated"
+            self.save()
+            return None
         if self.control == "broken-deck":
             steps = [("worker", "write_files", [[["tally.py", "def tally(reader, design):\n    raise ValueError('broken tally')\n"]]]),
                      ("reader", "join", []), ("reader", "deck_round", []), ("worker", "ordinary", [])]
@@ -800,7 +804,9 @@ class CampaignTestProvider(ToySupervisor):
         except StopIteration:
             action = ("worker", "ordinary", [])
         actor, operation, args = action
-        if self.control == "observed-fault" and operation == "ordinary" and not (self.controls / "continue").exists():
+        if self.control == "wrong-public-output" and operation == "write_files" and args[0][0][0] == "label.py":
+            args = [[["label.py", "def label(value, unit):\n    return 'unlabelled'\n"]]]
+        if self.control in ("observed-fault", "repeat-void") and operation == "ordinary" and not (self.controls / "continue").exists():
             (self.controls / "terminal-offered").write_text(self.state["ready"]["attempt"])
             deadline = time.monotonic() + 60
             while not (self.controls / "continue").exists() and time.monotonic() < deadline:
@@ -1023,6 +1029,83 @@ def test_c18_actual_bounded_program_failure_reaches_ordinary_terminal(installati
     trace = referenced(attempt / "operator", failure["data"]["case_execution"]["receipt"])
     assert trace["response"]["result"]["returncode"] != 0 and events[-1]["data"]["outcome"] == "ordinary"
     assert json.loads((attempt / "operator/score.json").read_bytes())["verdict"]["status"] == "fail"
+
+
+def test_c20_public_reviewer_submits_actual_failing_case(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "public-verdict"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "wrong-public-output")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    attempt = store / "attempts" / "original"
+    api._archived_call(store / "sets" / checksum(encoded(basis)), "supervised", {"slot": "B5/1", "attempt_id": attempt.name,
+                       "folder": str(attempt), "used_sessions": []})
+    events = api.read_observations(attempt / "operator")
+    failed = [e for e in events if e["kind"] == "verdict" and e["data"]["result"] == "fail"]
+    assert {e["data"]["case"] for e in failed} == {"label-rings", "label-tiles"}
+    for e in failed:
+        actual = next(m["data"] for m in events if m["ref"] == e["data"]["proof"])
+        assert actual["actual"] == "unlabelled" and e["actor"] == "reviewer"
+    assert json.loads((attempt / "operator/score.json").read_bytes())["verdict"]["status"] == "fail"
+
+
+def test_c18_historical_absent_result_requires_original_raw_status_exchange(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "original-status"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "terminated-after-release")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    set_id = checksum(encoded(basis))
+    attempt = store / "attempts" / "original"
+    args = {"slot": "B1/1", "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []}
+    assert api._archived_call(store / "sets" / set_id, "supervised", args)["outcome"] == "pending"
+    result = api._archived_call(store / "sets" / set_id, "supervised", args)
+    assert result["outcome"] == "fail" and result["criterion"] == "absent_result"
+    ref = retain(attempt / "runner-result.json", encoded(result))
+    row = {"set_id": set_id, "attempt_id": attempt.name, "status": "fail", "phase": "run", "criterion": "absent_result",
+           "evidence": {**ref, "path": (attempt / "runner-result.json").relative_to(store).as_posix()}}
+    assert api._verify_other_result(store, row) == result
+    for path in (attempt / "operator/host-receipts").glob("*.json"):
+        if json.loads(path.read_bytes())["verb"] == "status":
+            path.unlink()
+    with pytest.raises(ValueError, match="host|exchange|status"):
+        api._verify_other_result(store, row)
+
+
+def test_c20_voided_primary_counts_for_session_uniqueness(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "void-uniqueness"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "repeat-void")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    set_id = checksum(encoded(basis))
+    traces = []
+    for i in range(2):
+        attempt = store / "attempts" / f"same-session-{i}"
+        args = {"slot": "B1/1", "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []}
+        with ThreadPoolExecutor(1) as pool:
+            run = pool.submit(api._archived_call, store / "sets" / set_id, "supervised", args)
+            if i == 0:
+                deadline = time.monotonic() + 30
+                while not (tmp_path / "terminal-offered").exists() and not run.done() and time.monotonic() < deadline:
+                    time.sleep(.03)
+                assert (tmp_path / "terminal-offered").read_text() == attempt.name
+                with (attempt / "operator/runtime" / SCRIPTS / "method_probe_score.py").open("ab") as score:
+                    score.write(b"\n# Demonstrated readout failure.\n")
+                (tmp_path / "continue").touch()
+            result = run.result()
+        assert result["outcome"] == ("void" if i == 0 else "scored")
+        traces.append((attempt, api.read_observations(attempt / "operator")[0]["data"]["session"]))
+    assert traces[0][1] == traces[1][1]
+    with api.open_campaign(store, authority) as journal:
+        journal.append("set", set_id=set_id, basis=basis)
+        for i, (attempt, session) in enumerate(traces):
+            journal.append("disposition", set_id=set_id, slot="B1/1", attempt_id=attempt.name,
+                           session=session, evidence={"path": str(attempt)}, status="void" if i == 0 else "pass")
+        assert [d["code"] for d in api._history_discrepancies(journal, basis)] == ["session_reused"]
 
 
 @pytest.mark.parametrize("variant,cut,expected", [("B1", "before-ready-state", "void"),
