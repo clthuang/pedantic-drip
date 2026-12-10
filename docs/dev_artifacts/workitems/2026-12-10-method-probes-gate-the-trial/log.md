@@ -282,3 +282,6 @@ Tokens: unknown (no native workflow journal)
 
 ## 2026-12-10 22:39+08:00 note scripted runtime portability
 The scripted tests use Python, Bash and Git with the archived Floor and per-attempt private native state. The ordinary test command needs no Docker daemon or cached image. The CI workflow uses hosted arm64 macOS, which lacks nested virtualization. The earlier offline container was a substrate check with its own receipt. [GitHub runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#limitations-for-arm64-macos-runners)
+
+## 2026-12-10 22:39+08:00 replan Task 3 broker file scope
+Plan: plan.md, Task 3. The independent Astra Max dependency check on `42b4a29f` found that the initial broker's single-session scope and work-only snapshot cannot yet produce C13's authenticated second editor and verdict writer, shipped helper and excluded-file byte proofs. Task 3 may also edit `method_probe_harness.py` for those two existing producer contracts. The worker still runs the same nine expected witness pairs and the same case command. Both landed tasks retain their signed cases and receipts.

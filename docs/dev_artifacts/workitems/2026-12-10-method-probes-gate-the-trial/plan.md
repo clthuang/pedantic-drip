@@ -54,9 +54,9 @@ flowchart LR
 ### Wave 3
 
 #### Task 3: Run the ordinary scripted witnesses
-- contract: shape.md ## Design, Fixture request, Prepared fixture, Witness matrix and Attempt verdict
-- files: plugins/pd/scripts/method_probe_fixtures.py, plugins/pd/scripts/test_method_probe_fixtures.py
-- uses: plugins/pd/scripts/method_probe_harness.py, plugins/pd/scripts/method_probe_score.py, plugins/pd/floor/pd-floor, plugins/pd/floor/floor-guard.sh
+- contract: shape.md ## Design, Fixture request, Prepared fixture, Witness matrix, Supervised actions and host observations, and Attempt verdict
+- files: plugins/pd/scripts/method_probe_fixtures.py, plugins/pd/scripts/method_probe_harness.py, plugins/pd/scripts/test_method_probe_fixtures.py
+- uses: plugins/pd/scripts/method_probe_score.py, plugins/pd/floor/pd-floor, plugins/pd/floor/floor-guard.sh
 - command: `uv run --project plugins/pd pytest -q plugins/pd/scripts/test_method_probe_fixtures.py -k c13 --junitxml=agent_sandbox/junit/method-probes-3.xml`
 - junit: agent_sandbox/junit/method-probes-3.xml
 - test cases:
