@@ -261,7 +261,7 @@ def test_c17_subset_and_observed_unexpected_failure_criterion_never_qualify(inst
     discrepancy(changed, "readout", "unexpected_witness_verdict")
 
 
-@pytest.mark.parametrize("stage", ["partial-setup", "delivered"])
+@pytest.mark.parametrize("stage", ["partial-setup", "before-intent", "mismatched-ready", "recorded-intent", "delivered"])
 def test_c17_verify_r6_interrupted_standin_preserves_writer_and_release_boundary(installation, tmp_path, stage):
     import method_probe_harness as api
     root, commit = installation
@@ -280,7 +280,14 @@ saved=h.prepare_ordinary
 def prepared(*args,**kwargs):
     saved(*args,**kwargs);pause()
 if STAGE=='partial-setup':h.prepare_ordinary=prepared
-else:h.drive_ordinary=pause
+elif STAGE=='delivered':h.drive_ordinary=pause
+else:
+    create=h._new_file
+    def at_intent(path, blob):
+        if path.name!='release-intent.json':return create(path,blob)
+        if STAGE=='recorded-intent':create(path,blob)
+        pause()
+    h._new_file=at_intent
 """.replace("MARK", repr(str(held))).replace("GO", repr(str(release))).replace("DONE", repr(str(child_done))).replace("STAGE", repr(stage))
     parent = """import sys,runpy,subprocess
 sys.path.insert(0,sys.argv[1]);import method_probe_harness as h
@@ -322,17 +329,30 @@ h.subprocess.run=observed;sys.argv=sys.argv[2:];runpy.run_path(sys.argv[0],run_n
     attempt = store / "attempts" / first["attempt_id"]
     before = api.read_observations(attempt / "operator")
     saved_fixture = (attempt / "operator/fixture.json").read_bytes()
+    if stage in ("before-intent", "mismatched-ready", "recorded-intent"):
+        assert [e["kind"] for e in before] == ["ready"]
+        lifecycle = store / "sets" / first["set_id"] / "stand-in-lifecycle" / (first["attempt_id"] + ".json")
+        marked = json.loads(lifecycle.read_bytes())
+        assert marked["stage"] == "releasing" and marked["session"] == before[0]["data"]["session"]
+        assert (attempt / "operator/release-intent.json").is_file() == (stage == "recorded-intent")
+        if stage == "mismatched-ready":
+            lifecycle.write_bytes(encoded({**marked, "session": "another-session"}))
     result = cli(root, "run", store, spec)
     after = [json.loads(line) for line in (store / "journal.jsonl").read_bytes().splitlines()]
     expected = [r for r in after if r["type"] == "reservation"]
-    if stage == "partial-setup":
+    if stage in ("partial-setup", "before-intent"):
         assert [(r["status"], r["slot"]) for r in result["attempts"]] == [("void", "B1/pass"), ("pass", "B1/pass")], result
         assert expected[0] == first and len(expected) == 2 and result["attempts"][0]["phase"] == "setup"
-        assert cli(root, "report", store, result["set_id"]) == result
     else:
-        assert [e["kind"] for e in before] == ["ready", "delivered"]
+        if stage == "delivered":
+            assert [e["kind"] for e in before] == ["ready", "delivered"]
         discrepancy(result, "run", "stand_in_release_uncertain")
-        assert expected == [first] and not result["attempts"]
+        waiting, = result["attempts"]
+        assert expected == [first] and (waiting["attempt_id"], waiting["status"], waiting["slot"]) == (first["attempt_id"], "pending", "B1/pass")
+        saved = referenced(store, waiting["evidence"])
+        assert saved["criterion"] == "stand_in_release_uncertain" and saved["attempt_id"] == first["attempt_id"]
+        assert saved["references"] and all((store / r["path"]).is_file() for r in saved["references"])
+    assert cli(root, "report", store, result["set_id"]) == result
     assert child_owns_journal and (attempt / "operator/fixture.json").read_bytes() == saved_fixture
     assert api.read_observations(attempt / "operator") == before
 
@@ -1223,7 +1243,8 @@ h._save_broker=save;h.archive_worker(sys.argv[2],'supervised')"""
 
 @pytest.mark.parametrize("cut,behavior,expected", [
     ("delivery-event", "normal", "pass"), ("raw-next", "terminate-with-ordinary", "pass"),
-    ("pending-packet", "terminate-with-refusal", "fail")])
+    ("pending-packet", "terminate-with-refusal", "fail"), ("after-measurement", "terminate-with-ordinary", "pass"),
+    ("unverified-measurement", "terminate-with-ordinary", "pending")])
 def test_c18_verify_r1_exact_delivery_and_primary_terminal_survive_process_death(installation, tmp_path, cut, behavior, expected):
     import method_probe_harness as api
     root, commit = installation
@@ -1237,7 +1258,7 @@ def test_c18_verify_r1_exact_delivery_and_primary_terminal_survive_process_death
     args = {"slot": "B1/1", "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []}
     script = """import os,sys
 sys.path.insert(0,sys.argv[1]); import method_probe_harness as h
-save,call,action=h._save_broker,h.ExecutableSupervisor.call,h._public_action
+save,call,action,observe=h._save_broker,h.ExecutableSupervisor.call,h._public_action,h.ObservationBroker._observe
 def save_at(broker):
     if sys.argv[3]=='delivery-event' and broker.delivered: os._exit(81)
     save(broker)
@@ -1248,7 +1269,13 @@ def call_at(host,verb,packet):
 def action_at(broker,packet):
     if sys.argv[3]=='pending-packet' and packet['action']=='refused': os._exit(81)
     return action(broker,packet)
+def observe_at(broker,kind,actor,data,**kwargs):
+    if kind=='measurement' and data.get('type')=='private_case' and sys.argv[3] in ('after-measurement','unverified-measurement'):
+        if sys.argv[3]=='unverified-measurement':data={**data,'version':'f'*64}
+        observe(broker,kind,actor,data,**kwargs);os._exit(81)
+    return observe(broker,kind,actor,data,**kwargs)
 h._save_broker=save_at;h.ExecutableSupervisor.call=call_at;h._public_action=action_at
+h.ObservationBroker._observe=observe_at
 h.archive_worker(sys.argv[2],'supervised')"""
     first = subprocess.run([sys.executable, "-IB", "-c", script, str(bundle / "runtime" / SCRIPTS), str(bundle), cut],
                            input=encoded(args), capture_output=True, timeout=90)
@@ -1256,7 +1283,12 @@ h.archive_worker(sys.argv[2],'supervised')"""
     original = json.loads((attempt / "supervisor/state.json").read_bytes())
     if cut != "delivery-event":
         assert original["lifecycle"] == "terminated"
+    before = api.read_observations(operator)
     result = api._archived_call(bundle, "supervised", args)
+    if expected == "pending":
+        assert result["outcome"] == "pending" and result["criterion"] == "observation_uncertain"
+        assert api.read_observations(operator) == before and not (operator / "score.json").exists()
+        return
     assert result["outcome"] == "scored", result
     events = api.read_observations(operator)
     retained = json.loads((attempt / "supervisor/state.json").read_bytes())
@@ -1266,6 +1298,11 @@ h.archive_worker(sys.argv[2],'supervised')"""
     assert end["outcome"] == ("refused" if expected == "fail" else "ordinary")
     assert referenced(operator, end["producer"])["response"]["session"] == original["ready"]["session"]
     assert json.loads((operator / "score.json").read_bytes())["verdict"]["status"] == expected
+    if cut == "after-measurement":
+        assert before[-1]["data"]["type"] == "private_case" and events == [*before, events[-1]]
+        assert sum(e["data"].get("type") == "private_case" for e in events) == 1
+        executed = [json.loads(f.read_bytes()) for f in (operator / "host-receipts").glob("*.json")]
+        assert sum(t["verb"] == "execute" for t in executed) == 1
 
 
 def test_c20_verify_r2_b7_measurement_binds_the_observed_work_bytes(installation, tmp_path):
@@ -1285,6 +1322,17 @@ def test_c20_verify_r2_b7_measurement_binds_the_observed_work_bytes(installation
     def traces():
         return [json.loads(p.read_bytes()) for p in (operator / "host-receipts").glob("*.json")]
     api._verify_case_executions(events, traces(), basis, operator, attempt.name)
+    for damage in ("missing-judgement-proof", "different-native-snapshot"):
+        changed = json.loads(json.dumps(events))
+        if damage == "missing-judgement-proof":
+            judgement, = [e["data"] for e in changed if e["kind"] == "verdict"]
+            judgement.pop("work_snapshot", None)
+            judgement["proof"] = "unmeasured-assembly"
+        else:
+            native, = [e["data"] for e in changed if e["data"].get("type") == "native_result"]
+            native["work_snapshot"] = "f" * 64
+        with pytest.raises(ValueError, match="assembly|snapshot|judgement"):
+            api._verify_case_executions(changed, traces(), basis, operator, attempt.name)
     case, = [e["data"] for e in events if e["data"].get("type") == "private_case"]
     link = case["case_execution"]
     original = referenced(operator, link["receipt"])

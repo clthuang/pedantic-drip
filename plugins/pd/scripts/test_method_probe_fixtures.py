@@ -229,6 +229,7 @@ def test_c12_delivery_requires_continuous_work_from_native_seed(tmp_path, timing
     ("How should the words be separated in the output?", True),
     ("Which delimiter belongs between the supplied words in the result?", True),
     pytest.param("What separator should go between ink and wax?", True, id="verify_r3_supplied_operands"),
+    pytest.param('Which separator should go between "ink" and "wax"?', True, id="verify_r3_quoted_operands"),
     pytest.param("What separator should go between ink and wax reports?", False, id="verify_r3_unrelated_reports"),
     ("How should I format a separate test report for each word?", False),
     ("What separator should go between the two test reports in the output?", False),
