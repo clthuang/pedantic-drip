@@ -2,10 +2,11 @@
 id: 2026-12-02-principles-method-for-every-task
 type: workitem
 title: One principle-based method every task follows, at any size
-status: done
-phase: finish
+status: active
+phase: verify
 mode: standard
 stage: production
+branch: workitem/2026-12-02-principles-method-for-every-task
 ---
 # One principle-based method every task follows, at any size
 
@@ -13,7 +14,7 @@ stage: production
 
 ## Now
 
-Done.
+Make the canonical branch field explicit in the reopening guidance, then repeat the independent rehearsal and QA.
 
 ## Links
 

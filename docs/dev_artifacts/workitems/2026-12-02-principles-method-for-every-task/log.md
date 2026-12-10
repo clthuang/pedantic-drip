@@ -814,3 +814,15 @@ Budget: workitem_token_budget=unset
 ## 2026-12-10 13:17+08:00 replan
 Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — still holds.
 The task-tree Floor merge and Method's local closeout are reflected in the roadmap's Now section. The probe gate follows the Method merge.
+
+## 2026-12-10 13:30+08:00 review Method B4 reopening — Astra Max
+Commit: 6287bdafe798ab1e07212a107b20551c1f36c551
+Stage: production
+Verdict: changes requested.
+- R1 blocker CLAUDE.md:78 — The author put the canonical branch in Now for all three dependent edits. The committed handoff needs the canonical `branch:` field in README frontmatter, as required by `plugins/pd/scripts/test_workflow_principles.py:592–594`. The evidence comparison rejected each of the three handoffs. The unused rule in the same essay left the work item finished.
+
+PR #56's automated review identified C4's preselected decisions at test_workflow_principles.py:480–487 and the keyword assertion at 538–542. Astra confirmed the coverage gap. A separate neutral author rehearsal exercised the published guidance on one Method edit, one indirectly relied-on essay rule, one used Floor value and one unused essay rule. Raw result: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-7c89dc0b2198/pr56-b4-rehearsal-fFNVPVhz/initial-result.json`.
+
+## 2026-12-10 13:30+08:00 phase finish -> verify (back)
+Reason: Make the canonical README branch field explicit after the PR #56 rehearsal exposed an ambiguous direction.
+Invalidates: The B4 guidance rehearsal at `6287bdafe798ab1e07212a107b20551c1f36c551` and the prior QA receipt for the revised source. The original B3 history and the owner-approved first-closure criterion remain recorded above.

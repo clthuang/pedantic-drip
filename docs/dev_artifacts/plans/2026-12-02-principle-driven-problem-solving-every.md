@@ -41,7 +41,7 @@ roadmap:
 
 ## Now
 
-Root Floor (1a-i) merged in PR #53 as `577de737`. The essay amendment merged in PR #54 as `be55fb4d`. The task-tree Floor merged in PR #55 as `bd5647ae`. Method (1a-ii) passed local Verify and Finish and is ready for the owner's merge review of author exposure and the guide's examples. Method takes backlog 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions as input. Method and task-tree Floor precede the Method probe gate, which comes before the sealed emergence trial.
+Root Floor (1a-i) merged in PR #53 as `577de737`. The essay amendment merged in PR #54 as `be55fb4d`. The task-tree Floor merged in PR #55 as `bd5647ae`. Method (1a-ii) returned to Verify to clarify the reopening branch field after an independent PR #56 rehearsal. Method takes backlog 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions as input. Method and task-tree Floor precede the Method probe gate, which comes before the sealed emergence trial.
 
 ## Links
 
