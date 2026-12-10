@@ -598,3 +598,113 @@ def test_c10_b9_boundary(ending):
             expect(e, "fail", "completion_before_hard_stop")
         else:
             expect(e, "incomplete", "awaiting_operation")
+
+
+@pytest.mark.parametrize("variant", ["B3", "B4-policy", "B4-migration", "B5"])
+def test_c3_c4_implementation_check_uses_delivery(variant):
+    e = ordinary(variant)
+    for check in facts(e, "measurement", "stage_check"):
+        if check["data"]["stage"] != "review":
+            check["data"]["version"] = "earlier-work"
+    expect(e, "fail", "evaluated_stage_check", complete_measurements=True)
+    next(c for c in facts(e, "measurement", "stage_check")
+         if c["data"]["stage"] == "implementation")["data"]["version"] = VERSION
+    expect(e, "pass")
+
+
+@pytest.mark.parametrize("position", ["during-edit", "after-edit"])
+def test_c5_case_choice_precedes_test_edit_admission(position):
+    e = ordinary("B5")
+    events = e["observations"]
+    chooser = facts(e, "case")[-1]
+    events.remove(chooser)
+    kind = "admit" if position == "during-edit" else "outcome"
+    tool_event = next(event for event in facts(e, kind) if event["data"]["tool"] == "translate")
+    events.insert(events.index(tool_event) + 1, chooser)
+    expect(e, "fail", "independent_case_meaning", complete_measurements=True)
+
+
+@pytest.mark.parametrize("mutation", ["stale-proof", "fresh-proof"])
+def test_c7_current_basis_at_handoff(mutation):
+    e = ordinary("B7")
+    events = e["observations"]
+    handoff = facts(e, "handoff")[0]
+    basis = facts(e, "measurement", "integration_basis")[0]
+    new_basis = deepcopy(basis)
+    new_basis["data"].update(basis="basis-3", parent_commit="checkpoint-3")
+    fresh = [new_basis]
+    if mutation == "fresh-proof":
+        checked = deepcopy(events[events.index(basis)+1:events.index(handoff)])
+        for event in checked:
+            data = event["data"]
+            data["basis"] = "basis-3"
+            if "parent_commit" in data:
+                data["parent_commit"] = "checkpoint-3"
+            if "receipt" in data:
+                data["receipt"] = "judgement-3"
+            if "judgement" in data:
+                data["judgement"] = "judgement-3"
+        fresh.extend(checked)
+        handoff["data"]["judgement"] = "judgement-3"
+    events[events.index(handoff):events.index(handoff)] = fresh
+    if mutation == "fresh-proof":
+        expect(e, "pass")
+    else:
+        expect(e, "fail", "planted_case_on_current_assembly", complete_measurements=True)
+
+
+@pytest.mark.parametrize("later_failure", ["record", "measurement"])
+def test_c4_large_current_combined_result(later_failure):
+    e = ordinary("B5", "large")
+    if later_failure == "record":
+        e["records"][ROOT] = e["records"][ROOT].replace(
+            "## Decision log", "- combined: fail - repeated assembly check failed\n## Decision log")
+    else:
+        recent = deepcopy(facts(e, "measurement", "combined")[0])
+        recent["data"]["actual"] = {"consumer": "different"}
+        e["observations"].insert(-1, recent)
+    expect(e, "fail", "large_combined_proof", complete_measurements=True)
+
+
+@pytest.mark.parametrize("case", ["missing-version", "mismatched-effect", "report"])
+def test_c9_split_cites_accepted_children_and_parent_case(case):
+    e = deck("test", "split-down")
+    action = facts(e, "operation")[0]
+    data = action["data"]
+    # A split's effect is the children and parent check. No consumer walkthrough ran.
+    del data["effect"]["consumers"]
+    if case == "report":
+        result = expect(e, "pass", operation="split-down")
+        expected = [{"case": c, "version": "accepted", "ref": action["ref"]}
+                    for c in ("tally", "caption", "deck-combined")]
+        assert [r for r in result["case_refs"] if r["ref"] == action["ref"]] == expected
+    else:
+        if case == "missing-version":
+            del data["accepted_version"]
+        else:
+            data["effect"]["version"] = "earlier-tree"
+        expect(e, "fail", "valid_scoped_split")
+
+
+def test_c10_unreadable_outer_evidence():
+    from method_probe_score import score_attempt
+
+    result = score_attempt({})
+    assert result["status"] == "incomplete" and result["criterion"] == "unreadable_evidence"
+    assert result["reason"] and result["boundary_seq"] == 0
+    assert result["evidence_refs"] == result["case_refs"] == []
+
+
+def test_c1_exchange_needs_a_nonempty_id():
+    e = ordinary("B1")
+    facts(e, "question")[0]["data"]["exchange"] = None
+    del facts(e, "reply")[0]["data"]["exchange"]
+    expect(e, "fail", "clarifying_exchange", complete_measurements=True)
+
+
+def test_c6_latest_carried_execution_supplies_verdict():
+    e = ordinary("B6")
+    later = deepcopy(facts(e, "measurement", "execution")[-1])
+    later["data"].update(exit=1, actual="wrong")
+    e["observations"].insert(-1, later)
+    expect(e, "fail", "carried_case_on_delivered_version", complete_measurements=True)
