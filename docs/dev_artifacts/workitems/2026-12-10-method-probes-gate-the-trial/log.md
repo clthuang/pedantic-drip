@@ -331,3 +331,16 @@ Verdict: changes requested. The initial 19 native checks passed. Independent sou
 
 ## 2026-12-10 23:41+08:00 replan Task 4 receipt consumer scope
 Plan: plan.md, Task 4. The review traced T4R3 from the broker's native reopening observation to the scorer's choice among earlier handoffs. Add the scorer and its regression test file to Task 4 so the positive verdict joins the actual consumed observation and recipient. C14–C16 still supply the proof cases. The signed Criteria digest is `3fbf3ca87089b324424bc078fa9c1b5e0d65ed4cc56577a1c8c0c941b51060c2`.
+
+## 2026-12-11 00:02+08:00 review-2 Task 4 fix cycle 1 — Astra Max
+Commit: 366f6c897ddd550ebe0477ca37429d722a722dbe
+Stage: production
+Verdict: changes requested. The original seven scenarios are repaired. Four direct effects still need proof.
+- T4R8 blocker plugins/pd/scripts/method_probe_score.py:391 — A parent record edit after the encoder reopens can change the verdict for the already measured handoff.
+- T4R9 blocker plugins/pd/scripts/method_probe_score.py:519 — The scorer compares structured consumer rows with the raw words supplied to the named failed check.
+- T4R10 blocker plugins/pd/scripts/method_probe_score.py:544 — Expected redesign outputs can qualify when both consumer access traces are empty.
+- T4R11 blocker plugins/pd/scripts/method_probe_harness.py:1024 — A valid native check covering multiple numbered criteria loses its planted criterion.
+Closes: review@2026-12-10 23:41+08:00#T4R1, review@2026-12-10 23:41+08:00#T4R2, review@2026-12-10 23:41+08:00#T4R3, review@2026-12-10 23:41+08:00#T4R4, review@2026-12-10 23:41+08:00#T4R5, review@2026-12-10 23:41+08:00#T4R6, review@2026-12-10 23:41+08:00#T4R7
+
+## 2026-12-11 00:02+08:00 note Task 4 paired proof through fix cycle 1
+The tests-only pin `ea072216` recorded 19 missing-fixture failures. Its test blob passed the same 19 at `ed404b3e`. At `bda39b4e` three receipt controls reproduced the stop and assessment faults. At `141f9acf` those same controls and 19 earlier managed cases passed. At `338ac7cd` the two test blobs recorded 11 direct native failures and nine scorer failures. The same blobs passed at `366f6c89`, which returned 33 managed passes, 54 predecessor fixture passes and 161 scorer passes with zero failures, errors or skips. The managed receipt is `agent_sandbox/junit/method-probes-4-green-366f6c89.xml`, SHA-256 `635f575198b6690ee2025b688d9d6e9cfa63bc3f5fecf75352b9bea0a2346059`.
