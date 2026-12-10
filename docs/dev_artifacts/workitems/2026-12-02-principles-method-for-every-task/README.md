@@ -3,7 +3,7 @@ id: 2026-12-02-principles-method-for-every-task
 type: workitem
 title: One principle-based method every task follows, at any size
 status: active
-phase: specify
+phase: design
 mode: standard
 stage: production
 branch: workitem/2026-12-02-principles-method-for-every-task
@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-Apply the signed prospective B3 criterion at digest `b8a53c28981b`. The first closure will use four independent readings of the two required references. The original live review cap and candidate proof are recorded in the log.
+Design the two reference clarifications and the independent reading receipt for the signed prospective B3. The first closure needs all evidence on the same revised candidate.
 
 ## Links
 

@@ -667,3 +667,6 @@ The battery at `e7d93ec2eeb5b65e53abe90ced5518bc24edefe8` was interrupted after 
 ## 2026-12-10 11:17+08:00 phase verify -> specify (back)
 Reason: the owner signed the prospective B3 criterion after the original live Method review reached its cap.
 Invalidates: the original B3 completion route for this first closure, the initial B3 evidence portion of Design and Plan, and the current Verify candidate for closure. Preserve prior reports and proofs at their original commits.
+
+## 2026-12-10 11:19+08:00 phase specify -> design
+The Specify gate passed after applying the body of the exact owner-approved draft from `efeea447`. The surrounding Requirements are unchanged.
