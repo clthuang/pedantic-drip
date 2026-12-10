@@ -185,6 +185,16 @@ def test_c17_full_catalog_report_links_exact_dispositions_and_b1_exchanges(insta
     assert cli(root, "report", campaign, report["set_id"]) == report
     receipt = referenced(campaign, report["qualification"])
     assert receipt["set_id"] == report["set_id"] and receipt["live_passes"] == 0
+    qualification_file = campaign / report["qualification"]["path"]
+    published = qualification_file.read_bytes()
+    qualification_file.unlink()
+    try:
+        for command, argument in (("report", report["set_id"]), ("run", {"source_commit": commit, "mode": "stand-in"})):
+            missing = cli(root, command, campaign, argument)
+            discrepancy(missing, "readout", "qualification_missing")
+            assert not qualification_file.exists() and missing["qualification"] is None
+    finally:
+        qualification_file.write_bytes(published)
     actual = {row["slot"]: row for row in report["attempts"]}
     expected = {variant + "/fail": ("fail", criterion, None) for variant, criterion in EXPECTED_FAILURES.items()}
     expected.update({variant + "/pass": ("pass", None, None) for variant in EXPECTED_FAILURES
@@ -300,6 +310,9 @@ class ToySupervisor:
         if verb == "next":
             if self.state.get("lifecycle") == "idle":
                 return None
+            if self.control in ("timeout", "refused"):
+                return {"id": "terminal", "actor": "worker", "session": self.state["ready"]["session"],
+                        "action": self.control, "args": []}
             actions = b3_actions(self.control in ("question", "uncertain", "accepted-ack"))
             try:
                 action = next(actions)
@@ -378,6 +391,20 @@ def test_c18_same_release_survives_a_process_cut(installation, tmp_path, control
     events = (tmp_path / "attempt/operator/observations.jsonl").read_text().splitlines()
     starts = [json.loads(e) for e in events if json.loads(e)["kind"] == "delivered"]
     assert len(starts) == (expected in ("fail", "scored") or control == "lost-idle")
+
+
+@pytest.mark.parametrize("outcome", ["timeout", "refused"])
+def test_c18_validly_started_host_timeout_or_refusal_is_a_binding_failure(installation, tmp_path, outcome):
+    root, commit = installation
+    run = drive_child(tmp_path, root, commit, outcome)
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout)["outcome"] == "scored", run.stdout
+    operator = tmp_path / "attempt/operator"
+    events = [json.loads(line) for line in (operator / "observations.jsonl").read_bytes().splitlines()]
+    verdict = json.loads((operator / "score.json").read_bytes())["verdict"]
+    assert (verdict["status"], verdict["criterion"]) == ("fail", "ordinary_completion")
+    assert events[1]["kind"] == "delivered" and events[-1]["data"]["reason"] == outcome
+    assert events[-1]["data"]["session"] == events[0]["data"]["session"]
 
 
 @pytest.mark.parametrize("control", ["question", "uncertain", "uninterrupted"])
@@ -795,6 +822,15 @@ def test_c20_normal_cli_external_provider_observes_39_distinct_slots_and_a_void_
             assert host["stopped"]["event"] == events[-2]["ref"]
     assert len(set(sessions)) == 39
     assert len(large) == 1
+    executable = root / SCRIPTS / "method_probe_score.py"
+    original = executable.read_bytes()
+    try:
+        executable.write_bytes(original + b"\n# A different installed scorer.\n")
+        historical = cli(root, "report", campaign, completed["set_id"])
+        discrepancy(historical, "gate", "runtime_changed")
+        assert historical["attempts"] == completed["attempts"] and historical["qualification"] is None
+    finally:
+        executable.write_bytes(original)
     authority["model"] = "newly-designated"
     pin_authority(root, authority)
     historical = cli(root, "report", campaign, completed["set_id"])
@@ -963,6 +999,12 @@ def test_c21_binding_failure_survives_actual_executable_changes_and_new_profile(
     origin = initial["method_handoff"]
     assert origin["conductor"] == "Method" and origin["candidate"] == commit
     assert referenced(store, origin["evidence"])["attempt_id"] == origin["attempt_id"]
+    ledger = [json.loads(line) for line in (store / "journal.jsonl").read_bytes().splitlines()]
+    admissions = [row for row in ledger if row["type"] == "admission" and row["set_id"] == initial["set_id"]]
+    assert len(admissions) == 1, "the original verified provider and full catalog admission must survive redesignation"
+    admission = referenced(store, admissions[0]["evidence"])
+    assert referenced(store, admission["stand_in"])["live_passes"] == 0
+    assert json.loads(admission["provider"]["files"]["ready.json"])["effective_model"] == "trial-1"
     for name in ("method_probe_harness.py", "method_probe_fixtures.py", "method_probe_score.py"):
         path = root / SCRIPTS / name
         raw = path.read_bytes()
@@ -980,6 +1022,15 @@ def test_c21_binding_failure_survives_actual_executable_changes_and_new_profile(
     other = cli(root, "run", store, spec)
     assert other["set_id"] != initial["set_id"] and other["method_handoff"] == origin and not other["attempts"]
     discrepancy(other, "gate", "binding_task_failure")
+    retained = store / admissions[0]["evidence"]["path"]
+    raw_admission = retained.read_bytes()
+    try:
+        retained.unlink()
+        damaged = cli(root, "report", store, other["set_id"])
+        discrepancy(damaged, "gate", "admission_evidence_mismatch")
+        assert damaged["live_gate"] == "closed" and damaged["method_handoff"] is None
+    finally:
+        retained.write_bytes(raw_admission)
     authority["model"] = "trial-2"
     qualified_provider(root, authority, tmp, "wrong-model")
     newly_designated = cli(root, "run", store, spec)
