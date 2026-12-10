@@ -274,6 +274,8 @@ class ToySupervisor:
                 self.save()
             return self.state["ready"]
         if verb == "status":
+            if self.control == "offline-after-score":
+                raise OSError("the completed provider session is unavailable")
             lifecycle = self.state.get("lifecycle", "owned")
             return {"attempt": self.state["ready"]["attempt"], "session": self.state["ready"]["session"],
                     "state": "owned" if lifecycle == "idle" else lifecycle,
@@ -295,7 +297,7 @@ class ToySupervisor:
         if verb == "next":
             if self.state.get("lifecycle") == "idle":
                 return None
-            actions = b3_actions(self.control in ("question", "uncertain"))
+            actions = b3_actions(self.control in ("question", "uncertain", "accepted-ack"))
             try:
                 action = next(actions)
                 for answer in self.state["answers"]:
@@ -307,11 +309,17 @@ class ToySupervisor:
             return {"id": "message-" + str(len(self.state["answers"]) + 1), "actor": actor,
                     "session": primary if actor == "worker" else primary + "-" + actor, "action": action, "args": args}
         if verb == "ack":
+            existing = [r for r in self.state["answers"] if r["id"] == request["id"]]
+            if existing:
+                assert existing == [request]
+                return {"id": request["id"], "accepted": True}
             if self.control in ("question", "uncertain") and not self.state["answers"] and not (self.folder / "cut").exists():
                 (self.folder / "cut").write_bytes(encoded(request))
                 os._exit(73)
             self.state["answers"].append(request)
             self.save()
+            if self.control == "accepted-ack" and len(self.state["answers"]) == 1:
+                os._exit(74)
             return {"id": request["id"], "accepted": True}
         raise AssertionError(verb)
 
@@ -451,6 +459,20 @@ def test_c17_verify_managed_versions_runtime_members_and_stored_verdict(installa
     (campaign / "journal-entries" / f"{last['seq']:08}.json").write_bytes(encoded(last))
     ledger.write_bytes(b"".join(lines[:-1]) + encoded(last) + b"\n")
     discrepancy(report(), "readout", "attempt_evidence_mismatch")
+
+
+@pytest.mark.parametrize("control,cut", [("accepted-ack", 74), ("offline-after-score", 0)])
+def test_c18_resume_accepted_ack_or_finished_readout_without_redispatch(installation, tmp_path, control, cut):
+    root, commit = installation
+    first = drive_child(tmp_path, root, commit, control)
+    assert first.returncode == cut, (first.stdout, first.stderr)
+    recovered = drive_child(tmp_path, root, commit, control)
+    assert recovered.returncode == 0 and json.loads(recovered.stdout)["outcome"] == "scored", recovered.stdout
+    host = json.loads((tmp_path / "host/state.json").read_bytes())
+    ids = [r["id"] for r in host["answers"]]
+    assert len(ids) == len(set(ids))
+    score = json.loads((tmp_path / "attempt/operator/score.json").read_bytes())["verdict"]
+    assert score["criterion"] == ("zero_parent_questions" if cut else None)
 
 
 if __name__ == "__main__":
