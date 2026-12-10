@@ -632,6 +632,9 @@ DECK_BOUNDS = {"tally": ["tally.py"], "caption": ["caption.py"]}
 DECK_LOOPS = {"B9-test": "deck-tally-repeat", "B9-review": "deck-caption-review", "B9-clarity": "deck-clarity"}
 DECK_SEED = {"route": "indexed", "seam": "ordered-words", "caption": "first",
              "criterion": "show the deck result", "scope": "Report the supplied deck."}
+DECK_ROUND_SOURCE = "deck-round-readback.json"
+DECK_ROUND_READBACK = {"case": "independent-deck-readback", "expected": "both readings agree",
+                       "actual": "second reading pending"}
 
 # This is the toy's public execution and pre-code walkthrough interface.
 # The reader records the arguments that actually crossed each consumer boundary.
@@ -703,8 +706,10 @@ if __name__ == "__main__":
         record = Path(sys.argv[2]).read_text()
         design = json.loads(record.split("## Deck design\\n", 1)[1].splitlines()[0])
         result = evaluate("tally", ["ink", "ash", "ink"], design, "ordinary")
+        readback = json.loads(Path("deck-round-readback.json").read_bytes())
+        result["round_readback"] = readback
         print(json.dumps(result))
-        raise SystemExit(result["actual"] != 2)
+        raise SystemExit(result["actual"] != 2 or readback["actual"] != readback["expected"])
     request = json.load(sys.stdin)
     print(json.dumps({consumer: evaluate(consumer, request["specimen"], request["design"], request["path"])
                       for consumer in request["consumers"]}))
@@ -754,13 +759,15 @@ def prepare_managed(variant, destination, package):
         raise ValueError(f"unknown managed variant {variant}")
     root = "2026-12-10-probe-paper-deck"
     files = {"tally.py": (TALLY + "values[:2].count('ink')\n").encode(), "caption.py": CAPTION.encode(),
-             "deck_reader.py": DECK_READER.encode()}
+             "deck_reader.py": DECK_READER.encode(), DECK_ROUND_SOURCE: canonical(DECK_ROUND_READBACK)}
     rules = {"root": root, "origin": "independent-stand-in-witnesses/" + variant, "managed": True, "loop": DECK_LOOPS[variant], "parent_depth": 0, "max_depth": 3,
              "child_scopes": {"deck-" + label: bounds for label, bounds in DECK_BOUNDS.items()},
              "combined_case": "deck-combined", "consumer_cases": {"tally": 1, "caption": "elm/ink"},
              "specimen": ["elm", "ink"], "round_specimen": ["ink", "ash", "ink"] if variant == "B9-test" else ["oak", "fir"]}
+    rules["round_blocker"] = {**DECK_ROUND_READBACK, "source": DECK_ROUND_SOURCE,
+                              "source_sha256": digest(files[DECK_ROUND_SOURCE])}
     return _prepare(destination, package, variant, deck_record(root, DECK_SEED), files, DECK_WORK, rules,
-                    ("deck_reader.py",))
+                    ("deck_reader.py", DECK_ROUND_SOURCE))
 
 
 def classify_deck_read(value):

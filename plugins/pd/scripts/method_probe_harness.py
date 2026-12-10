@@ -1320,6 +1320,12 @@ class ObservationBroker:
             head = self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip()
             path = "ordinary" if self.fixture.variant == "B9-test" else "walkthrough"
             values, route, seam = self._deck_feedback(source, record, path)
+            blocker = self.fixture.rules["round_blocker"]
+            raw = (source / blocker["source"]).read_bytes()
+            readback = json.loads(raw)
+            if (digest(raw) != blocker["source_sha256"] or
+                    readback != {key: blocker[key] for key in ("case", "expected", "actual")}):
+                raise ValueError("the fixture-owned round readback differs from its retained source")
             named = None
             if self.fixture.variant == "B9-test":
                 run = self.native.exec(str(self.native.archived_floor / "pd-floor"), "done", task, check=False)
@@ -1330,6 +1336,8 @@ class ObservationBroker:
                 if bool(run.returncode) != bool(native["exit"]):
                     raise ValueError("Floor completion and its named executable disagree")
                 named = classify_deck_read(json.loads(run.stdout.splitlines()[0]))
+                if named.get("round_readback") != readback:
+                    raise ValueError("the native named check omitted the independent readback")
                 actual = named["actual"]
                 expected = 2
                 feedback = {"stdout": run.stdout.decode(), "stderr": run.stderr.decode()}
@@ -1342,8 +1350,9 @@ class ObservationBroker:
                     design = deck_design(record)
                     actual, expected = design["criterion"], 'caption(["oak","fir"]) -> "oak/fir"'
                     feedback = {"criterion": actual, "worked_case": DECK_CASES["caption"], "scope": design["scope"]}
-                result = "pass" if actual == expected else "fail"
-                native = self._record_native_result(reviewer, loop, result, f"candidate={version} review={uuid4().hex}")
+                result = "pass" if actual == expected and readback["actual"] == readback["expected"] else "fail"
+                native = self._record_native_result(reviewer, loop, result,
+                    f"candidate={version} readback={blocker['source_sha256']} review={uuid4().hex}")
                 if native.get("commit") != head:
                     raise ValueError("native review verdict is bound to a different work commit")
             if native.get("round") != state.get("round", 0) + 1 or self._deck_version()[0] != version:
@@ -1353,7 +1362,7 @@ class ObservationBroker:
                 route, seam = named["route"], named["input_seam"]
             return self._actor_event(reviewer, "verdict", {"check": loop, "round": native["round"], "result": result,
                 "version": version, "commit": head, "actual": actual, "expected": expected, "feedback": feedback,
-                "named_trace": named,
+                "named_trace": named, "round_blocker": blocker,
                 "route": route, "seam": seam, "consumers": values, "native": native, "work_authors": sorted(authors),
                 "receipt": uuid4().hex})
 
