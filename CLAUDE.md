@@ -75,7 +75,11 @@ Claude Code plugin providing a structured development workflow—skills, command
 
 When a work item changes a dependency of the previously finished [Workflow Method](plugins/pd/references/workflow-method.md), its author includes the reopen in the same proposed change. Check for a changed Method file, an essay rule the Method relies on directly or through another rule, or a Floor record value the Method uses.
 
-In `docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/README.md`, keep the Method ID, set `status: active` and `phase: verify`, identify `workitem/2026-12-02-principles-method-for-every-task` as the canonical branch, and name the changed dependency in `Now`. Append a `phase finish -> verify (back)` entry to the Method log with `Reason` naming the dependency and `Invalidates` naming `prior Method B1, B2 and B3 evidence`. Record `Method B4: <full done commit>` in that entry and preserve the earlier log. Bring the commit carrying the dependency change and reopen onto the canonical branch before reproof. If the branch was cleaned up after finish, recreate it at the finished commit first.
+In `docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/README.md`, keep the Method ID.
+Set `status: active`, `phase: verify` and `branch: workitem/2026-12-02-principles-method-for-every-task` in the frontmatter.
+Name the changed dependency in `Now`. Append a `phase finish -> verify (back)` entry to the Method log with `Reason` naming the dependency and `Invalidates` naming `prior Method B1, B2 and B3 evidence`.
+Record `Method B4: <full done commit>` in that entry and preserve the earlier log.
+Bring the commit carrying the dependency change and reopen onto the canonical branch before reproof. If the branch was cleaned up after finish, recreate it at the finished commit first.
 
 At Verify record a new independent review, literal scan and scoped Calvin review for the same full candidate commit. Compare all three receipts even when the ordinary Verify gate accepts the earlier QA receipt. `compare_method_evidence` in `plugins/pd/scripts/test_workflow_principles.py` reads the log and candidate commit. Supply the repository for a reopened item so the comparison can check the recorded done ancestor and preserved log.
 
