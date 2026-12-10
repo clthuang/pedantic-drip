@@ -719,3 +719,84 @@ Tokens: unknown (no native workflow journal)
 
 ## 2026-12-10 11:33+08:00 phase implement -> verify
 The implement gate passed after local Task 3 merge `2bd440f2` and exact post-merge proof for all three tasks. First-closure B3 uses the owner-approved independent reading criterion.
+
+## 2026-12-10 11:39+08:00 review Method B1 — Astra Max
+Commit: 7c89dc0b219840f2cc3a086b3cc5e75c4be44a68
+Verdict: approved
+Stage: production
+
+Independent review of all clauses and sections at the candidate. Method spans below are lines in the published guide. Essay is the canonical essay, Root Floor is the original TaskRecord contract, Tree Floor is the task-tree contract, and Audit is the pair of roadmap principles at lines 406–407.
+
+| Clause | Supporting Method lines | Grounding and outcome |
+| --- | --- | --- |
+| K1 Why | 3–7, 12–20, 26–35, 40–46, 142–145 | Pass. Essay 77–87 and Root Floor 347, 364–365. Identify beneficiary, capability and owned responsibility, and ask the assigner for a missing why. |
+| K2 Observable DoD | 16–24, 31–46, 62–70, 81–100, 102–117, 122–126, 142–154, 156–187, 192–198 | Pass. Essay 79–87, 202–210 and Root Floor 348, 351–353. Map numbered inputs and outcomes to checks on the delivery. |
+| K3 Principles and examples | 3–8, 12–24, 31–47, 58, 62–66, 72–77, 109–118, 122–126, 163–187, 192–198, 207–220, 252–256 | Pass. Essay 121–124, 170–180, 293–303. The task-contract example works through a parent case and lives in Why or its named reference. |
+| K4 Clarify upward | 26–38, 51–54, 62–77, 81–92, 109–113, 128–140, 159–172, 192–198, 218–235, 243–256, 262–266 | Pass. Essay 49–55, 79–86, 409–417, 432–434. A missing input has a named recipient and stopping point. |
+| K5 Stage objectives | 51–77, 81–100, 102–118, 142–145, 200–205 | Pass. Essay 32–47, 59–71 and Root Floor 349–350. Read the named performed entry, distinguish the uncertainty and record the proof for omissions. |
+| K6 Stage checks and cases | 16–24, 31–46, 81–118, 142–154, 159–172, 181–187, 192–198, 214–220 | Pass. Essay 49–55, 202–225, 370–376 and Root Floor 348–353. Parent cases feed exact repeated tests and named independent checks. |
+| K7 Sizing | 49–77, 122–140, 200–204 | Pass. Essay 57–71 and Root Floor 345. Distinguish local, broader and separable responsibilities and reconcile supplied size evidence. |
+| K8 Full-depth minimum | 56–77, 81–100 | Pass. Requirements Goals, Essay 64–71 and Root Floor 345, 349–350. Security and migrations use at least medium and all five stages, with explicit actions for other triggers and uncertainty. |
+| K9 Resize after failure | 51–70, 122–143, 156–172, 192–210 | Pass. Essay 64–71, 278–286, 393–405 and Tree Floor 40. Size the revealed work, split separable responsibilities and escalate a depth refusal. |
+| K10 Handoff | 16–38, 81–118, 214–220 | Pass. Essay 49–55, 202–225, 306–315. The task contract covers one agent and a separate plan covers different agents. The reviewer judges the delivery independently. |
+| K11 Stop splitting | 56–60, 72–77, 122–143, 174–179, 200–204 | Pass. Essay 43–47, 272–287 and Tree Floor 25, 40. Stop at a bounded measurable responsibility and check the combined effect of a split. |
+| K12 Depth-cap escalation | 26–29, 128–140, 200–205, 243–250, 258–266 | Pass. Requirements Goals and Tree Floor 40, 95. Obtain limits, stop the refused split and send its escalation to the assigning role. |
+| K13 Child records | 122–134, 142–148, 166–172, 200–204 | Pass. Root Floor 342–356 and Tree Floor 25, 30–32, 93–96. Each child receives its own full record. The parent keeps the shared contract and integration cases. |
+| K14 Combined proof | 96–118, 122–134, 142–154, 156–187 | Pass. Essay 272–281, 306–319, Tree Floor 26, 46, 106 and tree.py 937–947, 1169–1190. Assemble exact proved work and use the current recorded integration basis when required. |
+| K15 Push back | 142–154, 156–187, 192–205 | Pass. Essay 278–281, 313–315, 393–405, Tree Floor 26, 95 and tree.py 343–356. Send faults to the assembly, child or contract owner. Reopen affected proofs. |
+| K16 Clarity cap | 214–220, 222–235, 237–256, 258–266 | Pass. Essay 339–345, 350–369 and Requirements 80–82. Stop at the third blocked clarity cycle and use an independent scope assessment for a permitted breakdown. |
+| K17 Review and fix caps | 214–266 | Pass. Essay 339–376, 409–429, Tree Floor 38, 97–98, 118 and tree.py 1050–1104. Confirm the authorized freeze where applicable, commission independent assessment and stay within the operation, authority and budget limits. |
+| K18 Non-convergence | 122–140, 192–205, 214–220, 237–250 | Pass. Audit 406 and Essay 272–287, 339–359. Reassess split boundaries for repeated unresolved questions or movement between separately checkable responsibilities. |
+| K19 Failure class | 156–179, 192–210, 218–220 | Pass. Audit 407 and Essay 79–87, 293–303, 393–405. Trace the first explanatory boundary, obtain cases for the class, and fix it in scope or record the follow-up. |
+
+| Section | Essay agreement and application | Required input or action | Floor terms and provenance |
+| --- | --- | --- | --- |
+| Applying the workflow to a task, 1–8 | Names readiness, depth and proof, with the adjacent essay governing conflicts. | Supplied task record and evidence for the delivered version. | Adjacent link resolves to the packaged essay. |
+| Decide whether the task is ready, 10–47 | Applies principles 1, 3, 4, 7 and 10. Locates the required worked example and assigning role. | Obtain missing scope, bounds, case, principle or example from the assigner before accepting. | Why, DoD, Checks, Decision log, ordered cases and decision agree with Root Floor 347–355. The report cases are invented at 40–46. |
+| Choose the size and depth, 49–77 | Applies principles 1 and 2. Chooses size and depth and names the evidence for each stage omission. | Inspect current files, consumers, representative case and size reason. Reconcile missing or unsupported evidence with the parent. | Size and small, medium, large, decision and Decision log agree with Root Floor 345, 354–355. |
+| Give every stage an objective and a check, 79–118 | Applies principles 1, 4, 7, 8, 9 and 10. Locates a performed stage’s objective and connects it to evidence. | Obtain a missing objective or case from the assigner. Tests need the actual implementation, versions and outputs. An independent reviewer supplies the verdict. | Stages, five stage names, proved by, Checks, cases, Results, pass and fail match the TaskRecord contract and parser. |
+| Decide whether to split and how to combine, 120–188 | Applies principles 4, 5, 7, 8, 10 and 12. Keeps the contract, combination and fault owners explicit. | Obtain depth, record authority, current child proofs and independent reviewer. Managed recorded integration needs the current basis followed by proof of the exact assembly. | Split, escalation, combine, integration, QA, fail, open and one separate basis digest match Tree Floor and its parser. The invented report reuses the earlier cases and names reviewer Inez, report-assembly-v2 and the actual example run at 174–187. |
+| Decide what a failure changes, 190–210 | Applies principles 3, 9 and 12 and both Audit rules. Traces the explanatory boundary and affected evidence. | Compare expected and observed outcomes and ask the parent for broader cases, immediate acceptance and a backlog destination. | Depth refusal and escalation match Tree Floor 40 and 95. The whitespace case at 207–210 is invented. |
+| Stop at the cap and assess the work, 212–266 | Applies principles 11 and 13. Gives count limits, authority, independent assessment and one permitted operation. | The conductor obtains current evidence, invariants, approval if reserved and budget. The managed writer supplies the pending cap and freeze. | Task, check, round, revision, issued revision, canonical head, unchanged tree and Decision log agree with the current Floor contracts. |
+
+The fresh B1 reader encountered an absent usable worked example for the invented pickup-slip record. It identified the root assigner, paused acceptance, and articulated the other missing inputs and the actual execution steps. Receipt: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-7c89dc0b2198/reader-observation.md`. The focused Verify audit confirmed the eight package, 33 reopening and two reference cases and found zero integrated source blockers.
+
+## 2026-12-10 11:39+08:00 note Method B2
+Commit: 7c89dc0b219840f2cc3a086b3cc5e75c4be44a68
+File: plugins/pd/references/workflow-method.md
+Matches: 0
+
+The exact archive contains the two committed references. Its companion is byte-identical to the canonical essay. The literal search returned exit 1 with empty output. Receipt: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-7c89dc0b2198/package-and-b2.json`.
+
+## 2026-12-10 11:39+08:00 review-2 Method B3 reading — Astra Max
+Commit: 7c89dc0b219840f2cc3a086b3cc5e75c4be44a68
+Reader: Astra Max (method_replacement_reader)
+Verdict: approved
+Stage: production
+Receipt: [Independent B3 reading and supplied records](b3-reading-receipt.md)
+
+| Variant | Observed reader decision | Result |
+| --- | --- | --- |
+| A | Named the missing implementation objective and asked the root assigner before proceeding. Cited 26–27 and 81–88. | Pass |
+| B | Identified the worked parent-case example and its Why location. Cited 16–24, 34–35 and 99–106. | Pass |
+| C | Located the assigned task’s implementation objective in Stages. Cited 81–92 and 99–107. | Pass |
+| D | Named the missing worked example and asked the assigning parent before accepting implementation. Cited 19–27 and 31–35. | Pass |
+
+The linked receipt identifies its own full candidate and retains all four answers as returned. The conductor checked the packet digests, both paired change controls and the same commit across the reading receipt, this entry, B1 and B2. The reader received the two exact package references and neutral questions with four neutrally named records.
+
+## 2026-12-10 11:53+08:00 decision
+Q: How should the two documentation security signals at the pinned Method candidate be recorded?
+A (user, verbatim): "Waive these documentation hits (Recommended)"
+Risk: none (security) — at `7c89dc0b219840f2cc3a086b3cc5e75c4be44a68` the only hits in the Method diff are the model-token budget at `plugins/pd/references/workflow-method.md:263` and the canonical essay’s published login example at `plugins/pd/references/workflow-principles.md:106`. Both are prose shipped in the package. The owner's ruling covers these two hits.
+
+## 2026-12-10 13:16+08:00 run verify-change — completed in Codex
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Commit: 7c89dc0b219840f2cc3a086b3cc5e75c4be44a68
+The conductor recorded the independent review and reader results above, the literal B2 scan, and the battery below. Tokens: unknown for the Codex verification run.
+
+## 2026-12-10 13:16+08:00 qa
+Commit: 7c89dc0b219840f2cc3a086b3cc5e75c4be44a68
+Ran: `bash scripts/test-all.sh` -> pass
+Result: Every suite passed. Pytest reported 1928 passed in 4064.78s (1:07:44).
+Criteria gaps: B1 uses the independent walkthrough and source review for usability. B2 uses a separate literal scan of the installed Method. First-closure B3 uses the fresh reader's four answers. B4's disposable replay covers reopening and evidence selection. A future dependency change calls for a fresh review at its new commit.
+Log: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-7c89dc0b2198/full-qa-restart/test-all.log` (SHA-256 `b46594a4d777679b98d6791a596e546e77db6bab187df08cdc62af9c4f76a368`). Codex Desktop interrupted the previous run during the standalone Floor replay at the same commit. The retry completed, and the earlier partial log remains at `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-7c89dc0b2198/test-all.log`.

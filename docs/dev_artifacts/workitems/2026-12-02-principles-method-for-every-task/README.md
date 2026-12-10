@@ -14,9 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-run in flight: verify-change session 01a254c4-4ba2-7f53-8600-38feae55d23b
-
-Verify all three merged tasks, the original B1/B2 and the signed first-closure reading proof at the revised candidate. Run the complete battery and retain the original capped B3 results.
+Independent review, the literal scan, all four reader checks and the full QA battery passed at `7c89dc0b`. Run Verify's exit check, then record Finish.
 
 ## Links
 
