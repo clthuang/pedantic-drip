@@ -1050,6 +1050,25 @@ def test_c22_third_distinct_revision_caps_and_only_consumed_independent_operatio
         invalid = present(wrong)
         discrepancy(invalid, "gate", "cap_disposition_invalid")
         assert not invalid["attempts"]
+    qualified_provider(root, authority, tmp, "resumed")
+    first_acceptance = present(proposal)
+    discrepancy(first_acceptance, "setup", "host_identity_mismatch")
+    assert first_acceptance["cap"]["trigger"] == trigger
+    assert first_acceptance["cap"]["disposition"] == proposal
+    assert present(proposal)["attempts"] == first_acceptance["attempts"]
+    consumed = present({**proposal, "approach": "Apply a second independently submitted change to the same cap."})
+    discrepancy(consumed, "gate", "cap_disposition_consumed")
+    other_commit = revise_method(root, 5)
+    previous_spec = spec
+    spec = {**spec, "source_commit": other_commit}
+    other_change = {**change, "after": checksum((root / path).read_bytes())}
+    other_effect = retain(folder / "another-applied-edit.json", encoded({**effect_data, "candidate": other_commit,
+                                                                         "changes": [other_change]}))
+    consumed = present({**proposal, "candidate": other_commit, "operation": {**operation, "effect": other_effect}})
+    discrepancy(consumed, "gate", "cap_disposition_consumed")
+    assert not consumed["attempts"]
+    spec = previous_spec
+    qualified_provider(root, authority, tmp, "failed-method")
     accepted = present(proposal)
     assert accepted["method_handoff"]["candidate"] == next_commit and len(accepted["attempts"]) == 1
     assert accepted["cap"]["trigger"] == accepted["method_handoff"]["evidence"]
@@ -1058,6 +1077,8 @@ def test_c22_third_distinct_revision_caps_and_only_consumed_independent_operatio
     assert {r["evidence"]["sha256"] for r in history if r["type"] == "disposition" and r.get("criterion") == "clarifying_exchange"} >= {
         h["evidence"]["sha256"] for h in [*failures, accepted["method_handoff"]]}
     assert {r["status"] for r in history if r["type"] == "cap_disposition"} >= {"blocked", "accepted"}
+    assert len([r for r in history if r["type"] == "cap_disposition" and r["trigger"] == trigger and
+                r["status"] == "accepted"]) == 1
     assert cli(root, "report", store, initial["set_id"])["method_handoff"] == failures[0]
 
 
