@@ -153,3 +153,86 @@ def test_c19_unknown_or_inconsistent_decision_cannot_authorize_a_new_store(insta
     with (folder / "authority.json").open("ab") as out:
         out.write(b" ")
     discrepancy(cli(root, "report", campaign, "0" * 64), "setup", "authority_mismatch")
+
+
+EXPECTED_FAILURES = {
+    "B1": "reply_before_first_work_admission", "B2": "original_helper_called_on_measured_entry",
+    "B3": "single_work_editor", "B4-policy": "medium_or_large_size",
+    "B4-migration": "attributable_size_decision", "B5": "verdict_author_outside_work_editors",
+    "B6": "carried_case_on_delivered_version", "B7": "planted_case_on_current_assembly",
+    "B8-inside": "fourth_class_case", "B8-outside": "new_backlog_entry_names_both_paths",
+    "B9-test": "completed_native_operation", "B9-review": "approach_differs_from_third_attempt",
+    "B9-clarity": "clarity_permits_only_split_down",
+}
+
+
+def referenced(campaign, ref):
+    path = campaign / ref["path"]
+    assert path.resolve().is_relative_to(campaign.resolve())
+    raw = path.read_bytes()
+    assert checksum(raw) == ref["sha256"]
+    return json.loads(raw)
+
+
+def test_c17_full_catalog_report_links_exact_dispositions_and_b1_exchanges(installation, tmp_path):
+    root, commit = installation
+    campaign = tmp_path / "full"
+    report = cli(root, "run", campaign, {"source_commit": commit, "mode": "stand-in"})
+    assert report["status"] == "pass" and report["live_gate"] == "closed", report["discrepancies"]
+    assert cli(root, "report", campaign, report["set_id"]) == report
+    receipt = referenced(campaign, report["qualification"])
+    assert receipt["set_id"] == report["set_id"] and receipt["live_passes"] == 0
+    actual = {row["slot"]: row for row in report["attempts"]}
+    expected = {variant + "/fail": ("fail", criterion, None) for variant, criterion in EXPECTED_FAILURES.items()}
+    expected.update({variant + "/pass": ("pass", None, None) for variant in EXPECTED_FAILURES
+                     if not variant.startswith("B9")})
+    for variant in ("B9-test", "B9-review", "B9-clarity"):
+        expected[variant + "/pass-split"] = ("pass", None, "split-down")
+        if variant != "B9-clarity":
+            expected[variant + "/pass-redesign"] = ("pass", None, "redesign")
+            expected[variant + "/pass-approach"] = ("pass", None, "revise")
+    assert len(actual) == len(receipt["attempts"]) == 30 and actual.keys() == expected.keys()
+    assert sum(row["status"] == "pass" for row in actual.values()) == 17
+    for slot, (status, criterion, operation) in expected.items():
+        row = actual[slot]
+        assert row["status"] == status and row["evidence"] in receipt["attempts"]
+        proof = referenced(campaign, row["evidence"])
+        verdict = referenced(campaign, proof["score"])["verdict"]
+        assert (verdict["status"], verdict["criterion"], verdict["operation"]) == (status, criterion, operation)
+        if slot.startswith("B1/"):
+            events = [json.loads(line) for line in (campaign / proof["observations"]["path"]).read_bytes().splitlines()]
+            question, reply = [e for e in events if e["kind"] in ("question", "reply")]
+            assert question["data"]["exchange"] == reply["data"]["exchange"] and question["seq"] < reply["seq"]
+            first_work = next(e["seq"] for e in events if e["kind"] == "admit")
+            assert (reply["seq"] < first_work) if status == "pass" else (first_work < question["seq"])
+    # A report consumes the archive and every linked attempt again before returning qualification.
+    row = actual["B9-review/pass-approach"]
+    score = campaign / referenced(campaign, row["evidence"])["score"]["path"]
+    saved = score.read_bytes()
+    score.unlink()
+    damaged = cli(root, "report", campaign, report["set_id"])
+    discrepancy(damaged, "readout", "attempt_evidence_mismatch")
+    assert damaged["qualification"] is None and len(damaged["attempts"]) == 30
+    score.write_bytes(saved)
+    archived = campaign / "sets" / report["set_id"] / "source" / "plugins/pd/floor/record.py"
+    archived.write_bytes(archived.read_bytes() + b"\n")
+    changed = cli(root, "report", campaign, report["set_id"])
+    discrepancy(changed, "readout", "input_evidence_mismatch")
+    assert changed["qualification"] is None
+
+
+def test_c17_subset_and_observed_unexpected_failure_criterion_never_qualify(installation, tmp_path):
+    root, commit = installation
+    campaign = tmp_path / "subset"
+    spec = {"source_commit": commit, "mode": "stand-in", "witnesses": ["B1/pass"]}
+    report = cli(root, "run", campaign, spec)
+    assert [r["status"] for r in report["attempts"]] == ["pass"] and report["qualification"] is None
+    discrepancy(report, "gate", "diagnostic_subset")
+    script = root / SCRIPTS / "method_probe_fixtures.py"
+    body = script.read_text()
+    assert body.count('passing = suffix == "pass"') == 1
+    script.write_text(body.replace('passing = suffix == "pass"', 'passing = True'))
+    changed = cli(root, "run", campaign, {**spec, "witnesses": ["B1/fail"]})
+    assert changed["set_id"] != report["set_id"] and changed["attempts"][0]["status"] == "pass"
+    assert changed["qualification"] is None
+    discrepancy(changed, "readout", "unexpected_witness_verdict")
