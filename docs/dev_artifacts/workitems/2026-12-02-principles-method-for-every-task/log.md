@@ -686,3 +686,10 @@ The linked reading receipt carries the full commit and Verify compares it with t
 
 ## 2026-12-10 11:23+08:00 phase design -> create-plan
 The Design gate passed. The tasks and evidence for package and genuine B4 reopening stay in the plan. Task 3 adds the two explicit Method directions and their test-first package proof.
+
+## 2026-12-10 11:25+08:00 review Replacement B3 Plan — Astra Max
+Verdict: changes requested (3 blockers). Commit: 69aada09f3da3c275ea8b32d5d667cb677aef748.
+Stage: production
+- P1 blocker plan.md:65 — Use the actual latest receipt and compare its own full commit with the entry and B1/B2. An incomplete latest set leaves Verify open.
+- P2 blocker plan.md:65 — Apply full reader eligibility and collect the reader's own Method citations.
+- P3 blocker plan.md:63 — Retain the actual unavailable reader inputs and the independent B1 cap assessment.
