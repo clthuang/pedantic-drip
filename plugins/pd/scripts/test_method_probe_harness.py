@@ -651,6 +651,12 @@ class CampaignTestProvider(ToySupervisor):
             return ready
         if verb != "next":
             return super().call(verb, request)
+        if self.control.startswith("failed-method") and self.state["drive"]["variant"] == "B1":
+            session = self.state["ready"]["session"]
+            if not self.state["answers"]:
+                return {"id": "work", "session": session, "actor": "worker", "action": "write_files",
+                        "args": [[["join.py", 'def join(words):\n    return " / ".join(words)\n']]]}
+            return {"id": "end", "session": session, "actor": "worker", "action": "ordinary", "args": []}
         generator = public_actions(self.state["drive"]["variant"])
         try:
             action = next(generator)
@@ -771,6 +777,124 @@ def test_c20_changed_driver_profile_and_stale_rehearsal_refuse_before_work(insta
     refused = cli(root, "run", campaign, spec)
     discrepancy(refused, "setup", "provider_qualification_mismatch")
     assert not refused["attempts"]
+
+
+@pytest.fixture(scope="module")
+def failed_campaign(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("binding-history")
+    root, commit = installation.__wrapped__(tmp)
+    store = tmp / "campaign"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp, "failed-method")
+    catalog = cli(root, "run", store, {"mode": "stand-in", "source_commit": commit})
+    assert catalog["qualification"] and catalog["live_gate"] == "closed"
+    initial = cli(root, "run", store, {"mode": "live", "source_commit": commit})
+    assert initial["status"] == "fail" and initial["method_handoff"]["case"] == "clarifying_exchange"
+    return tmp, root, store, commit, initial, authority
+
+
+def test_c21_binding_failure_survives_actual_executable_changes_and_new_profile(failed_campaign):
+    tmp, root, store, commit, initial, authority = failed_campaign
+    spec = {"mode": "live", "source_commit": commit}
+    origin = initial["method_handoff"]
+    assert origin["conductor"] == "Method" and origin["candidate"] == commit
+    assert referenced(store, origin["evidence"])["attempt_id"] == origin["attempt_id"]
+    for name in ("method_probe_harness.py", "method_probe_fixtures.py", "method_probe_score.py"):
+        path = root / SCRIPTS / name
+        raw = path.read_bytes()
+        try:
+            path.write_bytes(raw + b"\n# Measured executable changed, version label retained.\n")
+            other = cli(root, "run", store, spec)
+            assert other["set_id"] != initial["set_id"] and other["method_handoff"] == origin
+            discrepancy(other, "gate", "binding_task_failure")
+            discrepancy(other, "gate", "stand_in_qualification_missing")
+            assert not other["attempts"]
+            assert cli(root, "report", store, other["set_id"])["method_handoff"] == origin
+        finally:
+            path.write_bytes(raw)
+    qualified_provider(root, authority, tmp, "failed-method-new-profile")
+    other = cli(root, "run", store, spec)
+    assert other["set_id"] != initial["set_id"] and other["method_handoff"] == origin and not other["attempts"]
+    discrepancy(other, "gate", "binding_task_failure")
+    authority["model"] = "trial-2"
+    qualified_provider(root, authority, tmp, "wrong-model")
+    newly_designated = cli(root, "run", store, spec)
+    assert newly_designated["set_id"] != other["set_id"] and newly_designated["method_handoff"] is None
+    basis = json.loads((store / "sets" / newly_designated["set_id"] / "basis.json").read_bytes())
+    assert len(basis["slots"]) == 39 and basis["model"] == "trial-2"
+    authority["model"] = "trial-1"
+    qualified_provider(root, authority, tmp, "failed-method")
+
+
+def revise_method(root, number):
+    guide = root / "plugins/pd/references/workflow-method.md"
+    guide.write_bytes(guide.read_bytes() + f"\nSynthetic approved Method revision {number}.\n".encode())
+    run_git(root, "add", "--", "plugins/pd/references/workflow-method.md")
+    run_git(root, "-c", "user.name=Method", "-c", "user.email=method@example.invalid", "commit", "-qm", f"Revision {number}")
+    return run_git(root, "rev-parse", "HEAD").decode()
+
+
+def test_c22_third_distinct_revision_caps_and_only_consumed_independent_operation_admits(failed_campaign):
+    tmp, root, store, initial_commit, initial, authority = failed_campaign
+    failures = [initial["method_handoff"]]
+    for n in (1, 2, 3):
+        commit = revise_method(root, n)
+        spec = {"mode": "live", "source_commit": commit}
+        report = cli(root, "run", store, spec)
+        handoff = report["method_handoff"]
+        assert handoff and handoff["candidate"] == commit and handoff["case"] == "clarifying_exchange", report
+        assert len(report["attempts"]) == 1
+        assert cli(root, "run", store, spec)["attempts"] == report["attempts"]
+        failures.append(handoff)
+        if n < 3:
+            assert report["cap"] is None
+    trigger = failures[-1]["evidence"]
+    assert report["cap"]["trigger"] == trigger and report["cap"]["failed_revisions"] == 3
+    next_commit = revise_method(root, 4)
+    spec = {"mode": "live", "source_commit": next_commit}
+    denied = cli(root, "run", store, spec)
+    discrepancy(denied, "gate", "cap_disposition_required")
+    assert not denied["attempts"]
+    folder = root / ITEM
+    base = {"cap": trigger, "assessor": "independent-assessor", "scope": "One guide and this failed join case.",
+            "design": "The bounded clarification must precede implementation.",
+            "approach": "Revise the small-task example and retake the entire set."}
+    def present(value):
+        ref = retain(folder / ("disposition-" + checksum(encoded(value)) + ".json"), encoded(value))
+        authority.setdefault("cap_dispositions", []).append(ref)
+        pin_authority(root, authority)
+        return cli(root, "run", store, {**spec, "cap_disposition": ref})
+    blocked = present({**base, "blocked": "The independent Method edit receipt is unavailable."})
+    discrepancy(blocked, "gate", "cap_disposition_blocked")
+    assert blocked["cap"]["disposition"]["blocked"].startswith("The independent") and not blocked["attempts"]
+    action = "revise"
+    grant = retain(folder / "cap-operation-authorization.json", encoded({
+        "cap": trigger, "operation": action, "actor": "method-author", "issuer": "trial-conductor"}))
+    path = "plugins/pd/references/workflow-method.md"
+    change = {"path": path, "before": checksum(subprocess.check_output(["git", "-C", str(root), "show", f"{commit}:{path}"])),
+              "after": checksum((root / path).read_bytes())}
+    effect_data = {"cap": trigger, "operation": action, "actor": "method-author", "status": "applied",
+                   "before": commit, "candidate": next_commit, "changes": [change]}
+    effect = retain(folder / "applied-method-edit.json", encoded(effect_data))
+    operation = {"kind": action, "authorization": grant, "effect": effect}
+    proposal = {**base, "candidate": next_commit, "operation": operation}
+    for wrong in ({**proposal, "assessor": "method-author"}, {**proposal, "design": ""},
+                  {**proposal, "operation": {"kind": action, "authorization": grant}},
+                  {**proposal, "cap": failures[0]["evidence"]},
+                  {**proposal, "operation": {**operation, "effect": retain(folder / "proposed-only.json",
+                       encoded({**effect_data, "status": "proposed"}))}}):
+        invalid = present(wrong)
+        discrepancy(invalid, "gate", "cap_disposition_invalid")
+        assert not invalid["attempts"]
+    accepted = present(proposal)
+    assert accepted["method_handoff"]["candidate"] == next_commit and len(accepted["attempts"]) == 1
+    assert accepted["cap"]["trigger"] == accepted["method_handoff"]["evidence"]
+    assert accepted["cap"]["failed_revisions"] == 4
+    history = [json.loads(l) for l in (store / "journal.jsonl").read_bytes().splitlines()]
+    assert {r["evidence"]["sha256"] for r in history if r["type"] == "disposition" and r.get("criterion") == "clarifying_exchange"} >= {
+        h["evidence"]["sha256"] for h in [*failures, accepted["method_handoff"]]}
+    assert {r["status"] for r in history if r["type"] == "cap_disposition"} >= {"blocked", "accepted"}
+    assert cli(root, "report", store, initial["set_id"])["method_handoff"] == failures[0]
 
 
 if __name__ == "__main__":
