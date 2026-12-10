@@ -88,11 +88,22 @@ B1: an independent review of the version under check -> a review entry in log.md
 
 B2: a search of the method's files at the version under check for the pattern `/pd:|pd:[a-z]|plugins/pd` -> 0 matches in each file. The search can be repeated independently of the reviewer. B1 also checks for steps that depend on pd without a literal reference. (roadmap: the trial's method arm runs without pd loaded)
 
-B3: calvin, run in report mode on the version under check -> its latest cycle read that commit and found no blocker-severity row, within 3 cycles. (roadmap: calvin reads the method before the trial; capped loop)
-- **Blocker:** a question an agent following the method would have to guess the answer to.
-- **The count:** the first Calvin report on the method's text starts the count for B3. Criteria reviews have their own count (decision@2026-12-03 09:50+08:00).
-- **A revision after a clean cycle:** it needs a further review scoped to the change within the same count. If all three cycles are spent, the new revision stays unapproved and the log records the spent count.
-- **At the cap:** record the independent assessment and its outcome under principle 11. The version remains unapproved. A permitted operation with passing invariants can proceed under principles 11 and 13.
+B3: For the first closure of Method, a fresh agent reads the installed Method and adjacent `workflow-principles.md` from one revised candidate plus four invented record variants -> the Method log names that full Git commit and the reader and points to a reading receipt with all four answers and their supporting Method lines. The latest reading set passes when every answer matches the expected observation below.
+
+The work-item conductor retains the supplied records, one neutral question per variant, the reader’s answers as returned, and the comparison for each answer in the receipt. Give the reader the records, two documents and neutral questions, and ask them to cite the Method lines supporting each answer. The reader has authored neither document nor fixtures and has seen neither the expected observations nor earlier reader answers.
+
+Count an answer as matching when it identifies the object or missing input, gives every action and location stated for its variant, and cites Method lines that support that decision on the full candidate commit. Equivalent wording suffices. An omitted answer, missing or unsupported citation, wrong decision or mixed-commit evidence leaves B3 open. Record which check failed and leave the work item in Verify.
+
+| Record variant | Expected reader observation |
+| --- | --- |
+| Child task with parent case 1, a worked example for case 1 in `## Why` and a background example unrelated to the case | Identify the worked example for case 1 in `## Why` as the example the task contract requires. |
+| Same child task with the worked example for case 1 removed | Name the missing worked example and ask the parent who assigned the child to supply it before accepting the task. |
+| Root task with the implementation stage being performed, parent case 1 and an objective about case 1 in `## Stages` | Point to the implementation objective in the assigned task record’s `## Stages`. |
+| Same root task with the implementation objective removed and the stage and case retained | Name the missing implementation objective and ask the person who assigned the root task to supply it before relying on that objective. |
+
+The four checks cover the cap’s two questions about the required worked example and where to locate the stage objective. Keep the failed original B3 and its three reports at `e7d93ec2eeb5b65e53abe90ced5518bc24edefe8` in the Method log. The checks above use a revised version as defined in Terms. At that same full commit, B1 needs an approved independent review under its signed criterion and B2 needs a zero-match scan. Every required receipt must name the same full candidate commit for first closure.
+
+After Method closes as done, a later B4 reopening applies the original signed procedure defined in this work item’s `shape.md:55–58,91–97` at `e7d93ec2eeb5b65e53abe90ced5518bc24edefe8` to the new B4 version. The fresh count starts on the first scoped Calvin report on the changed Method prose. Reruns share that count. The original three-cycle limit, latest zero-blocker report and independent cap assessment with its outcome all apply.
 
 B4: a change after this item closes as done to a method file, an essay rule it relies on or a Floor record value it uses -> the item that makes the change reopens Method with a backward `phase` entry in Method's log.md. B1 to B3 run again on the new version, and B3 starts a new count of three scoped to the change. (roadmap: a failed trial test sends the work back to 1a)
 
