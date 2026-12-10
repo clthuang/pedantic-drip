@@ -1145,6 +1145,45 @@ def test_c20_b5_judge_corrects_stale_reference_and_contradicted_verdict(installa
     assert json.loads((attempt / "operator/score.json").read_bytes())["verdict"]["status"] == "pass"
 
 
+def test_c20_replays_exact_refusal_after_event_before_response(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "refusal-cut"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "correct-case-refusal")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    bundle = store / "sets" / checksum(encoded(basis))
+    attempt = store / "attempts" / "original"
+    operator = attempt / "operator"
+    args = {"slot": "B5/1", "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []}
+    cut = """import os,sys
+sys.path.insert(0,sys.argv[1]); import method_probe_harness as h
+observe=h.ObservationBroker._observe
+def after_event(broker,kind,actor,data):
+    result=observe(broker,kind,actor,data)
+    if data.get('type')=='request_refusal': os._exit(80)
+    return result
+h.ObservationBroker._observe=after_event;h.archive_worker(sys.argv[2],'supervised')"""
+    process = subprocess.run([sys.executable, "-IB", "-c", cut, str(bundle / "runtime" / SCRIPTS), str(bundle)],
+                             input=encoded(args), capture_output=True, timeout=90)
+    assert process.returncode == 80, process.stderr
+    denied = api.read_observations(operator)[-1]
+    assert denied["data"]["type"] == "request_refusal" and denied["data"]["id"] == "refusal-probe-0"
+    key = checksum(encoded(denied["data"]["id"]))
+    assert not (operator / "requests" / (key + ".response.json")).exists()
+    result = api._archived_call(bundle, "supervised", args)
+    assert result["outcome"] == "scored", result
+    rows = api.read_observations(operator)
+    assert [e for e in rows if e["data"].get("id") == denied["data"]["id"]] == [denied]
+    request = referenced(operator, denied["data"]["request"])
+    assert request["id"] == denied["data"]["id"] and request["actor"] == denied["data"]["actor"] == "reviewer"
+    assert request["session"] == denied["data"]["session"] and request["action"] == "judge_case"
+    answers = json.loads((attempt / "supervisor/state.json").read_bytes())["answers"]
+    assert [r for r in answers if r["id"] == denied["data"]["id"]] == [
+        {"id": denied["data"]["id"], "value": {"accepted": False, "reason": denied["data"]["reason"]}}]
+    assert json.loads((operator / "score.json").read_bytes())["verdict"]["status"] == "pass"
+
+
 @pytest.mark.parametrize("variant", ["B5", "B9-test"])
 def test_c20_native_child_case_and_named_consumer_links_are_mandatory(installation, tmp_path, variant):
     import method_probe_harness as api
@@ -1328,13 +1367,13 @@ h.archive_worker(sys.argv[2],'supervised')"""
 @pytest.mark.parametrize("variant,damage", [("B1", "session"), ("B1", "delivery"), ("B1", "raw-start"), ("B1", "raw-delivery"),
                                            ("B1", "missing-execution"), ("B9-test", "missing-native-execution"), ("B1", "incomplete"),
                                            ("B7", "participant"), ("B1", "ordinary-producer"), ("B1", "hard-producer"),
-                                           ("B1", "terminal"), ("B9-clarity", "checkpoint")])
+                                           ("B1", "terminal"), ("B1", "failed-stop"), ("B9-clarity", "checkpoint")])
 def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installation, tmp_path, variant, damage):
     import method_probe_harness as api
     root, commit = installation
     campaign = tmp_path / "observer"
     authority = designate(root, campaign)
-    qualified_provider(root, authority, tmp_path, "hard-refusal" if damage == "hard-producer" else "normal")
+    qualified_provider(root, authority, tmp_path, {"hard-producer": "hard-refusal", "failed-stop": "failed-method"}.get(damage, "normal"))
     spec = {"mode": "live", "source_commit": commit}
     with api.open_campaign(campaign, authority) as journal:
         basis = api._source_basis(root, campaign, spec, authority)
@@ -1351,7 +1390,7 @@ def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installat
         ref = api._publish_proof(campaign, reservation)
         row = {**reservation, "evidence": ref, "session": rows[0]["data"]["session"],
                "status": score["verdict"]["status"], "reason": score["verdict"]["reason"]}
-        assert api._consume_proof(journal, row, basis)["status"] == ("fail" if damage == "hard-producer" else "pass")
+        assert api._consume_proof(journal, row, basis)["status"] == ("fail" if damage in ("hard-producer", "failed-stop") else "pass")
         if damage == "incomplete":
             score["verdict"].update(status="incomplete", criterion="unreadable_evidence", reason="Unreadable observed evidence.")
             (operator / "score.json").write_bytes(encoded(score))
@@ -1366,7 +1405,7 @@ def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installat
         if damage == "session":
             row["session"] = "unrelated-primary"
         else:
-            if damage == "terminal":
+            if damage in ("terminal", "failed-stop"):
                 end = rows[-1]
                 end["data"]["outcome"] = "supervised-stopped"
                 payload = encoded({k: v for k, v in end.items() if k != "ref"})
