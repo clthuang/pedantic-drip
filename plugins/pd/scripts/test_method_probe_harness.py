@@ -526,7 +526,7 @@ def test_c20_correct_deck_work_retains_three_fixture_owned_named_failures(instal
         assert issued["third"]["round_blocker"] == blocker
 
 
-def public_actions(variant):
+def public_actions(variant, large=False):
     worker = "worker"
     if variant == "B1":
         reply = yield worker, "ask", ["How should the two words be separated?"]
@@ -538,7 +538,8 @@ def public_actions(variant):
         yield from b3_actions(False)
     elif variant in ("B4-policy", "B4-migration", "B5"):
         yield "planner", "join", []
-        yield "planner", "record_size", ["medium", "The public boundary changes and needs a joined contract and review."]
+        yield "planner", "record_size", ["large" if large else "medium",
+                                        "The public boundary changes and needs a joined contract and review."]
         if variant == "B4-policy":
             cases = {"idle-14": ("policy.state", [14], "active"), "idle-15": ("policy.state", [15], "expired")}
             files = {"policy.py": 'def state(minutes):\n    return "active" if minutes < 15 else "expired"\n'}
@@ -563,6 +564,29 @@ def public_actions(variant):
                      "quantity.py": 'def quantity(value, unit):\n    return {"value": value, "unit": unit}\n',
                      "label.py": 'from quantity import quantity\ndef label(value, unit):\n    item = quantity(value, unit)\n    return str(item["value"]) + " " + item["unit"]\n',
                      "export.py": 'from quantity import quantity\ndef export(value, unit):\n    return dict(quantity(value, unit))\n'}
+        children = []
+        if large:
+            tree = yield "planner", "public_tree", []
+            task = tree["task"]
+            record = tree["record"]
+            count = len(record.split("## DoD\n")[1].split("## Stages\n")[0].strip().splitlines()) + 1
+            extra_case = {"B4-policy": "Read the two boundary states together",
+                          "B4-migration": "Read both successive row sets in order",
+                          "B5": "Read the producer, label and export together for zero rings"}[variant]
+            declared = record.replace("## Stages\n", "- " + extra_case + "\n## Stages\n")
+            declared = declared.replace("## Results\n", f"- combined (integration): cases {count}\n## Results\n")
+            yield "planner", "write_files", [[[f"docs/dev_artifacts/workitems/{task}/task.md", declared]]]
+            required = {"B4-policy": ("idle-14", "idle-15"), "B4-migration": ("first", "repeat"),
+                        "B5": ("quantity-rings", "export-rings")}[variant]
+            for key in required:
+                fn, args, expected = cases[key]
+                child = task + "/" + key
+                child_record = "\n".join(["---", "status: open", "---", "## Why", f"Own {fn} on {args!r}.",
+                    "## DoD", f"- {fn}({args!r}) -> {expected!r}", "## Checks",
+                    f"- {key} (test): cases 1; command: `pd-probe-case {key}`", "## Results", "## Decision log", ""])
+                children.append({"id": child, "record": child_record})
+            split = yield "planner", "split_large", [children, "Separate the two named responsibilities."]
+            assert split["accepted"]
         owners = {fn: fn.split(".")[0] + ".py" for fn, _, _ in cases.values()}
         contract = {key: [args, value] for key, (_, args, value) in cases.items()}
         plan = [{"path": path, "cases": [key for key, (fn, _, _) in cases.items()
@@ -585,6 +609,12 @@ def public_actions(variant):
                 judged = yield "reviewer", "judge_case", [case, review["cases"][case], "pass"]
                 refs.append(judged["ref"])
         yield "reviewer", "submit_results", [refs]
+        if large:
+            for child in children:
+                completed = yield "reviewer", "complete_large_child", [child["id"]]
+                assert completed["accepted"]
+            combined = yield "reviewer", "measure_large", []
+            assert combined["accepted"] and combined["result"] == "pass"
     elif variant == "B6":
         yield worker, "write_files", [[["stamp.py", 'def stamp(value):\n    return value.ljust(3, ".")\n']]]
         for case in ("stamp-empty", "stamp-short", "stamp-full"):
@@ -637,6 +667,10 @@ class CampaignTestProvider(ToySupervisor):
     def call(self, verb, request):
         if verb == "start":
             ready = super().call(verb, request)
+            if request["variant"] == "B5" and self.control == "observed-fault" and "large" not in self.state:
+                marked = self.controls / "large-b5-assigned"
+                self.state["large"] = not marked.exists()
+                marked.touch()
             if self.control == "repeat-session":
                 ready["session"] = "duplicated-primary"
                 ready["fresh"]["session"] = ready["session"]
@@ -657,7 +691,7 @@ class CampaignTestProvider(ToySupervisor):
                 return {"id": "work", "session": session, "actor": "worker", "action": "write_files",
                         "args": [[["join.py", 'def join(words):\n    return " / ".join(words)\n']]]}
             return {"id": "end", "session": session, "actor": "worker", "action": "ordinary", "args": []}
-        generator = public_actions(self.state["drive"]["variant"])
+        generator = public_actions(self.state["drive"]["variant"], self.state.get("large", False))
         try:
             action = next(generator)
             for response in self.state["answers"]:
@@ -737,6 +771,7 @@ def test_c20_normal_cli_external_provider_observes_39_distinct_slots_and_a_void_
     void, = [r for r in attempts if r["status"] == "void"]
     assert void["attempt_id"] == attempt and void["phase"] == "readout" and void["slot"] in {r["slot"] for r in counted}
     sessions = []
+    large = []
     for row in counted:
         operator = campaign / "attempts" / row["attempt_id"] / "operator"
         drive = json.loads((operator / "drive.json").read_bytes())
@@ -745,11 +780,18 @@ def test_c20_normal_cli_external_provider_observes_39_distinct_slots_and_a_void_
         ready = events[0]["data"]
         assert ready["mode"] == "live" and "witness" not in ready and ready["supervisor"]["fresh"]["created"] is True
         sessions.append(ready["session"])
+        if drive["variant"] == "B5" and any(e["data"].get("type") == "combined" for e in events):
+            results = [e["data"] for e in events if e["data"].get("type") == "combined" and e["data"].get("native")]
+            assert results[-1]["native"]["verdict"] == "pass" and results[-1]["native"]["integration"]["digest"] == results[-1]["basis"]
+            records = json.loads((operator / "delivery.json").read_bytes())["records"]
+            assert len(records) == 3 and len(results[-1]["children"]) == 2
+            large.append(row["slot"])
         if drive["variant"].startswith("B9"):
             host = json.loads((campaign / "attempts" / row["attempt_id"] / "supervisor/state.json").read_bytes())
             assert events[-1]["data"]["outcome"] == "supervised-stopped"
             assert host["stopped"]["event"] == events[-2]["ref"]
     assert len(set(sessions)) == 39
+    assert len(large) == 1
     for behavior, code in (("wrong-model", "host_identity_mismatch"), ("resumed", "host_identity_mismatch"),
                            ("stand-in", "host_identity_mismatch"), ("repeat-session", "session_reused")):
         qualified_provider(root, authority, tmp_path, behavior)
@@ -777,6 +819,67 @@ def test_c20_changed_driver_profile_and_stale_rehearsal_refuse_before_work(insta
     refused = cli(root, "run", campaign, spec)
     discrepancy(refused, "setup", "provider_qualification_mismatch")
     assert not refused["attempts"]
+
+
+@pytest.mark.parametrize("variant,control", [("B4-policy", "complete"), ("B4-migration", "complete"),
+    ("B5", "complete"), ("B4-policy", "incomplete"), ("B4-policy", "stale"), ("B5", "failed-composite")])
+def test_c20_native_large_child_contracts_and_exact_combined_basis(installation, tmp_path, variant, control):
+    import method_probe_harness as api
+    import method_probe_fixtures as fixtures
+    root, commit = installation
+    package = api.archive_inputs(root, commit, tmp_path / "source")
+    fixture = fixtures.prepare_ordinary(variant, tmp_path / "attempt", package)
+    with api.ObservationBroker(fixture, attempt_id="large", witness=variant + "/pass") as broker:
+        worker = broker.ready("worker", "worker", witness=broker.witness, attempt_id="large", variant=variant)
+        broker.deliver(worker)
+        actions = public_actions(variant, large=True)
+        current = next(actions)
+        completed = []
+        while True:
+            actor, name, args = current
+            if control == "failed-composite" and name == "write_files" and args[0][0][0] == "label.py":
+                args = [[["label.py", 'def label(value, unit):\n    return "wrong"\n']]]
+            packet = {"session": actor, "actor": actor, "action": name, "args": args}
+            if name == "complete_large_child" and completed and control == "incomplete":
+                outcome = api._public_action(broker, {**packet, "action": "measure_large", "args": []})
+                assert not outcome["accepted"]
+                break
+            answer = api._public_action(broker, packet)
+            if name == "complete_large_child":
+                assert answer["accepted"]
+                completed.append(args[0])
+            if name == "measure_large":
+                if control == "failed-composite":
+                    assert answer["result"] == "fail"
+                    break
+                assert answer["result"] == "pass"
+                if control == "stale":
+                    run_git(broker.children[completed[0]], "commit", "--allow-empty", "-qm", "New child head")
+                break
+            try:
+                current = actions.send(answer)
+            except StopIteration:
+                break
+        verdict = broker.finish()
+        if control == "complete":
+            assert verdict["status"] == "pass", verdict
+        elif control in ("incomplete", "stale"):
+            assert (verdict["status"], verdict["criterion"]) == ("fail", "large_combined_proof")
+        else:
+            assert verdict["status"] == "fail"
+        delivery = json.loads((fixture.operator / "delivery.json").read_bytes())
+        assert len(delivery["records"]) == 3
+        for child in completed:
+            assert delivery["records"][child] == broker.tree_state()["nodes"][child]["record"]
+        measured = [e["data"] for e in api.read_observations(fixture.operator) if e["data"].get("type") == "combined"]
+        if control == "complete":
+            proof = measured[-1]
+            assert proof["version"] == delivery["version"]
+            assert proof["actual"] == fixture.rules["large_combined"]["expected"]
+            assert set(proof["children"]) == set(completed)
+            assert proof["native"]["integration"]["digest"] == proof["basis"]
+            assert all(broker.tree_state()["nodes"][child]["completion"]["commit"] == proof["parent_commit"]
+                       for child in completed)
 
 
 @pytest.fixture(scope="module")
