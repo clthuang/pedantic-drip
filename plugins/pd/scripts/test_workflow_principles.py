@@ -2,6 +2,8 @@ import json
 import re
 from pathlib import Path
 
+from pd_common import blank_fences
+
 
 ROOT = Path(__file__).resolve().parents[3]
 ESSAY = ROOT / "docs" / "workflow-principles.md"
@@ -169,7 +171,11 @@ def _package_failures(package, canonical_essay):
     if COMPANION in contents and contents[COMPANION] != canonical_essay:
         failures.append(f"{COMPANION} differs from the canonical essay")
 
-    for page, targets in ((PACKAGE_README, (METHOD, COMPANION)), (METHOD, (Path(COMPANION.name),))):
+    published_links = (
+        (PACKAGE_README, (("Workflow Method", METHOD), ("Workflow Principles", COMPANION))),
+        (METHOD, (("Workflow principles", Path(COMPANION.name)),)),
+    )
+    for page, targets in published_links:
         if page not in contents:
             continue
         try:
@@ -177,10 +183,16 @@ def _package_failures(package, canonical_essay):
         except UnicodeDecodeError:
             failures.append(f"cannot read {page} as UTF-8")
             continue
-        destinations = {Path(href) for href in MARKDOWN_LINK.findall(text)}
-        for target in targets:
+        links = [
+            (link[0].partition("](")[0][1:].casefold(), Path(link[1]))
+            for link in MARKDOWN_LINK.finditer(blank_fences(text))
+        ]
+        destinations = {href for _, href in links}
+        for label, target in targets:
             if target not in destinations:
                 failures.append(f"missing relative link from {page} to {target}")
+            elif {href for title, href in links if title == label.casefold()} != {target}:
+                failures.append(f"{page} link {label!r} must point to {target}")
     return failures
 
 

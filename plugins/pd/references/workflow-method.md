@@ -96,21 +96,29 @@ Give every accepted child its own task record with its why, scoped cases, size, 
 Record the accepted separation in a `split` entry and keep the parent contract and integration
 cases in the parent record. The parent assembles the exact child work that received passing proof,
 runs the `integration` check for the assembly, and runs QA on that combination against its own
-`## DoD`. Use an independent reviewer to judge checks covering work the parent also executed.
+`## DoD`. For a recorded integration result, use an observed reviewer outside the set of
+executors in the checked subtree, including executors of the parent's own work. The project
+owner also counts as an independent result writer.
 Record the combined outcomes in `## Results` and the accepted combination in a `combine` entry.
 Where a managed writer owns structural entries and status changes, give it the underlying decisions
 and evidence and read the resulting state in the task record.
 
-If combined work fails, the parent sends the responsible child the expected outcome, the observed
-outcome, and the affected contract or case. Reopen the affected record to `open`, invalidate proof
-that relied on it, and ask the child for corrected work and fresh independent proof. Assemble the
-corrected child version and repeat the affected parent checks. See principles 8, 10, and 12.
+If combined work fails, the parent first checks which child versions were assembled and traces
+the failed case across the parent and child contracts to locate the fault. If the parent assembled
+the wrong version or wired the parts incorrectly, correct the assembly and rerun the affected
+parent checks with the current child proofs. If the evidence shows a child contract failed, give
+that child the expected and observed outcomes and the affected case. Reopen that child and each
+ancestor whose completion depended on its changed work to `open`. Archive their prior proof
+and keep the current proofs of unaffected work.
+Ask the child for corrected work and fresh independent proof, then assemble that exact version
+and repeat the affected parent checks. See principles 8, 10, and 12.
 
 **Invented example using the report cases above.** One child counts accepted rows and another
 lists rejected rows. The parent uses the same input on the two assembled parts and checks the
 reported count and rejection together. A correct total paired with a rejection for a different
-row fails the combined case. The parent gives both outcomes to the child that owns rejection
-identity and waits for its new proof before combining again.
+row fails the combined case. If the rejection part emits row A and the assembly reports row B,
+the parent corrects the assembly and keeps the two child proofs. If the rejection part emits row
+B for the supplied case, the parent sends that evidence to the child that owns rejection identity.
 
 ```text
 ## Checks
@@ -144,20 +152,28 @@ boundary where the comparison is defined, or record that class of work for the p
 
 ## Stop at the cap and assess the work
 
-Track the cycles against the task record and the specific blocker. Before code, recheck the
-earlier findings and the changes that answer them. Close the loop on the first cycle without
-a blocker. Stop on the third clarity or review cycle that still has a blocker. After code,
-take one independent review and judge up to three fix cycles by running the checks. Stop when
-the third fix cycle still fails. If a finding has no
-check, take the missing case from the finder through the parent, and show the new proof failing
-before the fix and passing after it. See principle 11.
+Count cycles for the whole review loop on this task record. Carry that count forward when findings
+close or new blockers surface. Before code, recheck the earlier findings and the changes that
+answer them. Close the loop on the first cycle without a blocker. Stop on the third clarity or
+review cycle that still has a blocker. After code, take one independent review and judge up to
+three fix cycles by running the checks. Stop when the third fix cycle still fails. If a finding
+has no check, take the missing case from the finder through the parent, and show the new proof
+failing before the fix and passing after it. See principle 11.
 
-Hold the failed work at the state the assessor will examine. Give the conductor the task
-record, current evidence, and the limits on the work. The conductor coordinates the work item
-and commissions an assessor who did not author the work that failed. At a clarity cap the
-assessor examines scope and proposes one permitted breakdown when the responsibilities can
-separate. At a pre-code review or post-code review or QA cap the assessor examines scope, design,
-and approach.
+Hold the failed work at the state the assessor will examine. At a managed task's failed-check cap,
+create an empty Git freeze commit on its canonical branch and obtain the authorized writer's
+registration before dispatching an assessor. Use the pending cap's `task`, `check`, and `round`
+and the tree `revision` being frozen. Confirm the commit preserves its parent's tree and the
+writer's receipt still binds its full commit ID to the capped task's current canonical head
+and tree state. If the freeze is absent or stale, obtain a current registered freeze before
+dispatch. Include the commit and receipt in the evidence for the assessor, and carry that same
+current commit into the request for any permitted operation.
+
+Give the conductor the task record, current evidence, and the limits on the work. The conductor
+coordinates the work item and commissions an assessor who did not author the work that failed.
+At a clarity cap the assessor examines scope and proposes one permitted breakdown when the
+responsibilities can separate. At a pre-code review or post-code review or QA cap the assessor
+examines scope, design, and approach.
 
 Keep the cap record with the task's `## Decision log`. Record the assessment, its outcome,
 deferred work, follow-up, decisions, and assumptions. Apply exactly one permitted proposed operation
