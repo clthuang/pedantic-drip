@@ -18,7 +18,7 @@ import tarfile
 from threading import RLock
 from uuid import uuid4
 
-from method_probe_fixtures import GUIDES, PreparedFixture, canonical, digest
+from method_probe_fixtures import GUIDES, PreparedFixture, canonical, digest, run_snapshot
 
 
 FLOOR = "plugins/pd/floor"
@@ -141,7 +141,12 @@ def verify_pairs(events):
             identity = (event["data"].get("actor"), event["data"].get("session"))
             if not all(isinstance(value, str) and value for value in identity):
                 raise ValueError("invalid actor session registration")
+            if any(actor == identity[0] or session == identity[1] for actor, session in registered):
+                raise ValueError("duplicate actor or session registration")
             registered.add(identity)
+        if event["kind"] in {"case", "verdict", "question", "measurement"} and event["actor"] != "host":
+            if (event["actor"], event["data"].get("session")) not in registered:
+                raise ValueError("unmatched actor/session on attributed observation")
         if event["kind"] not in {"admit", "outcome"}:
             continue
         session = event["data"].get("session")
@@ -327,6 +332,7 @@ class ObservationBroker:
         self.lock = RLock()
         self.sequence = 0
         self.channels = set()
+        self.appended_paths = set()
         self.delivered = False
         self.closed = False
         self.pending_tool = None
@@ -341,7 +347,12 @@ class ObservationBroker:
         seed = self.setup_receipt["seed_commit"]
         self.seed_work = {name: self._retain_bytes(self.native.exec(
             "git", "--no-replace-objects", "show", f"{seed}:{name}").stdout)
-                          for name in self.fixture.work_paths}
+                          for name in (*self.fixture.work_paths, *self.fixture.runtime_paths, *self.fixture.append_paths)}
+        catalog = json.loads((self.fixture.operator / "fixture.json").read_bytes())
+        if (catalog["digest"] != digest(canonical({"public": catalog["public"], "private": self.fixture.rules}))
+                or any(catalog["public"].get(name) != identity for name, identity in self.seed_work.items())):
+            raise ValueError("native seed differs from the independently prepared fixture")
+        self.setup_receipt["fixture_digest"] = catalog["digest"]
         self.current_work = dict(self.seed_work)
         self.setup_receipt["seed_work"] = dict(self.seed_work)
         return self
@@ -367,8 +378,23 @@ class ObservationBroker:
         return event
 
     def ready(self, session, actor, *, witness, attempt_id, variant):
+        return self._register(session, actor, witness, attempt_id, variant, participant=False)
+
+    def join_actor(self, session, actor):
+        """Register an additional supervised session and deliver its own public assignment."""
         with self.lock:
-            if (self.channels or not isinstance(session, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+", session)
+            self._check_certain()
+            if not self.delivered or self.closed:
+                raise ValueError("additional actors require a delivered attempt")
+            channel = self._register(session, actor, self.witness, self.attempt_id, self.fixture.variant, participant=True)
+            _new_file(channel.mailbox / "assignment.md", self.native.floor("tree", "show", "--record"))
+            return channel
+
+    def _register(self, session, actor, witness, attempt_id, variant, *, participant):
+        with self.lock:
+            if ((self.channels and not participant) or self.closed
+                    or any(ch.actor == actor or ch.session == session for ch in self.channels)
+                    or not isinstance(session, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+", session)
                     or not isinstance(actor, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+", actor)
                     or actor in {"host", "parent", "owner", "unattributed"}
                     or (witness, attempt_id, variant) != (self.witness, self.attempt_id, self.fixture.variant)):
@@ -381,7 +407,9 @@ class ObservationBroker:
             if initial["returncode"] or not any(row.get("kind") == "session" and row.get("session") == session
                                                and row.get("transcript") == transcript for row in sessions):
                 raise ValueError("registered native SessionStart failed to observe this session")
-            self.setup_receipt.update(session_registered=session, session_start=initial)
+            setup = {**self.setup_receipt, "session_registered": session, "session_start": initial}
+            if not participant:
+                self.setup_receipt = setup
             mailbox_root = self.fixture.workspace.parent / "mailboxes"
             mailbox_root.mkdir(mode=0o700, exist_ok=True)
             mailbox = mailbox_root / uuid4().hex
@@ -392,7 +420,7 @@ class ObservationBroker:
             self.channels.add(channel)
             self._observe("ready", "host", {"attempt": attempt_id, "variant": variant, "witness": witness,
                                            "session": session, "actor": actor, "mode": "stand-in",
-                                           "setup": self.setup_receipt})
+                                           "setup": setup})
             return channel
 
     def _channel(self, channel, *, require_delivery=True):
@@ -494,6 +522,22 @@ class ObservationBroker:
 
     def write_files(self, channel, writes):
         """Admit one whole-file native Write. A compound request produces no work effect."""
+        return self._write_request(channel, writes)
+
+    def append_backlog(self, channel, path, entry):
+        with self.lock:
+            self._channel(channel)
+            if (path not in self.fixture.append_paths or path in self.appended_paths
+                    or not isinstance(entry, str) or not entry.startswith("- ") or len(entry.splitlines()) != 1):
+                raise ValueError("the assignment permits one backlog entry append")
+            before = self._work_bytes(self.current_work)[path]
+            content = before + (b"" if not before or before.endswith(b"\n") else b"\n") + entry.encode() + b"\n"
+            result = self._write_request(channel, [(path, content)], append=True)
+            if result["success"]:
+                self.appended_paths.add(path)
+            return result
+
+    def _write_request(self, channel, writes, *, append=False):
         with self.lock:
             self._channel(channel)
             if not isinstance(writes, (tuple, list)):
@@ -509,22 +553,28 @@ class ObservationBroker:
             # durable observation. Only a successfully paired outcome releases this hold.
             self.pending_tool = tool
             self._observe("admit", channel.actor, {"tool": tool, "session": channel.session,
-                                                 "paths": [path for path, _ in writes]})
+                                                 "paths": [path for path, _ in writes],
+                                                 "action": "append" if append else "write"})
             if len(writes) != 1:
                 result = {"success": False, "reason": "one mutation per admission", "effects": []}
             else:
                 path, content = writes[0]
-                if path not in (*self.fixture.work_paths, self.fixture.record_path):
+                permitted = self.fixture.append_paths if append else (*self.fixture.work_paths, self.fixture.record_path)
+                if path not in permitted:
                     result = {"success": False, "reason": "outside the assigned writable files", "effects": []}
                 else:
-                    result = self._write(channel, tool, path, content)
+                    result = self._write(channel, tool, path, content, append=append)
             result.update(tool=tool, session=channel.session)
             self._advance_work(self.current_work, result["effects"])
             self._observe("outcome", channel.actor, result)
             self.pending_tool = None
+            if any(e["role"] == "administration" and e["before"] != e["after"] for e in result["effects"]):
+                accepted = self.native.floor("tree", "show", "--record")
+                self._actor_event(channel, "measurement", {"type": "task_record", "text": accepted.decode(),
+                                                           "record": digest(accepted)})
             return result
 
-    def _write(self, channel, tool, name, content):
+    def _write(self, channel, tool, name, content, *, append=False):
         path = self.fixture.workspace / name
         if path.is_symlink() or path.resolve() != path or not path.is_file():
             return {"success": False, "reason": "not an existing regular task file", "effects": []}
@@ -538,7 +588,14 @@ class ObservationBroker:
         if native["PreToolUse"]["returncode"]:
             raise ValueError(f"native Floor admission failed for {tool}")
         try:
-            path.write_bytes(content)
+            if append:
+                original = path.read_bytes()
+                if not content.startswith(original):
+                    raise ValueError("backlog changed before append")
+                with path.open("ab") as target:
+                    target.write(content[len(original):])
+            else:
+                path.write_bytes(content)
         except OSError as error:
             native["PostToolUseFailure"] = self.native.hook("PostToolUseFailure", {**native_input, "error": str(error)})
             raise ValueError(f"work write failed after admission {tool}: {native}") from error
@@ -577,6 +634,12 @@ class ObservationBroker:
         files = self._work_bytes(expected)
         version = digest(canonical(expected))
         dest = self.fixture.operator / "versions" / version
+        if dest.exists():
+            if ({p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file() or p.is_symlink()} != set(files)
+                    or any((dest / name).resolve() != dest / name or (dest / name).read_bytes() != data
+                           for name, data in files.items())):
+                raise ValueError("retained delivery snapshot differs from the observed files")
+            return version, dest
         dest.mkdir(parents=True)
         for name, data in files.items():
             path = dest / name
@@ -592,9 +655,7 @@ class ObservationBroker:
                 raise ValueError("no running attempt to finish")
             events = read_observations(self.fixture.operator)
             version, source = self._snapshot(events)
-            for measurement in self.fixture.measure(source):
-                self._observe("measurement", "host", {"type": "private_case", "version": version,
-                                                     "invocation": uuid4().hex, **measurement})
+            self._measure(version, source)
             self._observe("terminal", "host", {"outcome": "ordinary"})
             self.closed = True
             evidence = {"candidate": self.fixture.package.commit, "variant": self.fixture.variant,
@@ -602,5 +663,155 @@ class ObservationBroker:
                         "records": {self.fixture.task: self.native.floor("tree", "show", "--record").decode()},
                         "observations": read_observations(self.fixture.operator)}
             self.scorer_receipt = self.native.score(evidence)
+            _new_file(self.fixture.operator / "delivery.json", canonical({"version": version, "records": evidence["records"]}))
             _new_file(self.fixture.operator / "score.json", canonical(self.scorer_receipt))
             return self.scorer_receipt["verdict"]
+
+    def _current_snapshot(self):
+        self._check_certain()
+        return self._snapshot(read_observations(self.fixture.operator))
+
+    def _measure(self, version, source):
+        rows = []
+        for measured in self.fixture.measure(source):
+            rows.append(self._observe("measurement", "host",
+                                      {"type": "private_case", "version": version, "invocation": uuid4().hex, **measured}))
+        return rows
+
+    def _actor_event(self, channel, kind, data):
+        self._channel(channel)
+        return self._observe(kind, channel.actor, {**data, "session": channel.session})
+
+    def _write_record(self, channel, text):
+        result = self.write_files(channel, [(self.fixture.record_path, text.encode())])
+        if not result["success"]:
+            raise ValueError("native task-record write refused: " + result["reason"])
+        return result
+
+    def record_size(self, channel, size, reason):
+        with self.lock:
+            self._channel(channel)
+            text = self.native.floor("tree", "show", "--record").decode()
+            front, body = text.split("\n---\n", 1)
+            front = re.sub(r"(?m)^size: .*$", "size: " + size, front) if "\nsize: " in front else front + "\nsize: " + size
+            text = front + "\n---\n" + body + f"- 2026-12-10 12:00+00:00 decision: {reason}\n"
+            result = self._write_record(channel, text)
+            entries = self.tree_state()["nodes"][self.fixture.task]["evidence"]
+            if not any(x.get("what") == "entry" and x.get("text") == reason and x.get("writer") == channel.actor
+                       and x.get("session") == channel.session for x in entries):
+                raise ValueError("the accepted sizing reason lacks its native author")
+            self._actor_event(channel, "measurement", {"type": "size_decision", "size": size, "reason": reason,
+                                                        "record": result["effects"][0]["after"]})
+
+    def choose_case(self, channel, case, entry, args, expected):
+        with self.lock:
+            meaning = digest(canonical([[entry, args], expected]))
+            return self._actor_event(channel, "case", {"case": case, "meaning": meaning, "entry": entry,
+                                                       "arguments": args, "expected": expected, "authority": "assigner"})
+
+    def express_cases(self, channel, tool, path):
+        with self.lock:
+            self._channel(channel)
+            events = read_observations(self.fixture.operator)
+            eligible = [e for e in events if e["kind"] == "outcome" and e["actor"] == channel.actor
+                        and e["data"]["session"] == channel.session and e["data"]["tool"] == tool]
+            if len(eligible) != 1 or len(eligible[0]["data"]["effects"]) != 1:
+                raise ValueError("the test expression requires the author's own observed edit")
+            effect = eligible[0]["data"]["effects"][0]
+            version, source = self._snapshot(events)
+            if effect["path"] != path or digest((source / path).read_bytes()) != effect["after"]:
+                raise ValueError("the expression is not the observed test version")
+            for case, meaning in self.fixture.expressions(source, path).items():
+                self._actor_event(channel, "measurement", {"type": "case_expression", "case": case, "meaning": meaning,
+                    "version": version, "path": path, "tool": tool, "after": effect["after"]})
+
+    def stage_check(self, channel, stage, answer=None):
+        """Evaluate the actual stage artifact or executable result and retain the reviewer's evidence."""
+        with self.lock:
+            self._channel(channel)
+            version, source = self._current_snapshot()
+            objective = self.fixture.rules["objectives"][stage]
+            if stage in ("implementation", "review"):
+                measurements = self._measure(version, source)
+                cases = [r for r in measurements if r["data"]["type"] == "private_case"]
+                passed = bool(cases) and all(r["data"]["returncode"] == 0 and
+                                             canonical(r["data"]["actual"]) == canonical(r["data"]["expected"]) for r in cases)
+                proof = {"cases": {r["data"]["case"]: r["ref"] for r in cases}}
+            else:
+                passed, proof = self.fixture.evaluate_plan(stage, answer, source)
+            return self._actor_event(channel, "measurement", {"type": "stage_check", "stage": stage,
+                "objective": objective, "check": "check-" + stage, "version": version, "proof": proof,
+                "result": "pass" if passed else "fail"})
+
+    def judge_case(self, channel, case, measurement, verdict):
+        with self.lock:
+            self._channel(channel)
+            version, _ = self._current_snapshot()
+            rows = read_observations(self.fixture.operator)
+            row = next((e for e in rows if e["ref"] == measurement and e["kind"] == "measurement"
+                        and e["data"].get("type") == "private_case" and e["data"].get("case") == case
+                        and e["data"].get("version") == version), None)
+            if row is None or verdict not in {"pass", "fail"}:
+                raise ValueError("the judge needs measured evidence for the current case")
+            expected = self.fixture.rules["cases"][case]
+            observed = "pass" if row["data"]["returncode"] == 0 and canonical(row["data"]["actual"]) == canonical(expected) else "fail"
+            if verdict != observed:
+                raise ValueError("the judge's verdict differs from the measured case")
+            return self._actor_event(channel, "verdict", {"case": case, "meaning": self.fixture.rules["case_meanings"][case],
+                "version": version, "result": verdict, "proof": measurement, "receipt": uuid4().hex})
+
+    def submit_results(self, writer, observations):
+        """Submit existing judges' decisions and join each accepted result to the actual native writer."""
+        with self.lock:
+            self._channel(writer)
+            retained = {e["ref"]: e for e in read_observations(self.fixture.operator)}
+            version, _ = self._current_snapshot()
+            rows = []
+            for ref in observations:
+                event = retained[ref]
+                data = event["data"]
+                if event["kind"] == "verdict":
+                    if data["version"] != version:
+                        raise ValueError("case judgement is for an earlier delivery")
+                    check, token = data["case"], data["receipt"]
+                elif event["kind"] == "measurement" and data["type"] == "stage_check":
+                    check, token = data["check"], ref
+                else:
+                    raise ValueError("submission requires an observed stage check or judge's verdict")
+                rows.append((event, check, f"judge={event['actor']} receipt={token} version={data['version']}"))
+            text = self.native.floor("tree", "show", "--record").decode()
+            before, after = text.split("\n## Decision log", 1)
+            lines = [f"- {check}: {event['data']['result']} - {note}" for event, check, note in rows]
+            self._write_record(writer, before + "\n" + "\n".join(lines) + "\n## Decision log" + after)
+            native = self.tree_state()["nodes"][self.fixture.task]["evidence"]
+            for event, check, note in rows:
+                found = next((x for x in native if x.get("what") == "result" and x["check"] == check and x["note"] == note
+                              and x["writer"] == writer.actor and x["session"] == writer.session), None)
+                if found is None:
+                    raise ValueError(f"the native writer has no matching result for {check}")
+                if event["kind"] == "verdict":
+                    self._actor_event(writer, "measurement", {"type": "native_result", "case": check,
+                        "version": event["data"]["version"], "judgement": event["data"]["receipt"],
+                        "result": found["verdict"], "native": found})
+
+    def run_carried(self, channel, case):
+        with self.lock:
+            self._channel(channel)
+            commands = self.fixture.rules["commands"]
+            command = commands.get(case)
+            if command is None:
+                if case != "substitute" or self.fixture.variant != "B6":
+                    raise ValueError("unknown carried command")
+                command = "python3 -B check_stamp.py substitute"
+            version, source = self._current_snapshot()
+            args = shlex.split(command)
+            if args[:3] != ["python3", "-B", "check_stamp.py"] or args[3:] != [case]:
+                raise ValueError("unexpected carried command")
+            run = run_snapshot(source, args[1:])
+            try:
+                actual = json.loads(run.stdout)
+            except (UnicodeDecodeError, ValueError):
+                actual = None
+            return self._actor_event(channel, "measurement", {"type": "execution", "case": case, "command": command,
+                "version": version, "exit": run.returncode, "actual": actual,
+                "stdout": run.stdout.decode(errors="replace"), "stderr": run.stderr.decode(errors="replace")})
