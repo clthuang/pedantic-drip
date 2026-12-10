@@ -123,3 +123,17 @@ Closes: review@2026-12-10 21:13+08:00#D14, review@2026-12-10 21:13+08:00#D15, re
 - D17: Set and qualification identity derive from the exact retained and executed source and rule data.
 - D18: Verify the current basis at the check and preserve the same planted case and initial child proofs. The Method's instruction to reread the basis and the writer's parent commit binding are at `plugins/pd/references/workflow-method.md:150–154` and `plugins/pd/floor/tree.py:750–754`.
 - D19 and D20: Disable replacements across all archive provenance reads. Compare regular type and executable bit, and materialize Git modes. Git 2.54.0 returned tar 0664 and 0775 for the guide and Floor entry point and Git 100644 and 100755 for the same paths. The signed Requirements digest still matches and the Design gate passed.
+
+## 2026-12-10 21:16+08:00 review Method probe Design cycle 3 — Astra Max
+Commit: 0da06ca2305d730d7ccfd0ac737786d0071920da
+Stage: production
+Verdict: changes requested (D14–D20 resolved, two regressions in the revised contracts).
+- D21 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:122 — The request dropped the selected stand-in witness. Test split and redesign otherwise receive the same variant and public inputs.
+- D22 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:124 — The change to the delivery lifecycle dropped durable recording of intervening events before acknowledgement and admission. Recovery can miss a B3 question and still see a contiguous stream.
+
+## 2026-12-10 21:16+08:00 capped Design review
+Deferred:
+- D21 and D22 from the third review. The candidate is frozen at the reviewed Design before the independent assessment.
+Follow-ups: none
+Decisions: none
+Assumptions: none

@@ -14,7 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-Review the harness, observation and scoring contracts before planning the implementation tasks.
+Obtain the independent assessment of stand-in dispatch and observation recovery at the Design review cap.
 
 ## Links
 
