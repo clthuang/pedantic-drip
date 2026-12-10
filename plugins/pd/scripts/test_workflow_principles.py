@@ -516,10 +516,12 @@ def test_method_evidence_c5_compares_exact_commits_even_when_verify_accepts_old_
     assert gate.stderr == ""
     if dependency == "method":
         assert gate.returncode == 1
-        assert gate.stdout.strip() == (
+        prefix = (
             f"GATE FAIL [verify]: source, test or fixture files changed since the qa commit {rehearsal.old_qa}; "
-            f"run QA again: {rehearsal.changed}"
+            "run QA again: "
         )
+        assert gate.stdout.startswith(prefix)
+        assert set(gate.stdout.strip().removeprefix(prefix).split(", ")) == {str(rehearsal.changed)}
     else:
         assert gate.returncode == 0, gate.stdout
         assert gate.stdout.strip() == f"GATE PASS [verify] {rehearsal.item}"
