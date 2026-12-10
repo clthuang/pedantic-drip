@@ -364,7 +364,7 @@ else:
                 str(self.fixture.operator)]) + ' "$@"\n').encode())
             shell.chmod(0o755)
             _replace_json(self.fixture.operator / "native-case-request.json", {"commands": {c: allowed[c] for c in commands},
-                          "checkout": str(cwd or self.fixture.workspace), "invocation": invocation, **configuration})
+                          "checkout": str(cwd or self.fixture.workspace), "task": task, "invocation": invocation, **configuration})
             env = {**self.env, "PATH": str(bin_dir) + os.pathsep + self.env["PATH"]}
         result = subprocess.run(args, input=data, capture_output=True, timeout=60,
                                 cwd=cwd or self.fixture.workspace, env=env)
@@ -372,11 +372,13 @@ else:
             raise ValueError("native check has no verified isolated execution result")
         if confined_done:
             proofs = self.fixture.operator / "native-executions" / invocation
-            entries = [json.loads(p.read_bytes()) for p in sorted(proofs.glob("*.json"))]
+            paths = sorted(proofs.glob("*.json"))
+            entries = [json.loads(p.read_bytes()) for p in paths]
             runs = native_runs()[before:]
             if [(p["command"], p["exit"], p["commit"]) for p in entries] != [(r["command"], r["exit"], r["commit"]) for r in runs]:
                 raise ValueError("native checks differ from their isolated execution receipts")
-            result.native_cases = [{**e, "floor_check": r["check"]} for e, r in zip(entries, runs)]
+            result.native_cases = [{**e, "floor_check": r["check"], "dispatch": _file_ref(self.fixture.operator, p)}
+                                   for e, r, p in zip(entries, runs, paths)]
         if check and result.returncode:
             raise ValueError(f"native supervisor failed: {result.stderr.decode(errors='replace').strip()}")
         return result
@@ -2131,6 +2133,30 @@ def _save_broker(broker):
     _replace_json(fixture.operator / "broker-state.json", data)
 
 
+def _refusal_response(operator, events, packet, attempt_id, host):
+    identity = packet.get("id")
+    markers = [e for e in events if e["kind"] == "measurement" and e["actor"] == "host"
+               and e["data"].get("type") == "request_refusal" and e["data"].get("id") == identity]
+    if len(markers) != 1 or markers[0] != events[-1]:
+        return None
+    refusal = markers[0]["data"]
+    ref = refusal["request"]
+    if (ref["path"] != "requests/" + digest(canonical(identity)) + ".json" or
+            _receipt_bytes(operator, ref) != canonical(packet) or refusal.get("accepted") is not False or
+            not isinstance(refusal.get("reason"), str) or not refusal["reason"].strip() or
+            (refusal["actor"], refusal["session"]) != (packet["actor"], packet["session"]) or
+            packet["exchange"] != digest(canonical([attempt_id, packet["session"], identity]))):
+        raise ValueError("retained refusal does not identify the pending actor request")
+    if isinstance(host, ExecutableSupervisor):
+        primary = events[0]["data"]["session"]
+        trace = canonical({"verb": "next", "request": {"attempt": attempt_id, "session": primary},
+                           "response": {k: v for k, v in packet.items() if k != "exchange"}})
+        checksum = digest(trace)
+        if _receipt_bytes(operator, {"path": "host-receipts/" + checksum + ".json", "sha256": checksum}) != trace:
+            raise ValueError("refusal does not match the original supervisor request")
+    return {"id": identity, "value": {"accepted": False, "reason": refusal["reason"]}}
+
+
 def _resume_broker(package, folder, variant, attempt_id, host):
     operator = folder / "operator"
     catalog = json.loads((operator / "fixture.json").read_bytes())
@@ -2181,6 +2207,9 @@ def _resume_broker(package, folder, variant, attempt_id, host):
                     or [e["kind"] for e in events[boundary:]] not in ([], ["terminal"])):
                 raise ValueError("checkpoint does not identify the sole completed action")
             terminating = "checkpoint"
+        elif len(tail) == 1 and tail[0]["data"].get("type") == "request_refusal":
+            if _refusal_response(operator, events, request, attempt_id, host) is None:
+                raise ValueError("unreconciled refusal after the saved session state")
         elif request.get("action") != "ask" or any(e["kind"] not in ("question", "reply")
                 or e["data"].get("exchange") != request["exchange"] for e in tail):
             raise ValueError("unreconciled events after saved session state")
@@ -2379,6 +2408,9 @@ class ExecutableSupervisor:
 def _execution_exchange(request, response):
     result = response["result"]
     if (any(response.get(k) != request[k] for k in ("attempt", "invocation", "input_sha256", "executor"))
+            or response.get("native_call_sha256") != request.get("native_call_sha256")
+            or ("native_call" in request and (request["origin"] != "native-check"
+                or digest(canonical(request["native_call"])) != request.get("native_call_sha256")))
             or digest(canonical(request["workload"])) != request["input_sha256"]
             or response["result_sha256"] != digest(canonical(result)) or set(result) != {"returncode", "stdout", "stderr"}
             or type(result["returncode"]) is not int):
@@ -2387,13 +2419,17 @@ def _execution_exchange(request, response):
 
 
 @contextmanager
-def case_execution(host, attempt, origin="snapshot", *, references=None):
+def case_execution(host, attempt, origin="snapshot", *, references=None, native_call=None):
     def execute(work, argv, data):
         workload = {"files": {name: base64.b64encode(content).decode() for name, content in work.items()},
                     "argv": list(argv), "stdin": base64.b64encode(data).decode()}
         header = {"executor": host.execution_id, "invocation": uuid4().hex, "attempt": attempt,
                   "input_sha256": digest(canonical(workload))}
+        if native_call is not None:
+            header["native_call_sha256"] = digest(canonical(native_call))
         request = {**header, "origin": origin, "workload": workload}
+        if native_call is not None:
+            request["native_call"] = native_call
         response = host.call("execute", request)
         result = _execution_exchange(request, response)
         completed = subprocess.CompletedProcess(argv, result["returncode"], base64.b64decode(result["stdout"], validate=True),
@@ -2427,7 +2463,9 @@ def native_case_dispatch(args):
         host = ExecutableSupervisor(bundle, operator.parent)
         refs = []
         measurement = {}
-        with case_execution(host, request["attempt"], "native-check", references=refs):
+        native_call = {"bundle": bundle.name, "task": request["task"], "command": args[2],
+                       "commit": _git(Path.cwd(), "rev-parse", "HEAD").decode().strip(), "invocation": request["invocation"]}
+        with case_execution(host, request["attempt"], "native-check", references=refs, native_call=native_call):
             if command[0] == "pd-probe-case":
                 code = large_child_case(operator, command[1], observed=measurement)
             else:
@@ -2440,7 +2478,7 @@ def native_case_dispatch(args):
         folder = operator / "native-executions" / request["invocation"]
         folder.mkdir(parents=True, exist_ok=True)
         _new_file(folder / f"{len(list(folder.glob('*.json'))):08}.json", canonical({"bundle": bundle.name,
-            "command": args[2], "commit": _git(Path.cwd(), "rev-parse", "HEAD").decode().strip(), "exit": code, "executions": refs,
+            "command": args[2], "commit": native_call["commit"], "native_call": native_call, "exit": code, "executions": refs,
             **({"measurement": measurement} if measurement else {})}))
         return code
     except (OSError, KeyError, TypeError, ValueError, subprocess.TimeoutExpired) as error:
@@ -2569,9 +2607,13 @@ def _drive_session(package, folder, variant, attempt_id, host, designation, used
             if pending.exists() and pending.read_bytes() != canonical(packet):
                 raise ValueError("another producer request is still unacknowledged")
             _publish_once(pending, canonical(packet))
-            if not response.exists():
-                if already_started and current["action"] != "ask":
+            if already_started and not response.exists() and current["action"] != "ask":
+                refused = _refusal_response(operator, read_observations(operator), packet, attempt_id, host)
+                if refused is None:
                     return outcome("pending", "run", "observation_uncertain", identity)
+                _save_broker(broker)
+                _publish_once(response, canonical(refused))
+            if not response.exists():
                 try:
                     value = _public_action(broker, packet)
                 except CaseProgramFailure as error:
@@ -2586,7 +2628,7 @@ def _drive_session(package, folder, variant, attempt_id, host, designation, used
                     broker._check_certain()
                     value = {"accepted": False, "reason": str(error)}
                     broker._observe("measurement", "host", {"type": "request_refusal", "id": identity,
-                        "session": packet["session"], **value})
+                        "actor": packet["actor"], "session": packet["session"], "request": _file_ref(operator, call), **value})
                 _save_broker(broker)
                 _new_file(response, canonical({"id": identity, "value": value}))
             acknowledgement = host.call("ack", json.loads(response.read_bytes()))
@@ -2620,6 +2662,7 @@ def _publish_proof(folder, reservation):
     evidence = [operator / name for name in ("fixture.json", "initial-assignment.md", "release-intent.json", "delivery.json")]
     if events[0]["data"]["mode"] == "live":
         evidence += [operator / "host-delivery.json", operator / "drive.json"]
+        evidence.extend(operator / e["data"]["request"]["path"] for e in events if e["data"].get("type") == "request_refusal")
     else:
         evidence.append(operator / "stand-in-delivery.json")
     if (operator / "checkpoint.json").exists():
@@ -2637,7 +2680,8 @@ def _publish_proof(folder, reservation):
 
 
 def _verify_case_executions(events, traces, basis, operator, attempt_id):
-    executor = json.loads((operator.parents[2] / "sets" / digest(canonical(basis)) / "profile").read_bytes())["readout_executor"]
+    bundle_id = digest(canonical(basis))
+    executor = json.loads((operator.parents[2] / "sets" / bundle_id / "profile").read_bytes())["readout_executor"]
     observed = {digest(canonical(t)): t for t in traces if t["verb"] == "execute"}
     rules = json.loads((operator / "fixture.json").read_bytes())["rules"]
     def version_of(workload):
@@ -2652,6 +2696,7 @@ def _verify_case_executions(events, traces, basis, operator, attempt_id):
         result = _execution_exchange(request, response)
         if (any(link[k] != request[k] for k in ("origin", "attempt", "input_sha256", "executor", "invocation"))
                 or request["attempt"] != attempt_id or request["executor"] != executor
+                or link.get("native_call_sha256") != request.get("native_call_sha256")
                 or link["result_sha256"] != response["result_sha256"]):
             raise ValueError("execution belongs to another workload, attempt or executor")
         return request["workload"], result
@@ -2666,17 +2711,28 @@ def _verify_case_executions(events, traces, basis, operator, attempt_id):
             for item in value.values():
                 walk(item)
 
-    def native(entries, runs):
+    def native(entries, runs, task):
         if [(p["command"], p["floor_check"], p["commit"], p["exit"]) for p in entries] != [
                 (r["command"], r["check"], r["commit"], r["exit"]) for r in runs]:
             raise ValueError("native check has no matching executed command")
         for entry in entries:
-            if entry["bundle"] != digest(canonical(basis)) or not entry["executions"]:
+            if entry["bundle"] != bundle_id or not entry["executions"]:
                 raise ValueError("native execution has no measured set or workload")
+            scope = entry["native_call"]
+            invocation = scope["invocation"]
+            expected = {"bundle": bundle_id, "task": task, "command": entry["command"], "commit": entry["commit"],
+                        "invocation": invocation}
+            dispatch = entry["dispatch"]
+            if (not re.fullmatch("[0-9a-f]{32}", invocation) or scope != expected or
+                    not re.fullmatch(r"native-executions/" + invocation + r"/[0-9]{8}\.json", dispatch["path"]) or
+                    _receipt_bytes(operator, dispatch) != canonical({k: v for k, v in entry.items() if k not in ("floor_check", "dispatch")})):
+                raise ValueError("native dispatch does not match its original task, command and receipt")
             for link in entry["executions"]:
                 workload, result = check(link)
-                if link["origin"] != "native-check":
-                    raise ValueError("native check refers to another execution path")
+                original = observed[link["receipt"]["sha256"]]["request"]
+                if (link["origin"] != "native-check" or original.get("native_call") != expected or
+                        link.get("native_call_sha256") != digest(canonical(expected))):
+                    raise ValueError("native check refers to another Floor dispatch or execution path")
                 command = shlex.split(entry["command"])
                 if command[0] == "python3" and (command[1:] != workload["argv"] or result["returncode"] != entry["exit"]):
                     raise ValueError("native command or exit differs from isolated execution")
@@ -2725,8 +2781,8 @@ def _verify_case_executions(events, traces, basis, operator, attempt_id):
                 raise ValueError("deck consumer observation differs from its actual execution result")
 
     variant = events[0]["data"]["variant"]
-    for child in events[0]["data"]["setup"].get("prepared_children", {}).values():
-        native(child.get("native_cases", []), [child["run"]])
+    for task, child in events[0]["data"]["setup"].get("prepared_children", {}).items():
+        native(child.get("native_cases", []), [child["run"]], task)
     for event in events:
         data = event["data"]
         walk(data)
@@ -2765,7 +2821,7 @@ def _verify_case_executions(events, traces, basis, operator, attempt_id):
                 if canonical(data["actual"]) != canonical(output):
                     raise ValueError("case observation differs from its actual execution output")
         if data.get("type") == "child_completion":
-            native(data.get("native_cases", []), data["runs"])
+            native(data.get("native_cases", []), data["runs"], data["child"])
         if variant.startswith("B9"):
             if data.get("type") == "initial_review":
                 deck_readings({"caption": data.get("reading")}, data["version"], "walkthrough", ["oak", "fir"], ["caption"])
@@ -2780,7 +2836,7 @@ def _verify_case_executions(events, traces, basis, operator, attempt_id):
             if isinstance(effect, dict) and effect.get("path") in ("ordinary", "walkthrough"):
                 deck_readings(effect.get("consumers"), effect["version"], effect["path"], rules["specimen"], ["tally", "caption"])
         if variant == "B9-test" and event["kind"] == "verdict" and data.get("native", {}).get("kind") == "run":
-            native(data["feedback"].get("native_cases", []), [data["native"]])
+            native(data["feedback"].get("native_cases", []), [data["native"]], event["task"])
             _, result = check(data["feedback"]["native_cases"][0]["executions"][0])
             reading = classify_deck_read(json.loads(base64.b64decode(result["stdout"], validate=True)))
             if data.get("named_trace") != reading or data.get("actual") != reading["actual"]:
@@ -2857,9 +2913,12 @@ def _consume_proof(journal, row, basis):
                  t["response"].get("delivery") == delivered for t in traces))):
             raise ValueError("missing verified direct or recovered delivery exchange for the original release")
     terminal = events[-1]["data"]
-    if basis["mode"] == "live" and terminal.get("outcome") != "supervised-stopped":
+    checkpointed = verdict["status"] == "pass" and verdict["variant"].startswith("B9")
+    if not checkpointed and terminal.get("outcome") == "supervised-stopped":
+        raise ValueError("terminal stop requires a passing B9 checkpoint")
+    if basis["mode"] == "live" and not checkpointed:
         _terminal_request(operator, events, row["attempt_id"], included={r["sha256"] for r in proof["sources"]})
-    if verdict["status"] == "pass" and verdict["variant"].startswith("B9"):
+    if checkpointed:
         boundary = verdict["boundary_seq"]
         stopped = {"attempt": row["attempt_id"], "boundary_seq": boundary, "event": events[boundary - 1]["ref"]}
         expected = {**stopped, "actor": start["actor"], "session": start["session"]}

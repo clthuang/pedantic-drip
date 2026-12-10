@@ -77,7 +77,10 @@ isolation from the ambient environment and operator state. The executor receives
 the `files`, `argv` and `stdin` of one workload. File content, stdin, stdout and
 stderr use base64. The operator retains private expectations and compares the
 returned output. Floor runs its writer in the operator process and dispatches
-each accepted check through the same restricted executor. A missing execution
+each accepted check through the same restricted executor. Each native dispatch
+identifies its measured bundle, task, command, Git commit and invocation. The
+executor echoes the canonical digest of that identity in `native_call_sha256`.
+A missing execution
 receipt keeps the gate closed. An explicitly designated `test_only` journal
 receipt carries `purpose: test-only`. Real qualification uses a distinct set
 and failure history even when all executable and model bytes match.
