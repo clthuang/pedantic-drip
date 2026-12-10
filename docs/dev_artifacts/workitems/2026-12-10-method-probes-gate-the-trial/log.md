@@ -102,3 +102,24 @@ Closes: review@2026-12-10 21:04+08:00#D1, review@2026-12-10 21:04+08:00#D2, revi
 - D6 and D7: Require complete broker-mediated effects and independently attributed case and verdict events. Confirmed that the native Bash snapshot and result writer alone lack these facts in `plugins/pd/floor/guard.py:540–545,596–603` and `tree.py:1233–1246`.
 - D8, D9 and D10: Carry every signed scoring predicate into the scorer; bind the B7 reopen to the parent’s delivered reason; join B9’s native effect and freeze to the first completed action. Confirmed edit-triggered reopening and operation publication in `plugins/pd/floor/tree.py:343–355,416–485,515–524,1326–1343`.
 - D13: The archive probe verified all 34 Floor files, rejected the existing full tree object and independently checked equal content across unequal tar metadata. The 11,512 approved Requirements bytes still match the signed SHA-256. The design gate passed on the new text.
+
+## 2026-12-10 21:13+08:00 review Method probe Design cycle 2 — Astra Max
+Commit: b612d3cdb327b3798a9bb0a920e09cc6400d2a2d
+Stage: production
+Verdict: changes requested (D1–D13 resolved for their cited cases, six new blockers and one new warning in the revised interfaces).
+- D14 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:122 — The common ready event requires a model for scripted actors and permits a unique resumed live session.
+- D15 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:124 — A stop between recorded start and actual delivery can bind a failure for an actor that never received the task.
+- D16 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:141 — The shared scorer can credit a real redesign in the clarity variant, which requires a split.
+- D17 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:120 — A stale version label can let changed score bytes reuse the earlier witness qualification.
+- D18 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:139 — A new parent checkpoint can change the valid native integration basis while preserving the planted case and both child proofs.
+- D19 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:148 — Tree and archive reads must disable object replacement just as the type check does.
+- D20 warning docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:148 — The healthy Git archive permissions differ from Git mode labels.
+
+## 2026-12-10 21:13+08:00 review-2 Method probe Design cycle 2 author response
+Closes: review@2026-12-10 21:13+08:00#D14, review@2026-12-10 21:13+08:00#D15, review@2026-12-10 21:13+08:00#D16, review@2026-12-10 21:13+08:00#D17, review@2026-12-10 21:13+08:00#D18, review@2026-12-10 21:13+08:00#D19, review@2026-12-10 21:13+08:00#D20
+
+- D14 and D15: Each ready event has its mode-specific identity. Live readiness needs a host receipt for fresh context. Delivery is a separately acknowledged, recoverable event preceding any actor tools. The native registration's multiple SessionStart sources and token receipt verified these distinctions at `plugins/pd/floor/pd-floor:20–24` and `tokens.py:59–65`.
+- D16: Clarity allows split-down only. The actual accepted redesign control needs to fail that variant.
+- D17: Set and qualification identity derive from the exact retained and executed source and rule data.
+- D18: Verify the current basis at the check and preserve the same planted case and initial child proofs. The Method's instruction to reread the basis and the writer's parent commit binding are at `plugins/pd/references/workflow-method.md:150–154` and `plugins/pd/floor/tree.py:750–754`.
+- D19 and D20: Disable replacements across all archive provenance reads. Compare regular type and executable bit, and materialize Git modes. Git 2.54.0 returned tar 0664 and 0775 for the guide and Floor entry point and Git 100644 and 100755 for the same paths. The signed Requirements digest still matches and the Design gate passed.
