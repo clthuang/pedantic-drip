@@ -564,3 +564,106 @@ The scoped rerun used the prior ledger and author dispositions at `agent_sandbox
 
 ## 2026-12-10 10:40+08:00 note-2
 The complete battery started at `c6bddc7cc4172e15730bf6ad78f0e9f79fb4dcf5` and was interrupted after R3 required a source revision. Its receipt records 104 pytest passes and exit 2. Complete the battery on the candidate accepted by the independent reading checks.
+
+## 2026-12-10 10:51+08:00 review Method B1 — Astra Max
+Commit: e7d93ec2eeb5b65e53abe90ced5518bc24edefe8
+Verdict: approved
+Stage: production
+Closes: review@2026-12-10 10:40+08:00#R3
+
+The reviewer independently inspected the revised Method and the named evidence. All spans refer to the Method at this full commit. Grounding uses Essay for `docs/workflow-principles.md`, Root Floor for the original TaskRecord shape, Tree Floor for the task-tree shape, and Audit for the two principles in the roadmap at lines 406–407.
+
+| Clause | Supporting Method lines | Grounding | Usability |
+| --- | --- | --- | --- |
+| K1 Why | 3–7, 12–14, 18–20, 25–33, 39–45, 138–141 | Essay 77–87, Root Floor 347 and 364–365 | Met. Identify beneficiary, changed capability and owned responsibility. Take a missing why to the parent or root assigner. |
+| K2 Observable DoD | 16–23, 30–45, 61–69, 80–96, 105–113, 118–122, 138–150, 152–183, 188–194 | Essay 79–96 and 202–210, Root Floor 348 and 351–353 | Met. Number the parent’s inputs and outcomes, trace each to a check, and compare observations. |
+| K3 Principles and examples | 3–8, 12–23, 30–45, 57, 61–65, 71–76, 105–114, 118–122, 159–183, 188–194, 203–216, 248–252 | Essay 121–124, 170–180 and 293–303, Requirements 61–65 | Met. Follow a parent case through its interface and cite the principle or worked example in the recorded decision. |
+| K4 Clarify upward | 25–37, 50–53, 61–76, 80–88, 105–109, 124–136, 155–168, 188–194, 214–224, 239–252, 258–262 | Essay 49–55, 79–86, 409–417 and 432–434 | Met. Record missing inputs and ask the named assigning role or authority before proceeding. |
+| K5 Stage objectives | 50–76, 80–96, 98–114, 138–141, 196–201 | Essay 32–47 and 59–71, Root Floor 349–350 | Met. Each stage addresses a distinct question. Record the objective and its supporting evidence when omitting a stage. |
+| K6 Stage checks and case ownership | 16–23, 30–45, 80–114, 138–150, 155–168, 177–183, 188–194, 210–216 | Essay 49–55, 202–225 and 370–376, Root Floor 348–353 | Met. Named checks use parent cases. Executors preserve and run the same tests. Unsuitable cases return to the parent. |
+| K7 Sizing | 48–76, 118–136, 196–200 | Essay 57–71, Root Floor 345, Requirements 69–73 | Met. Distinguish local, broader and separable work. Reconcile an unsupported supplied size with the parent. |
+| K8 Full-depth minimum | 55–69, 80–96 | Requirements Goals, Essay 64–71 and secretary.md 19–24 | Met. Security and schema or data migration require at least medium and all five stages. Other triggers and the uncertain case require full depth. |
+| K9 Resize after failure | 50–69, 118–139, 152–168, 188–206 | Requirements 69–73, Essay 64–71, 278–286 and 393–405, Tree Floor 40 | Met. Size the revealed scope, split separable responsibilities with their own cases and escalate a denied split. |
+| K10 Handoff roles | 16–37, 80–114, 210–216 | Essay 49–55, 202–225 and 306–315 | Met. One agent uses the task contract. Different agents receive a separate plan. The independent reviewer judges the delivered version. |
+| K11 Stop splitting | 55–59, 71–76, 118–139, 170–175, 196–200 | Essay 43–47 and 272–287, Tree Floor 25 and 40 | Met. Stop at a bounded responsibility with observable cases. Split where child outcomes and the combined proof are measurable. |
+| K12 Depth-cap escalation | 25–28, 124–136, 196–201, 239–246, 254–262 | Requirements Goals, Tree Floor 40 and 95 | Met. Obtain depth bounds, stop a refused split, preserve or record its escalation and send it upward. |
+| K13 Child records | 118–130, 138–144, 162–168, 196–200 | Root Floor 342–356, Tree Floor 25, 30–32 and 93–96 | Met. Each accepted child gets its own why, scope, cases, size, stages and checks. The parent retains the shared contract. |
+| K14 Verify the combination | 92–114, 118–130, 138–150, 152–183 | Essay 272–281 and 306–319, Tree Floor 26, 46 and 106, tree.py 1169–1190 | Met. Assemble exact proved revisions and rerun integration and QA against parent DoD. A managed recorded verdict includes a current basis digest and fresh proof after changes. |
+| K15 Push back to the owner | 138–150, 152–183, 188–201 | Essay 278–281, 313–315 and 393–405, Tree Floor 26 and 95, tree.py 343–356 | Met. Correct parent assembly faults and send child or shared-contract faults to their owners. Preserve unaffected proofs. |
+| K16 Clarity cap | 210–216, 233–252, 254–262, conditional managed freeze 218–231 | Essay 339–345 and 350–369, Requirements 80–82 | Met. Stop on the third blocked clarity cycle and arrange independent scope assessment. One permitted breakdown may proceed if its invariants pass. |
+| K17 Review and fix caps | 210–262 | Essay 339–376 and 409–429, Tree Floor 38, 97–98 and 118, tree.py 1068–1104 | Met. The writer issues the freeze against current inputs. Keep the assessment independent, respect reserved decisions and apply at most one permitted operation within the same budget. |
+| K18 Non-convergence | 118–136, 188–201, 210–216, 233–246 | Audit 406, Essay 272–287 and 339–359 | Met. Reassess the split for recurring questions or repeated movement between separately checkable responsibilities. |
+| K19 Failure class | 152–175, 188–206, 214–216 | Audit 407, Essay 79–96, 293–303 and 393–405 | Met. Trace the first boundary that explains the case, request wider coverage, and fix the class in scope or defer it to the designated backlog. |
+
+| Method section | Agreement and application guidance | Required inputs and actions | Floor terms and examples |
+| --- | --- | --- | --- |
+| Introduction 1–8 | Names readiness, depth and proof decisions, with essay precedence. | Supplied task record, adjacent essay and version evidence. | The adjacent link resolves. |
+| Task ready 10–46 | Applies essay 1, 3, 4, 7 and 10 to the contract, cases, roles and independent verdict. | Parent supplies boundary, files, acceptance cases and worked inputs. Root assigner fields missing inputs. | Why, DoD, Checks, case order, decision and Decision log match Root Floor 347–355. Invented report duplicate and empty cases at 39–45. |
+| Size and depth 48–76 | Applies essay 1 and 2 to supplied size, full-depth triggers and omitted stages. | Check decision history and affected files, consumers and representative case. Reconcile missing sizing evidence with the parent. | Size, small, medium, large, decision and Decision log are valid at Root Floor 345, 354–355. |
+| Stage objective and check 78–114 | Applies essay 1, 4, 7, 8, 9 and 10. Ties each uncertainty to a proof, exact version and actual observation. | Parent cases, current interfaces, consumers and independent reviewer. A test-first commit applies when versioned. | Five stage names and proved by match Root Floor 349–350. Checks, cases, Results, pass and fail match record.py 51–57. |
+| Split and combine 116–184 | Applies essay 4, 5, 7, 8, 10 and 12 to shared contract ownership, affected proof, and fault routing. | Current child evidence, depth and writer authority. Managed recorded integration uses the current basis before review and renewed proof after an assembly change. | Split, escalation, combine, integration, QA, fail and managed open are accurate. One separate `basis=<digest>` follows tree.py 1182–1189. The invented report’s QA entry names Inez, report-assembly-v2, the run and failed observation. |
+| Failure scope 186–206 | Applies essay 3, 9 and 12 plus both Audit principles to the failed boundary and broader class. | Expected and observed outcomes, parent cases and backlog location. The parent owns the immediate acceptance question. | Depth refusal and escalation match Tree Floor 40 and 95. The whitespace case at 203–206 is invented. |
+| Stop and assess 208–262 | Applies essay 11 and 13 to cap entry, assessor independence, operation invariants, authority, repeats and budget. | Managed writer gives pending cap and branch state. Conductor commissions assessment and routes owner decisions. Run authorizer supplies missing limits. | Task, check, round, requested revision, issued revision and canonical freeze match Tree Floor 97–98 and tree.py 1050–1104. Decision log is valid. |
+
+The managed basis and authorized freeze corrections remain resolved. The revised QA line at 183 records the invented case, exact assembly, independent reviewer, what ran and observed total and rejection. The fresh reader found zero decisions that forced a guess when walking through the supplied pickup-slip task. The record used stable ties, an empty control, a same-agent contract handoff, an independent verdict and the root assigner route for the missing sizing rationale. Receipt: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-e7d93ec2eeb5/reader-observation.md`.
+
+## 2026-12-10 10:59+08:00 note Method B2
+Commit: e7d93ec2eeb5b65e53abe90ced5518bc24edefe8
+File: plugins/pd/references/workflow-method.md
+Matches: 0
+The isolated package included both exact reference files, and the shipped essay matched the canonical essay. Receipt: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-e7d93ec2eeb5/package-and-b2.json`.
+
+## 2026-12-10 10:59+08:00 review Method B3 — Calvin report mode
+Commit: e7d93ec2eeb5b65e53abe90ced5518bc24edefe8
+Cycle: 3
+Ledger: agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-e7d93ec2eeb5/calvin-cycle-3.md
+Blockers: 2
+
+The scoped report used both earlier ledgers and their dispositions. #47 asks whether the worked parent-case example is the example required for the task contract. #10 asks whose stage objective needs clarification and where it is recorded. #10 recurred across the three reports.
+
+## 2026-12-10 10:59+08:00 capped Method B3
+Deferred:
+- The two open instructions at #47 and #10 and the original B3 completion condition.
+Follow-ups: none
+Decisions:
+- The owner ruling below authorizes preparation of prospective replacement criteria.
+Assumptions: none
+Cycles: 3
+Assessor: Astra Max (method_cap_assessor)
+Outcome: the two remaining references are in one guide. No permitted operation can produce a blocker-free result within the signed count. Keep the candidate unapproved under the original B3. Assessment: agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-e7d93ec2eeb5/cap-assessment.md.
+
+## 2026-12-10 10:59+08:00 decision
+answers: capped@2026-12-10 10:59+08:00
+Q: Should I prepare replacement criteria limited to clarifying the required worked example and the stage objective, with fresh proof and the original B3 failure recorded?
+A (user, verbatim): "Approve bounded replacement criteria (Recommended)"
+
+The authorized scope covers the two references and fresh independent proof. The new criterion has its own exact wording and sign-off. The signed three-cycle B3 result at `e7d93ec2eeb5b65e53abe90ced5518bc24edefe8` stays recorded as capped.
+
+## 2026-12-10 11:14+08:00 capped replacement Criteria clarity review
+Deferred:
+- Draft v4’s added scoring requirement asked the reader to restate the question a stage objective settles. The required decision is where to find that objective in the assigned task record.
+Follow-ups: none
+Decisions:
+- Propose draft v5 for exact owner sign-off as a bounded correction.
+Assumptions: none
+Cycles: 3 (replacement Criteria review, separate from the original Method prose B3 count)
+Assessor: Astra Max (method_cap_assessor)
+Outcome: narrow the stage-present check to locating its objective, keep the missing-objective recipient and timing, and ask the reader to provide the Method citations already required by the draft. The remaining scope is the four agreed reading observations. This operation does not approve the original failure or start another Calvin cycle.
+
+The replacement Criteria reviews at `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-e7d93ec2eeb5/replacement-criteria-calvin-1.md`, `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-e7d93ec2eeb5/replacement-criteria-calvin-2.md` and `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-e7d93ec2eeb5/replacement-criteria-calvin-3.md` found 14, seven and one blocker respectively. An earlier native invocation in the third Criteria cycle returned a technical execution error and no ledger. The final report came from the independent Astra Max Calvin report adapter.
+
+The assessor verified `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-e7d93ec2eeb5/replacement-b3-draft-v5.md` at SHA-256 `b8a53c28981b359c050c43ffc2902bc837541ef5ad00f3487d48f25925d2f1e1`. The owner has been asked to sign off these exact prospective criteria.
+
+## 2026-12-10 11:17+08:00 decision
+answers: capped@2026-12-10 11:14+08:00
+Q: criteria signed off?
+A (user, verbatim): "Approve this exact criterion (Recommended)"
+
+The owner accepted the exact prospective replacement at `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-e7d93ec2eeb5/replacement-b3-draft-v5.md`, SHA-256 `b8a53c28981b359c050c43ffc2902bc837541ef5ad00f3487d48f25925d2f1e1`. It checks the required worked example and named stage objective in four record variants. The first closure needs same-candidate B1, B2 and reader evidence. The original B3 reports and cap remain part of the evidence history. A later genuine B4 reopening uses the original signed procedure.
+
+## 2026-12-10 11:17+08:00 note
+The battery at `e7d93ec2eeb5b65e53abe90ced5518bc24edefe8` was interrupted after the owner approved the replacement. It recorded 1,000 pytest passes and exit 2. The complete battery is owed for the revised version.
+
+## 2026-12-10 11:17+08:00 phase verify -> specify (back)
+Reason: the owner signed the prospective B3 criterion after the original live Method review reached its cap.
+Invalidates: the original B3 completion route for this first closure, the initial B3 evidence portion of Design and Plan, and the current Verify candidate for closure. Preserve prior reports and proofs at their original commits.

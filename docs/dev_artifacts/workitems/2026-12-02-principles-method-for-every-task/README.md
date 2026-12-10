@@ -3,7 +3,7 @@ id: 2026-12-02-principles-method-for-every-task
 type: workitem
 title: One principle-based method every task follows, at any size
 status: active
-phase: verify
+phase: specify
 mode: standard
 stage: production
 branch: workitem/2026-12-02-principles-method-for-every-task
@@ -14,9 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-run in flight: verify-change session 01a254c4-4ba2-7f53-8600-38feae55d23b
-
-The two implementation tasks landed with independent proof. Verify the archived Method pair, the independent B1 and B3 evidence, the B2 scan, and the repository QA battery at one pinned candidate.
+Apply the signed prospective B3 criterion at digest `b8a53c28981b`. The first closure will use four independent readings of the two required references. The original live review cap and candidate proof are recorded in the log.
 
 ## Links
 
