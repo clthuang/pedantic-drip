@@ -71,6 +71,19 @@ Claude Code plugin providing a structured development workflow—skills, command
 *Enforced by:* `planning`'s review checklist ("Shared config"), which the Plan review applies.
 *Stays because:* the scope pull-in half has no checklist line, and work here doesn't always run through pd's workflow.
 
+## Reopen the Workflow Method
+
+When a work item changes a dependency of the previously finished [Workflow Method](plugins/pd/references/workflow-method.md), its author includes the reopen in the same proposed change. Check for a changed Method file, an essay rule the Method relies on directly or through another rule, or a Floor record value the Method uses.
+
+In `docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/README.md`, keep the Method ID, set `status: active` and `phase: verify`, identify `workitem/2026-12-02-principles-method-for-every-task` as the canonical branch, and name the changed dependency in `Now`. Append a `phase finish -> verify (back)` entry to the Method log with `Reason` naming the dependency and `Invalidates` naming `prior Method B1, B2 and B3 evidence`. Record `Method B4: <full done commit>` in that entry and preserve the earlier log. Bring the commit carrying the dependency change and reopen onto the canonical branch before reproof. If the branch was cleaned up after finish, recreate it at the finished commit first.
+
+At Verify record a new independent review, literal scan and scoped Calvin review for the same full candidate commit. Compare all three receipts even when the ordinary Verify gate accepts the earlier QA receipt. `compare_method_evidence` in `plugins/pd/scripts/test_workflow_principles.py` reads the log and candidate commit. Supply the repository for a reopened item so the comparison can check the recorded done ancestor and preserved log.
+
+- Record `review Method B1 — <reviewer>` with `Commit` and `Verdict: approved` when the independent review passes.
+- Record `note Method B2` with `Commit`, `File: plugins/pd/references/workflow-method.md` and the literal `Matches` count.
+- Record `review Method B3 — <reviewer>` with the full `Commit`, `Cycle`, `Ledger`, and a nonnegative `Blockers` count on every report. Stop reviewing that candidate at the first clean report. After an edit, carry the question dispositions forward and use the next report in the same three-report count. A genuine B4 reopening after closure starts a new count. An ordinary return from the finish review continues the existing count.
+- When the count is spent with blockers or a changed candidate still unapproved, record `capped Method B3` with the standard `capped` lists `Deferred`, `Follow-ups`, `Decisions` and `Assumptions`. Add `Cycles: 3`, the independent `Assessor` and their `Outcome`.
+
 ## Writing Guidelines
 
 **Agents with Write/Edit access should use judgment.** Avoid modifying:
