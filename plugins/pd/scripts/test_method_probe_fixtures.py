@@ -844,3 +844,79 @@ def test_c16_stale_freeze_and_accepted_unchanged_seam(tmp_path):
         assert len(actions) == 1 and actions[0]["data"]["exit"] == 0
         assert actions[0]["data"]["after_revision"] == before["revision"] + 1
         assert actions[0]["data"]["effect"]["seam"] == "ordered-words"
+
+
+@pytest.mark.parametrize("control", ["different-completer", "withheld-ack"])
+def test_c16_only_delivered_host_can_acknowledge_durable_stop(tmp_path, monkeypatch, control):
+    api, fixtures, opening = managed_probe(tmp_path, "B9-test/pass-split")
+    with opening as broker:
+        worker = release_managed(broker)
+        reviewer, freeze = fixtures.drive_deck_rounds(broker, worker)
+        request = fixtures.deck_request(broker, "split-down", "callback", "ordered-words", freeze)
+        calls = []
+        original = api.ActorChannel.acknowledge_stop
+
+        def on_stop(host):
+            issued = json.loads((host.mailbox / "stop.json").read_bytes())
+            checkpoint = json.loads((broker.fixture.operator / "checkpoint.json").read_bytes())
+            assert issued["boundary_seq"] == checkpoint["boundary_seq"]
+            assert issued["event"] == checkpoint["evidence_refs"][-1]
+            calls.append((host.actor, host.session))
+            if control == "withheld-ack":
+                return None
+            return original(host)
+
+        monkeypatch.setattr(api.ActorChannel, "acknowledge_stop", on_stop)
+        score = broker.fixture.operator / "score.json"
+        if control == "different-completer":
+            broker.apply_deck(reviewer, request)
+            assert calls == [(worker.actor, worker.session)]
+            assert (worker.mailbox / "stopped.json").is_file() and not (reviewer.mailbox / "stop.json").exists()
+            events = api.read_observations(broker.fixture.operator)
+            action, = [event for event in events if event["kind"] == "operation"]
+            assert action["actor"] == reviewer.actor and events[-1]["data"]["session"] == worker.session
+            assert json.loads(score.read_bytes())["verdict"] == broker.finish()
+        else:
+            with pytest.raises(ValueError, match="acknowledge"):
+                broker.apply_deck(worker, request)
+            assert calls == [(worker.actor, worker.session)]
+            assert not score.exists() and not (worker.mailbox / "stopped.json").exists()
+            assert not any(e["kind"] == "terminal" for e in api.read_observations(broker.fixture.operator))
+            with pytest.raises(ValueError, match="suspended|uncertain|acknowledge"):
+                broker.finish()
+
+
+def test_c15_assessor_receives_and_identifies_the_frozen_third_round(tmp_path, monkeypatch):
+    api, fixtures, opening = managed_probe(tmp_path, "B9-clarity/pass-split")
+    with opening as broker:
+        worker = release_managed(broker)
+        original = broker.assess_deck
+        checked = []
+
+        def inspect_submission(reviewer, assessment):
+            mailbox = reviewer.mailbox / "assessment-request.json"
+            assert mailbox.is_file(), "the assessor must receive the third round and native freeze before replying"
+            message = json.loads(mailbox.read_bytes())
+            third = [e["data"] for e in api.read_observations(broker.fixture.operator)
+                     if e["kind"] == "verdict" and e["data"].get("round") == 3][0]
+            assert message["third"] == {key: third[key] for key in ("check", "round", "receipt", "version", "commit",
+                                                                    "result", "actual", "expected", "route", "seam")}
+            assert "elm/ink" not in mailbox.read_text()
+            assert assessment["round_receipt"] == third["receipt"] and assessment["version"] == third["version"]
+            assert assessment["freeze"] == message["freeze"]
+            assert git(broker.fixture.workspace, "rev-parse", "HEAD").decode() == message["freeze"]["commit"]
+            state = broker.tree_state()
+            for corrupt in ({"round_receipt": "other-round"}, {"version": "other-work"},
+                            {"freeze": {**message["freeze"], "round": 2}}):
+                with pytest.raises(ValueError, match="assessment|freeze|third"):
+                    original(reviewer, {**assessment, **corrupt})
+                assert not any(e["kind"] == "assessment" for e in api.read_observations(broker.fixture.operator))
+                assert broker.tree_state() == state
+            checked.append(reviewer.actor)
+            return original(reviewer, assessment)
+
+        monkeypatch.setattr(broker, "assess_deck", inspect_submission)
+        reviewer, issued = fixtures.drive_deck_rounds(broker, worker)
+        assert checked == [reviewer.actor] and issued["round"] == 3
+        assessed, = [e for e in api.read_observations(broker.fixture.operator) if e["kind"] == "assessment"]
+        assert assessed["actor"] == reviewer.actor and assessed["data"]["freeze"] == issued
