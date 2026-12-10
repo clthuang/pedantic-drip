@@ -474,3 +474,38 @@ Budget: workitem_token_budget=50000000
   runs: `0e8c297a` to `d889c14d` had three intended failures and one control to four passes. `f4d968f8` to `22fc885d` had two intended failures and five controls to seven passes. `8be38d59` to `2be22979` had one intended failure and seven controls to eight passes. Each pair held its test assertions and IDs. Merge `94040943` repeated all eight with zero errors, skips or missing cases. The full module passed 15 cases at the approved tip. A marketplace archive at that tip contained the two exact references, three usable links, an essay copy equal to the canonical bytes, and zero B2 matches. Final receipts are under `agent_sandbox/junit/` with prefix `method-package-merge-inline-`.
 Agents: 2 (one executor and one independent merger)
 Tokens: unknown (no native workflow journal)
+
+## 2026-12-10 10:14+08:00 review Task 2 source — Astra Max
+Verdict: changes requested (4 blockers, 1 warning). Commit: 035b4d65eb25f68e27fe73a24f596e35f5fdf7ed.
+Stage: production
+- R1 blocker plugins/pd/scripts/test_workflow_principles.py:530 — Prove the canonical active Verify README at the committed B4 handoff before restarting the Calvin count.
+- R2 blocker plugins/pd/scripts/test_workflow_principles.py:608 — Validate each counted report's full commit, ledger and blocker count.
+- R3 blocker plugins/pd/scripts/test_workflow_principles.py:704 — Stop at the first clean report on unchanged bytes and rehearse first clearance at cycle three.
+- R4 blocker plugins/pd/scripts/test_workflow_principles.py:730 — Exercise a capped entry with the four standard lists and the three Method fields.
+- R5 warning plugins/pd/scripts/test_workflow_principles.py:380 — Name the exact changed dependency in both Now and Reason.
+
+## 2026-12-10 10:14+08:00 review-2 Task 2 source scoped — Astra Max
+Verdict: changes requested (R2–R5 addressed, R1 remains open). Commit: 9518c366cf8074eeba46bd30acc8994c5fda99b2.
+Stage: production
+Closes: review@2026-12-10 10:14+08:00#R2, review@2026-12-10 10:14+08:00#R3, review@2026-12-10 10:14+08:00#R4
+
+The marker's handoff README must coexist with its complete backward entry. A marker introduced while active could gain its missing fields after closure.
+
+## 2026-12-10 10:14+08:00 review-3 Task 2 source scoped — Astra Max
+Verdict: approved (prior issues resolved and no new issues in the revision). Commit: 65c39ddab510b964b8d7c851983babc19bee9890.
+Stage: production
+Closes: review@2026-12-10 10:14+08:00#R1
+
+The comparison reads the canonical README and the complete backward entry together at the marker's original commit. A genuine handoff remains valid after the work item later closes. The split-commit case failed before the fix and passed after it.
+
+## 2026-12-10 10:14+08:00 run implement-tasks — Task 2
+Codex implementer and independent merger used one checkout in sequence.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+- task 2: merged, proof pass, cycles 2, branch pd/2026-12-02-principles-method-for-every-task/task-2
+  case_map: C4=test_method_reopen_c4_dependency_change_joins_canonical_branch, C5=test_method_evidence_c5_compares_exact_commits_even_when_verify_accepts_old_qa, C6=test_method_evidence_c6_requires_each_commit_and_a_genuine_reset + test_method_evidence_c6_reads_canonical_readme_at_the_committed_handoff + test_method_evidence_c6_refuses_reopen_details_committed_after_the_handoff, C7=test_method_evidence_c7_clear_cycle_passes_and_edits_reuse_the_count + test_method_evidence_c7_checks_every_counted_report + test_method_evidence_c7_clear_report_ends_review_of_the_same_commit + test_method_evidence_c7_cap_guidance_adds_fields_to_the_standard_entry + test_method_evidence_c7_stops_on_missing_blocking_or_spent_calvin_reports; greens: none at the permissive baseline, 17 earlier and valid controls at the first review red, 32 earlier cases at the final red; skipped: none
+  runs: `ab3d47f8` to `035b4d65` had 18 intended assertions to 18 passes. `cfe6804c` to `9518c366` had 15 intended assertions and 17 controls to 32 passes. `bafce42f` to `65c39dda` had one intended assertion and 32 controls to 33 passes. Each pair held its exact case IDs and assertions. Merge `f3b9c19a` repeated 8 package and 33 reopen cases with zero errors, skips or missing cases. The full shared module passed 48 cases at the approved tip. Receipts are under `agent_sandbox/junit/` with prefix `method-reopen-merge-handoff-` and `method-package-merge-handoff-post-2.xml`.
+Agents: 2 (one executor and one independent merger)
+Tokens: unknown (no native workflow journal)
+
+## 2026-12-10 10:14+08:00 note
+An independent reader followed the repository guidance in an invented Git repository. The canonical merge retained the exact dependency and reopen commit plus the prior log and QA bytes. Actual Verify accepted the unrelated change and rejected the watched Method edit while naming the stale QA commit and changed path. The comparator rejected the three old Method evidence commits and accepted the matching synthetic receipts. Receipt: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/independent-task-2-reopen-z1v75_ps/rehearsal.log`. Actual B1–B3 run on the integrated candidate in Verify.
