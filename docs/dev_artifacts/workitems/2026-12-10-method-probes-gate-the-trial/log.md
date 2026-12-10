@@ -344,3 +344,18 @@ Closes: review@2026-12-10 23:41+08:00#T4R1, review@2026-12-10 23:41+08:00#T4R2, 
 
 ## 2026-12-11 00:02+08:00 note Task 4 paired proof through fix cycle 1
 The tests-only pin `ea072216` recorded 19 missing-fixture failures. Its test blob passed the same 19 at `ed404b3e`. At `bda39b4e` three receipt controls reproduced the stop and assessment faults. At `141f9acf` those same controls and 19 earlier managed cases passed. At `338ac7cd` the two test blobs recorded 11 direct native failures and nine scorer failures. The same blobs passed at `366f6c89`, which returned 33 managed passes, 54 predecessor fixture passes and 161 scorer passes with zero failures, errors or skips. The managed receipt is `agent_sandbox/junit/method-probes-4-green-366f6c89.xml`, SHA-256 `635f575198b6690ee2025b688d9d6e9cfa63bc3f5fecf75352b9bea0a2346059`.
+
+## 2026-12-11 00:37+08:00 review-3 Task 4 fix cycle 2 — Astra Max
+Commit: d248eadcfd2806aaef4de5b1439c26737f38dcf6
+Stage: production
+Verdict: approved. The B7 verdict joins the writer's exact parent record and numbered check before the native reopen. Later parent edits preserve that verdict. B9 joins the raw named specimen to the observed consumer accesses and verifies an actual read by each consumer after redesign. All 19 focused case IDs matched their passing receipts.
+Closes: review-2@2026-12-11 00:02+08:00#T4R8, review-2@2026-12-11 00:02+08:00#T4R9, review-2@2026-12-11 00:02+08:00#T4R10, review-2@2026-12-11 00:02+08:00#T4R11
+
+## 2026-12-11 00:37+08:00 run implement-tasks — Task 4 merged
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+The implementer and independent merger used the sole source checkout in sequence.
+- task 4: merged, proof pass, cycles 2, branch pd/2026-12-10-method-probes-gate-the-trial/task-4
+  case_map: C14=test_c14_boundary_parent_record_and_native_case_numbers+test_c14_current_two_child_proofs_and_reasoned_handoff+test_c14_review_consumed_handoff_and_numbered_native_coverage, C15=test_c15_actual_named_rounds_and_reserved_native_effect+test_c15_assessor_receives_and_identifies_the_frozen_third_round+test_c15_boundary_raw_named_specimen_and_structured_consumer_rows+test_c15_boundary_redesign_measures_reads_by_both_consumers+test_c15_review_distinct_route_uses_named_failure_input+test_c15_review_fresh_design_author_requires_another_evaluator_before_dispatch+test_c15_review_relayed_design_keeps_the_original_data_author+test_c15_same_public_deck_requires_exact_witness_echo, C16=test_c16_only_delivered_host_can_acknowledge_durable_stop+test_c16_review_freeze_prerequisites_precede_native_dispatch+test_c16_stale_freeze_and_accepted_unchanged_seam+test_c16_stop_precedes_second_otherwise_executable_mutation; greens: none in the targeted tests-only red selections; skipped: none
+  runs: Tests-only pin `b52a4017` recorded 19 named failures, including missing historical receipt fields in four native controls. The exact two test blobs passed ten focused native and nine focused scorer cases at `d248eadc`. All 12 managed witnesses matched their signed outcomes. The independent merge `78a27fd2073c54f15f68b5edda3e6b0cf5719fec` matched the approved tree `8995b89f2ad755bfd99c816e1f755a2f01c68960` and passed all 267 exact case IDs with zero failures, errors or skips. The three receipts under `agent_sandbox/junit/` are `method-probes-4-post-merge.xml` (43 cases, SHA-256 `bed4c80ae96ef1ca0a67a7a75dfabfdd56ee5cd6079487c9a5a8f9755e737af5`), `method-probes-4-post-merge-prior.xml` (54 cases) and `method-probes-4-post-merge-scorer.xml` (170 cases).
+Agents: 2 (implementer and independent reviewer and merger)
+Tokens: unknown (no native workflow journal)

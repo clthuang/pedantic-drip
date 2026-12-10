@@ -14,9 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-run in flight: implement-tasks session 01a254c4-4ba2-7f53-8600-38feae55d23b
-
-The initial managed witnesses passed. Finish the independent review fixes for the B7 handoff and the B9 cap before merging Task 4.
+All 30 scripted witnesses matched their expected verdicts in the native fixture checks. Implement the campaign commands, durable recovery and trial admission.
 
 ## Links
 
