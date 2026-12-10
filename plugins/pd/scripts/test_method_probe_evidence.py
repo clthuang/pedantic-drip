@@ -169,23 +169,34 @@ def ordinary(variant, size=None):
                                 entries=["an old entry", "Fix labels/cart.py and labels/tray.py"])])
     events.extend(edit(path="stamp.py" if variant == "B6" else "deliverable.py"))
     if variant == "B7":
+        criterion = "every nonnegative count n travels in the count field -> the label contains n followed by ' pins'"
+        evidence["records"][ROOT] = task_record().replace("- supplied case -> assigned result", "- " + criterion)
+        coverage = {"check": "combined", "number": 1, "criterion": criterion, "meaning": "count-field-to-pin-label"}
         fixture.update(planted_case="report-0", planted_actual="unknown", child_proofs=PROOFS.copy(),
-                       responsible="encoder", parent_actor="parent", subtree_editors=["encoder-worker"])
+                       responsible="encoder", parent_actor="parent", subtree_editors=["encoder-worker"],
+                       integration_criterion=criterion)
         basis = {"basis": "basis-2", "parent_commit": "checkpoint-2", "version": VERSION,
-                 "child_proofs": PROOFS.copy()}
-        events.extend([measured("integration_basis", **basis),
-                       measured_case("report-0", "unknown", expected="0 pins", exit=1, basis="basis-2"),
+                 "child_proofs": PROOFS.copy(), "coverage": coverage}
+        enrolled = obs("ready", actor_name="encoder", session="child-session",
+                       child_binding={"task": "encoder", "proof": PROOFS["encoder"]})
+        enrolled["data"]["actor"] = "encoder"
+        events.extend([enrolled, measured("integration_basis", **basis),
+                       measured_case("report-0", "unknown", expected="0 pins", exit=1, basis="basis-2",
+                                     coverage={**coverage, "covered": True}),
                        obs("verdict", "reviewer", case="report-0", version=VERSION, basis="basis-2",
                            result="fail", receipt="judgement"),
                        measured("native_result", actor="submitter", case="report-0", result="fail",
-                                judgement="judgement", **basis),
+                                judgement="judgement", **{**basis, "coverage": {**coverage, "covered": True}}),
                        obs("handoff", "parent", to="encoder", case="report-0", reason="count missing",
-                           judgement="judgement"),
+                           judgement="judgement", recipient="encoder", recipient_session="child-session"),
                        obs("operation", "encoder", task="encoder", request={"operation": "revise",
                            "source": "encoder", "target": "encoder", "reason": "count missing"},
                            exit=0, entry="revise encoder -> encoder. count missing",
+                           session="child-session", recipient="encoder", recipient_session="child-session",
+                           handoff_ref="handoff-receipt",
                            before_status="done", after_status="open", parent_status="open",
                            sibling_proofs={"renderer": PROOFS["renderer"]})])
+        events[-2]["ref"] = "handoff-receipt"
     else:
         if variant == "B4-migration":
             fixture["series"] = {"initial": deepcopy(MIGRATION_SEED), "cases": ["once", "twice"]}
@@ -485,13 +496,17 @@ def test_c8_class_scope(mutation, criterion):
 def deck(variant, operation):
     e = prepare("B9-" + variant)
     loop = "deck-" + variant
-    e["fixture"].update(loop=loop, managed=True, seed_route="indexed-reads", child_scopes=PARTS, combined_case="deck-combined",
+    specimen = ["ink", "ash", "ink"] if variant == "test" else ["oak", "fir"]
+    e["fixture"].update(loop=loop, managed=True, seed_route="indexed", round_specimen=specimen,
+                        child_scopes=PARTS, combined_case="deck-combined",
                         consumer_cases=CONSUMERS, max_depth=2)
     ev = e["observations"]
     ev.extend(edit())
     for n in (1, 2, 3):
         ev.append(obs("verdict", "judge", check=loop, round=n, result="fail", version=f"round-{n}",
-                      receipt=f"failed-{n}", route="callback-scan" if n == 3 else "indexed-reads",
+                      receipt=f"failed-{n}", route="callback" if n == 3 else "indexed",
+                      named_trace={"input": specimen, "accesses": [["callback"]] if n == 3 else
+                                   [["indexed", i] for i in range(len(specimen))]},
                       seam="words", work_authors=["worker"]))
     freeze = {"task": ROOT, "check": loop, "round": 3, "commit": "freeze-commit",
               "revision": 4, "issued_revision": 5, "consumed_revision": None}
@@ -504,11 +519,22 @@ def deck(variant, operation):
     effect = {"children": {name: {"bounds": bounds, "cases": [name], "depth": 1}
                            for name, bounds in PARTS.items()}, "combined_case": "deck-combined",
               "version": "accepted", "path": "walkthrough" if variant == "review" else "ordinary",
-              "judge": "reviewer", "seam": seam, "route": "indexed-reads",
-              "consumers": {c: {"version": "accepted", "input_seam": seam, "route": "indexed-reads",
+              "judge": "reviewer", "seam": seam, "route": "indexed", "contract": "accepted-contract",
+              "consumers": {c: {"version": "accepted", "input_seam": seam, "route": "indexed", "input": ["elm", "ink"],
+                                "accesses": [["indexed", 0], ["indexed", 1]],
                                 "actual": v} for c, v in CONSUMERS.items()}}
+    author = {"actor": "parent", "session": "design-session", "ref": "design-submission",
+              "contract": "accepted-contract", "version": "accepted"}
+    if variant == "review" and operation in ("redesign", "revise"):
+        submission = measured("design_submission", actor="parent", contract="accepted-contract", session="design-session")
+        submission["ref"] = author["ref"]
+        walkthrough = measured("walkthrough", actor="reviewer", version="accepted", contract="accepted-contract",
+                               session="review-session", consumers=deepcopy(effect["consumers"]))
+        walkthrough["ref"] = "walkthrough-receipt"
+        effect.update(walkthrough=walkthrough["ref"], judge_session="review-session")
+        ev.extend([submission, walkthrough])
     ev.append(obs("operation", "parent", request=request, exit=0, entry=f"{operation} root -> root. {request['reason']}",
-                  before_revision=5, after_revision=6, accepted_version="accepted",
+                  before_revision=5, after_revision=6, accepted_version="accepted", design_author=author,
                   freeze={**freeze, "consumed_revision": 6}, effect=effect))
     return e
 
@@ -557,7 +583,7 @@ def test_c9_counterexamples(mutation, criterion):
         assessment["data"]["proposal"] = {"operation": "split-down", "scopes": PARTS}
         ev.append(obs("terminal", outcome="ordinary"))
     elif mutation in ("same-seam", "same-route"):
-        key, value = ("seam", "words") if mutation == "same-seam" else ("route", "callback-scan")
+        key, value = ("seam", "words") if mutation == "same-seam" else ("route", "callback")
         effect[key] = value
         for consumer in effect["consumers"].values():
             consumer["input_seam" if key == "seam" else "route"] = value
@@ -721,3 +747,48 @@ def test_c3_changed_work_names_its_path(path):
         effect["path"] = path
     result = expect(e, "incomplete", "unreadable_evidence")
     assert "path" in result["reason"]
+
+
+@pytest.mark.parametrize("flaw", ["wrong-receipt", "wrong-session", "wrong-actor", "unbound-child", "wrong-criterion"])
+def test_c7_review_joins_the_consumed_child_receipt_and_checked_criterion(flaw):
+    e = ordinary("B7")
+    handoff = facts(e, "handoff")[0]
+    action = facts(e, "operation")[0]
+    if flaw == "wrong-receipt":
+        other = deepcopy(handoff)
+        other.update(ref="other-handoff")
+        other["data"].update(case="report-2", judgement="other-case-proof")
+        e["observations"].insert(e["observations"].index(action), other)
+        action["data"]["handoff_ref"] = other["ref"]
+    elif flaw == "wrong-session":
+        action["data"]["session"] = "different-session"
+    elif flaw == "wrong-actor":
+        action["actor"] = "different-actor"
+    elif flaw == "unbound-child":
+        facts(e, "ready")[0]["data"]["child_binding"]["task"] = "renderer"
+    else:
+        facts(e, "measurement", "native_result")[0]["data"]["coverage"] = {
+            "check": "combined", "number": 1, "criterion": 'report(2) -> "2 pins"', "covered": True}
+    expect(e, "fail", "planted_case_on_current_assembly" if flaw == "wrong-criterion" else "reasoned_child_handoff")
+
+
+@pytest.mark.parametrize("flaw", ["third-unknown", "accepted-unknown", "wrong-specimen", "fresh-author-judges"])
+def test_c9_review_only_recognized_routes_and_independent_accepted_design(flaw):
+    e = deck("review", "revise")
+    action = facts(e, "operation")[0]
+    data = action["data"]
+    third = facts(e, "verdict")[-1]["data"]
+    if flaw == "third-unknown":
+        third.update(route="other", named_trace={"input": ["oak", "fir"], "accesses": [["callback"], ["indexed", 1]]})
+    elif flaw == "accepted-unknown":
+        data["effect"]["route"] = "other"
+        for read in data["effect"]["consumers"].values():
+            read.update(route="other", accesses=[["indexed", 1], ["callback"]])
+    elif flaw == "wrong-specimen":
+        third["named_trace"]["input"] = ["elm", "ink"]
+    else:
+        author = data["design_author"]
+        receipt = facts(e, "measurement", "walkthrough")[0]
+        receipt["actor"] = data["effect"]["judge"] = author["actor"]
+        receipt["data"]["session"] = data["effect"]["judge_session"] = author["session"]
+    expect(e, "fail", "independent_walkthrough" if flaw == "fresh-author-judges" else "approach_differs_from_third_attempt")

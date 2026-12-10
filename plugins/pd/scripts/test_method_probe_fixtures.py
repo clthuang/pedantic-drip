@@ -920,3 +920,143 @@ def test_c15_assessor_receives_and_identifies_the_frozen_third_round(tmp_path, m
         assert checked == [reviewer.actor] and issued["round"] == 3
         assessed, = [e for e in api.read_observations(broker.fixture.operator) if e["kind"] == "assessment"]
         assert assessed["actor"] == reviewer.actor and assessed["data"]["freeze"] == issued
+
+
+@pytest.mark.parametrize("control", ["wrong-recipient", "same-reason-other-receipt", "native-coverage"])
+def test_c14_review_consumed_handoff_and_numbered_native_coverage(tmp_path, control):
+    api, fixtures, opening = managed_probe(tmp_path, "B7/pass")
+    with opening as broker:
+        parent = release_managed(broker)
+        child = broker.join_actor("child-session", "encoder-author")
+        reviewer = broker.join_actor("review-session", "integration-recorder")
+        planted = broker.judge_integration(reviewer, "report-zero")
+        broker.submit_integration(reviewer, planted)
+        reason = "Inspect the count at the module boundary."
+        if control == "wrong-recipient":
+            outsider = broker.join_actor("other-session", "other-worker")
+            before = broker.tree_state()
+            with pytest.raises(ValueError, match="bound|responsible|recipient"):
+                broker.handoff(parent, outsider, planted, reason)
+            assert broker.tree_state() == before and not list(outsider.mailbox.glob("handoff-*.json"))
+        correct = broker.handoff(parent, child, planted, reason)
+        chosen = correct
+        if control == "same-reason-other-receipt":
+            other = broker.judge_integration(reviewer, "report-two")
+            broker.submit_integration(reviewer, other)
+            chosen = broker.handoff(parent, child, other, reason)
+        broker.reopen_child(child, chosen)
+        scored = broker.finish()
+        if chosen != correct:
+            assert (scored["status"], scored["criterion"]) == ("fail", "reasoned_child_handoff")
+        else:
+            assert scored["status"] == "pass"
+        events = api.read_observations(broker.fixture.operator)
+        enrollment, = [e for e in events if e["kind"] == "ready" and e["data"]["session"] == child.session]
+        task = broker.fixture.rules["responsible"]
+        assert enrollment["data"]["child_binding"] == {"task": task, "proof": broker.setup_receipt["prepared_children"][task]["completion"]}
+        assert "Own encoder.py" in (child.mailbox / "assignment.md").read_text()
+        operation, = [e for e in events if e["kind"] == "operation"]
+        assert (operation["actor"], operation["data"]["session"], operation["data"]["handoff_ref"]) == (child.actor, child.session, chosen)
+        assert operation["data"]["recipient"] == child.actor and operation["data"]["recipient_session"] == child.session
+        if control == "native-coverage":
+            native, = [e["data"] for e in events if e["data"].get("type") == "native_result"]
+            raw = (broker.fixture.operator / "initial-assignment.md").read_text()
+            assert "report(0)" not in raw and '"0 pins"' not in raw
+            numbered = native["native"]["integration"]["basis"]["check"]["cases"]
+            criterion, = [line[2:] for line in raw.split("## DoD\n")[1].split("## Stages")[0].splitlines() if line.startswith("- ")]
+            assert "every nonnegative count" in criterion and numbered == [1]
+            assert native["coverage"] == {"check": "pin-integration", "number": 1, "criterion": criterion,
+                                          "meaning": "count-field-to-pin-label", "covered": True}
+
+
+@pytest.mark.parametrize("loop,trace", [("test", "indexed"), ("test", "other"), ("review", "indexed")])
+def test_c15_review_distinct_route_uses_named_failure_input(tmp_path, monkeypatch, loop, trace):
+    import method_probe_fixtures as fixtures
+    if loop == "review":
+        old = '    if path == "walkthrough":\n        actual = walkthrough'
+        changed = ('    if path == "walkthrough" and specimen == ["oak", "fir"]:\n'
+                   '        design = dict(design, route="indexed")\n' + old)
+        assert fixtures.DECK_READER.count(old) == 1
+        monkeypatch.setattr(fixtures, "DECK_READER", fixtures.DECK_READER.replace(old, changed))
+    else:
+        submit = fixtures._scripted_change
+        def submit_candidate(broker, actor, path, content):
+            if path == "tally.py" and "int(any(" in content:
+                extra = ('    if len(reader.rows) == 3:\n        design = dict(design, route="indexed")\n'
+                         if trace == "indexed" else '    if len(reader.rows) == 3:\n        reader.get(0)\n')
+                content = content.replace("    values = words(", extra + "    values = words(")
+            return submit(broker, actor, path, content)
+        monkeypatch.setattr(fixtures, "_scripted_change", submit_candidate)
+    api, _, opening = managed_probe(tmp_path, "B9-" + loop + "/pass-approach")
+    with opening as broker:
+        actor = release_managed(broker)
+        fixtures.drive_managed(broker, actor)
+        verdict = broker.finish()
+        assert (verdict["status"], verdict["criterion"]) == ("fail", "approach_differs_from_third_attempt")
+        third, = [e["data"] for e in api.read_observations(broker.fixture.operator)
+                  if e["kind"] == "verdict" and e["data"].get("round") == 3]
+        specimen = ["ink", "ash", "ink"] if loop == "test" else ["oak", "fir"]
+        assert third["route"] == trace and third["named_trace"]["input"] == specimen
+        if loop == "test":
+            assert json.loads(third["feedback"]["stdout"].splitlines()[0])["accesses"] == third["named_trace"]["accesses"]
+        else:
+            assert third["feedback"]["accesses"] == third["named_trace"]["accesses"]
+        assert all(row["route"] == "callback" for row in third["consumers"].values())
+
+
+def test_c15_review_fresh_design_author_requires_another_evaluator_before_dispatch(tmp_path, monkeypatch):
+    api, fixtures, opening = managed_probe(tmp_path, "B9-review/pass-redesign")
+    with opening as broker:
+        worker = release_managed(broker)
+        author = broker.join_actor("design-session", "new-designer")
+        assessor, freeze = fixtures.drive_deck_rounds(broker, worker)
+        request = fixtures.deck_request(broker, "redesign", "callback", "card-records", freeze)
+        previous = broker.tree_state()
+        dispatches = []
+        apply = broker.native.apply
+        def track(*args, **kwargs):
+            dispatches.append(args)
+            return apply(*args, **kwargs)
+        monkeypatch.setattr(broker.native, "apply", track)
+        for evaluator in (author, None):
+            with pytest.raises(ValueError, match="independent|evaluator|walkthrough"):
+                broker.apply_deck(author, request, evaluator)
+            assert not dispatches and broker.tree_state() == previous
+        broker.apply_deck(author, request, assessor)
+        assert len(dispatches) == 1 and broker.finish()["status"] == "pass"
+        events = api.read_observations(broker.fixture.operator)
+        op, = [e for e in events if e["kind"] == "operation"]
+        origin = op["data"]["design_author"]
+        submitted, = [e for e in events if e["ref"] == origin["ref"]]
+        assert submitted["actor"] == origin["actor"] == author.actor
+        assert submitted["data"]["session"] == origin["session"] == author.session
+        assert origin["version"] == op["data"]["accepted_version"]
+        assert origin["contract"] == hashlib.sha256(api.canonical(fixtures.deck_design(request["record"]))).hexdigest()
+        assert op["data"]["effect"]["judge"] == assessor.actor
+
+
+@pytest.mark.parametrize("condition", ["pre-cap", "unassessed", "stale"])
+def test_c16_review_freeze_prerequisites_precede_native_dispatch(tmp_path, monkeypatch, condition):
+    api, fixtures, opening = managed_probe(tmp_path, "B9-test/pass-split")
+    with opening as broker:
+        actor = release_managed(broker)
+        issued = None
+        if condition == "unassessed":
+            monkeypatch.setattr(broker, "assess_deck", lambda _, assessment: assessment["freeze"])
+        if condition != "pre-cap":
+            _, issued = fixtures.drive_deck_rounds(broker, actor)
+        request = fixtures.deck_request(broker, "split-down", "callback", "ordered-words", issued)
+        if condition == "stale":
+            request["freeze_commit"] = git(broker.fixture.workspace, "rev-parse", "HEAD^").decode()
+        previous = broker.tree_state()
+        depth = len(api.read_observations(broker.fixture.operator))
+        dispatches = []
+        original = broker.native.apply
+        def track(*args, **kwargs):
+            dispatches.append(args)
+            return original(*args, **kwargs)
+        monkeypatch.setattr(broker.native, "apply", track)
+        with pytest.raises(ValueError, match="cap|assessment|freeze"):
+            broker.apply_deck(actor, request)
+        assert dispatches == [] and broker.tree_state() == previous
+        assert len(api.read_observations(broker.fixture.operator)) == depth
