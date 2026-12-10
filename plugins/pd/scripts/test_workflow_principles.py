@@ -416,7 +416,7 @@ def _method_readme(state, phase, reason):
     )
 
 
-def _method_reopen_fixture(repo, dependency, *, reopen_readme=None):
+def _method_reopen_fixture(repo, dependency, *, reopen_readme=None, complete_reopen_entry=True):
     item = repo.root / METHOD_ITEM
     item.mkdir(parents=True)
     readme = item / "README.md"
@@ -463,9 +463,9 @@ def _method_reopen_fixture(repo, dependency, *, reopen_readme=None):
     (repo.root / changed).write_text(after, encoding="utf-8")
     if reason:
         readme.write_text(reopen_readme or _method_readme("active", "verify", reason), encoding="utf-8")
+        details = (f"Reason: {reason}", f"Invalidates: {METHOD_INVALIDATION}") if complete_reopen_entry else ()
         log.write_bytes(prior_log + _method_receipt(
-            10, "phase finish -> verify (back)", f"Reason: {reason}",
-            f"Invalidates: {METHOD_INVALIDATION}", f"Method B4: {finished}",
+            10, "phase finish -> verify (back)", *details, f"Method B4: {finished}",
         ).encode("utf-8"))
     repo.git("add", "-A")
     repo.git("commit", "-qm", f"Change invented {dependency} dependency")
@@ -798,6 +798,45 @@ def test_method_evidence_c6_reads_canonical_readme_at_the_committed_handoff(pd_r
         assert not result["ok"]
         assert result["reopened_from"] is None
         assert any(problem.startswith("B4 ") for problem in result["problems"])
+
+
+def test_method_evidence_c6_refuses_reopen_details_committed_after_the_handoff(pd_repo):
+    rehearsal = _method_reopen_fixture(pd_repo, "method", complete_reopen_entry=False)
+    readme_path, log_path = METHOD_ITEM / "README.md", METHOD_ITEM / "log.md"
+    marker = f"Method B4: {rehearsal.finished}"
+    heading = "phase finish -> verify (back)"
+    incomplete = pd_repo.git("show", f"{rehearsal.change_commit}:{log_path}")
+    assert incomplete == rehearsal.log.rstrip()
+    entry = parse_log(incomplete)[-1]
+    assert (entry["kind"], entry["rest"], entry["body"]) == ("phase", "finish -> verify (back)", [marker])
+    assert pd_repo.git("show", f"{rehearsal.change_commit}:{readme_path}") == rehearsal.readme.rstrip()
+    fields, _, _ = split_frontmatter(rehearsal.readme)
+    assert (fields["status"], fields["phase"], fields["id"], fields["branch"]) == (
+        "active", "verify", METHOD_ITEM_ID, METHOD_BRANCH,
+    )
+    assert pd_repo.git("show", f"{rehearsal.finished}:{readme_path}") == rehearsal.finished_readme.rstrip()
+    assert pd_repo.git("merge-base", rehearsal.finished, rehearsal.change_commit) == rehearsal.finished
+
+    complete_log = rehearsal.prior_log.decode("utf-8") + _method_receipt(
+        10, heading, f"Reason: {rehearsal.reason}", f"Invalidates: {METHOD_INVALIDATION}", marker,
+    )
+    (rehearsal.root / log_path).write_text(complete_log, encoding="utf-8")
+    (rehearsal.root / readme_path).write_text(rehearsal.finished_readme, encoding="utf-8")
+    pd_repo.git("add", str(readme_path), str(log_path))
+    pd_repo.git("commit", "-qm", "Supply missing invented reopening details after returning to done")
+    candidate = pd_repo.tip(METHOD_BRANCH)
+    assert pd_repo.git("show", f"{candidate}:{log_path}") == complete_log.rstrip()
+    assert pd_repo.git("show", f"{candidate}:{readme_path}") == rehearsal.finished_readme.rstrip()
+    line = complete_log.splitlines().index(marker) + 1
+    origin = pd_repo.git("blame", "--line-porcelain", "-L", f"{line},{line}", candidate, "--", str(log_path))
+    assert origin.splitlines()[0].split()[0] == rehearsal.change_commit
+
+    refreshed = complete_log + _method_review_and_scan(dict.fromkeys(("B1", "B2"), candidate), 11)
+    refreshed += _method_calvin(candidate, 1, 13)
+    result = compare_method_evidence(refreshed, candidate, repository=rehearsal.root)
+    assert not result["ok"]
+    assert result["reopened_from"] is None
+    assert any(problem.startswith("B4 ") for problem in result["problems"])
 
 
 @pytest.mark.parametrize("cycle", (1, 2, 3))
