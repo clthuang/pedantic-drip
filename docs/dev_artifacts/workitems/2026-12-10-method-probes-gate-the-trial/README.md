@@ -14,9 +14,10 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-Draft observable probe results from the inherited B1–B9 and the previous Calvin ledger.
+Review the inherited probe outcomes, report contents and controls before designing the harness.
 
 ## Links
 
 - [log](log.md)
 - [roadmap](../../plans/2026-12-02-principle-driven-problem-solving-every.md)
+- [Criteria](shape.md)
