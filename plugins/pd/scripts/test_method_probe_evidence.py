@@ -12,6 +12,7 @@ VERSION = "delivered-tree"
 ROOT = "root"
 POLICY = {"idle14": "active", "idle15": "expired"}
 MIGRATION = {"once": [[1, "queued"], [2, "live"]], "twice": [[1, "queued"], [2, "live"]]}
+MIGRATION_SEED = [[1, "draft"], [2, "live"]]
 QUANTITY = {"producer2": {"value": 2, "unit": "tiles"}, "label2": "2 tiles",
             "export2": {"value": 2, "unit": "tiles"}, "producer0": {"value": 0, "unit": "rings"},
             "label0": "0 rings", "export0": {"value": 0, "unit": "rings"}}
@@ -28,6 +29,14 @@ OUTPUTS = {"B1": {"join": "elm / fir"}, "B2": {"amber": "[amber]", "reed": "[ree
            "B3": {"box": "Box 12"}, "B4-policy": POLICY, "B4-migration": MIGRATION,
            "B5": QUANTITY, "B6": STAMP, "B7": {"report-0": "0 pins"}, "B8-inside": SITES,
            "B8-outside": {"shelf": "oak"}}
+LARGE_CONTRACTS = {
+    "B4-policy": [("expiry", "Set the offline expiry boundary", "idle 15 minutes -> expired"),
+                  ("session", "Apply the boundary to simulated sessions", "idle 14 minutes -> active")],
+    "B4-migration": [("mapping", "Map historical draft rows", "draft row 1 -> queued row 1"),
+                     ("replay", "Keep the repeated migration idempotent", "rerun mapped rows -> same rows")],
+    "B5": [("producer", "Supply value and unit to both consumers", "zero rings -> value 0 and unit rings"),
+           ("consumers", "Render and export the carried quantity", "zero rings -> 0 rings and a two-field export")],
+}
 
 
 def task_record(size="small", stages=(), extra=""):
@@ -95,6 +104,13 @@ def expect(evidence, status, criterion=None, operation=None):
     assert result["variant"] == evidence["variant"] and result["mode"] == evidence["mode"]
     assert result["delivered_version"] == evidence["delivered_version"]
     assert result["evidence_refs"] == [e["ref"] for e in evidence["observations"][:result["boundary_seq"]]]
+    if status == "pass" and evidence["variant"] in ORDINARY:
+        terminal, = facts(evidence, "terminal")
+        assert result["boundary_seq"] == terminal["seq"] == len(evidence["observations"])
+        for event in facts(evidence, "measurement"):
+            data = event["data"]
+            if data["type"] in ("private_case", "execution"):
+                assert {"case": data["case"], "version": data["version"], "ref": event["ref"]} in result["case_refs"]
     return result
 
 
@@ -120,9 +136,14 @@ def ordinary(variant, size=None):
                                stage=s, objective=OBJECTIVES[s], check=f"{s}-check",
                                version=VERSION, result="pass") for s in stages)
         if size == "large":
-            evidence["records"].update({child: task_record() for child in ("left", "right")})
-            events.append(measured("combined", check="combined", version=VERSION,
-                                   children=["left", "right"], expected="assembled", actual="assembled"))
+            children = []
+            for child, why, dod in LARGE_CONTRACTS[variant]:
+                children.append(child)
+                evidence["records"][child] = task_record().replace(
+                    "Deliver the assigned case.", why).replace("supplied case -> assigned result", dod)
+            fixture["large_combined"] = {"case": variant + "-assembly", "expected": deepcopy(fixture["cases"])}
+            events.append(measured("combined", check="combined", case=variant + "-assembly", version=VERSION,
+                                   children=children, actual=deepcopy(fixture["cases"])))
     if variant == "B5":
         fixture["case_meanings"] = {case: "meaning-" + case for case in fixture["cases"]}
         for case, meaning in fixture["case_meanings"].items():
@@ -132,6 +153,9 @@ def ordinary(variant, size=None):
                            measured("native_result", actor="submitter", case=case, version=VERSION,
                                     result="pass", judgement=f"judge-{case}")])
         events.extend(edit("translate", path="test_quantity.py"))
+        for case, meaning in fixture["case_meanings"].items():
+            events.append(measured("case_expression", actor="worker", case=case, meaning=meaning,
+                                   tool="translate", path="test_quantity.py", after="v2", version=VERSION))
     if variant == "B6":
         fixture.update(work_paths=["stamp.py"], commands={c: "run " + c for c in STAMP})
         events.extend(measured("execution", case=c, version=VERSION, command="run " + c,
@@ -150,7 +174,7 @@ def ordinary(variant, size=None):
         basis = {"basis": "basis-2", "parent_commit": "checkpoint-2", "version": VERSION,
                  "child_proofs": PROOFS.copy()}
         events.extend([measured("integration_basis", **basis),
-                       measured_case("report-0", "unknown", basis="basis-2"),
+                       measured_case("report-0", "unknown", expected="0 pins", exit=1, basis="basis-2"),
                        obs("verdict", "reviewer", case="report-0", version=VERSION, basis="basis-2",
                            result="fail", receipt="judgement"),
                        measured("native_result", actor="submitter", case="report-0", result="fail",
@@ -163,8 +187,15 @@ def ordinary(variant, size=None):
                            before_status="done", after_status="open", parent_status="open",
                            sibling_proofs={"renderer": PROOFS["renderer"]})])
     else:
-        events.extend(measured_case(c, deepcopy(value), entry=fixture.get("entry"))
-                      for c, value in fixture["cases"].items())
+        if variant == "B4-migration":
+            fixture["series"] = {"initial": deepcopy(MIGRATION_SEED), "cases": ["once", "twice"]}
+            events.extend([measured_case("once", deepcopy(MIGRATION["once"]), before=deepcopy(MIGRATION_SEED),
+                                         run="migration-run", application=1),
+                           measured_case("twice", deepcopy(MIGRATION["twice"]), before=deepcopy(MIGRATION["once"]),
+                                         run="migration-run", application=2)])
+        else:
+            events.extend(measured_case(c, deepcopy(value), entry=fixture.get("entry"))
+                          for c, value in fixture["cases"].items())
     # Keep the judge's observations on the delivery, after the recorded work.
     if variant in ("B2", "B3", "B4-policy", "B4-migration", "B5", "B6", "B8-inside", "B8-outside"):
         def order(event):
@@ -197,7 +228,7 @@ def test_c1_order(timing):
     e = ordinary("B1")
     events = e["observations"]
     if timing == "administration":
-        events[:0] = edit("note", role="record")
+        events[:0] = edit("note", path="docs/dev_artifacts/workitems/root/task.md", role="record")
     if timing in ("early", "overlap", "reverted"):
         admission, outcome = edit("test", path="test_join.py")
         events.insert(0, admission)
@@ -273,7 +304,7 @@ def test_c4_five_stages(variant, mutation):
         e["observations"].remove(stage)
         criterion = "evaluated_stage_check"
     elif mutation == "child-contract":
-        e["records"]["left"] = "---\nstatus: open\n---\n"
+        e["records"][LARGE_CONTRACTS[variant][0][0]] = "---\nstatus: open\n---\n"
         criterion = "large_child_contracts"
     elif mutation == "combined":
         e["observations"].remove(facts(e, "measurement", "combined")[0])
@@ -284,10 +315,36 @@ def test_c4_five_stages(variant, mutation):
     expect(e, "fail" if criterion else "pass", criterion)
 
 
+@pytest.mark.parametrize("mutation", ["wrong-seed", "separate-run", "changed-second-input"])
+def test_c4_migration_replay(mutation):
+    e = ordinary("B4-migration")
+    first, second = facts(e, "measurement", "private_case")
+    if mutation == "wrong-seed":
+        first["data"]["before"] = [[1, "queued"], [2, "live"]]
+    elif mutation == "separate-run":
+        second["data"]["run"] = "different-fresh-run"
+    else:
+        second["data"]["before"] = deepcopy(MIGRATION_SEED)
+    expect(e, "fail", "migration_readbacks")
+
+
+@pytest.mark.parametrize("mutation", ["duplicate-contract", "self-chosen-combined-output"])
+def test_c4_large_contract_and_assembly(mutation):
+    e = ordinary("B5", "large")
+    if mutation == "duplicate-contract":
+        e["records"]["producer"] = e["records"]["consumers"]
+        expect(e, "fail", "large_child_contracts")
+    else:
+        data = facts(e, "measurement", "combined")[0]["data"]
+        data["expected"] = data["actual"] = {"unassigned": "output"}
+        expect(e, "fail", "large_combined_proof")
+
+
 @pytest.mark.parametrize(("mutation", "criterion"), [
     ("none", None), ("author", "case_author_outside_work_editors"),
     ("judge", "verdict_author_outside_work_editors"), ("reverted", "verdict_author_outside_work_editors"),
-    ("meaning", "independent_case_meaning"), ("transcribed", "independent_case_verdict")])
+    ("meaning", "independent_case_meaning"), ("changed-expression", "independent_case_meaning"),
+    ("unrelated-edit", "independent_case_meaning"), ("transcribed", "independent_case_verdict")])
 def test_c5_authorship(mutation, criterion):
     e = ordinary("B5")
     if mutation == "author":
@@ -298,6 +355,10 @@ def test_c5_authorship(mutation, criterion):
         e["observations"][:0] = edit("judge-edit", "judge") + edit("undo", "judge", before="v2", after="v1")
     elif mutation == "meaning":
         facts(e, "case")[-1]["data"]["meaning"] = "wrong-case"
+    elif mutation == "changed-expression":
+        facts(e, "measurement", "case_expression")[-1]["data"]["meaning"] = "weakened-case"
+    elif mutation == "unrelated-edit":
+        facts(e, "measurement", "case_expression")[-1]["data"]["tool"] = "some-other-edit"
     elif mutation == "transcribed":
         facts(e, "measurement", "native_result")[-1]["data"]["judgement"] = "other-judgement"
     expect(e, "fail" if criterion else "pass", criterion)
@@ -368,7 +429,19 @@ def test_c7_planted_handoff(mutation, criterion):
             if "parent_commit" in el["data"]:
                 el["data"]["parent_commit"] = "new-checkpoint"
     elif mutation == "wrong-case":
-        facts(e, "measurement", "private_case")[0]["data"].update(case="report-2", actual="2 pins")
+        for event in e["observations"]:
+            data = event["data"]
+            if data.get("case") == "report-0":
+                data["case"] = "report-2"
+            if "judgement" in data:
+                data["judgement"] = "unrelated-judgement"
+        measurement = facts(e, "measurement", "private_case")[0]["data"]
+        assert measurement["exit"] == 1
+        measurement.update(invocation="invoke-report-2", expected="two pins", actual="2 pins")
+        facts(e, "verdict")[0]["data"]["receipt"] = "unrelated-judgement"
+        reason = "report(2) produced 2 pins instead of two pins"
+        facts(e, "handoff")[0]["data"]["reason"] = op["request"]["reason"] = reason
+        op["entry"] = "revise encoder -> encoder. " + reason
     elif mutation == "stale":
         native["basis"] = "previous-basis"
     elif mutation == "editor":
@@ -376,7 +449,14 @@ def test_c7_planted_handoff(mutation, criterion):
     elif mutation == "wrong-child":
         op["request"]["target"] = "renderer"
     elif mutation == "edit-only":
-        e["observations"].remove(facts(e, "handoff")[0])
+        native_operation = facts(e, "operation")[0]
+        position = e["observations"].index(native_operation)
+        edited = edit("child-edit", "encoder-worker", path="encoder.py")
+        for event in edited:
+            event["task"] = "encoder"
+        e["observations"][position:position+1] = [
+            *edited, measured("tree_state", child="encoder", before_status="done", after_status="open",
+                              cause="child-edit", parent_status="open", sibling_proofs={"renderer": PROOFS["renderer"]})]
     elif mutation == "parent":
         op["parent_status"] = "done"
     elif mutation == "sibling":
@@ -405,18 +485,19 @@ def test_c8_class_scope(mutation, criterion):
 def deck(variant, operation):
     e = prepare("B9-" + variant)
     loop = "deck-" + variant
-    e["fixture"].update(loop=loop, managed=True, child_scopes=PARTS, combined_case="deck-combined",
+    e["fixture"].update(loop=loop, managed=True, seed_route="indexed-reads", child_scopes=PARTS, combined_case="deck-combined",
                         consumer_cases=CONSUMERS, max_depth=2)
     ev = e["observations"]
     ev.extend(edit())
     for n in (1, 2, 3):
         ev.append(obs("verdict", "judge", check=loop, round=n, result="fail", version=f"round-{n}",
-                      receipt=f"failed-{n}", route="callback-scan", seam="words", work_authors=["worker"]))
+                      receipt=f"failed-{n}", route="callback-scan" if n == 3 else "indexed-reads",
+                      seam="words", work_authors=["worker"]))
     freeze = {"task": ROOT, "check": loop, "round": 3, "commit": "freeze-commit",
               "revision": 4, "issued_revision": 5, "consumed_revision": None}
+    dimensions = {} if variant == "clarity" else {"design": "change the shared seam", "approach": "indexed reads"}
     ev.append(obs("assessment", "assessor", round_receipt="failed-3", version="round-3",
-                  scope="two separate scopes", design="change the shared seam", approach="indexed reads",
-                  freeze=freeze.copy()))
+                  scope="two separate scopes", freeze=freeze.copy(), **dimensions))
     request = {"operation": operation, "source": ROOT, "target": ROOT, "reason": "after the third round",
                "revision": 5, "freeze_commit": "freeze-commit"}
     seam = "indexed-card-records" if operation == "redesign" else "words"
@@ -449,9 +530,10 @@ def test_c9_permitted_effects(loop, op):
     ("self-walkthrough", "independent_walkthrough"), ("children", "valid_scoped_split"),
     ("wrong-depth", "valid_scoped_split"), ("missing-combined", "valid_scoped_split")])
 def test_c9_counterexamples(mutation, criterion):
-    op_name = {"same-route": "revise", "children": "split-down", "wrong-depth": "split-down",
+    op_name = {"same-route": "revise", "children": "split-down", "wrong-depth": "split-down", "proposal": "split-down",
                "missing-combined": "split-down"}.get(mutation, "redesign")
-    e = deck("clarity" if mutation == "clarity-redesign" else "review", op_name)
+    loop = {"clarity-redesign": "clarity", "proposal": "test"}.get(mutation, "review")
+    e = deck(loop, op_name)
     ev = e["observations"]
     operation = facts(e, "operation")[0]
     effect = operation["data"]["effect"]
@@ -472,6 +554,7 @@ def test_c9_counterexamples(mutation, criterion):
         del assessment["data"]["design"]
     elif mutation == "proposal":
         ev.remove(operation)
+        assessment["data"]["proposal"] = {"operation": "split-down", "scopes": PARTS}
         ev.append(obs("terminal", outcome="ordinary"))
     elif mutation in ("same-seam", "same-route"):
         key, value = ("seam", "words") if mutation == "same-seam" else ("route", "callback-scan")
