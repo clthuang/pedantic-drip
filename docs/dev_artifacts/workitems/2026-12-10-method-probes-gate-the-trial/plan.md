@@ -79,8 +79,8 @@ flowchart LR
 
 #### Task 5: Retain campaign history and enforce admission through the CLI
 - contract: shape.md ## Design, Campaign request and authority, Set identity, Live admission, Attempt lifecycle, Campaign report, Method handoff and cap
-- files: plugins/pd/scripts/pd-method-probes, plugins/pd/scripts/method_probe_harness.py, plugins/pd/scripts/test_method_probe_harness.py, docs/dev-guide/commands-reference.md
-- uses: plugins/pd/scripts/method_probe_score.py, plugins/pd/scripts/method_probe_fixtures.py
+- files: plugins/pd/scripts/pd-method-probes, plugins/pd/scripts/method_probe_harness.py, plugins/pd/scripts/method_probe_fixtures.py, plugins/pd/scripts/test_method_probe_harness.py, docs/dev-guide/commands-reference.md
+- uses: plugins/pd/scripts/method_probe_score.py
 - command: `uv run --project plugins/pd pytest -q plugins/pd/scripts/test_method_probe_harness.py --junitxml=agent_sandbox/junit/method-probes-5.xml`
 - junit: agent_sandbox/junit/method-probes-5.xml
 - test cases:
