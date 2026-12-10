@@ -993,6 +993,15 @@ def test_c20_submitted_work_and_native_checks_use_the_rehearsed_case_executor(in
         case_input = json.loads(base64.b64decode(job["workload"]["stdin"]) or b"{}")
         if isinstance(case_input, dict):
             assert "expected" not in case_input and "cases_to_score" not in case_input
+    if variant == "B5":
+        operator = attempt / "operator"
+        events = api.read_observations(operator)
+        cases = [e["data"] for e in events if e["data"].get("type") == "private_case" and e["data"]["actual"] == {"value": 0, "unit": "rings"}]
+        quantity = next(c for c in cases if c["case"] == "quantity-rings")
+        exported = next(c for c in cases if c["case"] == "export-rings" and c["version"] == quantity["version"])
+        quantity["case_execution"] = exported["case_execution"]
+        with pytest.raises(ValueError, match="case|entry|execution"):
+            api._verify_case_executions(events, traces, basis, operator, attempt.name)
 
 
 def test_c20_live_admission_requires_distinct_readout_rehearsal(installation, tmp_path):
@@ -1149,6 +1158,7 @@ h.archive_worker(sys.argv[2],'supervised')"""
 
 @pytest.mark.parametrize("variant,damage", [("B1", "session"), ("B1", "delivery"), ("B1", "raw-start"), ("B1", "raw-delivery"),
                                            ("B1", "missing-execution"), ("B9-test", "missing-native-execution"), ("B1", "incomplete"),
+                                           ("B7", "participant"),
                                            ("B1", "terminal"), ("B9-clarity", "checkpoint")])
 def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installation, tmp_path, variant, damage):
     import method_probe_harness as api
@@ -1211,6 +1221,11 @@ def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installat
                 matching = [p for p in (operator / "host-receipts").glob("*.json") if
                     (t := json.loads(p.read_bytes()))["verb"] == "execute" and t["request"]["origin"] == origin]
                 assert matching
+                matching[0].unlink()
+            elif damage == "participant":
+                matching = [p for p in (operator / "host-receipts").glob("*.json") if
+                    (t := json.loads(p.read_bytes()))["verb"] == "participant" and t["response"].get("child_task")]
+                assert len(matching) == 1
                 matching[0].unlink()
             else:
                 checkpoint = operator / "checkpoint.json"
