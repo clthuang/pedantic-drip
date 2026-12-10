@@ -82,6 +82,20 @@ receipt keeps the gate closed. An explicitly designated `test_only` journal
 receipt carries `purpose: test-only`. Real qualification uses a distinct set
 and failure history even when all executable and model bytes match.
 
+For a real rehearsal each observed execution also links a `confinement` receipt
+from the independent qualifier. It identifies its `runtime_instance`, purpose,
+origin, session, profile, executor, invocation, input and result digests. Its
+`inspection` links three raw host observations for that same instance. The
+filesystem observation inventories the read-only `/work` file digests, writable
+`/scratch`, an empty initial scratch, the final `probe-copy.txt` digest and the
+invisibility of a separately hashed operator canary. The network observation
+records interfaces, external routes and egress grants. The process observation
+records the PID, argv, working directory and environment names. A harmless
+workload copies its supplied `probe-input.txt` to scratch and reports both
+digests. The native path also links its actual `floor_run` check, command, Git
+commit and exit. Both inspection paths use fresh instances. These artifacts
+must come from the actual designated executor before real work can start.
+
 The live gate also requires a complete matching catalog qualification
 and three fresh passes per variant. Run the same request again to reconcile a
 pending slot with its existing host. The report retains void attempts and their

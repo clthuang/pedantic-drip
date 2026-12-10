@@ -446,7 +446,7 @@ class CaseProgramFailure(ValueError):
         self.execution = execution
 
 
-def measure_ordinary(fixture, snapshot):
+def measure_ordinary(fixture, snapshot, *, selected_case=None):
     rules = fixture.rules
     if "series" in rules:
         series = rules["series"]
@@ -458,6 +458,8 @@ def measure_ordinary(fixture, snapshot):
                  "run": token, "returncode": run.returncode, **execution_proof(run)} for index, row in enumerate(rows, 1)]
     result = []
     for key, (entry, args) in rules["calls"].items():
+        if selected_case is not None and key != selected_case:
+            continue
         request = {"entry": entry, "arguments": args}
         if "helper" in rules:
             request["helper"] = rules["helper"]
