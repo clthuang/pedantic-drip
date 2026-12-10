@@ -73,10 +73,11 @@ Return a missing or unsuitable case to the parent before proceeding.
 Before code, a check can be an independent comparison of a case with the design, contract, or
 plan. During implementation, commit the failing test first when working in version control.
 For an unchanged-behavior task use the parent-supplied equivalence cases. A passing control
-before the change belongs in the evidence alongside the failures. An independent reviewer judges
-the work. Use `## Results` for `pass` or `fail` against the named check and keep the observed
-output or revision with the verdict. A stage can exit once its named uncertainty is resolved or
-explicitly deferred. See principles 1, 4, 7, 9, and 10.
+before the change belongs in the evidence alongside the failures. An independent reviewer gives
+the verdict, including when the owner contributed to the work. The owner may record that verdict
+with the reviewer's identity and the evidence checked. Use `## Results` for `pass` or `fail`
+against the named check and keep the observed output or revision with the verdict. A stage can
+exit once its named uncertainty is resolved or explicitly deferred. See principles 1, 4, 7, 9, and 10.
 
 ## Decide whether to split and how to combine
 
@@ -97,8 +98,7 @@ Record the accepted separation in a `split` entry and keep the parent contract a
 cases in the parent record. The parent assembles the exact child work that received passing proof,
 runs the `integration` check for the assembly, and runs QA on that combination against its own
 `## DoD`. For a recorded integration result, use an observed reviewer outside the set of
-executors in the checked subtree, including executors of the parent's own work. The project
-owner also counts as an independent result writer.
+executors in the checked subtree, including executors of the parent's own work.
 Record the combined outcomes in `## Results` and the accepted combination in a `combine` entry.
 Where a managed writer owns structural entries and status changes, give it the underlying decisions
 and evidence and read the resulting state in the task record.
@@ -112,6 +112,14 @@ ancestor whose completion depended on its changed work to `open`. Archive their 
 and keep the current proofs of unaffected work.
 Ask the child for corrected work and fresh independent proof, then assemble that exact version
 and repeat the affected parent checks. See principles 8, 10, and 12.
+
+If correct child work and assembly still fail the parent's `## DoD`, compare the shared contract
+with the expected outcome. When the shared contract causes the mismatch, take the evidence to the
+parent who owns it. That parent revises the contract in its authoritative record and supplies any
+changed cases. Name each child check and proved version invalidated by that change. Reopen the
+affected records to `open`, archive their invalidated proof, and keep unaffected proof. Obtain fresh
+independent proof for each affected child, assemble the proved versions, and rerun the parent's
+integration and QA checks against its `## DoD`.
 
 **Invented example using the report cases above.** One child counts accepted rows and another
 lists rejected rows. The parent uses the same input on the two assembled parts and checks the

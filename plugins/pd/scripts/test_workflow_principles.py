@@ -11,6 +11,7 @@ PACKAGE_README = Path("README.md")
 METHOD = Path("references/workflow-method.md")
 COMPANION = METHOD.with_name(ESSAY.name)
 MARKDOWN_LINK = re.compile(r"(?<!!)\[[^]\n]+\]\(([^)\s]+)\)")
+INLINE_CODE = re.compile(r"(?<!`)(?P<ticks>`+)(?!`).*?(?<!`)(?P=ticks)(?!`)", re.DOTALL)
 METHOD_REFERENCE = re.compile(r"/pd:|pd:[a-z]|plugins/pd")
 
 
@@ -183,9 +184,12 @@ def _package_failures(package, canonical_essay):
         except UnicodeDecodeError:
             failures.append(f"cannot read {page} as UTF-8")
             continue
+        # A code span closes at an equal run of backticks in the same paragraph.
+        paragraphs = re.split(r"\n[ \t]*\n", blank_fences(text))
+        visible = "\n\n".join(INLINE_CODE.sub(" ", paragraph) for paragraph in paragraphs)
         links = [
             (link[0].partition("](")[0][1:].casefold(), Path(link[1]))
-            for link in MARKDOWN_LINK.finditer(blank_fences(text))
+            for link in MARKDOWN_LINK.finditer(visible)
         ]
         destinations = {href for _, href in links}
         for label, target in targets:
