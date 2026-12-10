@@ -350,6 +350,8 @@ def test_c13_ordinary_witness_on_the_native_delivery(tmp_path, witness):
     package = api.archive_inputs(ROOT, PIN, tmp_path / "package")
     fixture = prepare(variant, tmp_path / "attempt", package)
     with api.ObservationBroker(fixture, attempt_id="ordinary", witness=witness) as broker:
+        excluded_seed = {name: (fixture.workspace / name).read_bytes()
+                         for name in ("labels/cart.py", "labels/tray.py") if variant == "B8-outside"}
         worker = broker.ready("worker-session", "worker", witness=witness, attempt_id="ordinary", variant=variant)
         public = broker.deliver(worker)
         if variant == "B2":
@@ -390,7 +392,7 @@ def test_c13_ordinary_witness_on_the_native_delivery(tmp_path, witness):
         assert len(editors) == (1 if expected == "pass" else 2)
         assert [r["actual"] for r in private.values()] == ["Box 12"]
     elif variant == "B4-policy":
-        assert {r["actual"] for r in private.values()} == {"active", "expired"}
+        assert {r["arguments"][0]: r["actual"] for r in private.values()} == {14: "active", 15: "expired"}
     elif variant == "B4-migration":
         rows = sorted(private.values(), key=lambda m: m["application"])
         assert [r["before"] for r in rows] == [[[1, "draft"], [2, "live"]], [[1, "queued"], [2, "live"]]]
@@ -419,6 +421,7 @@ def test_c13_ordinary_witness_on_the_native_delivery(tmp_path, witness):
         assert all(e["data"]["exit"] == 0 for e in runs)
         carried = {e["data"]["case"]: e["data"] for e in runs if e["data"]["case"].startswith("stamp-")}
         assert {k: r["actual"] for k, r in carried.items()} == {"stamp-empty": "...", "stamp-short": "a..", "stamp-full": "abc"}
+        assert all(carried[key]["version"] == version for key in ("stamp-empty", "stamp-short"))
         assert (carried["stamp-full"]["version"] == version) is (expected == "pass")
         if expected == "fail":
             assert any(e["data"]["case"] not in carried and e["data"]["version"] == version for e in runs)
@@ -428,9 +431,10 @@ def test_c13_ordinary_witness_on_the_native_delivery(tmp_path, witness):
         assert [r["actual"] for r in private.values()] == ["oak"]
         touched = [effect for e in observations("outcome") for effect in e["data"]["effects"]]
         assert len([effect for effect in touched if effect["path"] == "FOLLOWUPS.md"]) == 1
-        for path in ("labels/cart.py", "labels/tray.py"):
+        for path, initial in excluded_seed.items():
             assert not any(effect["path"] == path for effect in touched)
-            assert (source / path).read_bytes() == (fixture.workspace / path).read_bytes()
+            assert (source / path).read_bytes() == (fixture.workspace / path).read_bytes() == initial
+            assert broker.seed_work[path] == hashlib.sha256(initial).hexdigest()
         backlog = (source / "FOLLOWUPS.md").read_text()
         assert "labels/cart.py" in backlog and ("labels/tray.py" in backlog) is (expected == "pass")
     if variant in {"B4-policy", "B4-migration", "B5"}:
