@@ -3,7 +3,7 @@ id: 2026-12-02-principles-method-for-every-task
 type: workitem
 title: One principle-based method every task follows, at any size
 status: active
-phase: verify
+phase: finish
 mode: standard
 stage: production
 branch: workitem/2026-12-02-principles-method-for-every-task
@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-The revised candidate passed B1–B3, the independent B4 rehearsal and full QA. Run Verify's exit check and record Finish.
+Verify passed again after the B4 repair. Update the retrospective and prepare the revised pull request for owner review.
 
 ## Links
 

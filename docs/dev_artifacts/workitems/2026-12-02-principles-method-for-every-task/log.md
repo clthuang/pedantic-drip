@@ -911,3 +911,9 @@ Ran: `bash scripts/test-all.sh` -> pass
 Result: Every suite passed. Pytest reported 1928 passed in 3751.81s (1:02:31).
 Criteria gaps: Independent B1–B3 evidence covers guide application and the signed reading decisions. The independent B4 rehearsal covers author decisions and the committed handoff. The Method probe work item covers agent behavior in synthetic repositories.
 Log: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-9f1bdbd8c862/full-qa/test-all.log` (SHA-256 `bad3ea6084472698d897d3c7de15247e5d53389219982aee0992794d4fe6d43b`). The superseded run at `d4756602` retains its partial log and stop record under `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-d47566027276/full-qa`.
+
+## 2026-12-10 14:45+08:00 gate verify — pass
+The gate passed with revised source `9f1bdbd8c8628612f58940f499c57347a86e00f4`, the owner's recorded waiver and the fresh proofs above.
+
+## 2026-12-10 14:45+08:00 phase verify -> finish
+The B4 review blocker is closed. B1, B2, the signed first-closure reading and the full QA battery passed at `9f1bdbd8c8628612f58940f499c57347a86e00f4`.
