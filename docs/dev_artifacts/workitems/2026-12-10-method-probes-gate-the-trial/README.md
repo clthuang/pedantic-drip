@@ -3,7 +3,7 @@ id: 2026-12-10-method-probes-gate-the-trial
 type: workitem
 title: Gate the emergence trial with synthetic Method probes
 status: active
-phase: specify
+phase: design
 mode: standard
 stage: production
 branch: workitem/2026-12-10-method-probes-gate-the-trial
@@ -14,7 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-Calvin cleared the Criteria at `5b4a5ab1`. Owner sign-off is due before Design.
+Design the harness and its evidence boundaries from the signed Criteria, including the stand-in and live run paths.
 
 ## Links
 

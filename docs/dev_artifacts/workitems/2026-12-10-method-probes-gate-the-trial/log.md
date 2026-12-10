@@ -64,3 +64,11 @@ Commit: 5b4a5ab1bbbbc25e196176614a7bd5cfa91553db
 Verdict: approved (zero open blockers or minors in scope).
 Ledger: `agent_sandbox/2026-12-10/2026-12-10-method-probes-gate-the-trial/calvin-cycle-3.md`.
 The independent recheck resolved C8 and C14. It confirmed that profile changes preserve a valid failure for identical Method contents on the designated trial model, and every counted attempt uses the same score rules.
+
+## 2026-12-10 20:38+08:00 decision
+Q: criteria signed off?
+A (user, verbatim): "Sign off Method probes only"
+Criteria SHA-256: `3fbf3ca87089b324424bc078fa9c1b5e0d65ed4cc56577a1c8c0c941b51060c2`.
+
+## 2026-12-10 20:38+08:00 phase specify -> design
+Specify passed with the owner's approval of the exact Method probe Criteria. Calvin's scoped third review had zero open findings.
