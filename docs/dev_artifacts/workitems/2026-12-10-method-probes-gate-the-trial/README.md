@@ -3,7 +3,7 @@ id: 2026-12-10-method-probes-gate-the-trial
 type: workitem
 title: Gate the emergence trial with synthetic Method probes
 status: active
-phase: design
+phase: create-plan
 mode: standard
 stage: production
 branch: workitem/2026-12-10-method-probes-gate-the-trial
@@ -14,7 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-Obtain the independent assessment of stand-in dispatch and observation recovery at the Design review cap.
+Plan and independently review the ordered implementation tasks and their proof cases.
 
 ## Links
 

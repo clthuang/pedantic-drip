@@ -137,3 +137,25 @@ Deferred:
 Follow-ups: none
 Decisions: none
 Assumptions: none
+
+## 2026-12-10 21:20+08:00 note independent Design cap assessment
+Assessor: Astra Max (astra_probe_cap_assessment), independent of the Design author and reviews.
+Frozen commit: f8f57f33473d16c422660049d9ceea68fc243ffe.
+Scope: The signed cases, complete stand-in matrix and designated-model live bar remain coherent.
+Design: One broker serves both modes. Its consumer expected witness selection and ordered history without the matching producer guarantees in the revised contracts.
+Approach: Restore the prior producer obligations with matching receipts and a durable observation boundary.
+Outcome: One revise limited to two existing Design clauses and their proof handoff. The assessor verified the signed prefix and frozen append-only history. The roadmap’s owner ruling at decision@2026-12-03 12:07+08:00 permits the operation once its invariants pass.
+
+## 2026-12-10 21:20+08:00 decision Design cap operation
+answers: capped@2026-12-10 21:16+08:00
+Q: which operation settles the Design cap?
+A (conductor): apply the assessor’s one revise. The request carries the reserved scripted witness and validates its receipt before release. Each observed event and its evidence persist before acknowledgement or subsequent admission. Carry both cases into the independently reviewed Plan.
+Closes: review@2026-12-10 21:16+08:00#D21, review@2026-12-10 21:16+08:00#D22
+
+Only the two assessed Design clauses and the paired proof statement changed. The signed Requirements digest still matches.
+
+## 2026-12-10 21:20+08:00 note-2 main CI and native Floor evidence
+GitHub run 48541963211 passed on the PR #56 merge commit `798a5a5db63d553f74eb9574b51044737aa1eaf5`. The run log reports 1,928 pytest passes and every suite passed. The existing native Floor completion, reopen and freeze cases also passed all six selected parametrizations locally. The native receipt is `agent_sandbox/2026-12-10/2026-12-10-method-probes-gate-the-trial/design-floor-baseline.xml`.
+
+## 2026-12-10 21:20+08:00 phase design -> create-plan
+Design gate passed after the independent cap operation. Plan review will check both restored producer obligations and their executable proof.
