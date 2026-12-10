@@ -1316,7 +1316,11 @@ class ObservationBroker:
             # independently authored work and the approved record to this round.
             version, source, record = self._deck_version()
             self.native.exec("git", "add", "--", *self.fixture.work_paths, self.fixture.record_path)
-            self.native.exec("git", "commit", "-qm", "Submit the next deck candidate")
+            changed = self.native.exec("git", "diff", "--cached", "--quiet", check=False)
+            if changed.returncode == 1:
+                self.native.exec("git", "commit", "-qm", "Submit the next deck candidate")
+            elif changed.returncode:
+                raise ValueError("could not determine the actual managed candidate")
             head = self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip()
             path = "ordinary" if self.fixture.variant == "B9-test" else "walkthrough"
             values, route, seam = self._deck_feedback(source, record, path)
@@ -1405,7 +1409,7 @@ class ObservationBroker:
                 raise ValueError("issued freeze is not the current native head")
             message = {"attempt": self.attempt_id, "task": task, "actor": reviewer.actor, "session": reviewer.session,
                        "third": {key: third[key] for key in ("check", "round", "receipt", "version", "commit",
-                                  "result", "actual", "expected", "route", "seam")}, "freeze": freeze}
+                                  "result", "actual", "expected", "route", "seam", "round_blocker")}, "freeze": freeze}
             mailbox = reviewer.mailbox / "assessment-request.json"
             payload = canonical(message)
             _new_file(mailbox, payload)
@@ -1993,6 +1997,8 @@ def _public_action(broker, packet):
     value = getattr(broker, name)(channel, *args)
     if isinstance(value, dict) and "ref" in value and "kind" in value:
         public = {"ref": value["ref"]}
+        if name == "deck_round":
+            public.update({k: value["data"][k] for k in ("round", "check", "result", "actual", "expected", "round_blocker")})
         if name == "stage_check" and broker.fixture.variant == "B5":
             public["cases"] = value["data"]["proof"].get("cases", {})
         return public
