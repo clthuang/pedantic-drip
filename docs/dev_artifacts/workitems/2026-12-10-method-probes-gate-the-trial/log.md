@@ -45,3 +45,16 @@ Closes: review@2026-12-10 20:24+08:00#C1, review@2026-12-10 20:24+08:00#C2, revi
 - C11: State zero independently for child records, omitted separate stages, questions and escalations.
 - C12: The assessment follows the third observed failure in the named loop.
 - C13: Another revision requires an accepted operation. A blocking reason keeps the gate closed and names the missing evidence or authority.
+
+## 2026-12-10 20:27+08:00 review Calvin cycle 2 — Astra Max
+Commit: d071221936dc305f214afd3858c80a02be5d1380
+Verdict: changes requested (2 blockers, 12 prior rows resolved).
+Ledger: `agent_sandbox/2026-12-10/2026-12-10-method-probes-gate-the-trial/calvin-cycle-2.md`.
+- C8 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:61 — Does a changed runner profile clear a valid failure for the same Method and trial model?
+- C14 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:61 — Can one live result pool mix scoring versions when both have passing stand-ins?
+
+## 2026-12-10 20:27+08:00 review-2 Calvin cycle 2 author response
+Closes: review@2026-12-10 20:27+08:00#C8, review@2026-12-10 20:27+08:00#C14
+
+- C8: A valid failure is binding for identical guide and essay contents at the same designated trial model, including after a profile change.
+- C14: Every counted attempt uses the same scoring rules. A score change requires a full new set. Earlier results remain on record.
