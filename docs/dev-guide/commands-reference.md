@@ -25,6 +25,23 @@ uv run --project plugins/pd pytest -q plugins/pd/scripts/test_pd_yolo.py
 bash scripts/check-changelog.sh origin/main
 ```
 
+## Method probe campaigns
+
+`pd-method-probes run --campaign DIR --spec JSON` opens or resumes the set described by
+`source_commit`, `mode` and, for a diagnostic stand-in run, an optional `witnesses` list.
+`pd-method-probes report --campaign DIR --set ID` reads the retained set. Both commands
+print JSON. The `live_gate` field gives the admission decision.
+
+The operator installation locates the 2026-12-10 Method probes work-item log relative
+to its executable. A `decision Method probe campaign authority` entry records
+`Campaign` (resolved directory), `Journal` (ID), `Provider`, `Model`, `Qualifier` and
+`Authority` (`relative-file#sha256`). The pinned JSON repeats these as `campaign`,
+`journal_id`, `provider`, `model` and `qualifier`. Its `device` and `inode` identify
+the existing `journal.jsonl`; its `driver`, `profile` and `rehearsal` references
+use a path relative to the work-item directory and the file’s raw-byte SHA-256.
+The rehearsal field can be null while the operator is preparing qualification.
+A stand-in run can initialize a rehearsal journal before its independent designation.
+
 ## Release
 
 Run it in your normal shell: `release-pr.sh` needs your `gh` login.

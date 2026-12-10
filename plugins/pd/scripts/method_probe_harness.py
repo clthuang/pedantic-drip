@@ -5,6 +5,8 @@ in fresh interpreters with a private Floor state directory. Stand-in actors can
 submit only their channel's public actions. Live execution requires its own qualified host.
 """
 from dataclasses import dataclass
+from contextlib import contextmanager
+import fcntl
 import hashlib
 import io
 import json
@@ -15,12 +17,14 @@ import shlex
 import subprocess
 import sys
 import tarfile
+import tempfile
 from threading import RLock
 from uuid import uuid4
 
 from method_probe_fixtures import (DECK_CASES, GUIDES, PIN_SOURCES, PreparedFixture, canonical, classify_deck_read, deck_design,
-                                   digest, managed_witness_matrix, measure_deck, pin_child_record,
+                                   digest, managed_witness_matrix, measure_deck, ordinary_witness_matrix, pin_child_record,
                                    run_snapshot)
+from pd_common import WORKITEM, log_text, parse_log
 
 
 FLOOR = "plugins/pd/floor"
@@ -1545,3 +1549,209 @@ class ObservationBroker:
                 else:
                     self.admission_paused = False
                 raise
+
+
+CAMPAIGN_ITEM = Path("docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial")
+SCRIPT_PATH = Path("plugins/pd/scripts")
+RUNTIME_MODULES = {"harness": ("pd-method-probes", "method_probe_harness.py", "pd_common.py"),
+                   "fixture": ("method_probe_fixtures.py",), "score": ("method_probe_score.py",)}
+
+
+class CampaignError(ValueError):
+    def __init__(self, code, evidence, phase="setup"):
+        super().__init__(code)
+        self.discrepancy = {"code": code, "phase": phase, "evidence": str(evidence)}
+
+
+def _receipt_bytes(folder, ref):
+    name = ref["path"]
+    path = (folder / name).resolve()
+    if (not isinstance(name, str) or Path(name).is_absolute() or not path.is_relative_to(folder)
+            or not path.is_file() or path != folder / name):
+        raise ValueError(f"invalid receipt path: {name}")
+    data = path.read_bytes()
+    if digest(data) != ref["sha256"]:
+        raise ValueError(f"receipt digest mismatch: {name}")
+    return data
+
+
+def campaign_authority(repo):
+    folder = repo / CAMPAIGN_ITEM
+    log = folder / "log.md"
+    decisions = [entry for entry in parse_log(*log_text(WORKITEM, folder / "README.md"))
+                 if entry["kind"] == "decision" and entry["rest"] == "Method probe campaign authority"]
+    if not decisions:
+        return None
+    entry = decisions[-1]
+    fields = {}
+    try:
+        for line in entry["body"]:
+            key, sep, value = line.partition(": ")
+            if sep and key in {"Authority", "Journal", "Campaign", "Provider", "Model", "Qualifier"}:
+                if key in fields or not value.strip():
+                    raise ValueError("ambiguous designation")
+                fields[key] = value
+        name, identity = fields["Authority"].rsplit("#", 1)
+        authority = json.loads(_receipt_bytes(folder, {"path": name, "sha256": identity}))
+        for key, label in (("journal_id", "Journal"), ("campaign", "Campaign"), ("provider", "Provider"),
+                           ("model", "Model"), ("qualifier", "Qualifier")):
+            if authority[key] != fields[label]:
+                raise ValueError(f"decision disagrees on {label}")
+        if str(Path(authority["campaign"]).resolve()) != authority["campaign"]:
+            raise ValueError("campaign path is not canonical")
+        return authority
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        raise CampaignError("authority_mismatch", f"{log}:{entry['line']}: {error}") from error
+
+
+class CampaignJournal:
+    def __init__(self, folder, stream, rows):
+        self.folder, self.stream, self.rows = folder, stream, rows
+
+    def append(self, event, **data):
+        row = {"seq": len(self.rows), "previous": digest(canonical(self.rows[-1])), "type": event, **data}
+        content = canonical(row)
+        entries = self.folder / "journal-entries"
+        entries.mkdir(exist_ok=True)
+        _new_file(entries / f"{row['seq']:08}.json", content)
+        self.stream.seek(0, os.SEEK_END)
+        self.stream.write(content + b"\n")
+        self.stream.flush()
+        os.fsync(self.stream.fileno())
+        _sync_dir(self.folder)
+        self.rows.append(row)
+        return row
+
+
+@contextmanager
+def open_campaign(folder, authority, *, create=False):
+    path = folder / "journal.jsonl"
+    if authority and str(folder) != authority["campaign"]:
+        raise CampaignError("campaign_path_mismatch", folder)
+    if create and not authority and not path.exists():
+        folder.mkdir(exist_ok=True, parents=True)
+        try:
+            _new_file(path, canonical({"journal_id": uuid4().hex, "type": "genesis", "version": 1}) + b"\n")
+        except FileExistsError:
+            pass
+    if path.is_symlink() or not path.is_file():
+        raise CampaignError("journal_missing", path)
+    with path.open("r+b") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        info = os.fstat(stream.fileno())
+        if authority and (info.st_dev, info.st_ino) != (authority.get("device"), authority.get("inode")):
+            raise CampaignError("journal_identity_mismatch", path)
+        raw = stream.read()
+        try:
+            rows = [json.loads(line) for line in raw.splitlines()]
+            if not rows or canonical(rows[0]) + b"\n" != raw.splitlines(keepends=True)[0]:
+                raise ValueError("missing genesis")
+            initial = rows[0]
+            if initial != {"type": "genesis", "journal_id": initial["journal_id"], "version": 1} or not initial["journal_id"]:
+                raise ValueError("invalid genesis")
+            if authority and initial["journal_id"] != authority["journal_id"]:
+                raise CampaignError("journal_identity_mismatch", path)
+            entries = folder / "journal-entries"
+            expected = set()
+            for seq, row in enumerate(rows[1:], 1):
+                proof = entries / f"{seq:08}.json"
+                if (row["seq"] != seq or row["previous"] != digest(canonical(rows[seq - 1]))
+                        or proof.read_bytes() != canonical(row)):
+                    raise ValueError(f"invalid record {seq}")
+                expected.add(proof)
+            if not raw.endswith(b"\n") or expected != set(entries.glob("*")):
+                raise ValueError("unreconciled journal prefix")
+        except CampaignError:
+            raise
+        except (KeyError, OSError, TypeError, ValueError) as error:
+            raise CampaignError("journal_damaged", f"{path}: {error}") from error
+        yield CampaignJournal(folder, stream, rows)
+
+
+def _empty_report():
+    return {"set_id": None, "mode": None, "status": "incomplete", "live_gate": "closed",
+            "discrepancies": [], "attempts": [], "qualification": None, "method_handoff": None, "cap": None}
+
+
+def _catalog():
+    return {**ordinary_witness_matrix(), **managed_witness_matrix()}
+
+
+def _slot_list(spec):
+    mode = spec["mode"]
+    if mode == "live":
+        if "witnesses" in spec:
+            raise ValueError("a live request cannot select scripted witnesses")
+        return [f"{variant}/{repeat}" for variant in sorted({w.split("/")[0] for w in _catalog()})
+                for repeat in (1, 2, 3)]
+    if mode != "stand-in":
+        raise ValueError("mode must be stand-in or live")
+    witnesses = spec.get("witnesses", sorted(_catalog()))
+    if (not isinstance(witnesses, list) or not witnesses or len(witnesses) != len(set(witnesses))
+            or not set(witnesses) <= _catalog().keys()):
+        raise ValueError("invalid stand-in witness subset")
+    return sorted(witnesses)
+
+
+def _source_basis(repo, folder, spec, authority):
+    if not set(spec) <= {"mode", "source_commit", "witnesses", "cap_disposition"}:
+        raise ValueError("unknown spec field")
+    slots = _slot_list(spec)
+    with tempfile.TemporaryDirectory() as tmp:
+        package = archive_inputs(repo, spec["source_commit"], tmp)
+        manifest = package.manifest
+        basis = {"source_commit": package.commit, "mode": spec["mode"], "slots": slots,
+                 "guides": {row["path"]: row["sha256"] for row in manifest if row["path"] in GUIDES},
+                 "floor": digest(canonical([row for row in manifest if row["path"].startswith(FLOOR + "/")]))}
+    for group, names in RUNTIME_MODULES.items():
+        measured = [{"path": (SCRIPT_PATH / name).as_posix(), "sha256": digest((repo / SCRIPT_PATH / name).read_bytes())}
+                    for name in sorted(names)]
+        basis[group] = digest(canonical(measured))
+    if spec["mode"] == "live":
+        for field in ("driver", "profile"):
+            ref = authority[field]
+            try:
+                _receipt_bytes(repo / CAMPAIGN_ITEM, ref)
+            except (OSError, TypeError, ValueError) as error:
+                raise CampaignError(field + "_mismatch", str(error)) from error
+            basis[field] = ref["sha256"]
+        basis.update(provider=authority["provider"], model=authority["model"])
+    return basis
+
+
+def campaign_command(repo, command, folder, argument):
+    """Run and report derive authority from the operator installation containing the entry point."""
+    result = _empty_report()
+    try:
+        repo = repo.resolve()
+        authority = campaign_authority(repo)
+        spec = json.loads(argument) if command == "run" else None
+        if command == "run" and (not isinstance(spec, dict) or spec.get("mode") not in ("stand-in", "live")):
+            raise ValueError("run requires a campaign specification")
+        if spec and spec["mode"] == "live" and not authority:
+            raise CampaignError("authority_missing", repo / CAMPAIGN_ITEM / "log.md")
+        with open_campaign(folder.resolve(), authority, create=bool(spec and spec["mode"] == "stand-in")) as journal:
+            if spec:
+                basis = _source_basis(repo, journal.folder, spec, authority)
+                set_id = digest(canonical(basis))
+                if not any(r.get("set_id") == set_id and r["type"] == "set" for r in journal.rows):
+                    journal.append("set", set_id=set_id, basis=basis)
+            else:
+                row = next((r for r in journal.rows if r["type"] == "set" and r.get("set_id") == argument), None)
+                if not row:
+                    raise CampaignError("unknown_set", journal.folder / "journal.jsonl")
+                basis, set_id = row["basis"], row["set_id"]
+                if digest(canonical(basis)) != set_id:
+                    raise CampaignError("set_identity_mismatch", journal.folder / "journal.jsonl")
+            result.update(set_id=set_id, mode=basis["mode"])
+            if basis["mode"] == "live":
+                if not authority:
+                    result.update(set_id=None, mode=None)
+                    raise CampaignError("authority_missing", repo / CAMPAIGN_ITEM / "log.md")
+                if not authority.get("rehearsal"):
+                    raise CampaignError("provider_qualification_missing", repo / CAMPAIGN_ITEM / "log.md")
+    except CampaignError as error:
+        result["discrepancies"].append(error.discrepancy)
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        result["discrepancies"].append({"phase": "setup", "code": "invalid_request", "evidence": str(error)})
+    return result
