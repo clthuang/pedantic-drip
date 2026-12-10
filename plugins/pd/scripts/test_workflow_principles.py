@@ -541,27 +541,41 @@ def _method_git_read(repository, *arguments):
     return result.stdout if result.returncode == 0 and not result.stderr else None
 
 
-def _method_handoff_has_canonical_state(repository, candidate, entry, closed):
+def _method_entry_matches(stored, expected):
+    return (stored is not None and stored["heading"] == expected["heading"]
+            and "\n".join(stored["body"]).rstrip() == "\n".join(expected["body"]).rstrip())
+
+
+def _method_handoff_matches(repository, candidate, entry, closed):
     marker_line, = (line for line, text in enumerate(entry["body"], entry["line"] + 1)
                     if text.startswith("Method B4: "))
     provenance = _method_git_read(repository, "blame", "--line-porcelain", "--ignore-revs-file", "",
                                   "-L", f"{marker_line},{marker_line}", candidate, "--", str(METHOD_ITEM / "log.md"))
     if not provenance:
         return False
-    handoff = provenance.partition(b" ")[0].decode("ascii")
+    location = provenance.partition(b"\n")[0].split()
+    if len(location) < 3 or not location[1].isdigit():
+        return False
+    handoff = location[0].decode("ascii")
     if not METHOD_COMMIT.fullmatch(handoff) or handoff == closed:
         return False
     if _method_git_read(repository, "merge-base", "--is-ancestor", closed, handoff) is None:
         return False
     readme = _method_git_read(repository, "show", f"{handoff}:{METHOD_ITEM / 'README.md'}")
-    if not readme:
+    handoff_log = _method_git_read(repository, "show", f"{handoff}:{METHOD_ITEM / 'log.md'}")
+    if not readme or not handoff_log:
         return False
+    handoff_entry_line = int(location[1]) - (marker_line - entry["line"])
     try:
         fields, _, _ = split_frontmatter(readme.decode("utf-8"))
+        handoff_entries = parse_log(handoff_log.decode("utf-8"))
     except ValueError:
         return False
     expected = {"status": "active", "phase": "verify", "id": METHOD_ITEM_ID, "branch": METHOD_BRANCH}
-    return bool(fields) and all(fields.get(key) == value for key, value in expected.items())
+    if not fields or any(fields.get(key) != value for key, value in expected.items()):
+        return False
+    stored = next((item for item in handoff_entries if item["line"] == handoff_entry_line), None)
+    return _method_entry_matches(stored, entry)
 
 
 def _method_reopened_from(repository, candidate, log_text, entry, prior_scope):
@@ -586,11 +600,9 @@ def _method_reopened_from(repository, candidate, log_text, entry, prior_scope):
         return None
     if not fields or (fields.get("status"), fields.get("phase")) != ("done", "finish"):
         return None
-    if stored is None or stored["heading"] != entry["heading"]:
+    if not _method_entry_matches(stored, entry):
         return None
-    if "\n".join(stored["body"]).rstrip() != "\n".join(entry["body"]).rstrip():
-        return None
-    return closed if _method_handoff_has_canonical_state(repository, candidate, stored, closed) else None
+    return closed if _method_handoff_matches(repository, candidate, stored, closed) else None
 
 
 def _method_has_blocker(entry):
