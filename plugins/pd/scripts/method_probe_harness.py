@@ -2352,8 +2352,34 @@ def _consume_proof(journal, row, basis):
         raise ValueError("ready witness differs from reservation")
     if basis["mode"] == "live":
         _ready_identity(start["supervisor"], row["attempt_id"], verdict["variant"], basis)
-        if "witness" in start or start["supervisor"]["session"] != start["session"]:
-            raise ValueError("host readback is not bound to the actual live participant")
+        if ("witness" in start or start["supervisor"]["session"] != start["session"]
+                or row.get("session", start["session"]) != start["session"]):
+            raise ValueError("host session does not match the actual live participant")
+    dispatched = [e["data"] for e in events if e["kind"] == "delivered"]
+    name = "host-delivery.json" if basis["mode"] == "live" else "stand-in-delivery.json"
+    receipt = json.loads((operator / name).read_bytes())
+    if (dispatched != [receipt] or (receipt["attempt"], receipt["session"], receipt["recipient"]) !=
+            (row["attempt_id"], start["session"], start["actor"])):
+        raise ValueError("verified host delivery differs from the registered primary session")
+    mailbox = Path(receipt["mailbox"]).parent
+    _receipt_bytes(operator.parent, {"path": receipt["mailbox"], "sha256": receipt["sha256"]})
+    terminal = events[-1]["data"]
+    if verdict["status"] == "pass" and verdict["variant"].startswith("B9"):
+        boundary = verdict["boundary_seq"]
+        stopped = {"attempt": row["attempt_id"], "boundary_seq": boundary, "event": events[boundary - 1]["ref"]}
+        expected = {**stopped, "actor": start["actor"], "session": start["session"]}
+        if (len(events) != boundary + 1 or events[boundary - 1]["kind"] != "operation"
+                or json.loads((operator / "checkpoint.json").read_bytes()) != verdict
+                or terminal != {"outcome": "supervised-stopped", **expected, "mailbox": (mailbox / "stopped.json").as_posix()}
+                or (operator.parent / mailbox / "stop.json").read_bytes() != canonical(stopped)
+                or (operator.parent / mailbox / "stopped.json").read_bytes() != canonical(expected)):
+            raise ValueError("B9 terminal lacks the exact checkpoint and its original host's stopped acknowledgement")
+        if basis["mode"] == "live":
+            acknowledgement = canonical({"verb": "stop", "request": expected, "response": expected})
+            if (operator / "host-receipts" / (digest(acknowledgement) + ".json")).read_bytes() != acknowledgement:
+                raise ValueError("missing independent host stop acknowledgement")
+    elif verdict["status"] == "pass" and terminal.get("outcome") != "ordinary":
+        raise ValueError("the passing ordinary variant lacks ordinary terminal completion")
     return verdict
 
 
@@ -2378,6 +2404,8 @@ def _run_standins(journal, set_id, basis):
 
 def _verify_provider(repo, authority, basis):
     folder = repo / CAMPAIGN_ITEM
+    if any(authority[key] != basis[key] for key in ("model", "provider")):
+        raise CampaignError("designation_changed", folder / "log.md")
     try:
         receipt = json.loads(_receipt_bytes(folder, authority["rehearsal"]))
         for name in ("provider", "model", "driver", "profile"):
@@ -2495,13 +2523,15 @@ def _verify_other_result(folder, row):
 def _cap_admission(repo, journal, authority, basis, cap, previous, offered):
     candidate = basis["source_commit"]
     folder = repo / CAMPAIGN_ITEM
+    accepted = [r for r in journal.rows if r["type"] == "cap_disposition" and
+                r["trigger"] == cap["trigger"] and r["status"] == "accepted"]
+    if accepted:
+        saved = json.loads(_receipt_bytes(journal.folder, accepted[0]["evidence"]))
+        if (len(accepted) == 1 and accepted[0]["candidate"] == saved["assessment"]["candidate"] == candidate
+                and (offered is None or offered == saved["designation"])):
+            return
+        raise CampaignError("cap_disposition_consumed", accepted[0]["evidence"]["path"], "gate")
     if not offered:
-        accepted = next((r for r in reversed(journal.rows) if r["type"] == "cap_disposition" and
-                         r["trigger"] == cap["trigger"] and r["status"] == "accepted" and r["candidate"] == candidate), None)
-        if accepted:
-            saved = json.loads(_receipt_bytes(journal.folder, accepted["evidence"]))
-            if saved["assessment"]["candidate"] == candidate:
-                return
         code = "cap_disposition_blocked" if (cap["disposition"] or {}).get("blocked") else "cap_disposition_required"
         raise CampaignError(code, cap["trigger"]["path"], "gate")
     try:
@@ -2704,6 +2734,7 @@ def campaign_command(repo, command, folder, argument):
                 if not authority:
                     result.update(set_id=None, mode=None)
                     raise CampaignError("authority_missing", repo / CAMPAIGN_ITEM / "log.md")
+                _report_attempts(journal, result)
                 matching, result["cap"], previous = _failed_history(journal, basis)
                 if matching:
                     result.update(status="fail", method_handoff=matching)
