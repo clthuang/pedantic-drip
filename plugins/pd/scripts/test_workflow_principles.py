@@ -361,6 +361,24 @@ def test_method_reference_c3_rejects_a_present_invalid_utf8_method(tmp_path):
     assert _method_reference_failures(fixture) == ["cannot read invalid-method.md"]
 
 
+def test_method_contract_example_c8_locates_the_required_worked_parent_case():
+    guide = (_marketplace_package() / METHOD).read_text(encoding="utf-8")
+    readiness = " ".join(sections(blank_fences(guide))["Decide whether the task is ready"].split())
+    assert (
+        "The task contract requires a worked example for a case supplied by the parent. "
+        "Find it in `## Why` or follow the example reference named there."
+    ) in readiness
+
+
+def test_method_performed_stage_c9_locates_objective_and_routes_absence():
+    guide = (_marketplace_package() / METHOD).read_text(encoding="utf-8")
+    stages = " ".join(sections(blank_fences(guide))["Give every stage an objective and a check"].split())
+    assert (
+        "For a stage you are performing, read its objective in that stage's entry under `## Stages` "
+        "in the supplied task record. Ask the task's assigner to supply a missing objective before relying on it."
+    ) in stages
+
+
 METHOD_ITEM_ID = "2026-12-02-principles-method-for-every-task"
 METHOD_ITEM = Path("docs/dev_artifacts/workitems") / METHOD_ITEM_ID
 METHOD_BRANCH = f"workitem/{METHOD_ITEM_ID}"
