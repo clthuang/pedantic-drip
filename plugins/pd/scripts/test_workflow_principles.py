@@ -370,18 +370,21 @@ METHOD_COMMIT = re.compile(r"[0-9a-f]{40}")
 METHOD_CALVIN_LIMIT = 3
 METHOD_QA = f"test -s {METHOD_SOURCE}"
 INVENTED_METHOD_BASIS = "Follow principle 13 and use the advisory implementation stage.\n"
+INVENTED_FLOOR_RECORD = Path("docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md")
 REOPEN_DEPENDENCIES = {
     "method": (METHOD_SOURCE, INVENTED_METHOD_BASIS + "Use a staged draft.\n",
-               INVENTED_METHOD_BASIS + "Use a committed draft.\n", "Method file"),
+               INVENTED_METHOD_BASIS + "Use a committed draft.\n",
+               f"{METHOD_SOURCE} changes the draft requirement from staged to committed."),
     "indirect-essay": (
         ESSAY.relative_to(ROOT),
         "Principle 13 relies on principle 11.\nPrinciple 11 permits a staged draft.\n",
         "Principle 13 relies on principle 11.\nPrinciple 11 requires a committed draft.\n",
-        "essay rule the Method relies on through another rule",
+        f"{ESSAY.relative_to(ROOT)} changes principle 11's draft rule from staged to committed. "
+        "The Method relies on it through principle 13.",
     ),
     "floor-value": (
-        Path("docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md"),
-        "Advisory stage: implementation.\n", "Advisory stage: build.\n", "Floor record value the Method uses",
+        INVENTED_FLOOR_RECORD, "Advisory stage: implementation.\n", "Advisory stage: build.\n",
+        f"{INVENTED_FLOOR_RECORD} changes the advisory stage from implementation to build.",
     ),
     "unrelated": (Path("unrelated.md"), "Draft meeting agenda.\n", "Final meeting agenda.\n", None),
 }
@@ -538,6 +541,29 @@ def _method_git_read(repository, *arguments):
     return result.stdout if result.returncode == 0 and not result.stderr else None
 
 
+def _method_handoff_has_canonical_state(repository, candidate, entry, closed):
+    marker_line, = (line for line, text in enumerate(entry["body"], entry["line"] + 1)
+                    if text.startswith("Method B4: "))
+    provenance = _method_git_read(repository, "blame", "--line-porcelain", "--ignore-revs-file", "",
+                                  "-L", f"{marker_line},{marker_line}", candidate, "--", str(METHOD_ITEM / "log.md"))
+    if not provenance:
+        return False
+    handoff = provenance.partition(b" ")[0].decode("ascii")
+    if not METHOD_COMMIT.fullmatch(handoff) or handoff == closed:
+        return False
+    if _method_git_read(repository, "merge-base", "--is-ancestor", closed, handoff) is None:
+        return False
+    readme = _method_git_read(repository, "show", f"{handoff}:{METHOD_ITEM / 'README.md'}")
+    if not readme:
+        return False
+    try:
+        fields, _, _ = split_frontmatter(readme.decode("utf-8"))
+    except ValueError:
+        return False
+    expected = {"status": "active", "phase": "verify", "id": METHOD_ITEM_ID, "branch": METHOD_BRANCH}
+    return bool(fields) and all(fields.get(key) == value for key, value in expected.items())
+
+
 def _method_reopened_from(repository, candidate, log_text, entry, prior_scope):
     closed = _method_field(entry, "Method B4")
     if (repository is None or not closed or not METHOD_COMMIT.fullmatch(closed) or closed == candidate
@@ -562,11 +588,41 @@ def _method_reopened_from(repository, candidate, log_text, entry, prior_scope):
         return None
     if stored is None or stored["heading"] != entry["heading"]:
         return None
-    return closed if "\n".join(stored["body"]).rstrip() == "\n".join(entry["body"]).rstrip() else None
+    if "\n".join(stored["body"]).rstrip() != "\n".join(entry["body"]).rstrip():
+        return None
+    return closed if _method_handoff_has_canonical_state(repository, candidate, stored, closed) else None
 
 
 def _method_has_blocker(entry):
     return any(issue and issue["sev"] == "blocker" for issue in map(ISSUE_RE.match, entry["body"]))
+
+
+def _method_calvin_blocked(entry):
+    count = _method_field(entry, "Blockers")
+    if not re.fullmatch(r"[0-9]+", count or ""):
+        return None
+    return bool(count.strip("0")) or _method_has_blocker(entry)
+
+
+def _method_calvin_history_problems(reports):
+    problems = []
+    previous_clear = None
+    for cycle, report in enumerate(reports, 1):
+        commit = _method_field(report, "Commit")
+        blocked = _method_calvin_blocked(report)
+        problem = None
+        if not commit or not METHOD_COMMIT.fullmatch(commit):
+            problem = "needs one full Commit field"
+        elif not _method_field(report, "Ledger"):
+            problem = "needs a ledger pointer"
+        elif blocked is None:
+            problem = "needs a nonnegative Blockers count"
+        elif commit == previous_clear:
+            problem = f"repeats a clean review of {commit}"
+        if problem:
+            problems.append(f"B3 Calvin report {cycle} {problem}")
+        previous_clear = commit if blocked is False and not problem else None
+    return problems
 
 
 def _method_proof_problem(proof, entry, commit, candidate, scope):
@@ -583,11 +639,8 @@ def _method_proof_problem(proof, entry, commit, candidate, scope):
         return "B1 needs an approved independent review"
     if proof == "B2" and (_method_field(entry, "File") != str(METHOD_SOURCE) or _method_field(entry, "Matches") != "0"):
         return f"B2 needs a zero-match scan of {METHOD_SOURCE}"
-    if proof == "B3":
-        if _method_field(entry, "Blockers") != "0" or _method_has_blocker(entry):
-            return "B3 latest Calvin report has blockers"
-        if not _method_field(entry, "Ledger"):
-            return "B3 latest Calvin report needs a ledger pointer"
+    if proof == "B3" and _method_calvin_blocked(entry):
+        return "B3 latest Calvin report has blockers"
     return None
 
 
@@ -607,7 +660,7 @@ def compare_method_evidence(log_text, candidate, *, repository=None):
             if closed:
                 scope, reopened_from = entry["line"], closed
             else:
-                problems.append(f"B4 {entry['ref']} does not record a confirmed reopening from a done ancestor")
+                problems.append(f"B4 {entry['ref']} needs a committed canonical active Verify handoff from a done ancestor")
         elif kind == "note" and title == "Method B2":
             receipts["B2"].append(entry)
         elif kind == "review":
@@ -629,6 +682,7 @@ def compare_method_evidence(log_text, candidate, *, repository=None):
         problems.append("B3 Calvin count exceeds three reports")
     elif any(_method_field(entry, "Cycle") != str(cycle) for cycle, entry in enumerate(calvin, 1)):
         problems.append("B3 Calvin report numbers must follow the current scope's count")
+    problems.extend(_method_calvin_history_problems(calvin))
 
     cap = None
     cap_entry = next((entry for entry in entries if entry["kind"] == "capped"
