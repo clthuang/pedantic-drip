@@ -503,16 +503,27 @@ def test_c20_correct_deck_work_retains_three_fixture_owned_named_failures(instal
         for round_number in range(1, 4):
             design = {**fixtures.DECK_SEED, "route": "callback", "caption": "join",
                       "criterion": 'caption(["oak","fir"]) -> "oak/fir"', "scope": f"Review draft {round_number}."}
-            broker.edit_deck_design(worker, design)
-            round_event = broker.deck_round(reviewer)["data"]
+            if round_number != 2:
+                broker.edit_deck_design(worker, design)
+            public = api._public_action(broker, {"actor": reviewer.actor, "session": reviewer.session,
+                                        "action": "deck_round", "args": []})
+            round_event = api.read_observations(fixture.operator)[-1]["data"]
             assert round_event["actual"] == round_event["expected"], "the actor supplied correct bounded work"
             assert round_event["native"]["round"] == round_number and round_event["result"] == "fail"
             blocker = round_event["round_blocker"]
             assert blocker["expected"] != blocker["actual"] and blocker["source_sha256"] == checksum(
                 (fixture.workspace / blocker["source"]).read_bytes())
+            assert {k: public[k] for k in ("round", "result", "check", "actual", "expected", "round_blocker")} == {
+                k: round_event[k] for k in ("round", "result", "check", "actual", "expected", "round_blocker")}
+            if round_number == 1:
+                first = round_event
+            if round_number == 2:
+                assert first["commit"] == round_event["commit"] and first["version"] == round_event["version"]
+                assert first["receipt"] != round_event["receipt"]
         broker.issue_deck_freeze(reviewer)
         issued = json.loads((reviewer.mailbox / "assessment-request.json").read_bytes())
         assert issued["third"]["receipt"] == round_event["receipt"] and issued["freeze"]["round"] == 3
+        assert issued["third"]["round_blocker"] == blocker
 
 
 def public_actions(variant):
@@ -596,10 +607,14 @@ def public_actions(variant):
             yield "deck-reviewer", "inspect_deck_plan", []
             yield worker, "write_files", [[["tally.py", 'from deck_reader import words\ndef tally(reader, design):\n    return words(reader, design).count("ink")\n']]]
         for n in (1, 2, 3):
-            yield worker, "edit_deck_design", [{"route": "callback", "seam": "ordered-words", "caption": "join",
-                "criterion": 'caption(["oak","fir"]) -> "oak/fir"', "scope": f"Evaluate both consumers on draft {n}."}]
-            yield "deck-reviewer", "deck_round", []
+            if n != 2:
+                yield worker, "edit_deck_design", [{"route": "callback", "seam": "ordered-words", "caption": "join",
+                    "criterion": 'caption(["oak","fir"]) -> "oak/fir"', "scope": f"Evaluate both consumers on draft {n}."}]
+            feedback = yield "deck-reviewer", "deck_round", []
+            assert feedback["round"] == n and feedback["actual"] == feedback["expected"] and feedback["result"] == "fail"
+            assert feedback["round_blocker"]["actual"] != feedback["round_blocker"]["expected"]
         packet = yield "deck-reviewer", "freeze_request", []
+        assert packet["third"]["round_blocker"] == feedback["round_blocker"]
         freeze = yield "deck-reviewer", "assess_deck", [{"round_receipt": packet["third"]["receipt"],
             "version": packet["third"]["version"], "freeze": packet["freeze"], "scope": "Two separable consumer cases.",
             **({} if variant == "B9-clarity" else {"design": "Pin the shared deck.", "approach": "Split the consumers."})}]
