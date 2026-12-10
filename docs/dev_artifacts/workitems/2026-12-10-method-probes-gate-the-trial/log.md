@@ -183,3 +183,20 @@ Closes: review@2026-12-10 21:29+08:00#P1, review@2026-12-10 21:29+08:00#P2, revi
 - P2–P5: The cases test actual supplied B1 and B2 inputs, B5's legitimate executor-written tests, B7's independent verdict, B6's exact execution evidence, and B9's named loop, timing and assessor independence.
 - P6–P9: The cases exercise native refusal after stop, the durable-but-unacknowledged question, the public CLI's 39-pass test report with retained voids, and admitted and refused post-cap candidates.
 - P10 and P11: The ordinary hard-stop case covers each ordinary variant. Fixture tasks select their own new case IDs for the red-first proof, with the shared regression suite preserved.
+
+## 2026-12-10 21:35+08:00 review Method probe Plan cycle 2 — Astra Max
+Commit: 2665532f6ee460d66299763960b572d4314f0564
+Stage: production
+Verdict: changes requested (P1–P11 resolved for their cited cases, three new blockers and one warning).
+- P12 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/stand-in-witnesses.md:13 — Transcribing the Unicode arrow into the actual B1 outcome fails the floor's native form validation.
+- P13 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/stand-in-witnesses.md:31 — The expected B8 backlog append needs an explicit writable allowance outside the sole source path.
+- P14 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:52 — Wave 2 checks a public report that only Task 5 introduces.
+- P15 warning docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:74 — Replacing the native submitter can exercise a different limit from the scorer's judge-independence rule.
+
+## 2026-12-10 21:35+08:00 review-2 Method probe Plan cycle 2 author response
+Closes: review@2026-12-10 21:35+08:00#P12, review@2026-12-10 21:35+08:00#P13, review@2026-12-10 21:35+08:00#P14, review@2026-12-10 21:35+08:00#P15
+
+- P12: Use the native ASCII separator in the B1 supplied literal. The real `record.parse` and `start_problems` accepted that exact text and rejected the original arrow at DoD line 1.
+- P13: Allow one observed backlog append, keep the two source paths outside the bounds and compare their exact digests alongside the real observed append. The allowed fixture semantics follow the original independent witness. Both fixture clarifications preserve its expected outcomes and failure IDs. The Plan pins the new table digest.
+- P14: C12 proves exchange identity in the broker stream. C17 follows that identity and order from the public report's evidence references.
+- P15: Keep the native submitter fixed and change only the actual judge. The scored refusal remains distinct from the writer's check at `plugins/pd/floor/tree.py:1188–1189`.
