@@ -998,6 +998,28 @@ def revise_method(root, number):
     return run_git(root, "rev-parse", "HEAD").decode()
 
 
+def test_c22_consumed_trigger_only_reuses_the_pinned_candidate_and_same_assessment(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "operator"
+    authority = designate(root, store)
+    trigger = {"path": "history/failure.json", "sha256": "a" * 64}
+    pinned = {"path": "assessment.json", "sha256": "b" * 64}
+    saved = {"assessment": {"candidate": commit}, "designation": pinned}
+    retained = retain(store / "saved.json", encoded(saved))
+    cap = {"trigger": trigger, "disposition": saved["assessment"]}
+    other = {"path": "different.json", "sha256": "c" * 64}
+    with api.open_campaign(store, authority) as journal:
+        journal.append("cap_disposition", trigger=trigger, candidate=commit, status="accepted", evidence=retained)
+        for offered in (None, pinned):
+            api._cap_admission(root, journal, authority, {"source_commit": commit}, cap, {}, offered)
+        for candidate, offered in ((commit, other), ("d" * 40, None), ("d" * 40, pinned)):
+            with pytest.raises(api.CampaignError) as refused:
+                api._cap_admission(root, journal, authority, {"source_commit": candidate}, cap, {}, offered)
+            assert refused.value.discrepancy["code"] == "cap_disposition_consumed"
+        assert len([r for r in journal.rows if r["type"] == "cap_disposition"]) == 1
+
+
 def test_c22_third_distinct_revision_caps_and_only_consumed_independent_operation_admits(failed_campaign):
     tmp, root, store, initial_commit, initial, authority = failed_campaign
     failures = [initial["method_handoff"]]
