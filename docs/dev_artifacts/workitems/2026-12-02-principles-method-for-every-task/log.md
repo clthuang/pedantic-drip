@@ -806,3 +806,11 @@ The Verify gate passed with the branch based on `bd5647ae`. The two documented r
 
 ## 2026-12-10 13:16+08:00 phase verify -> finish
 The B1 review, B2 scan, all four owner-approved first-closure B3 checks and the full QA battery passed on `7c89dc0b`. Original B3 reached its cap and remains recorded above.
+
+## 2026-12-10 13:17+08:00 metrics
+Mode: standard. Tokens: 6981326 (source: ~/.claude/pd/gate/35d90c4f9cf7bb47/2026-12-02-principles-method-for-every-task.json).
+Budget: workitem_token_budget=unset
+
+## 2026-12-10 13:17+08:00 replan
+Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — still holds.
+The task-tree Floor merge and Method's local closeout are reflected in the roadmap's Now section. The probe gate follows the Method merge.
