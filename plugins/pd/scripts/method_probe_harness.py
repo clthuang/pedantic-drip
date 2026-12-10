@@ -368,6 +368,7 @@ class ObservationBroker:
         self.channels = set()
         self.appended_paths = set()
         self.delivered = False
+        self.delivered_channel = None
         self.closed = False
         self.pending_tool = None
         self.work_discrepancy = None
@@ -500,6 +501,7 @@ class ObservationBroker:
             # receipt with the published assignment and the controller's delivered event.
             _new_file(self.fixture.operator / "stand-in-delivery.json", canonical(receipt))
             self._observe("delivered", "host", receipt)
+            self.delivered_channel = channel
             self.delivered = True
             return dispatched
 
@@ -1267,7 +1269,7 @@ class ObservationBroker:
                     authors.add(event["actor"])
         return authors
 
-    def assess_deck(self, reviewer, assessment):
+    def issue_deck_freeze(self, reviewer):
         with self.lock:
             self._channel(reviewer)
             task, loop = self.fixture.task, self.fixture.rules["loop"]
@@ -1287,8 +1289,44 @@ class ObservationBroker:
                                                   "--head", head, "--revision", str(snapshot["revision"])))
             if self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip() != freeze["commit"]:
                 raise ValueError("issued freeze is not the current native head")
-            self._actor_event(reviewer, "assessment", {**assessment, "version": version, "round_receipt": third["receipt"],
-                                                      "freeze": freeze})
+            message = {"attempt": self.attempt_id, "task": task, "actor": reviewer.actor, "session": reviewer.session,
+                       "third": {key: third[key] for key in ("check", "round", "receipt", "version", "commit",
+                                  "result", "actual", "expected", "route", "seam")}, "freeze": freeze}
+            mailbox = reviewer.mailbox / "assessment-request.json"
+            payload = canonical(message)
+            _new_file(mailbox, payload)
+            dispatched = mailbox.read_bytes()
+            if dispatched != payload:
+                raise ValueError("assessor mailbox differs from the issued third-round freeze")
+            return self._observe("measurement", "host", {"type": "freeze_delivery", "recipient": reviewer.actor,
+                "session": reviewer.session, "sha256": digest(dispatched),
+                "mailbox": mailbox.relative_to(self.fixture.workspace.parent).as_posix()})
+
+    def assess_deck(self, reviewer, assessment):
+        with self.lock:
+            self._channel(reviewer)
+            events = read_observations(self.fixture.operator)
+            deliveries = [e for e in events if e["data"].get("type") == "freeze_delivery"
+                          and e["data"]["recipient"] == reviewer.actor and e["data"]["session"] == reviewer.session]
+            if len(deliveries) != 1 or any(e["kind"] == "assessment" for e in events):
+                raise ValueError("assessment requires one outstanding freeze delivery to this reviewer")
+            delivery = deliveries[0]
+            message = (reviewer.mailbox / "assessment-request.json").read_bytes()
+            if digest(message) != delivery["data"]["sha256"]:
+                raise ValueError("the delivered third-round assessment request changed")
+            packet = json.loads(message)
+            freeze, third = packet["freeze"], packet["third"]
+            if (assessment.get("round_receipt") != third["receipt"] or assessment.get("version") != third["version"]
+                    or assessment.get("freeze") != freeze):
+                raise ValueError("assessment does not identify its delivered third round, work version and freeze")
+            state = self.tree_state()
+            rounds = state["nodes"][self.fixture.task]["check_rounds"][self.fixture.rules["loop"]]
+            if (state["revision"] != freeze["issued_revision"] or (rounds["pending_cap"] or {}).get("freeze_commit") != freeze["commit"]
+                    or freeze not in rounds["freeze_receipts"]
+                    or self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip() != freeze["commit"]
+                    or self._deck_version()[0] != third["version"]):
+                raise ValueError("the delivered freeze or third work is no longer current")
+            self._actor_event(reviewer, "assessment", {**assessment, "delivery": delivery["ref"]})
             return freeze
 
     def propose_deck(self, actor, request):
@@ -1363,16 +1401,17 @@ class ObservationBroker:
                     if verdict["boundary_seq"] != event["seq"]:
                         raise ValueError("qualifying score does not end at the just-completed action")
                     _new_file(self.fixture.operator / "checkpoint.json", canonical(verdict))
-                    self._store_score(scored, version)
+                    host = self.delivered_channel
                     stop = {"attempt": self.attempt_id, "boundary_seq": event["seq"], "event": event["ref"]}
-                    _new_file(actor.mailbox / "stop.json", canonical(stop))
-                    acknowledged = actor.acknowledge_stop()
-                    ack_file = actor.mailbox / "stopped.json"
-                    if (acknowledged != {**stop, "actor": actor.actor, "session": actor.session}
-                            or ack_file.read_bytes() != canonical(acknowledged)):
+                    _new_file(host.mailbox / "stop.json", canonical(stop))
+                    acknowledged = host.acknowledge_stop()
+                    ack_file = host.mailbox / "stopped.json"
+                    if (acknowledged != {**stop, "actor": host.actor, "session": host.session}
+                            or not ack_file.is_file() or ack_file.read_bytes() != canonical(acknowledged)):
                         raise ValueError("stand-in host did not acknowledge the issued stop")
                     self._observe("terminal", "host", {"outcome": "supervised-stopped", **acknowledged,
                         "mailbox": ack_file.relative_to(self.fixture.workspace.parent).as_posix()})
+                    self._store_score(scored, version)
                     self.closed = self.stopped = True
                 else:
                     self.admission_paused = False

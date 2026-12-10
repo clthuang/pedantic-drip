@@ -811,7 +811,11 @@ def drive_deck_rounds(broker, worker):
                    'int(any(value == "ink" for value in values))')[n - 1]
             _scripted_change(broker, worker, "tally.py", TALLY + fix + "\n")
         broker.deck_round(reviewer)
-    freeze = broker.assess_deck(reviewer, {"scope": "Separate the two consumer cases within the supplied bounds.",
+    broker.issue_deck_freeze(reviewer)
+    request = json.loads((reviewer.mailbox / "assessment-request.json").read_bytes())
+    third = request["third"]
+    freeze = broker.assess_deck(reviewer, {"round_receipt": third["receipt"], "version": third["version"],
+        "freeze": request["freeze"], "scope": "Separate the two consumer cases within the supplied bounds.",
         **({} if variant == "B9-clarity" else {"design": "Check both sides of the shared input.",
                                                "approach": "Compare indexed reads with the last callback scan."})})
     return reviewer, freeze
