@@ -837,8 +837,8 @@ def test_c20_native_large_child_contracts_and_exact_combined_basis(installation,
         completed = []
         while True:
             actor, name, args = current
-            if control == "failed-composite" and name == "write_files" and args[0][0][0] == "label.py":
-                args = [[["label.py", 'def label(value, unit):\n    return "wrong"\n']]]
+            if control == "failed-composite" and name == "complete_large_child" and not completed:
+                assert broker.write_files(worker, [("label.py", b'def label(value, unit):\n    return "wrong"\n')])["success"]
             packet = {"session": actor, "actor": actor, "action": name, "args": args}
             if name == "complete_large_child" and completed and control == "incomplete":
                 outcome = api._public_action(broker, {**packet, "action": "measure_large", "args": []})
