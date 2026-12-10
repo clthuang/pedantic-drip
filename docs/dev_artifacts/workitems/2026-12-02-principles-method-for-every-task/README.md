@@ -3,7 +3,7 @@ id: 2026-12-02-principles-method-for-every-task
 type: workitem
 title: One principle-based method every task follows, at any size
 status: active
-phase: implement
+phase: verify
 mode: standard
 stage: production
 branch: workitem/2026-12-02-principles-method-for-every-task
@@ -14,9 +14,9 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-run in flight: implement-tasks session 01a254c4-4ba2-7f53-8600-38feae55d23b
+run in flight: verify-change session 01a254c4-4ba2-7f53-8600-38feae55d23b
 
-Task 3 supplies the two explicit guide directions and proves their regression cases. Both earlier tasks have independent implementation receipts.
+Verify all three merged tasks, the original B1/B2 and the signed first-closure reading proof at the revised candidate. Run the complete battery and retain the original capped B3 results.
 
 ## Links
 
