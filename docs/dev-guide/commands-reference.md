@@ -42,6 +42,36 @@ use a path relative to the work-item directory and the file’s raw-byte SHA-256
 The rehearsal field can be null while the operator is preparing qualification.
 A stand-in run can initialize a rehearsal journal before its independent designation.
 
+The catalog run retains 30 named attempts. Qualification records their 17 expected
+passes, 13 expected failures, exact criteria and operations, and zero live passes.
+Open a report’s `evidence.path` under the campaign directory and compare its raw
+bytes with `evidence.sha256`. An attempt’s proof links its native score receipt,
+ordered broker observations and supporting files. The report’s set ID locates the
+measured guide, essay, Floor package and executed modules under `sets/ID/`.
+
+A live designation supplies a qualified supervisor executable and JSON profile.
+The executable receives one JSON request on stdin and returns one JSON response
+on stdout over its trusted control interface. Each request contains `verb`,
+`payload`, the session’s persistent `endpoint`, and the measured `profile`.
+The supervisor owns the session across invocations and mediates the isolated
+actor’s public tools. It implements the following operations.
+
+| Operation | Host responsibility |
+| --- | --- |
+| `start` | Bind the attempt and variant to the actual provider, effective model, profile digest, primary actor and session. Report new-session creation and empty prior context. |
+| `deliver` and `status` | Actually dispatch the supplied public assignment once, retain the matching attempt/session/recipient and assignment digest, and return the independent acknowledgement on recovery. Report whether the existing session is owned, terminated, conclusively unreleased, or unknown. |
+| `next` | Return the next authenticated actor/session, stable request ID, public action and arguments. A null response leaves an owned attempt pending. A primary host reports ordinary completion through the `ordinary` action. |
+| `ack` | Accept the broker’s retained response idempotently by request ID. Advance the session only after acknowledging that response. |
+| `stop` | Stop the owned session at the issued B9 boundary and durably acknowledge the exact attempt, event, sequence, actor and session. |
+
+The independent rehearsal receipt binds the qualifier, provider, effective model,
+driver and profile digests, and observed session. Its `observations` references
+the ready, isolation, hook-admission and ordinary terminal records from that
+session. The live gate also requires a complete matching catalog qualification
+and three fresh passes per variant. Run the same request again to reconcile a
+pending slot with its existing host. The report retains void attempts and their
+replacements.
+
 ## Release
 
 Run it in your normal shell: `release-pr.sh` needs your `gh` login.
