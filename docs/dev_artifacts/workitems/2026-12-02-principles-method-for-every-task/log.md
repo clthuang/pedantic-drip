@@ -800,3 +800,9 @@ Ran: `bash scripts/test-all.sh` -> pass
 Result: Every suite passed. Pytest reported 1928 passed in 4064.78s (1:07:44).
 Criteria gaps: B1 uses the independent walkthrough and source review for usability. B2 uses a separate literal scan of the installed Method. First-closure B3 uses the fresh reader's four answers. B4's disposable replay covers reopening and evidence selection. A future dependency change calls for a fresh review at its new commit.
 Log: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-7c89dc0b2198/full-qa-restart/test-all.log` (SHA-256 `b46594a4d777679b98d6791a596e546e77db6bab187df08cdc62af9c4f76a368`). Codex Desktop interrupted the previous run during the standalone Floor replay at the same commit. The retry completed, and the earlier partial log remains at `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/verify-7c89dc0b2198/test-all.log`.
+
+## 2026-12-10 13:16+08:00 gate verify — pass
+The Verify gate passed with the branch based on `bd5647ae`. The two documented risk signals are covered by the owner's ruling above.
+
+## 2026-12-10 13:16+08:00 phase verify -> finish
+The B1 review, B2 scan, all four owner-approved first-closure B3 checks and the full QA battery passed on `7c89dc0b`. Original B3 reached its cap and remains recorded above.

@@ -3,7 +3,7 @@ id: 2026-12-02-principles-method-for-every-task
 type: workitem
 title: One principle-based method every task follows, at any size
 status: active
-phase: verify
+phase: finish
 mode: standard
 stage: production
 branch: workitem/2026-12-02-principles-method-for-every-task
@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-Independent review, the literal scan, all four reader checks and the full QA battery passed at `7c89dc0b`. Run Verify's exit check, then record Finish.
+Verify passed. Record the retrospective, metrics and roadmap check, then prepare the pull request for owner review.
 
 ## Links
 
