@@ -14,6 +14,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -22,8 +23,8 @@ from threading import RLock
 from uuid import uuid4
 
 from method_probe_fixtures import (DECK_CASES, GUIDES, PIN_SOURCES, PreparedFixture, canonical, classify_deck_read, deck_design,
-                                   digest, managed_witness_matrix, measure_deck, ordinary_witness_matrix, pin_child_record,
-                                   run_snapshot)
+                                   digest, drive_managed, drive_ordinary, managed_witness_matrix, measure_deck,
+                                   ordinary_witness_matrix, pin_child_record, prepare_managed, prepare_ordinary, run_snapshot)
 from pd_common import WORKITEM, log_text, parse_log
 
 
@@ -1697,26 +1698,229 @@ def _source_basis(repo, folder, spec, authority):
     if not set(spec) <= {"mode", "source_commit", "witnesses", "cap_disposition"}:
         raise ValueError("unknown spec field")
     slots = _slot_list(spec)
-    with tempfile.TemporaryDirectory() as tmp:
-        package = archive_inputs(repo, spec["source_commit"], tmp)
+    with tempfile.TemporaryDirectory(dir=folder) as tmp:
+        staging = Path(tmp) / "bundle"
+        package = archive_inputs(repo, spec["source_commit"], staging / "source")
         manifest = package.manifest
         basis = {"source_commit": package.commit, "mode": spec["mode"], "slots": slots,
                  "guides": {row["path"]: row["sha256"] for row in manifest if row["path"] in GUIDES},
                  "floor": digest(canonical([row for row in manifest if row["path"].startswith(FLOOR + "/")]))}
-    for group, names in RUNTIME_MODULES.items():
-        measured = [{"path": (SCRIPT_PATH / name).as_posix(), "sha256": digest((repo / SCRIPT_PATH / name).read_bytes())}
-                    for name in sorted(names)]
-        basis[group] = digest(canonical(measured))
-    if spec["mode"] == "live":
+        modules = {}
+        for group, names in RUNTIME_MODULES.items():
+            modules[group] = []
+            for name in sorted(names):
+                relative = SCRIPT_PATH / name
+                data = (repo / relative).read_bytes()
+                target = staging / "runtime" / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                _new_file(target, data)
+                target.chmod(0o755 if name == "pd-method-probes" else 0o644)
+                modules[group].append({"path": relative.as_posix(), "sha256": digest(data)})
+            basis[group] = digest(canonical(modules[group]))
+        catalog = _archived_call(staging, "catalog", {})
+        basis["catalog"] = digest(canonical(catalog))
+        if spec["mode"] == "live":
+            for field in ("driver", "profile"):
+                ref = authority[field]
+                try:
+                    data = _receipt_bytes(repo / CAMPAIGN_ITEM, ref)
+                    _new_file(staging / field, data)
+                    if field == "driver":
+                        (staging / field).chmod(0o755)
+                except (OSError, TypeError, ValueError) as error:
+                    raise CampaignError(field + "_mismatch", str(error)) from error
+                basis[field] = ref["sha256"]
+            basis.update(provider=authority["provider"], model=authority["model"])
+        for name, data in (("basis", basis), ("source-manifest", manifest), ("modules", modules), ("catalog", catalog)):
+            _new_file(staging / (name + ".json"), canonical(data))
+        sets = folder / "sets"
+        sets.mkdir(exist_ok=True)
+        destination = sets / digest(canonical(basis))
+        if not destination.exists():
+            staging.rename(destination)
+            _sync_dir(sets)
+        _verified_inputs(destination, basis)
+        return basis
+
+
+def _verified_inputs(bundle, basis):
+    try:
+        if (bundle / "basis.json").read_bytes() != canonical(basis):
+            raise ValueError("retained set basis differs")
+        package = SourcePackage(bundle / "source", basis["source_commit"], (bundle / "source-manifest.json").read_bytes())
+        package.verify()
+        if ({row["path"]: row["sha256"] for row in package.manifest if row["path"] in GUIDES} != basis["guides"]
+                or digest(canonical([r for r in package.manifest if r["path"].startswith(FLOOR + "/")])) != basis["floor"]):
+            raise ValueError("source manifest differs from accepted set")
+        modules = json.loads((bundle / "modules.json").read_bytes())
+        for group, names in RUNTIME_MODULES.items():
+            if ({r["path"] for r in modules[group]} != {(SCRIPT_PATH / n).as_posix() for n in names}
+                    or digest(canonical(modules[group])) != basis[group]):
+                raise ValueError(f"{group} manifest differs")
+            for ref in modules[group]:
+                _receipt_bytes(bundle / "runtime", ref)
+        catalog = (bundle / "catalog.json").read_bytes()
+        if digest(catalog) != basis["catalog"]:
+            raise ValueError("witness catalog differs")
         for field in ("driver", "profile"):
-            ref = authority[field]
-            try:
-                _receipt_bytes(repo / CAMPAIGN_ITEM, ref)
-            except (OSError, TypeError, ValueError) as error:
-                raise CampaignError(field + "_mismatch", str(error)) from error
-            basis[field] = ref["sha256"]
-        basis.update(provider=authority["provider"], model=authority["model"])
-    return basis
+            if field in basis:
+                _receipt_bytes(bundle, {"path": field, "sha256": basis[field]})
+        return package, json.loads(catalog)
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        raise CampaignError("input_evidence_mismatch", f"{bundle}: {error}", "readout") from error
+
+
+def _archived_call(bundle, operation, payload):
+    # Isolation skips ambient imports and bytecode caches. The worker imports only this set's measured runtime.
+    program = ("import sys; sys.path.insert(0, sys.argv[1]); import method_probe_harness as h; "
+               "h.archive_worker(sys.argv[2], sys.argv[3])")
+    run = subprocess.run([sys.executable, "-IB", "-c", program, str(bundle / "runtime" / SCRIPT_PATH),
+                          str(bundle), operation], input=canonical(payload), capture_output=True)
+    if run.returncode:
+        raise ValueError(run.stderr.decode(errors="replace")[-2000:])
+    return json.loads(run.stdout)
+
+
+def archive_worker(bundle_name, operation):
+    bundle = Path(bundle_name)
+    data = json.load(sys.stdin)
+    if operation == "catalog":
+        result = _catalog()
+    elif operation == "attempt":
+        basis = json.loads((bundle / "basis.json").read_bytes())
+        package, _ = _verified_inputs(bundle, basis)
+        folder = Path(data["folder"])
+        variant = data["slot"].split("/", 1)[0]
+        managed = variant == "B7" or variant.startswith("B9")
+        prepare = prepare_managed if managed else prepare_ordinary
+        fixture = prepare(variant, folder, package)
+        with ObservationBroker(fixture, attempt_id=data["attempt_id"], witness=data["slot"]) as broker:
+            actor = broker.ready("scripted-" + uuid4().hex, "worker", witness=data["slot"],
+                                 variant=variant, attempt_id=data["attempt_id"])
+            _new_file(fixture.operator / "release-intent.json", canonical({"attempt": data["attempt_id"],
+                      "actor": actor.actor, "session": actor.session, "assignment": broker.accepted_record_digest}))
+            broker.deliver(actor)
+            (drive_managed if managed else drive_ordinary)(broker, actor)
+            broker.finish()
+        result = {"outcome": "scored"}
+    else:
+        raise ValueError("unknown archived worker action")
+    print(json.dumps(result))
+
+
+def _file_ref(root, path):
+    if path.resolve() != path or not path.is_file():
+        raise ValueError(f"missing retained file: {path}")
+    return {"path": path.relative_to(root).as_posix(), "sha256": digest(path.read_bytes())}
+
+
+def _publish_proof(folder, reservation):
+    attempt = folder / "attempts" / reservation["attempt_id"]
+    operator = attempt / "operator"
+    events = read_observations(operator)
+    if not events or events[-1]["kind"] != "terminal":
+        raise ValueError("no observed terminal")
+    evidence = [operator / name for name in ("fixture.json", "initial-assignment.md", "release-intent.json",
+                "stand-in-delivery.json", "delivery.json")]
+    if (operator / "checkpoint.json").exists():
+        evidence.append(operator / "checkpoint.json")
+    for directory in (operator / "blobs", operator / "versions", attempt / "mailboxes"):
+        evidence.extend(p for p in sorted(directory.rglob("*")) if p.is_file())
+    proof = {"attempt_id": reservation["attempt_id"], "set_id": reservation["set_id"], "slot": reservation["slot"],
+             "score": _file_ref(folder, operator / "score.json"),
+             "observations": _file_ref(folder, operator / "observations.jsonl"),
+             "sources": [_file_ref(folder, p) for p in evidence]}
+    path = attempt / "proof.json"
+    _new_file(path, canonical(proof))
+    return _file_ref(folder, path)
+
+
+def _consume_proof(journal, row, basis):
+    folder = journal.folder
+    proof = json.loads(_receipt_bytes(folder, row["evidence"]))
+    for key in ("attempt_id", "set_id", "slot"):
+        if proof[key] != row[key]:
+            raise ValueError(f"receipt identifies a different {key}")
+    for ref in (*proof["sources"], proof["observations"]):
+        _receipt_bytes(folder, ref)
+    operator = folder / "attempts" / row["attempt_id"] / "operator"
+    events = read_observations(operator)
+    if proof["observations"]["path"] != (operator / "observations.jsonl").relative_to(folder).as_posix():
+        raise ValueError("observation reference belongs to another attempt")
+    scorer = json.loads(_receipt_bytes(folder, proof["score"]))
+    verdict = scorer["verdict"]
+    basis_id = digest(canonical(basis))
+    archived_scripts = folder / "sets" / basis_id / "runtime" / SCRIPT_PATH
+    parser = folder / "sets" / basis_id / "source" / FLOOR / "record.py"
+    if (scorer["score_path"] != str(operator / "runtime" / SCRIPT_PATH / "method_probe_score.py")
+            or scorer["parser_path"] != str(parser) or scorer["parser_sha256"] != digest(parser.read_bytes())
+            or scorer["score_sha256"] != digest((archived_scripts / "method_probe_score.py").read_bytes())
+            or digest(Path(scorer["score_path"]).read_bytes()) != scorer["score_sha256"]
+            or (verdict["candidate"], verdict["mode"], verdict["variant"]) !=
+               (basis["source_commit"], basis["mode"], row["slot"].split("/")[0])):
+        raise ValueError("native scorer, parser or delivery identity differs")
+    start = events[0]["data"]
+    if (start["attempt"] != row["attempt_id"] or start["variant"] != verdict["variant"] or start["mode"] != basis["mode"]
+            or verdict["evidence_refs"] != [e["ref"] for e in events[:verdict["boundary_seq"]]]
+            or events[-1]["kind"] != "terminal"):
+        raise ValueError("verdict has a different session, observation prefix or terminal")
+    if basis["mode"] == "stand-in" and start.get("witness") != row["slot"]:
+        raise ValueError("ready witness differs from reservation")
+    return verdict
+
+
+def _run_standins(journal, set_id, basis):
+    bundle = journal.folder / "sets" / set_id
+    for slot in basis["slots"]:
+        rows = [r for r in journal.rows if r.get("set_id") == set_id and r.get("slot") == slot]
+        if any(r["type"] == "disposition" for r in rows):
+            continue
+        reservation = next((r for r in rows if r["type"] == "reservation"), None)
+        if reservation is None:
+            reservation = journal.append("reservation", set_id=set_id, slot=slot, attempt_id=uuid4().hex)
+        attempt = journal.folder / "attempts" / reservation["attempt_id"]
+        if not attempt.exists():
+            _archived_call(bundle, "attempt", {**reservation, "folder": str(attempt)})
+        proof = attempt / "proof.json"
+        ref = _file_ref(journal.folder, proof) if proof.exists() else _publish_proof(journal.folder, reservation)
+        verdict = _consume_proof(journal, {**reservation, "evidence": ref}, basis)
+        journal.append("disposition", set_id=set_id, slot=slot, attempt_id=reservation["attempt_id"],
+                       status=verdict["status"], phase="run", reason=verdict["reason"], evidence=ref)
+
+
+def _campaign_readout(journal, result, basis):
+    set_id = result["set_id"]
+    rows = [r for r in journal.rows if r["type"] == "disposition" and r["set_id"] == set_id]
+    result["attempts"] = [{k: row[k] for k in ("attempt_id", "slot", "phase", "status", "reason", "evidence")}
+                          for row in rows]
+    bundle = journal.folder / "sets" / set_id
+    _, catalog = _verified_inputs(bundle, basis)
+    counted = {}
+    for row in rows:
+        try:
+            verdict = _consume_proof(journal, row, basis)
+        except (KeyError, OSError, ValueError, TypeError) as error:
+            raise CampaignError("attempt_evidence_mismatch", f"{row['evidence']['path']}: {error}", "readout") from error
+        slot = row["slot"]
+        if slot in counted:
+            raise CampaignError("duplicate_nonvoid", row["evidence"]["path"], "gate")
+        counted[slot] = row["evidence"]
+        if basis["mode"] == "stand-in" and any(verdict[k] != v for k, v in catalog[slot].items()):
+            raise CampaignError("unexpected_witness_verdict", row["evidence"]["path"], "readout")
+    missing = sorted(set(basis["slots"]) - counted.keys())
+    if missing:
+        raise CampaignError("missing_slots", ", ".join(missing), "gate")
+    if basis["mode"] == "stand-in":
+        if counted.keys() != catalog.keys():
+            raise CampaignError("diagnostic_subset", ", ".join(sorted(catalog.keys() - counted.keys())), "gate")
+        qualification = {"set_id": set_id, "mode": "stand-in", "live_passes": 0,
+                         "attempts": [counted[slot] for slot in sorted(counted)]}
+        path = bundle / "qualification.json"
+        if not path.exists():
+            _new_file(path, canonical(qualification))
+        if path.read_bytes() != canonical(qualification):
+            raise CampaignError("qualification_mismatch", path, "readout")
+        result.update(status="pass", qualification=_file_ref(journal.folder, path))
 
 
 def campaign_command(repo, command, folder, argument):
@@ -1750,6 +1954,9 @@ def campaign_command(repo, command, folder, argument):
                     raise CampaignError("authority_missing", repo / CAMPAIGN_ITEM / "log.md")
                 if not authority.get("rehearsal"):
                     raise CampaignError("provider_qualification_missing", repo / CAMPAIGN_ITEM / "log.md")
+            if command == "run" and basis["mode"] == "stand-in":
+                _run_standins(journal, set_id, basis)
+            _campaign_readout(journal, result, basis)
     except CampaignError as error:
         result["discrepancies"].append(error.discrepancy)
     except (KeyError, OSError, TypeError, ValueError) as error:
