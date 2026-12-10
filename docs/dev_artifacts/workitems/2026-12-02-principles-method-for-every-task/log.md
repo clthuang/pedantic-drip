@@ -917,3 +917,7 @@ The gate passed with revised source `9f1bdbd8c8628612f58940f499c57347a86e00f4`, 
 
 ## 2026-12-10 14:45+08:00 phase verify -> finish
 The B4 review blocker is closed. B1, B2, the signed first-closure reading and the full QA battery passed at `9f1bdbd8c8628612f58940f499c57347a86e00f4`.
+
+## 2026-12-10 14:45+08:00 replan
+Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — still holds.
+The reopening fix leaves the probe gate as the next work item after the Method merge.

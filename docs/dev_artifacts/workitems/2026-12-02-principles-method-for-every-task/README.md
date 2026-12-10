@@ -2,11 +2,10 @@
 id: 2026-12-02-principles-method-for-every-task
 type: workitem
 title: One principle-based method every task follows, at any size
-status: active
+status: done
 phase: finish
 mode: standard
 stage: production
-branch: workitem/2026-12-02-principles-method-for-every-task
 ---
 # One principle-based method every task follows, at any size
 
@@ -14,7 +13,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-Verify passed again after the B4 repair. Update the retrospective and prepare the revised pull request for owner review.
+Done.
 
 ## Links
 

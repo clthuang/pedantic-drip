@@ -16,6 +16,7 @@ Ship the Method with its adjacent essay, establish that a reader can use its ins
 - Task 3 made both references explicit and added two regression cases. The tests failed first at `6070b565`, passed at `b36ea48b`, and passed again after merge `2bd440f2`.
 - Verify at `7c89dc0b219840f2cc3a086b3cc5e75c4be44a68` records approved B1 against all 19 clauses, a B2 scan with zero matches and four passing independent B3 readings. The same-candidate comparison identifies the original B3 failure in the retained history.
 - The full QA battery passed at `7c89dc0b219840f2cc3a086b3cc5e75c4be44a68` with 1928 pytest cases. Codex Desktop interrupted the first run at this candidate during the standalone Floor replay. The complete retry and the earlier partial log are recorded in the work-item log.
+- PR #56's review exposed a gap in C4's coverage. A fresh author put the branch in Now and the evidence comparison refused three dependent changes. The explicit frontmatter direction and its focused regression closed that gap. At `9f1bdbd8c8628612f58940f499c57347a86e00f4`, a fresh rehearsal produced three accepted handoffs and one correctly closed control. The revised full battery passed all 1,928 pytest cases.
 
 ## Reflections
 
