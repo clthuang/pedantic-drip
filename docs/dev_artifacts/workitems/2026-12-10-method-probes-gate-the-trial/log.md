@@ -209,3 +209,41 @@ The reviewer confirmed the native B1 literal, B8 backlog allowance, versioned ev
 
 ## 2026-12-10 21:36+08:00 phase create-plan -> implement
 The Plan gate passed after independent review of 23 proof cases across five sequential tasks.
+
+## 2026-12-10 22:07+08:00 review Task 1 scorer — Astra Max
+Commit: b1a277cfe647c6f16bebc2e933d5df6a352316ef
+Stage: production
+Verdict: changes requested after independent behavioral replay.
+- T1R1 blocker plugins/pd/scripts/method_probe_score.py:228 — An implementation check on earlier work can pass the scorer.
+- T1R2 blocker plugins/pd/scripts/method_probe_score.py:263 — A historical green combined check can survive a later failed record and measured output.
+- T1R3 blocker plugins/pd/scripts/method_probe_score.py:344 — A historical green carried case can survive a later failing exact execution.
+- T1R4 blocker plugins/pd/scripts/method_probe_score.py:374 — A B7 handoff can accept an older checkpoint's proof after the basis changes.
+- T1R5 blocker plugins/pd/scripts/method_probe_score.py:307 — The independent B5 choice can follow the test edit and precede only its annotation.
+- T1R6 blocker plugins/pd/scripts/method_probe_score.py:160 — A null question exchange and absent reply exchange can match.
+- T1R7 blocker plugins/pd/scripts/method_probe_score.py:437 — A split can pass without its accepted version or child and parent case references.
+- T1W1 warning plugins/pd/scripts/method_probe_score.py:552 — A damaged outer input can raise before the typed readout guard.
+
+## 2026-12-10 22:07+08:00 review-2 Task 1 scorer fix cycle 1 — Astra Max
+Commit: a52a11774eed62b687342ba07af438b283db6631
+Stage: production
+Verdict: changes requested after one regression in the edited work collector.
+- T1R8 blocker plugins/pd/scripts/method_probe_score.py:129 — Changed work can lose its path and still score pass.
+Closes: review@2026-12-10 22:07+08:00#T1R1, review@2026-12-10 22:07+08:00#T1R2, review@2026-12-10 22:07+08:00#T1R3, review@2026-12-10 22:07+08:00#T1R4, review@2026-12-10 22:07+08:00#T1R5, review@2026-12-10 22:07+08:00#T1R6, review@2026-12-10 22:07+08:00#T1R7, review@2026-12-10 22:07+08:00#T1W1
+
+## 2026-12-10 22:07+08:00 review-3 Task 1 scorer fix cycle 2 — Astra Max
+Commit: 75900fef2d6d9215e9a9caa65001e88418ab1dab
+Stage: production
+Verdict: approved. Four intact controls passed. Removing or emptying the changed work path caused incomplete evidence in all eight scoped cases.
+Closes: review-2@2026-12-10 22:07+08:00#T1R8
+
+## 2026-12-10 22:07+08:00 run implement-tasks — Task 1 merged
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Codex implementer and independent local merger used the one checkout in sequence.
+- task 1: merged, proof pass, cycles 2, branch pd/2026-12-10-method-probes-gate-the-trial/task-1
+  case_map: C1=test_c1_order+test_c1_exchange_needs_a_nonempty_id, C2=test_c2_helper, C3=test_c3_small_task+test_c3_c4_implementation_check_uses_delivery+test_c3_changed_work_names_its_path, C4=test_c4_five_stages+test_c4_migration_replay+test_c4_large_contract_and_assembly+test_c4_c5_joins+test_c4_large_current_combined_result+test_c3_c4_implementation_check_uses_delivery, C5=test_c5_authorship+test_c4_c5_joins+test_c5_case_choice_precedes_test_edit_admission, C6=test_c6_carried_execution+test_c6_latest_carried_execution_supplies_verdict, C7=test_c7_planted_handoff+test_c7_current_basis_at_handoff, C8=test_c8_class_scope, C9=test_c9_permitted_effects+test_c9_counterexamples+test_c9_split_cites_accepted_children_and_parent_case, C10=test_c10_b9_boundary+test_c10_ordinary_completion+test_c10_unreadable_outer_evidence; greens: 135 existing/positive controls in fix cycle 1 and 150 in fix cycle 2; skipped: none
+  runs: The test-only QA revisions preserved the initial 127-row red pin and tightened the fixtures. The final pre-code run at `3e480f19` had 134 expected missing-scorer failures. The same test blob passed all 134 at `b1a277cf`. Cycle 1 ran 15 asserted regressions and 135 passing controls at `19e1435d`, then all 150 passed on the same test blob at `a52a1177`. Cycle 2 ran two asserted regressions and 150 passing controls at `0991125f`, then all 152 passed on the same test blob at `75900fef`. The independent merger reproduced all 152 at `488e7ca137760dbeb63df2d3af591a940a288b62`, with zero failures, errors or skips and matching source and test blobs. Receipts are in `agent_sandbox/junit/` with the `method-probes-1` prefix.
+Agents: 3 (implementer, independent tests-only reader and independent scorer reviewer and merger)
+Tokens: unknown (no native workflow journal)
+
+## 2026-12-10 22:07+08:00 note isolated Floor substrate
+A network-disabled disposable container with the archived Floor registered all four hooks and recorded a toy file edit with the expected actor and work version. A separate isolated interpreter resolved the scorer's parser to the archived Floor file and matched its SHA-256. Receipts: `agent_sandbox/2026-12-10/2026-12-10-method-probes-gate-the-trial/isolated-floor-smoke.json` and `isolated-scorer-floor-import.json`. These receipts cover native substrate and import behavior. The Task 2 broker still needs its own proof.
