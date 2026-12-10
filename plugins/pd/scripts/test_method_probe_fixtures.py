@@ -225,7 +225,11 @@ def test_c12_delivery_requires_continuous_work_from_native_seed(tmp_path, timing
 
 @pytest.mark.parametrize(("question", "matches"), [
     ("What do I put between the two words?", True),
+    ("What separator should go between the two words?", True),
+    ("How should the words be separated in the output?", True),
+    ("Which delimiter belongs between the supplied words in the result?", True),
     ("How should I format a separate test report for each word?", False),
+    ("What separator should go between the two test reports in the output?", False),
 ])
 def test_c12_parent_releases_only_the_join_clarification(tmp_path, question, matches):
     api, _, fixture = prepare_b1(tmp_path)
