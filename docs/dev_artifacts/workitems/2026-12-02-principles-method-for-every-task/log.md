@@ -420,3 +420,14 @@ The scoped review confirmed section and clause coverage, indirect essay reliance
 
 ## 2026-12-10 09:02+08:00 phase design -> create-plan
 The Design gate passed. The reviewed Requirements prefix matches `1110dfc6`.
+
+## 2026-12-10 09:07+08:00 review Method Plan — Astra Max
+Verdict: changes requested (5 blockers). Commit: 4944e7227a71e4b347af9f4a436bc34c74ffe505.
+Stage: production
+- P1 blocker plan.md:46 — Isolate the reader before auditing K1–K19 and Floor vocabulary. Keep prior Calvin question dispositions and the current count for a scoped rerun.
+- P2 blocker plan.md:42 — Prove that an edit preserves the Calvin count before and at the cap. Observe the cap record and record the B1 assessment if its cap is reached.
+- P3 blocker plan.md:39 — Show the change-making branch's reopen commit in the canonical Method candidate and identify the watched-path refusal.
+- P4 blocker plan.md:27 — Challenge each package link while both files exist. Check an empty Method and three distinct matching lines for the literal scan.
+- P5 blocker plan.md:46 — Put the exposure and actual examples before the owner at merge review.
+
+The revision traces these cases to the signed Requirements and approved Design. It retains the two tasks and existing runner.
