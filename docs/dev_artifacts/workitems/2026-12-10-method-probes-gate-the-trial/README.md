@@ -14,6 +14,8 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
+run in flight: implement-tasks session 01a254c4-4ba2-7f53-8600-38feae55d23b
+
 Implement the ordered tasks with test-first proof and independent review, beginning with the scorer.
 
 ## Links
