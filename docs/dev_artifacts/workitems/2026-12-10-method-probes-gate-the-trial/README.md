@@ -3,7 +3,7 @@ id: 2026-12-10-method-probes-gate-the-trial
 type: workitem
 title: Gate the emergence trial with synthetic Method probes
 status: active
-phase: create-plan
+phase: implement
 mode: standard
 stage: production
 branch: workitem/2026-12-10-method-probes-gate-the-trial
@@ -14,7 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-Plan and independently review the ordered implementation tasks and their proof cases.
+Implement the ordered tasks with test-first proof and independent review, beginning with the scorer.
 
 ## Links
 

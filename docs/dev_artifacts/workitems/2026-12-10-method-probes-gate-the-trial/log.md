@@ -200,3 +200,12 @@ Closes: review@2026-12-10 21:35+08:00#P12, review@2026-12-10 21:35+08:00#P13, re
 - P13: Allow one observed backlog append, keep the two source paths outside the bounds and compare their exact digests alongside the real observed append. The allowed fixture semantics follow the original independent witness. Both fixture clarifications preserve its expected outcomes and failure IDs. The Plan pins the new table digest.
 - P14: C12 proves exchange identity in the broker stream. C17 follows that identity and order from the public report's evidence references.
 - P15: Keep the native submitter fixed and change only the actual judge. The scored refusal remains distinct from the writer's check at `plugins/pd/floor/tree.py:1188–1189`.
+
+## 2026-12-10 21:36+08:00 review Method probe Plan cycle 3 — Astra Max
+Commit: 423b79f289a099c82aa3b45d512e6c4e6f786d57
+Stage: production
+Verdict: approved (P12–P15 resolved, zero new findings in scope).
+The reviewer confirmed the native B1 literal, B8 backlog allowance, versioned evidence from broker through public report and B7 actual judge control. The independent table's SHA-256 was `4138a661246d81d62cb17d0852cf31fe48d361f1e81e280217eeba95096cd720`, with 30 distinct expected witness outcomes.
+
+## 2026-12-10 21:36+08:00 phase create-plan -> implement
+The Plan gate passed after independent review of 23 proof cases across five sequential tasks.
