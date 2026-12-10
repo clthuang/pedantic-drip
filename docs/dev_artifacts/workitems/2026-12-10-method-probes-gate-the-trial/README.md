@@ -14,7 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-Review the inherited probe outcomes, report contents and controls before designing the harness.
+Calvin cleared the Criteria at `5b4a5ab1`. Owner sign-off is due before Design.
 
 ## Links
 

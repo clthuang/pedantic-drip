@@ -58,3 +58,9 @@ Closes: review@2026-12-10 20:27+08:00#C8, review@2026-12-10 20:27+08:00#C14
 
 - C8: A valid failure is binding for identical guide and essay contents at the same designated trial model, including after a profile change.
 - C14: Every counted attempt uses the same scoring rules. A score change requires a full new set. Earlier results remain on record.
+
+## 2026-12-10 20:29+08:00 review Calvin cycle 3 — Astra Max
+Commit: 5b4a5ab1bbbbc25e196176614a7bd5cfa91553db
+Verdict: approved (zero open blockers or minors in scope).
+Ledger: `agent_sandbox/2026-12-10/2026-12-10-method-probes-gate-the-trial/calvin-cycle-3.md`.
+The independent recheck resolved C8 and C14. It confirmed that profile changes preserve a valid failure for identical Method contents on the designated trial model, and every counted attempt uses the same score rules.
