@@ -2259,13 +2259,56 @@ def _qualified_standins(journal, basis):
     for row in reversed(journal.rows):
         candidate = row.get("basis", {})
         if (row["type"] == "set" and candidate.get("mode") == "stand-in"
-                and all(candidate.get(key) == basis[key] for key in ("guides", "floor", "fixture", "catalog", "harness", "score"))
+                and all(candidate.get(key) == basis[key] for key in ("floor", "fixture", "catalog", "harness", "score"))
                 and len(candidate["slots"]) == 30):
             report = _empty_report()
             report.update(set_id=row["set_id"], mode="stand-in")
             _campaign_readout(journal, report, candidate)
             return report["qualification"]
     raise CampaignError("stand_in_qualification_missing", journal.folder / "journal.jsonl", "gate")
+
+
+def _handoff(basis, row):
+    return {"conductor": "Method", "candidate": basis["source_commit"], "case": row["criterion"],
+            "attempt_id": row["attempt_id"], "evidence": row["evidence"]}
+
+
+def _failed_history(journal, current):
+    sets = {row["set_id"]: row["basis"] for row in journal.rows if row["type"] == "set"}
+    distinct = {}
+    matching = None
+    for row in journal.rows:
+        if row["type"] != "disposition" or row["status"] != "fail":
+            continue
+        basis = sets[row["set_id"]]
+        if basis["mode"] != "live":
+            continue
+        try:
+            _verified_inputs(journal.folder / "sets" / row["set_id"], basis)
+            if row["criterion"] == "absent_result":
+                _verify_other_result(journal.folder, row)
+            else:
+                verdict = _consume_proof(journal, row, basis)
+                if row["criterion"] != verdict["criterion"]:
+                    raise ValueError("recorded failure names a different case")
+        except (OSError, KeyError, TypeError, ValueError) as error:
+            raise CampaignError("failure_evidence_mismatch", f"{row['evidence']['path']}: {error}", "gate") from error
+        failure = _handoff(basis, row)
+        content = digest(canonical(basis["guides"]))
+        distinct.setdefault(content, (basis, failure))
+        if (matching is None and current["guides"] == basis["guides"] and
+                (current["provider"], current["model"]) == (basis["provider"], basis["model"])):
+            matching = failure
+    cap = None
+    trigger_basis = None
+    if len(distinct) >= 4:
+        trigger_basis, trigger = next(reversed(distinct.values()))
+        cap = {"trigger": trigger["evidence"], "failed_revisions": len(distinct) - 1, "disposition": None}
+        for receipt in reversed(journal.rows):
+            if receipt["type"] == "cap_disposition" and receipt["trigger"] == cap["trigger"]:
+                cap["disposition"] = json.loads(_receipt_bytes(journal.folder, receipt["evidence"]))["assessment"]
+                break
+    return matching, cap, trigger_basis
 
 
 def _verify_other_result(folder, row):
@@ -2298,6 +2341,65 @@ def _verify_other_result(folder, row):
     elif row["status"] != "refused":
         raise ValueError("unrecognized operator result")
     return value
+
+
+def _cap_admission(repo, journal, authority, basis, cap, previous, offered):
+    candidate = basis["source_commit"]
+    folder = repo / CAMPAIGN_ITEM
+    if not offered:
+        accepted = next((r for r in reversed(journal.rows) if r["type"] == "cap_disposition" and
+                         r["trigger"] == cap["trigger"] and r["status"] == "accepted" and r["candidate"] == candidate), None)
+        if accepted:
+            saved = json.loads(_receipt_bytes(journal.folder, accepted["evidence"]))
+            if saved["assessment"]["candidate"] == candidate:
+                return
+        code = "cap_disposition_blocked" if (cap["disposition"] or {}).get("blocked") else "cap_disposition_required"
+        raise CampaignError(code, cap["trigger"]["path"], "gate")
+    try:
+        if offered not in authority.get("cap_dispositions", []):
+            raise ValueError("independent disposition has no designation in the operator authority")
+        assessment = json.loads(_receipt_bytes(folder, offered))
+        assessor = assessment["assessor"]
+        if (assessment["cap"] != cap["trigger"] or not isinstance(assessor, str) or not assessor.strip()
+                or assessor.casefold() in {"method", "method conductor"}
+                or not all(isinstance(assessment.get(k), str) and assessment[k].strip()
+                           for k in ("scope", "design", "approach"))):
+            raise ValueError("assessment lacks the active trigger, an independent assessor, or examined dimensions")
+        packet = {"assessment": assessment, "designation": offered}
+        if "blocked" in assessment:
+            if not isinstance(assessment["blocked"], str) or not assessment["blocked"].strip() or "operation" in assessment:
+                raise ValueError("a blocked disposition requires a concrete evidence or authority reason")
+            status = "blocked"
+        else:
+            operation = assessment["operation"]
+            if (assessment["candidate"] != candidate or set(operation) != {"kind", "authorization", "effect"} or
+                    operation["kind"] not in ("revise", "redesign", "split-down", "split-sideways", "supersede")):
+                raise ValueError("one authorized operation for this exact candidate is required")
+            grant, effect = (json.loads(_receipt_bytes(folder, operation[name])) for name in ("authorization", "effect"))
+            if (not grant.get("actor") or not grant.get("issuer") or grant["issuer"] == grant["actor"] or
+                    assessor == grant["actor"] or grant["actor"] != effect["actor"] or effect["status"] != "applied" or
+                    any(r["cap"] != cap["trigger"] or r["operation"] != operation["kind"] for r in (grant, effect)) or
+                    (effect["before"], effect["candidate"]) != (previous["source_commit"], candidate)):
+                raise ValueError("operator authorization or actual applied effect does not match this candidate")
+            changes = [{"path": path, "before": previous["guides"][path], "after": basis["guides"][path]}
+                       for path in sorted(GUIDES) if previous["guides"][path] != basis["guides"][path]]
+            if not changes or effect.get("changes") != changes:
+                raise ValueError("observed candidate bytes do not demonstrate the claimed Method change")
+            _git(repo, "merge-base", "--is-ancestor", previous["source_commit"], candidate)
+            packet.update(authorization=grant, effect=effect)
+            status = "accepted"
+        records = journal.folder / "cap-dispositions"
+        records.mkdir(exist_ok=True)
+        path = records / (digest(canonical(packet)) + ".json")
+        _publish_once(path, canonical(packet))
+        ref = _file_ref(journal.folder, path)
+        if not any(r["type"] == "cap_disposition" and r["evidence"] == ref for r in journal.rows):
+            journal.append("cap_disposition", trigger=cap["trigger"], candidate=candidate, status=status, evidence=ref)
+        cap["disposition"] = assessment
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        raise CampaignError("cap_disposition_invalid", f"{folder}: {error}", "gate") from error
+    if status == "blocked":
+        raise CampaignError("cap_disposition_blocked", ref["path"], "gate")
 
 
 def _run_live(journal, set_id, basis):
@@ -2351,11 +2453,17 @@ def _run_live(journal, set_id, basis):
             break
 
 
-def _campaign_readout(journal, result, basis):
+def _report_attempts(journal, result):
     set_id = result["set_id"]
     rows = [r for r in journal.rows if r["type"] == "disposition" and r["set_id"] == set_id]
     result["attempts"] = [{k: row[k] for k in ("attempt_id", "slot", "phase", "status", "reason", "evidence")}
                           for row in rows]
+    return rows
+
+
+def _campaign_readout(journal, result, basis):
+    set_id = result["set_id"]
+    rows = _report_attempts(journal, result)
     bundle = journal.folder / "sets" / set_id
     _, catalog = _verified_inputs(bundle, basis)
     counted, sessions = {}, set()
@@ -2386,8 +2494,7 @@ def _campaign_readout(journal, result, basis):
             sessions.add(row["session"])
             if verdict["status"] != "pass":
                 result["status"] = "fail"
-                result["method_handoff"] = {"conductor": "Method", "candidate": basis["source_commit"],
-                    "case": verdict["criterion"], "attempt_id": row["attempt_id"], "evidence": row["evidence"]}
+                result["method_handoff"] = _handoff(basis, row)
                 raise CampaignError("binding_task_failure", row["evidence"]["path"], "gate")
         if basis["mode"] == "stand-in" and any(verdict[k] != v for k, v in catalog[slot].items()):
             raise CampaignError("unexpected_witness_verdict", row["evidence"]["path"], "readout")
@@ -2448,12 +2555,24 @@ def campaign_command(repo, command, folder, argument):
                 if not authority:
                     result.update(set_id=None, mode=None)
                     raise CampaignError("authority_missing", repo / CAMPAIGN_ITEM / "log.md")
+                matching, result["cap"], previous = _failed_history(journal, basis)
+                if matching:
+                    result.update(status="fail", method_handoff=matching)
+                    _report_attempts(journal, result)
+                    result["discrepancies"].append(CampaignError("binding_task_failure", matching["evidence"]["path"],
+                                                                 "gate").discrepancy)
                 if not authority.get("rehearsal"):
                     raise CampaignError("provider_qualification_missing", repo / CAMPAIGN_ITEM / "log.md")
                 _verify_provider(repo, authority, basis)
                 _qualified_standins(journal, basis)
+                if matching:
+                    return result
+                if result["cap"]:
+                    _cap_admission(repo, journal, authority, basis, result["cap"], previous,
+                                   spec.get("cap_disposition") if spec else None)
                 if command == "run":
                     _run_live(journal, set_id, basis)
+                    _, result["cap"], _ = _failed_history(journal, basis)
             if command == "run" and basis["mode"] == "stand-in":
                 _run_standins(journal, set_id, basis)
             _campaign_readout(journal, result, basis)
