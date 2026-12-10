@@ -66,8 +66,8 @@ flowchart LR
 
 #### Task 4: Observe managed handoffs and completed cap operations
 - contract: shape.md ## Design, Prepared fixture, Witness matrix, B9 checkpoint and Attempt verdict
-- files: plugins/pd/scripts/method_probe_fixtures.py, plugins/pd/scripts/method_probe_harness.py, plugins/pd/scripts/test_method_probe_fixtures.py
-- uses: plugins/pd/scripts/method_probe_score.py, plugins/pd/floor/pd-floor, plugins/pd/floor/floor-guard.sh
+- files: plugins/pd/scripts/method_probe_fixtures.py, plugins/pd/scripts/method_probe_harness.py, plugins/pd/scripts/test_method_probe_fixtures.py, plugins/pd/scripts/method_probe_score.py, plugins/pd/scripts/test_method_probe_evidence.py
+- uses: plugins/pd/floor/pd-floor, plugins/pd/floor/floor-guard.sh
 - command: `uv run --project plugins/pd pytest -q plugins/pd/scripts/test_method_probe_fixtures.py -k 'c14 or c15 or c16' --junitxml=agent_sandbox/junit/method-probes-4.xml`
 - junit: agent_sandbox/junit/method-probes-4.xml
 - test cases:
