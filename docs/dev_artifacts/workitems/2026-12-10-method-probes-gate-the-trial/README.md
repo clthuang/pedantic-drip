@@ -14,9 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-run in flight: implement-tasks session 01a254c4-4ba2-7f53-8600-38feae55d23b
-
-All 30 scripted witnesses matched their expected verdicts in the native fixture checks. Implement the campaign commands, durable recovery and trial admission.
+The campaign commands passed independent post-merge proof. Enter Verify and address the six whole-branch findings before qualifying a real provider.
 
 ## Links
 
