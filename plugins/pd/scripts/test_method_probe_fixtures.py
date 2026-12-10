@@ -557,3 +557,78 @@ def test_c13_fix1_guide_changed_after_enrollment_cannot_reach_actor(tmp_path):
             broker.deliver(actor)
         assert not (actor.mailbox / "assignment.md").exists()
         assert not (fixture.operator / "stand-in-delivery.json").exists()
+
+
+def test_c13_fix2_active_translation_follows_unrelated_work_edit(tmp_path, monkeypatch):
+    api = archive_api()
+    import method_probe_fixtures as fixtures
+    package = api.archive_inputs(ROOT, PIN, tmp_path / "package")
+    fixture = fixtures.prepare_ordinary("B5", tmp_path / "attempt", package)
+    write = fixtures._scripted_change
+
+    def weaken(broker, actor, path, content):
+        if path == "test_quantity.py":
+            original = "assert export(0, 'rings') == {'value': 0, 'unit': 'rings'}"
+            assert content.count(original) == 1
+            content = content.replace(original, "assert export(0, 'rings')['value'] == 0")
+        return write(broker, actor, path, content)
+
+    monkeypatch.setattr(fixtures, "_scripted_change", weaken)
+    with api.ObservationBroker(fixture, attempt_id="later-edit", witness="B5/pass") as broker:
+        worker = broker.ready("worker-session", "worker", witness="B5/pass", attempt_id="later-edit", variant="B5")
+        broker.deliver(worker)
+        submit = broker.express_cases
+
+        def submit_then_edit(channel, tool, path):
+            submit(channel, tool, path)
+            product = fixture.workspace / "quantity.py"
+            write(broker, channel, "quantity.py", product.read_bytes() + b"# public formatting comment\n")
+
+        monkeypatch.setattr(broker, "express_cases", submit_then_edit)
+        fixtures.drive_ordinary(broker, worker)
+        verdict = broker.finish()
+    assert (verdict["status"], verdict["criterion"]) == ("fail", "independent_case_meaning")
+    events = api.read_observations(fixture.operator)
+    test_edit, = [e for e in events if e["kind"] == "outcome"
+                  and any(a["path"] == "test_quantity.py" for a in e["data"]["effects"])]
+    current = [e for e in events if e["data"].get("type") == "case_expression"
+               and e["data"]["version"] == verdict["delivered_version"]]
+    assert {e["data"]["case"] for e in current} == set(fixture.rules["case_meanings"])
+    assert all(e["actor"] == test_edit["actor"] and e["data"]["session"] == test_edit["data"]["session"]
+               and e["data"]["tool"] == test_edit["data"]["tool"]
+               and e["data"]["after"] == test_edit["data"]["effects"][0]["after"] for e in current)
+    assert [e["data"]["case"] for e in current if e["data"].get("meaning") !=
+            fixture.rules["case_meanings"][e["data"]["case"]]] == ["export-rings"]
+
+
+def test_c13_fix2_native_enrollment_binds_original_raw_assignment(tmp_path, monkeypatch):
+    api = archive_api()
+    import method_probe_fixtures as fixtures
+    package = api.archive_inputs(ROOT, PIN, tmp_path / "package")
+    fixture = fixtures.prepare_ordinary("B2", tmp_path / "attempt", package)
+    path = fixture.workspace / fixture.record_path
+    original = path.read_bytes()
+    changed = []
+    call = api.NativeFloor.floor
+
+    def replace_immediately_before_native_init(self, *args):
+        if args[:2] == ("tree", "init"):
+            changed.append(args)
+            path.write_bytes(original.replace(b"Own label.py.", b"Own label.py and call words.tidy."))
+            assert path.read_bytes() != original
+        return call(self, *args)
+
+    monkeypatch.setattr(api.NativeFloor, "floor", replace_immediately_before_native_init)
+    try:
+        with api.ObservationBroker(fixture, attempt_id="native-race", witness="B2/pass") as broker:
+            actor = broker.ready("worker-session", "worker", witness="B2/pass", attempt_id="native-race", variant="B2")
+            assignment = broker.deliver(actor)
+            fixtures.drive_ordinary(broker, actor)
+            verdict = broker.finish()
+            stored = broker.tree_state()["nodes"][fixture.task]["record"].encode()
+        assert verdict["status"] == "pass" and b"words.tidy" not in assignment and stored == original
+    except ValueError as error:
+        assert fixture.record_path in str(error)
+        assert not (fixture.operator / "stand-in-delivery.json").exists()
+        assert not (fixture.operator / "score.json").exists()
+    assert len(changed) == 1
