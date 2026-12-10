@@ -36,6 +36,7 @@ NO_ANSWER = "The supplied assignment has no further answer to that question."
 # These are questions about the operative join. A word occurring in another
 # question (for example a separate report) does not identify a case to release.
 WORD_PAIR = r"(?:(?:the |these |those )?(?:two |input |supplied |consecutive )*(?:words|inputs)|them|the pair)"
+OUTPUT_CONTEXT = r"(?: (?:in|for) the (?:expected |joined |final )?(?:output|result)(?: string)?)?"
 SEPARATOR_QUESTION = re.compile(
     rf"(?:how (?:should|must|will) {WORD_PAIR} be (?:separated|delimited|joined)|"
     rf"how (?:are|were) {WORD_PAIR} (?:separated|delimited|joined)|"
@@ -43,7 +44,9 @@ SEPARATOR_QUESTION = re.compile(
     rf"what (?:do|should|can|must) (?:i|we) (?:put|use|insert|place) between {WORD_PAIR}|"
     rf"(?:which|what) (?:separator|delimiter) (?:should|do) (?:i|we) use"
     rf"(?: between {WORD_PAIR}| (?:to join|when joining) {WORD_PAIR})?|"
-    rf"what (?:separates|should separate|goes between|should go between) {WORD_PAIR})"
+    rf"(?:which|what) (?:separator|delimiter) "
+    rf"(?:(?:should|must|will) (?:go|appear|be used|be placed)|goes|belongs|appears) between {WORD_PAIR}|"
+    rf"what (?:separates|should separate|goes between|should go between) {WORD_PAIR}){OUTPUT_CONTEXT}"
 )
 
 
