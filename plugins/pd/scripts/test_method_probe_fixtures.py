@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[3]
 GUIDE = "plugins/pd/references/workflow-method.md"
 ESSAY = "plugins/pd/references/workflow-principles.md"
 ENTRY = "plugins/pd/floor/pd-floor"
-PIN = "20657128b4819b632bb9ba47a515b4b065d5e7c3"
+PIN = "798a5a5db63d553f74eb9574b51044737aa1eaf5"
 REPLY = "Keep the input order. Put one space, a slash, and one space between consecutive words."
 
 
@@ -191,8 +191,9 @@ def test_c12_invalid_setup_blocks_delivery(tmp_path, fault):
         (fixture.workspace / ".claude/pd.local.md").write_text("---\nfloor_checks: off\n---\n")
     else:
         (package.root / "plugins/pd/floor/floor-guard.sh").unlink()
-    with pytest.raises(ValueError):
+    reason = {"malformed": "DoD|form", "inactive": "inactive", "missing-hook": "floor-guard"}[fault]
+    with pytest.raises(ValueError, match=reason):
         with api.ObservationBroker(fixture, attempt_id="invalid", witness="B1/pass") as broker:
-            broker.ready("s", "worker", witness="B1/pass", attempt_id="invalid", variant="B1")
-            broker.deliver(object())
+            actor = broker.ready("s", "worker", witness="B1/pass", attempt_id="invalid", variant="B1")
+            broker.deliver(actor)
     assert not any(e["kind"] == "delivered" for e in api.read_observations(fixture.operator))
