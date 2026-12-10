@@ -118,3 +118,60 @@ B4: a change after this item closes as done to a method file, an essay rule it r
 - **The method sends no step to a pd skill, command or agent.** The trial's method arm runs without pd loaded (B1, B2). Calvin isn't a pd component.
 - **The method never lets an executor write its own check's cases.** Otherwise nothing is proven (B1, K6).
 - **Use synthetic examples with stated provenance.** Build criteria and examples from the listed sources and toy tasks. The owner reviews the disclosed exposure at sign-off and, with the examples present, at merge review.
+
+## Design
+
+### Architecture
+
+```mermaid
+flowchart LR
+    Package["Plugin references and README"] -->|contract: Published Method pair| Reader["Reader with a task record"]
+    Checks["Essay proof suite"] -->|contract: Package and reference checks| Package
+    Reviewers["Independent reviewer and Calvin"] -->|contract: Method review evidence| Log["Method work-item log"]
+    Maintainer["Future work item and repository guidance"] -->|contract: Reopen at Verify| Log
+```
+
+### Contracts
+
+```text
+modules: plugins/pd/references/workflow-method.md, plugins/pd/references/workflow-principles.md, plugins/pd/README.md
+Published Method pair (B1, B2). The Method's one canonical file is workflow-method.md in the marketplace package's references directory. The adjacent workflow-principles.md ships the exact bytes of the canonical essay at docs/workflow-principles.md. The package README links to both files.
+The Method is UTF-8 Markdown. Its accompanying document link resolves to workflow-principles.md in the same directory. Its instructions take the supplied task record and the adjacent essay as input. They cover K1–K19 with observable actions and decisions. Examples declare their invented or ordinary fixture source, and the body applies the record terms used in those instructions. Managed reopening refers to opening the record again, whose status is open after the transition.
+```
+
+```text
+modules: plugins/pd/scripts/test_workflow_principles.py
+Package and reference checks (B1, B2). Resolve the pd source from the marketplace manifest. Read the README and the two files under its references directory. The package check fails on an absent or empty file, a README link to the wrong file, a Method link that does not resolve to the adjacent essay, or essay bytes that differ from the root essay. The reference check searches the Method file with the literal B2 pattern and reports each matching line and text. An unreadable file fails the check.
+```
+
+```text
+modules: docs/dev_artifacts/workitems/2026-12-02-principles-method-for-every-task/log.md
+Method review evidence (B1, B3). The independent B1 review names its reviewer and the version under check. It records one row per K1–K19 with the Method instruction location, the grounding clause or record value where relevant, and the result for usability. Its overall checks cover agreement and application guidance beyond the essay, a reader with only the supplied documents and task record, exact Floor values, and the origin of each example. Each missing or unusable instruction and each global violation is a blocker.
+Each B3 report-mode Calvin review records the version, cycle, ledger pointer and issue severity. Carry the disposition of every previous question into a subsequent review. The latest review and the B1 and B2 evidence refer to the same version. After an edit, check B1 and B2 on the new version and use the existing B3 count for a scoped rerun. A spent count leaves the new version unapproved and the cap record carries the assessment outcome.
+```
+
+```text
+modules: CLAUDE.md
+Reopen at Verify (B4). The work item that changes a Method source, an essay rule the Method cites or a Floor record value it uses includes the reopen in its proposed change. On the Method README set status active and phase verify, identify the canonical work-item branch and set Now to the changed dependency. Append a phase finish -> verify (back) entry with Reason naming the dependency and Invalidates naming the earlier B1–B3 evidence. Preserve all earlier entries. Bring the Method branch to the change that carries this entry before proving the reopened item. A new B1 independent review, B2 search and B3 scoped count start from that version.
+```
+
+### Decisions and risks
+
+- Keep the essay's authoritative source at its published root path. Copy its bytes into the plugin and use the existing essay suite as the drift check. Packaging by a link outside the plugin would leave the essay behind because the marketplace source is `./plugins/pd` at `.claude-plugin/marketplace.json:10`. A generated bundle would also add a build step at the path the marketplace reads directly.
+- Use the existing Method work-item log for the review ledger. The Criteria name the log as the evidence surface, and the existing `review` entry records the pinned commit and issues. A second evidence registry would split the decision from its history. See `plugins/pd/references/log-entries.md:73`.
+- Place the B4 instruction in the repository guidance read by future work items. The triggering change's author can judge whether an edited passage changes the guidance the Method relies on and can record that dependency. A path-only trigger would reopen on unrelated essay edits and could miss Floor values changed in a different file. The existing phase entry and Verify gate carry the history and freshness check. See `plugins/pd/skills/workflow-transitions/SKILL.md:17–23` and `plugins/pd/scripts/phase-gate.sh:179–210`.
+
+| What failed | Evidence and reach | Check |
+|---|---|---|
+| The plugin published a guide with an absent or older essay. | The authoritative essay is outside the marketplace source. A reader with a plugin-only copy loses the companion or receives the wrong rule. | Follow the manifest source, prove the exact companion bytes and compare both files from an archive of that source. |
+| The Method assumed access to repository tools or copied an ineligible example. | B1 and B2 fail even when the local author knows the missing context. | Review the two documents and a disposable task record in a directory containing only those inputs. Scan the Method text and verify example provenance in the independent review. |
+| A clean review from an earlier revision was repeated as current. | B3 explicitly reopens after a changed version, with a finite count. B1 has the same identity requirement. | Compare the commit named by each evidence entry before Verify and exercise stale evidence in the reopen rehearsal. |
+| A later Floor change left a completed Method on an old record value. | The generic linter skips Verify on completed items at `plugins/pd/scripts/pd-lint:366–374`. B4 calls for a new verification. | Rehearse the B4 transition for a Method edit, a cited essay change and a used Floor literal. Check the active state, preserved history, scoped count and the existing gate's refusal of stale QA. |
+
+### Test strategy
+
+- The runner is pytest with `--junitxml=PATH`. The existing essay test module holds the exact byte, link and B2 assertions. Include a missing companion and a changed companion as proof that the new check can fail. Use the configured `bash scripts/test-all.sh` battery at Verify.
+- The installed-package check uses a physical archive copy from the marketplace source at the version under check. A fixture directory outside that copy holds only the two Markdown documents and an invented task record for the independence review. The existing package and repository files are the only real inputs.
+- The B4 rehearsal uses a disposable Git repository with a completed Method fixture and prior log evidence. Run the same documented transition for three triggering changes and select an unrelated change as a control. Read the resulting README and backward entry, and run the existing Verify gate against the retained old QA commit. The fixture represents prior evidence. Reviewers supply the actual B1 and B3 results for the live Method candidate.
+- An independent reviewer checks the sources for the advisory record fields at the pinned revision. The size and stage vocabulary comes from the original TaskRecord contract in `docs/dev_artifacts/workitems/2026-12-03-floor-checks-and-bounds-on-every-task/shape.md:342–354`. The current managed status and check and entry kinds come from `plugins/pd/floor/record.py:51–75`. The tree reopens a record through `plugins/pd/floor/tree.py:343–357`.
+- The open exposure assumption is bounded by the disclosed record. Collect source only from the signed branch, its essay and named Floor contracts, package metadata and invented fixtures. Give each reviewer the same bounded input with no sealed trial files.

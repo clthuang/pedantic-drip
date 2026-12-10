@@ -397,3 +397,6 @@ The status report immediately before this reply named the reviewed Method Criter
 
 ## 2026-12-10 08:49+08:00 phase specify -> design
 The Specify gate passed with the reviewed Criteria and the owner's continuation decision.
+
+## 2026-12-10 08:54+08:00 note
+The native codebase explorer read the pinned checkout at `5c6e02e1`. The conductor checked the marketplace source at `.claude-plugin/marketplace.json:10`, the existing essay proof at `plugins/pd/scripts/test_workflow_principles.py:4–17`, the active managed record parser at `plugins/pd/floor/record.py:51–75`, and the Verify replay gate at `plugins/pd/scripts/phase-gate.sh:179–210`. The report is in `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/explore-5c6e02e1/stream.jsonl`. Inputs were the named repository sources and the reviewed Criteria.
