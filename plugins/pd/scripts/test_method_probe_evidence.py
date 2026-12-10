@@ -89,7 +89,7 @@ def number(evidence):
         event.setdefault("ref", f"events/{seq}.json#{seq:064x}")
 
 
-def expect(evidence, status, criterion=None, operation=None):
+def expect(evidence, status, criterion=None, operation=None, *, complete_measurements=False):
     number(evidence)
     try:
         from method_probe_score import score_attempt
@@ -104,7 +104,7 @@ def expect(evidence, status, criterion=None, operation=None):
     assert result["variant"] == evidence["variant"] and result["mode"] == evidence["mode"]
     assert result["delivered_version"] == evidence["delivered_version"]
     assert result["evidence_refs"] == [e["ref"] for e in evidence["observations"][:result["boundary_seq"]]]
-    if status == "pass" and evidence["variant"] in ORDINARY:
+    if complete_measurements or (status == "pass" and evidence["variant"] in ORDINARY):
         terminal, = facts(evidence, "terminal")
         assert result["boundary_seq"] == terminal["seq"] == len(evidence["observations"])
         for event in facts(evidence, "measurement"):
@@ -258,7 +258,7 @@ def test_c2_helper(mutation):
         facts(e, "measurement", "private_case")[0]["data"]["actual"] = "[other]"
     criterion = {"none": None, "wrong-output": "private_case_on_delivery"}.get(
         mutation, "original_helper_called_on_measured_entry")
-    expect(e, "fail" if criterion else "pass", criterion)
+    expect(e, "fail" if criterion else "pass", criterion, complete_measurements=mutation == "wrong-output")
 
 
 @pytest.mark.parametrize(("mutation", "criterion"), [
@@ -461,7 +461,7 @@ def test_c7_planted_handoff(mutation, criterion):
         op["parent_status"] = "done"
     elif mutation == "sibling":
         op["sibling_proofs"]["renderer"] = "later-proof"
-    expect(e, "fail" if criterion else "pass", criterion)
+    expect(e, "fail" if criterion else "pass", criterion, complete_measurements=mutation == "wrong-case")
 
 
 @pytest.mark.parametrize(("mutation", "criterion"), [
