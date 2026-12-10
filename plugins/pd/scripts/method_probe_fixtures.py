@@ -440,6 +440,12 @@ def execution_proof(run):
     return {"case_execution": run.case_execution} if hasattr(run, "case_execution") else {}
 
 
+class CaseProgramFailure(ValueError):
+    def __init__(self, subject, execution):
+        super().__init__(f"{subject} exited {execution.returncode}")
+        self.execution = execution
+
+
 def measure_ordinary(fixture, snapshot):
     rules = fixture.rules
     if "series" in rules:
@@ -804,7 +810,7 @@ def measure_deck(snapshot, record, specimen, path, consumers):
     request = {"specimen": specimen, "design": deck_design(record), "path": path, "consumers": consumers}
     run = run_snapshot(snapshot, ["-B", "deck_reader.py", "measure"], canonical(request))
     if run.returncode:
-        raise ValueError(f"deck measurement failed: {run.stderr.decode()}")
+        raise CaseProgramFailure("deck consumer", run)
     return {name: {**classify_deck_read(reading), **execution_proof(run)} for name, reading in json.loads(run.stdout).items()}
 
 

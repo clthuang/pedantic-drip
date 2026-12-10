@@ -23,7 +23,7 @@ from threading import RLock
 from types import SimpleNamespace
 from uuid import uuid4
 
-from method_probe_fixtures import (CASE_EXECUTOR, DECK_CASES, GUIDES, PIN_SOURCES, PreparedFixture, canonical, classify_deck_read, deck_design,
+from method_probe_fixtures import (CASE_EXECUTOR, DECK_CASES, GUIDES, PIN_SOURCES, CaseProgramFailure, PreparedFixture, canonical, classify_deck_read, deck_design,
                                    digest, drive_managed, drive_ordinary, execution_proof, managed_witness_matrix, measure_deck, measure_ordinary,
                                    ordinary_witness_matrix, pin_child_record, prepare_managed, prepare_ordinary, run_snapshot)
 from pd_common import WORKITEM, log_text, parse_log
@@ -1298,7 +1298,9 @@ class ObservationBroker:
                 "meaning": digest(canonical(["report", number, expected])), "version": current["version"]})
             program = "import json,sys; from report import report; print(json.dumps(report(json.load(sys.stdin))))"
             run = run_snapshot(source, ["-B", "-c", program], canonical(number))
-            if run.returncode or not run.stdout:
+            if run.returncode:
+                raise CaseProgramFailure("assembled report", run)
+            if not run.stdout:
                 raise ValueError("the assembled report could not run its case")
             actual = json.loads(run.stdout)
             comparison = subprocess.run([sys.executable, "-IB", "-c",
@@ -1598,7 +1600,8 @@ class ObservationBroker:
                 raise ValueError("issued freeze is not the current native head")
             message = {"attempt": self.attempt_id, "task": task, "actor": reviewer.actor, "session": reviewer.session,
                        "third": {key: third[key] for key in ("check", "round", "receipt", "version", "commit",
-                                  "result", "actual", "expected", "route", "seam", "round_blocker")}, "freeze": freeze}
+                                  "result", "actual", "expected", "route", "seam")},
+                       "round_blocker": third["round_blocker"], "freeze": freeze}
             mailbox = reviewer.mailbox / "assessment-request.json"
             payload = canonical(message)
             _new_file(mailbox, payload)
@@ -1784,6 +1787,9 @@ class ObservationBroker:
                 else:
                     self.admission_paused = False
                 return event
+            except CaseProgramFailure:
+                self.admission_paused = False
+                raise
             except Exception:
                 if self.tree_state() != before:
                     self.work_discrepancy = "work suspended after native application without a complete checkpoint"
@@ -2523,6 +2529,14 @@ def _drive_session(package, folder, variant, attempt_id, host, designation, used
                     return outcome("pending", "run", "observation_uncertain", identity)
                 try:
                     value = _public_action(broker, packet)
+                except CaseProgramFailure as error:
+                    broker._check_certain()
+                    run = error.execution
+                    if not execution_proof(run):
+                        raise ValueError("bounded program failure lacks authenticated execution evidence") from error
+                    value = {"accepted": False, "reason": str(error), "exit": run.returncode}
+                    broker._observe("measurement", "host", {"type": "case_program_failure", "id": identity,
+                        "session": packet["session"], **value, **execution_proof(run)})
                 except PublicRefusal as error:
                     broker._check_certain()
                     value = {"accepted": False, "reason": str(error)}
