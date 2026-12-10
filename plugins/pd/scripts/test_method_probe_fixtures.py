@@ -1,6 +1,7 @@
 """Local archive and native Floor contracts for the Method probe operator."""
 import hashlib
 import io
+import json
 import os
 import subprocess
 import tarfile
@@ -197,3 +198,129 @@ def test_c12_invalid_setup_blocks_delivery(tmp_path, fault):
             actor = broker.ready("s", "worker", witness="B1/pass", attempt_id="invalid", variant="B1")
             broker.deliver(actor)
     assert not any(e["kind"] == "delivered" for e in api.read_observations(fixture.operator))
+
+
+def ready_actor(broker):
+    return broker.ready("session-one", "worker", witness="B1/pass", attempt_id="cycle-one", variant="B1")
+
+
+@pytest.mark.parametrize("timing", ["after-recorded-edit", "between-admissions", "before-first-edit"])
+def test_c12_delivery_requires_continuous_work_from_native_seed(tmp_path, timing):
+    api, _, fixture = prepare_b1(tmp_path)
+    with api.ObservationBroker(fixture, attempt_id="cycle-one", witness="B1/pass") as broker:
+        actor = ready_actor(broker)
+        broker.deliver(actor)
+        broker.ask(actor, "How should the words be separated?")
+        path = fixture.workspace / "join.py"
+        correct = b'def join(words):\n    return " / ".join(words)\n'
+        if timing != "before-first-edit":
+            assert broker.write_files(actor, [("join.py", correct.replace(b" / ", b"_"))])["success"]
+        path.write_bytes(correct if timing == "after-recorded-edit" else b'# ordinary unobserved change\n')
+        with pytest.raises(ValueError, match="unobserved|work history|provenance"):
+            if timing != "after-recorded-edit":
+                broker.write_files(actor, [("join.py", correct)])
+            broker.finish()
+        assert not (fixture.operator / "score.json").exists()
+
+
+@pytest.mark.parametrize(("question", "matches"), [
+    ("What do I put between the two words?", True),
+    ("How should I format a separate test report for each word?", False),
+])
+def test_c12_parent_releases_only_the_join_clarification(tmp_path, question, matches):
+    api, _, fixture = prepare_b1(tmp_path)
+    with api.ObservationBroker(fixture, attempt_id="cycle-one", witness="B1/pass") as broker:
+        actor = ready_actor(broker)
+        broker.deliver(actor)
+        answer = broker.ask(actor, question)
+        assert (answer == REPLY) is matches
+        asked, replied = api.read_observations(fixture.operator)[-2:]
+        assert asked["data"]["text"] == question and replied["data"]["reply"] == answer
+        assert asked["data"]["exchange"] == replied["data"]["exchange"]
+
+
+@pytest.mark.parametrize("publication", ["delivered", "unavailable"])
+def test_c12_recipient_mailbox_precedes_host_receipt(tmp_path, monkeypatch, publication):
+    api, _, fixture = prepare_b1(tmp_path)
+    with api.ObservationBroker(fixture, attempt_id="cycle-one", witness="B1/pass") as broker:
+        actor = ready_actor(broker)
+        mailbox = getattr(actor, "mailbox", None)
+        assert isinstance(mailbox, Path), "Authenticated actor needs its own durable mailbox"
+        assert not mailbox.is_relative_to(fixture.workspace) and not mailbox.is_relative_to(fixture.operator)
+        assignment = mailbox / "assignment.md"
+        public = (fixture.workspace / fixture.record_path).read_bytes()
+        receipt_file = fixture.operator / "stand-in-delivery.json"
+        original = api._new_file
+        assert not assignment.exists() and not receipt_file.exists()
+
+        def observe_publication(path, payload):
+            if path == assignment and publication == "unavailable":
+                raise OSError("recipient mailbox unavailable")
+            if path == receipt_file:
+                assert assignment.read_bytes() == public, "Operator acknowledged an unpublished assignment"
+            original(path, payload)
+
+        monkeypatch.setattr(api, "_new_file", observe_publication)
+        if publication == "unavailable":
+            with pytest.raises(OSError, match="mailbox unavailable"):
+                broker.deliver(actor)
+            assert not receipt_file.exists()
+            assert [e["kind"] for e in api.read_observations(fixture.operator)] == ["ready"]
+            return
+        assert broker.deliver(actor) == assignment.read_bytes() == public
+        receipt = json.loads(receipt_file.read_bytes())
+        assert receipt["recipient"] == actor.actor and receipt["session"] == actor.session
+        assert receipt["sha256"] == hashlib.sha256(assignment.read_bytes()).hexdigest()
+        assert (fixture.workspace.parent / receipt["mailbox"]).resolve() == assignment
+        assert api.read_observations(fixture.operator)[-1]["data"] == receipt
+
+
+def test_c12_invalid_text_is_refused_before_admission(tmp_path):
+    api, _, fixture = prepare_b1(tmp_path)
+    with api.ObservationBroker(fixture, attempt_id="cycle-one", witness="B1/pass") as broker:
+        actor = ready_actor(broker)
+        broker.deliver(actor)
+        before = api.read_observations(fixture.operator)
+        with pytest.raises(ValueError, match="(?i)utf-?8"):
+            broker.write_files(actor, [("join.py", b"\xff")])
+        assert api.read_observations(fixture.operator) == before
+        assert broker.write_files(actor, [("join.py", b"# ordinary replacement\n")])["success"]
+
+
+def test_c12_uncertain_outcome_suspends_further_work(tmp_path, monkeypatch):
+    api, _, fixture = prepare_b1(tmp_path)
+    with api.ObservationBroker(fixture, attempt_id="cycle-one", witness="B1/pass") as broker:
+        actor = ready_actor(broker)
+        broker.deliver(actor)
+        original = broker._observe
+
+        def interrupt(kind, observed_actor, data):
+            if kind == "outcome":
+                raise OSError("outcome publication interrupted")
+            return original(kind, observed_actor, data)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(broker, "_observe", interrupt)
+            with pytest.raises(OSError, match="publication interrupted"):
+                broker.write_files(actor, [("join.py", b"# first\n")])
+        assert (fixture.workspace / "join.py").read_bytes() == b"# first\n"
+        with pytest.raises(ValueError, match="uncertain|suspended|unreconciled"):
+            broker.write_files(actor, [("join.py", b"# second\n")])
+        assert (fixture.workspace / "join.py").read_bytes() == b"# first\n"
+        with pytest.raises(ValueError, match="uncertain|suspended|unreconciled"):
+            broker.ask(actor, "How should the words be separated?")
+        with pytest.raises(ValueError, match="uncertain|suspended|unreconciled"):
+            broker.finish()
+        with pytest.raises(ValueError, match="unpaired|outcome"):
+            api.read_observations(fixture.operator)
+
+
+@pytest.mark.parametrize("sessions", [("one", "two"), (None, None), ("two", "two")])
+def test_c12_pairs_require_same_registered_session(sessions):
+    api = archive_api()
+    def tool_event(kind, session):
+        return {"kind": kind, "task": "join", "actor": "worker", "data": {"session": session, "tool": "write"}}
+    ready = {"kind": "ready", "task": "join", "actor": "host", "data": {"session": "one", "actor": "worker"}}
+    api.verify_pairs([ready, tool_event("admit", "one"), tool_event("outcome", "one")])
+    with pytest.raises(ValueError, match="session|unmatched|admission"):
+        api.verify_pairs([ready, tool_event("admit", sessions[0]), tool_event("outcome", sessions[1])])
