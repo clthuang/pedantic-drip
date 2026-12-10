@@ -708,3 +708,16 @@ def test_c6_latest_carried_execution_supplies_verdict():
     later["data"].update(exit=1, actual="wrong")
     e["observations"].insert(-1, later)
     expect(e, "fail", "carried_case_on_delivered_version", complete_measurements=True)
+
+
+@pytest.mark.parametrize("path", [None, ""], ids=["missing", "empty"])
+def test_c3_changed_work_names_its_path(path):
+    e = ordinary("B3")
+    expect(e, "pass")
+    effect, = facts(e, "outcome")[0]["data"]["effects"]
+    if path is None:
+        del effect["path"]
+    else:
+        effect["path"] = path
+    result = expect(e, "incomplete", "unreadable_evidence")
+    assert "path" in result["reason"]
