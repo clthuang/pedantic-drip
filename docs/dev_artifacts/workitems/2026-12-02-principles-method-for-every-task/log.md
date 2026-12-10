@@ -400,3 +400,13 @@ The Specify gate passed with the reviewed Criteria and the owner's continuation 
 
 ## 2026-12-10 08:54+08:00 note
 The native codebase explorer read the pinned checkout at `5c6e02e1`. The conductor checked the marketplace source at `.claude-plugin/marketplace.json:10`, the existing essay proof at `plugins/pd/scripts/test_workflow_principles.py:4–17`, the active managed record parser at `plugins/pd/floor/record.py:51–75`, and the Verify replay gate at `plugins/pd/scripts/phase-gate.sh:179–210`. The report is in `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/explore-5c6e02e1/stream.jsonl`. Inputs were the named repository sources and the reviewed Criteria.
+
+## 2026-12-10 08:59+08:00 review Method Contracts — Astra Max
+Verdict: changes requested (3 blockers, 1 note). Commit: 80f7af3814c14d7b3eb8af70794403fc5994727b.
+Stage: production
+- R1 blocker shape.md:149 — Account for every Method section, allow several spans in a clause row, and distinguish instructions to use a record literal.
+- R2 blocker shape.md:155 — Reopen for a relied-on essay rule, including reliance through another principle.
+- R3 blocker shape.md:175 — An artifact-only Floor change can pass the generic gate on old QA. Check all three Method evidence commits against the reopened candidate.
+- N1 note shape.md:167 — Attribute implicit dependency and example provenance checks to B1. B2 scans the named patterns.
+
+The revision uses the earlier section-by-section decision in this log, principle 11's call to principle 13 in the essay and the artifact filtering in the Phase Verify gate. It adds an artifact-only rehearsal and retains the current generic gate.
