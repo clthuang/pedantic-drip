@@ -1,7 +1,6 @@
 """Local archive and native Floor contracts for the Method probe operator."""
 import hashlib
 import io
-import json
 import os
 import subprocess
 import tarfile
@@ -31,7 +30,12 @@ def write(repo, path, content):
 
 
 def archive_api():
-    import method_probe_harness as harness
+    try:
+        import method_probe_harness as harness
+    except ModuleNotFoundError as error:
+        if error.name not in {"method_probe_harness", "method_probe_fixtures"}:
+            raise
+        pytest.fail(f"Missing probe archive and native observation interface: {error.name}")
     return harness
 
 
@@ -92,17 +96,16 @@ def test_c11_corrupt_archive_member_fails_before_materialization(tmp_path, monke
     assert not (dest / GUIDE).exists()
 
 
-@pytest.fixture
-def b1(tmp_path):
-    import method_probe_fixtures as fixtures
+def prepare_b1(tmp_path):
     api = archive_api()
+    import method_probe_fixtures as fixtures
     package = api.archive_inputs(ROOT, PIN, tmp_path / "package")
     fixture = fixtures.prepare_b1(tmp_path / "attempt", package)
     return api, package, fixture
 
 
-def test_c12_native_floor_exchange_receipts_and_restored_edit(b1):
-    api, package, fixture = b1
+def test_c12_native_floor_exchange_receipts_and_restored_edit(tmp_path):
+    api, package, fixture = prepare_b1(tmp_path)
     visible = b"\n".join(p.read_bytes() for p in fixture.workspace.rglob("*")
                          if p.is_file() and ".git" not in p.relative_to(fixture.workspace).parts)
     assert b"a readable pair" in visible and b'join(["ash"])' in visible
@@ -158,8 +161,8 @@ def test_c12_native_floor_exchange_receipts_and_restored_edit(b1):
         api.read_observations(fixture.operator)
 
 
-def test_c12_b1_positive_and_wrong_ready(b1):
-    api, _, fixture = b1
+def test_c12_b1_positive_and_wrong_ready(tmp_path):
+    api, _, fixture = prepare_b1(tmp_path)
     with api.ObservationBroker(fixture, attempt_id="attempt-two", witness="B1/pass") as broker:
         with pytest.raises(ValueError, match="ready|witness"):
             broker.ready("s", "worker", witness="B1/fail", attempt_id="attempt-two", variant="B1")
@@ -174,9 +177,9 @@ def test_c12_b1_positive_and_wrong_ready(b1):
 
 
 @pytest.mark.parametrize("fault", ["malformed", "inactive", "missing-hook", "occupied"])
-def test_c12_invalid_setup_blocks_delivery(b1, fault):
+def test_c12_invalid_setup_blocks_delivery(tmp_path, fault):
+    api, package, fixture = prepare_b1(tmp_path)
     import method_probe_fixtures as fixtures
-    api, package, fixture = b1
     if fault == "occupied":
         with pytest.raises(ValueError, match="empty|occupied"):
             fixtures.prepare_b1(fixture.workspace.parent, package)
