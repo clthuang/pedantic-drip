@@ -18,7 +18,7 @@ import tarfile
 from threading import RLock
 from uuid import uuid4
 
-from method_probe_fixtures import (DECK_CASES, GUIDES, PIN_SOURCES, PreparedFixture, canonical, deck_design,
+from method_probe_fixtures import (DECK_CASES, GUIDES, PIN_SOURCES, PreparedFixture, canonical, classify_deck_read, deck_design,
                                    digest, managed_witness_matrix, measure_deck, pin_child_record,
                                    run_snapshot)
 
@@ -315,9 +315,9 @@ else:
         _new_file(path, canonical(request))
         return self.exec(str(self.archived_floor / "pd-floor"), "tree", "apply", str(path), cwd=cwd, check=False)
 
-    def python(self, program, *args, data=None):
+    def python(self, program, *args, data=None, cwd=None):
         imports = f"import sys,json,hashlib; from pathlib import Path; sys.path.insert(0,{str(self.archived_floor)!r}); "
-        return self.exec(sys.executable, "-I", "-B", str(self.entry), "-c", imports + program, *args, data=data).stdout
+        return self.exec(sys.executable, "-I", "-B", str(self.entry), "-c", imports + program, *args, data=data, cwd=cwd).stdout
 
     def hook(self, kind, payload, *, cwd=None):
         command = self.settings[kind][0]["hooks"][0]["command"]
@@ -347,6 +347,7 @@ class ActorChannel:
     session: str
     actor: str
     mailbox: Path
+    child_task: str | None = None
 
     def acknowledge_stop(self):
         stop = json.loads((self.mailbox / "stop.json").read_bytes())
@@ -432,11 +433,27 @@ class ObservationBroker:
                 raise ValueError("additional actors require a delivered attempt")
             text = self._accepted_assignment()
             self.fixture.verify_public(accepted_record=text, observed_work=self.current_work)
-            channel = self._register(session, actor, self.witness, self.attempt_id, self.fixture.variant, participant=True)
+            prepared = self.setup_receipt.get("prepared_children", {})
+            owned = [task for task, child in prepared.items() if any(e["agent"] == actor for e in child["edits"])]
+            if len(owned) > 1:
+                raise ValueError("ambiguous prepared child enrollment")
+            task = owned[0] if owned else None
+            if task:
+                if self._pin_basis()["child_proofs"][task] != prepared[task]["completion"]:
+                    raise ValueError("child enrollment requires its current prepared completion")
+                checkout = self.children[task]
+                binding = json.loads(self.native.python("import facts; p=Path.cwd(); "
+                    "r=facts.active_task(p, facts.active(p).artifacts_root); print(json.dumps([r.id,r.managed,r.branch]))",
+                    cwd=checkout))
+                if binding != [task, True, "floor/" + task]:
+                    raise ValueError("prepared child checkout is no longer bound to its canonical task")
+                text = self.native.floor("tree", "show", "--record", cwd=checkout)
+            channel = self._register(session, actor, self.witness, self.attempt_id, self.fixture.variant,
+                                     participant=True, child_task=task)
             _new_file(channel.mailbox / "assignment.md", text)
             return channel
 
-    def _register(self, session, actor, witness, attempt_id, variant, *, participant):
+    def _register(self, session, actor, witness, attempt_id, variant, *, participant, child_task=None):
         with self.lock:
             if ((self.channels and not participant) or self.closed or self.admission_paused
                     or any(ch.actor == actor or ch.session == session for ch in self.channels)
@@ -447,8 +464,9 @@ class ObservationBroker:
                 raise ValueError("stand-in ready does not match the reserved attempt, variant and witness")
             transcript = str(self.native.scratch / (uuid4().hex + ".jsonl"))
             _new_file(Path(transcript), b"")
+            location = {"cwd": self.children[child_task]} if child_task else {}
             initial = self.native.hook("SessionStart", {"session_id": session, "transcript_path": transcript,
-                                                        "source": "startup"})
+                                                       "source": "startup"}, **location)
             sessions = json.loads(self.native.python("import facts; print(json.dumps(facts.read()))"))
             if initial["returncode"] or not any(row.get("kind") == "session" and row.get("session") == session
                                                and row.get("transcript") == transcript for row in sessions):
@@ -462,11 +480,13 @@ class ObservationBroker:
             mailbox.mkdir(mode=0o700)
             _sync_dir(mailbox_root)
             _sync_dir(mailbox_root.parent)
-            channel = ActorChannel(session, actor, mailbox)
+            channel = ActorChannel(session, actor, mailbox, child_task)
             self.channels.add(channel)
+            binding = ({"child_binding": {"task": child_task,
+                        "proof": self.setup_receipt["prepared_children"][child_task]["completion"]}} if child_task else {})
             self._observe("ready", "host", {"attempt": attempt_id, "variant": variant, "witness": witness,
                                            "session": session, "actor": actor, "mode": "stand-in",
-                                           "setup": setup})
+                                           "setup": setup, **binding})
             return channel
 
     def _channel(self, channel, *, require_delivery=True):
@@ -996,8 +1016,18 @@ class ObservationBroker:
                 (c["commit"], c["version"]) != (completions[c["task"]]["commit"], completions[c["task"]]["version"])
                 for c in basis["children"]):
             raise ValueError("prepared child completion differs from the native integration basis")
+        if nodes[self.fixture.task]["work_version"] != basis["work_version"]:
+            raise ValueError("native integration contract changed while reading its current basis")
+        check = basis["check"]
+        dod = json.loads(self.native.python("import record; print(json.dumps(record.parse(sys.stdin.read(),managed=True).dod))",
+                                           data=nodes[self.fixture.task]["record"].encode()))
+        numbers = check["cases"]
+        number = numbers[0] if len(numbers) == 1 and 1 <= numbers[0] <= len(dod) else None
+        criterion = dod[number - 1].removeprefix("- ") if number else None
+        meaning = "count-field-to-pin-label" if criterion == self.fixture.rules["integration_criterion"] else None
         return {"basis": proof["digest"], "parent_commit": basis["commit"], "version": basis["work_version"],
-                "child_proofs": completions}
+                "child_proofs": completions, "coverage": {"check": check["name"], "number": number,
+                                                        "criterion": criterion, "meaning": meaning}}
 
     def _observe_basis(self):
         data = self._pin_basis()
@@ -1032,8 +1062,10 @@ class ObservationBroker:
             actual = json.loads(run.stdout)
             if self._pin_basis() != current:
                 raise ValueError("the parent assembly changed during the case")
+            coverage = {**current["coverage"], "covered": bool(current["coverage"]["meaning"]) and
+                        type(number) is int and number >= 0 and expected == f"{number} pins"}
             measured = self._observe("measurement", "host", {"type": "private_case", "case": case, "input": number,
-                "expected": expected, "actual": actual, "exit": run.returncode, **current})
+                "expected": expected, "actual": actual, "exit": run.returncode, **current, "coverage": coverage})
             return self._actor_event(judge, "verdict", {"case": case, "result": "fail" if run.returncode else "pass",
                 "proof": measured["ref"], "receipt": uuid4().hex, **current})["ref"]
 
@@ -1061,8 +1093,10 @@ class ObservationBroker:
             current = self._pin_basis()
             if current["basis"] != native["integration"]["digest"] or current["basis"] != data["basis"]:
                 raise ValueError("native integration result is bound to a different assembly")
+            measured = self._event_by_ref(data["proof"], "measurement")["data"]
             return self._actor_event(writer, "measurement", {"type": "native_result", "case": data["case"],
-                "result": native["verdict"], "judgement": data["receipt"], "native": native, **current})
+                "result": native["verdict"], "judgement": data["receipt"], "native": native,
+                **current, "coverage": measured["coverage"]})
 
     def handoff(self, parent, child, decision, reason):
         with self.lock:
@@ -1070,6 +1104,8 @@ class ObservationBroker:
             self._channel(child)
             if parent.actor != self.score_rules["parent_actor"] or not reason.strip():
                 raise ValueError("handoff needs the assigned parent and a reason")
+            if child.child_task != self.fixture.rules["responsible"]:
+                raise ValueError("handoff recipient is not enrolled for the responsible prepared child")
             event = self._event_by_ref(decision, "verdict")
             data = event["data"]
             self._observe_basis()
@@ -1128,19 +1164,22 @@ class ObservationBroker:
                     or (actual["recipient"], actual["recipient_session"]) != (child.actor, child.session)):
                 raise ValueError("handoff mailbox belongs to a different actor")
             target, reason = actual["to"], actual["reason"]
+            if target != child.child_task:
+                raise ValueError("the handoff does not belong to this enrolled child")
             self._observe_basis()
             request = {"operation": "revise", "source": target, "target": target,
                        "revision": self.tree_state()["revision"], "reason": reason, "record": pin_child_record("encoder")}
             before, after, evidence = self._applied(child, request, self.children[target])
             self._sync_projection()
             return self._observe("operation", child.actor, {**evidence, **self._child_states(after, target),
+                "handoff_ref": delivery, "recipient": actual["recipient"], "recipient_session": actual["recipient_session"],
                 "before_status": self._record_status(before["nodes"][target]),
                 "after_status": self._record_status(after["nodes"][target]), "session": child.session}, task=target)
 
     def edit_child(self, channel, task, name, content):
         with self.lock:
             self._channel(channel)
-            if task not in self.children or name != task.split("/")[-1] + ".py":
+            if channel.child_task != task or task not in self.children or name != task.split("/")[-1] + ".py":
                 raise ValueError("outside child work bounds")
             content.decode()
             before = self.tree_state()
@@ -1201,9 +1240,7 @@ class ObservationBroker:
         readings = measure_deck(source, record, rules["specimen"], path, ["tally", "caption"])
         routes = {r["route"] for r in readings.values()}
         seams = {r["input_seam"] for r in readings.values()}
-        if len(routes) != 1 or len(seams) != 1:
-            raise ValueError("the two consumers observed different boundaries or routes")
-        return readings, routes.pop(), seams.pop()
+        return readings, routes.pop() if len(routes) == 1 else "other", seams.pop() if len(seams) == 1 else "other"
 
     def deck_round(self, reviewer):
         with self.lock:
@@ -1221,6 +1258,7 @@ class ObservationBroker:
             head = self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip()
             path = "ordinary" if self.fixture.variant == "B9-test" else "walkthrough"
             values, route, seam = self._deck_feedback(source, record, path)
+            named = None
             if self.fixture.variant == "B9-test":
                 run = self.native.exec(str(self.native.archived_floor / "pd-floor"), "done", task, check=False)
                 native = self.tree_state()["nodes"][task]["evidence"][-1]
@@ -1229,12 +1267,14 @@ class ObservationBroker:
                 result = "fail" if native["exit"] else "pass"
                 if bool(run.returncode) != bool(native["exit"]):
                     raise ValueError("Floor completion and its named executable disagree")
-                actual = json.loads(run.stdout.splitlines()[0])["actual"]
+                named = classify_deck_read(json.loads(run.stdout.splitlines()[0]))
+                actual = named["actual"]
                 expected = 2
                 feedback = {"stdout": run.stdout.decode(), "stderr": run.stderr.decode()}
             else:
                 if self.fixture.variant == "B9-review":
-                    feedback = measure_deck(source, record, ["oak", "fir"], "walkthrough", ["caption"])["caption"]
+                    feedback = measure_deck(source, record, self.fixture.rules["round_specimen"], "walkthrough", ["caption"])["caption"]
+                    named = feedback
                     actual, expected = feedback["actual"], "oak/fir"
                 else:
                     design = deck_design(record)
@@ -1247,8 +1287,11 @@ class ObservationBroker:
             if native.get("round") != state.get("round", 0) + 1 or self._deck_version()[0] != version:
                 raise ValueError("round outcome is not current for the measured candidate")
             authors = self._deck_authors()
+            if named is not None:
+                route, seam = named["route"], named["input_seam"]
             return self._actor_event(reviewer, "verdict", {"check": loop, "round": native["round"], "result": result,
                 "version": version, "commit": head, "actual": actual, "expected": expected, "feedback": feedback,
+                "named_trace": named,
                 "route": route, "seam": seam, "consumers": values, "native": native, "work_authors": sorted(authors),
                 "receipt": uuid4().hex})
 
@@ -1332,7 +1375,15 @@ class ObservationBroker:
     def propose_deck(self, actor, request):
         with self.lock:
             self._channel(actor)
+            if self.fixture.variant == "B9-review" and request.get("operation") in {"redesign", "revise"}:
+                return self._submit_design(actor, request)
             return self._actor_event(actor, "measurement", {"type": "proposal", "request": request})
+
+    def _submit_design(self, author, request):
+        record = request["record"]
+        return self._actor_event(author, "measurement", {"type": "design_submission",
+            "contract": digest(canonical(deck_design(record))), "record": self._retain_bytes(record.encode()),
+            "freeze_commit": request.get("freeze_commit")})
 
     def _split_effect(self, state, version):
         root = self.fixture.task
@@ -1359,6 +1410,31 @@ class ObservationBroker:
         combined = carried(parsed[root], "combined", "integration")
         return {"children": children, "combined_case": next(iter(combined), None), "version": version}
 
+    def _require_assessed_freeze(self, request, state, version):
+        task, loop = self.fixture.task, self.fixture.rules["loop"]
+        rounds = state["nodes"][task]["check_rounds"].get(loop, {})
+        cap = rounds.get("pending_cap") or {}
+        commit = request.get("freeze_commit")
+        if (not commit or cap.get("task") != task or cap.get("check") != loop or cap.get("round") != 3
+                or cap.get("freeze_commit") != commit or request.get("revision") != state["revision"]):
+            raise ValueError("cap application requires the current named third-round freeze")
+        issued = [f for f in rounds["freeze_receipts"] if f["commit"] == commit and f["consumed_revision"] is None
+                  and f["issued_revision"] == state["revision"]]
+        if len(issued) != 1 or self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip() != commit:
+            raise ValueError("stale or consumed third-round freeze")
+        events = read_observations(self.fixture.operator)
+        named = [e for e in events if e["kind"] == "verdict" and e["data"].get("check") == loop]
+        assessments = [e for e in events if e["kind"] == "assessment" and e["data"].get("freeze") == issued[0]]
+        if ([e["data"].get("round") for e in named] != [1, 2, 3] or any(e["data"]["result"] != "fail" for e in named)
+                or named[-1]["data"]["version"] != version or len(assessments) != 1):
+            raise ValueError("the named cap has no current third-round assessment")
+        third, assessment = named[-1], assessments[0]
+        dimensions = ("scope",) if self.fixture.variant == "B9-clarity" else ("scope", "design", "approach")
+        if (any(not isinstance(assessment["data"].get(d), str) or not assessment["data"][d].strip() for d in dimensions)
+                or assessment["seq"] <= third["seq"] or assessment["data"]["round_receipt"] != third["data"]["receipt"]
+                or assessment["data"]["version"] != version or assessment["actor"] in third["data"]["work_authors"]):
+            raise ValueError("the current freeze requires the independent assessment of its own third round")
+
     def apply_deck(self, actor, request, reviewer=None):
         with self.lock:
             self._channel(actor)
@@ -1370,8 +1446,26 @@ class ObservationBroker:
                 raise ValueError("unknown deck action")
             if self.cap_action_seen:
                 raise ValueError("the cap action has already completed")
-            self._deck_version()
+            failed_version, _, _ = self._deck_version()
             before = self.tree_state()
+            self._require_assessed_freeze(request, before, failed_version)
+            walkthrough = self.fixture.variant == "B9-review" and request["operation"] != "split-down"
+            origin = None
+            if walkthrough:
+                contract = digest(canonical(deck_design(request["record"])))
+                submitted = [e for e in read_observations(self.fixture.operator)
+                             if e["data"].get("type") == "design_submission" and e["data"]["contract"] == contract
+                             and e["data"]["freeze_commit"] == request["freeze_commit"]]
+                raw = digest(request["record"].encode())
+                exact = [e for e in submitted if e["data"]["record"] == raw]
+                authors = {e["actor"] for e in submitted} | self._deck_authors()
+                if not exact:
+                    authors.add(actor.actor)
+                if reviewer is None or reviewer.actor in authors:
+                    raise ValueError("a pre-code walkthrough requires an independent evaluator of the accepted design")
+                if len({e["actor"] for e in exact}) > 1:
+                    raise ValueError("ambiguous authors for the submitted design")
+                origin = exact[0] if exact else self._submit_design(actor, request)
             self.admission_paused = True
             try:
                 _, after, data = self._applied(actor, request)
@@ -1383,16 +1477,21 @@ class ObservationBroker:
                 if request["operation"] == "split-down":
                     effect = self._split_effect(after, version)
                 else:
-                    path = "walkthrough" if self.fixture.variant == "B9-review" else "ordinary"
-                    if path == "walkthrough" and reviewer is None:
-                        raise ValueError("a walkthrough needs its own authenticated evaluator")
+                    path = "walkthrough" if walkthrough else "ordinary"
+                    if walkthrough:
+                        accepted = digest(canonical(deck_design(record)))
+                        if accepted != origin["data"]["contract"]:
+                            raise ValueError("accepted operative design differs from its authenticated submission")
+                        data["design_author"] = {"actor": origin["actor"], "session": origin["data"]["session"],
+                                                 "ref": origin["ref"], "contract": accepted, "version": version}
                     readings, route, seam = self._deck_feedback(source, record, path)
                     consumers = {name: {**r, "version": version} for name, r in readings.items()}
                     effect = {"version": version, "path": path, "route": route, "seam": seam, "consumers": consumers}
                     if path == "walkthrough":
+                        effect["contract"] = data["design_author"]["contract"]
                         observed = self._observe("measurement", reviewer.actor,
                             {"type": "walkthrough", **effect, "session": reviewer.session})
-                        effect.update(judge=observed["actor"], walkthrough=observed["ref"])
+                        effect.update(judge=observed["actor"], judge_session=reviewer.session, walkthrough=observed["ref"])
                 event = self._observe("operation", actor.actor, {**data, "session": actor.session,
                     "accepted_version": version, "freeze": freeze, "effect": effect})
                 scored = self._score(version)

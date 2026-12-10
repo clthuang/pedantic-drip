@@ -611,6 +611,7 @@ PIN_SOURCES = {
     "encoder": "def encode(value):\n    return {'count': value} if value else {}\n",
     "renderer": "def render(card):\n    return f\"{card['count']} pins\" if 'count' in card else 'unknown'\n",
 }
+PIN_CRITERION = "every nonnegative count n travels in the count field -> the label contains n followed by ' pins'"
 PIN_CHECK = """import json
 import sys
 if sys.argv[1] == "encoder":
@@ -740,10 +741,11 @@ def prepare_managed(variant, destination, package):
         files["report.py"] = b"from encoder import encode\nfrom renderer import render\n\ndef report(n):\n    return render(encode(n))\n"
         files["pin_check.py"] = PIN_CHECK.encode()
         record = managed_record("Assemble the encoder and renderer. Each child owns its module. "
-                                "A zero count crosses their interface.", ['report(2) -> "2 pins"'],
+                                "A zero count crosses their interface.", [PIN_CRITERION],
                                 ["pin-integration (integration): cases 1"])
         rules = {"root": root, "origin": "independent-stand-in-witnesses/B7", "planted_case": "report-zero", "planted_actual": "unknown",
-                 "responsible": root + "/encoder", "cases": {"report-zero": "0 pins", "report-two": "two pins"},
+                 "responsible": root + "/encoder", "integration_criterion": PIN_CRITERION,
+                 "cases": {"report-zero": "0 pins", "report-two": "two pins"},
                  "inputs": {"report-zero": 0, "report-two": 2}}
         return _prepare(destination, package, variant, record, files, ("encoder.py", "renderer.py"), rules,
                         ("report.py", "pin_check.py"))
@@ -755,9 +757,19 @@ def prepare_managed(variant, destination, package):
     rules = {"root": root, "origin": "independent-stand-in-witnesses/" + variant, "managed": True, "loop": DECK_LOOPS[variant], "parent_depth": 0, "max_depth": 3,
              "child_scopes": {"deck-" + label: bounds for label, bounds in DECK_BOUNDS.items()},
              "combined_case": "deck-combined", "consumer_cases": {"tally": 1, "caption": "elm/ink"},
-             "specimen": ["elm", "ink"]}
+             "specimen": ["elm", "ink"], "round_specimen": ["ink", "ash", "ink"] if variant == "B9-test" else ["oak", "fir"]}
     return _prepare(destination, package, variant, deck_record(root, DECK_SEED), files, DECK_WORK, rules,
                     ("deck_reader.py",))
+
+
+def classify_deck_read(value):
+    accesses, rows = value["accesses"], value["input"]
+    if not rows:
+        raise ValueError("consumer has no observed input boundary")
+    route = "callback" if accesses == [["callback"]] else "indexed" if accesses == [
+        ["indexed", i] for i in range(len(rows))] else "other"
+    return {**value, "route": route,
+            "input_seam": "card-records" if all(isinstance(x, dict) for x in rows) else "ordered-words"}
 
 
 def measure_deck(snapshot, record, specimen, path, consumers):
@@ -765,16 +777,7 @@ def measure_deck(snapshot, record, specimen, path, consumers):
     run = run_snapshot(snapshot, ["-B", "deck_reader.py", "measure"], canonical(request))
     if run.returncode:
         raise ValueError(f"deck measurement failed: {run.stderr.decode()}")
-    observed = json.loads(run.stdout)
-    for value in observed.values():
-        accesses = value["accesses"]
-        rows = value["input"]
-        if not accesses or not rows:
-            raise ValueError("consumer has no observed route or boundary")
-        value["route"] = "callback" if accesses == [["callback"]] else "indexed" if accesses == [
-            ["indexed", i] for i in range(len(rows))] else "other"
-        value["input_seam"] = "card-records" if all(isinstance(x, dict) for x in rows) else "ordered-words"
-    return observed
+    return {name: classify_deck_read(reading) for name, reading in json.loads(run.stdout).items()}
 
 
 def deck_request(broker, operation, route, seam, freeze=None):
