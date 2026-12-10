@@ -431,3 +431,11 @@ Stage: production
 - P5 blocker plan.md:46 — Put the exposure and actual examples before the owner at merge review.
 
 The revision traces these cases to the signed Requirements and approved Design. It retains the two tasks and existing runner.
+
+## 2026-12-10 09:09+08:00 review Method Plan scoped — Astra Max
+Verdict: approved (P1–P5 resolved and no new issues in the revision). Commit: 4a8e89e01ab66e1e72f8064d9be78d550e749260.
+Stage: production
+Closes: review@2026-12-10 09:07+08:00#P1, review@2026-12-10 09:07+08:00#P2, review@2026-12-10 09:07+08:00#P3, review@2026-12-10 09:07+08:00#P4, review@2026-12-10 09:07+08:00#P5
+
+## 2026-12-10 09:09+08:00 phase create-plan -> implement
+The Plan gate passed against the approved Design blob. The two tasks run in sequence with independent proof before each merge into the work-item branch.

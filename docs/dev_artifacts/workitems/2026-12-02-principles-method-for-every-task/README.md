@@ -3,7 +3,7 @@ id: 2026-12-02-principles-method-for-every-task
 type: workitem
 title: One principle-based method every task follows, at any size
 status: active
-phase: create-plan
+phase: implement
 mode: standard
 stage: production
 branch: workitem/2026-12-02-principles-method-for-every-task
@@ -14,7 +14,9 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-The Method design passed review at `980110ac`. Plan the packaged prose, file and reference checks, and rehearsal of the B4 reopening procedure. Verify will record the independent evidence at one exact candidate.
+run in flight: implement-tasks session codex-2026-12-10-method
+
+Land the portable Method pair and package checks first, then rehearse the B4 reopening procedure and evidence comparison. The Codex implementer and independent merger share this checkout in sequence.
 
 ## Links
 
