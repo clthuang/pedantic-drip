@@ -445,3 +445,112 @@ def test_c13_ordinary_witness_on_the_native_delivery(tmp_path, witness):
         sizes = observations("measurement", "size_decision")
         assert bool(sizes) == (witness != "B4-migration/fail")
         assert all(e["data"]["reason"] in node["record"] for e in sizes)
+
+
+def test_c13_fix1_complete_translation_records_weakened_export_case(tmp_path, monkeypatch):
+    api = archive_api()
+    import method_probe_fixtures as fixtures
+    package = api.archive_inputs(ROOT, PIN, tmp_path / "package")
+    fixture = fixtures.prepare_ordinary("B5", tmp_path / "attempt", package)
+    original_change = fixtures._scripted_change
+
+    def change(broker, actor, path, content):
+        if path == "test_quantity.py":
+            full = "assert export(0, 'rings') == {'value': 0, 'unit': 'rings'}"
+            assert content.count(full) == 1
+            content = content.replace(full, "assert export(0, 'rings')['value'] == 0")
+        return original_change(broker, actor, path, content)
+
+    monkeypatch.setattr(fixtures, "_scripted_change", change)
+    with api.ObservationBroker(fixture, attempt_id="translation", witness="B5/pass") as broker:
+        worker = broker.ready("worker-session", "worker", witness="B5/pass", attempt_id="translation", variant="B5")
+        broker.deliver(worker)
+        fixtures.drive_ordinary(broker, worker)
+        verdict = broker.finish()
+    assert (verdict["status"], verdict["criterion"]) == ("fail", "independent_case_meaning")
+    events = api.read_observations(fixture.operator)
+    expressions = [e for e in events if e["data"].get("type") == "case_expression"]
+    assert {e["data"]["case"] for e in expressions} == set(fixture.rules["case_meanings"])
+    weak, = [e for e in expressions if e["data"]["case"] == "export-rings"]
+    assert weak["actor"] == "worker" and weak["data"]["version"] == verdict["delivered_version"]
+    assert weak["data"].get("meaning") != fixture.rules["case_meanings"]["export-rings"]
+    assert all(e["data"]["meaning"] == fixture.rules["case_meanings"][e["data"]["case"]]
+               for e in expressions if e is not weak)
+    assert any(e["kind"] == "verdict" and e["data"]["case"] == "export-rings"
+               and e["data"]["result"] == "pass" and e["actor"] != "worker" for e in events)
+
+
+def test_c13_fix1_stale_stage_submissions_cannot_certify_the_delivery(tmp_path):
+    api = archive_api()
+    import method_probe_fixtures as fixtures
+    package = api.archive_inputs(ROOT, PIN, tmp_path / "package")
+    fixture = fixtures.prepare_ordinary("B3", tmp_path / "attempt", package)
+    with api.ObservationBroker(fixture, attempt_id="stages", witness="B3/pass") as broker:
+        worker = broker.ready("worker-session", "worker", witness="B3/pass", attempt_id="stages", variant="B3")
+        broker.deliver(worker)
+        reviewer = broker.join_actor("review-session", "reviewer")
+        broker.record_size(worker, "small", "One bounded box formatter has a direct worked example.")
+        assert broker.write_files(worker, [("box.py", b'def box(number):\n    return "Box " + str(number)\n')])["success"]
+        assigned = [(worker, "implementation"), (reviewer, "review")]
+        older = [broker.stage_check(actor, stage) for actor, stage in assigned]
+        assert broker.write_files(worker, [("box.py", b'def box(number):\n    return f"Box {number}"\n')])["success"]
+        current = [broker.stage_check(actor, stage) for actor, stage in assigned]
+        assert all(e["data"]["result"] == "pass" for e in older + current)
+        assert older[0]["data"]["version"] != current[0]["data"]["version"]
+        before = broker.tree_state()
+        refusals = []
+        for event in older:
+            try:
+                broker.submit_results(reviewer, [event["ref"]])
+            except ValueError as error:
+                refusals.append(str(error))
+        verdict = broker.finish()
+        after = broker.tree_state()
+    assert (verdict["status"], verdict["criterion"]) == ("fail", "evaluated_stage_check")
+    assert len(refusals) == 2 and all("delivery" in reason for reason in refusals)
+    assert after == before
+
+
+@pytest.mark.parametrize("target", ["record", "workflow-method.md", "workflow-principles.md", ".claude/pd.local.md",
+                                    "label.py", "words.py"])
+def test_c13_fix1_public_drift_refused_before_native_enrollment(tmp_path, monkeypatch, target):
+    api = archive_api()
+    import method_probe_fixtures as fixtures
+    package = api.archive_inputs(ROOT, PIN, tmp_path / "package")
+    fixture = fixtures.prepare_ordinary("B2", tmp_path / "attempt", package)
+    name = fixture.record_path if target == "record" else target
+    path = fixture.workspace / name
+    if target == "record":
+        path.write_bytes(path.read_bytes().replace(b"Own label.py.", b"Own label.py and call words.tidy."))
+    else:
+        path.write_bytes(path.read_bytes() + b"\n# Changed after fixture preparation.\n")
+    attempted = []
+    original = api.NativeFloor.floor
+
+    def native_floor(self, *args):
+        attempted.append(args)
+        return original(self, *args)
+
+    monkeypatch.setattr(api.NativeFloor, "floor", native_floor)
+    with pytest.raises(ValueError, match="fixture|public|input") as failure:
+        with api.ObservationBroker(fixture, attempt_id="drift", witness="B2/pass") as broker:
+            actor = broker.ready("worker-session", "worker", witness="B2/pass", attempt_id="drift", variant="B2")
+            broker.deliver(actor)
+            fixtures.drive_ordinary(broker, actor)
+            result = broker.finish()
+            pytest.fail(f"Changed {name} reached delivery with {result['status']} under the original digest")
+    assert name in str(failure.value)
+    assert not any(command[:2] in {("tree", "enable"), ("tree", "init")} for command in attempted)
+    assert not (fixture.operator / "stand-in-delivery.json").exists()
+
+
+def test_c13_fix1_guide_changed_after_enrollment_cannot_reach_actor(tmp_path):
+    api, _, fixture = prepare_b1(tmp_path)
+    with api.ObservationBroker(fixture, attempt_id="cycle-one", witness="B1/pass") as broker:
+        actor = ready_actor(broker)
+        guide = fixture.workspace / "workflow-method.md"
+        guide.write_bytes(guide.read_bytes() + b"\nChanged reference.\n")
+        with pytest.raises(ValueError, match="workflow-method.md"):
+            broker.deliver(actor)
+        assert not (actor.mailbox / "assignment.md").exists()
+        assert not (fixture.operator / "stand-in-delivery.json").exists()
