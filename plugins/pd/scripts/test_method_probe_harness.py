@@ -1,4 +1,5 @@
 """Exercise the installed campaign CLI against an operator-owned test authority."""
+import base64
 import hashlib
 import inspect
 import json
@@ -7,6 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
@@ -267,6 +269,7 @@ class ToySupervisor:
 
     def __init__(self, state_dir, control):
         self.folder, self.control = Path(state_dir), control
+        self.execution_id = checksum(b"benign-test-python-case-executor")
         self.folder.mkdir(parents=True, exist_ok=True)
         self.state_file = self.folder / "state.json"
         self.state = json.loads(self.state_file.read_bytes()) if self.state_file.exists() else {}
@@ -275,6 +278,22 @@ class ToySupervisor:
         self.state_file.write_bytes(encoded(self.state))
 
     def call(self, verb, request):
+        if verb == "execute":
+            workload = request["workload"]
+            assert set(workload) == {"files", "argv", "stdin"}
+            assert checksum(encoded(workload)) == request["input_sha256"] and request["executor"] == self.execution_id
+            with tempfile.TemporaryDirectory(prefix="method-probe-test-case-") as name:
+                for relative, content in workload["files"].items():
+                    path = Path(name) / relative
+                    assert path.resolve().is_relative_to(Path(name).resolve())
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(base64.b64decode(content))
+                run = subprocess.run([sys.executable, *workload["argv"]], cwd=name, env={},
+                    input=base64.b64decode(workload["stdin"]), capture_output=True, timeout=30)
+            result = {"returncode": run.returncode, "stdout": base64.b64encode(run.stdout).decode(),
+                      "stderr": base64.b64encode(run.stderr).decode()}
+            return {**{k: request[k] for k in ("attempt", "invocation", "input_sha256", "executor")},
+                    "result": result, "result_sha256": checksum(encoded(result))}
         if verb == "start":
             assert "witness" not in request and "rules" not in request
             if not self.state:
@@ -737,7 +756,7 @@ class CampaignTestProvider(ToySupervisor):
                 "session": session if actor == "worker" else session + "-" + actor}
 
 
-TEST_PROVIDER_PROGRAM = ("#!/usr/bin/env -S python3 -IB\nimport hashlib,json,os,sys,time\nfrom pathlib import Path\n"
+TEST_PROVIDER_PROGRAM = ("#!/usr/bin/env -S python3 -IB\nimport base64,hashlib,json,os,subprocess,sys,tempfile,time\nfrom pathlib import Path\n"
             "from uuid import uuid4\n" + "\n".join(inspect.getsource(fn) for fn in
                 (encoded, checksum, b3_actions, ToySupervisor, public_actions, CampaignTestProvider)) +
             "\np = json.load(sys.stdin)\nprofile = p['profile']\n"
@@ -749,7 +768,10 @@ def qualified_provider(root, authority, controls, behavior="normal"):
     directory = root / ITEM
     authority["driver"] = retain(directory / "supervisor", TEST_PROVIDER_PROGRAM.encode())
     (directory / "supervisor").chmod(0o755)
-    authority["profile"] = retain(directory / "profile.json", encoded({"behavior": behavior, "controls": str(controls)}))
+    executor = checksum(b"benign-test-python-case-executor")
+    authority["test_only"] = True
+    authority["profile"] = retain(directory / "profile.json", encoded({"behavior": behavior, "controls": str(controls),
+                                                                      "readout_executor": executor}))
     session = uuid4().hex
     descriptors = {}
     for observation, facts in (("ready", {"provider": authority["provider"], "effective_model": authority["model"],
@@ -758,6 +780,10 @@ def qualified_provider(root, authority, controls, behavior="normal"):
                                        "prior_transcripts": "inaccessible"}),
                         ("hooks", {"registered": ["SessionStart", "PreToolUse", "PostToolUse", "PostToolUseFailure"],
                                    "admitted_write": "observed", "unmediated_write": "refused"}),
+                        ("readout", {"executor": executor, "purpose": "test-only", "protocol": "python-case-v1",
+                                     "work": "read-only", "scratch": "fresh", "network": "denied",
+                                     "operator_state": "inaccessible", "ambient_environment": "absent",
+                                     "observed": ["snapshot", "native-check"]}),
                         ("terminal", {"outcome": "ordinary"})):
         descriptors[observation] = retain(directory / (observation + ".json"),
             encoded({"session": session, "kind": observation, **facts}))
@@ -864,6 +890,55 @@ def test_c20_changed_driver_profile_and_stale_rehearsal_refuse_before_work(insta
     refused = cli(root, "run", campaign, spec)
     discrepancy(refused, "setup", "provider_qualification_mismatch")
     assert not refused["attempts"]
+
+
+@pytest.mark.parametrize("variant,native", [("B1", False), ("B7", True), ("B9-test", True), ("B5", True)])
+def test_c20_submitted_work_and_native_checks_use_the_rehearsed_case_executor(installation, tmp_path, variant, native):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "journal"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "observed-fault")
+    (tmp_path / "continue").touch()
+    spec = {"mode": "live", "source_commit": commit}
+    attempt = store / "attempts" / "execution-proof"
+    with api.open_campaign(store, authority):
+        basis = api._source_basis(root, store, spec, authority)
+        bundle = store / "sets" / checksum(encoded(basis))
+        result = api._archived_call(bundle, "supervised", {"slot": variant + "/1", "attempt_id": attempt.name,
+                                   "folder": str(attempt), "used_sessions": []})
+    assert result["outcome"] == "scored", result
+    traces = [json.loads(p.read_bytes()) for p in (attempt / "operator/host-receipts").glob("*.json")]
+    executions = [t for t in traces if t["verb"] == "execute"]
+    assert executions, "an actual readout must use the qualified case executor"
+    assert any(t["request"]["origin"] == "native-check" for t in executions) == native
+    for t in executions:
+        job, receipt = t["request"], t["response"]
+        assert job["executor"] == receipt["executor"] == checksum(b"benign-test-python-case-executor")
+        assert receipt["input_sha256"] == checksum(encoded(job["workload"]))
+        assert receipt["result_sha256"] == checksum(encoded(receipt["result"]))
+        assert all(not Path(p).is_absolute() and not set(Path(p).parts) & {"operator", ".git"}
+                   for p in job["workload"]["files"])
+        case_input = json.loads(base64.b64decode(job["workload"]["stdin"]) or b"{}")
+        if isinstance(case_input, dict):
+            assert "expected" not in case_input and "cases_to_score" not in case_input
+
+
+def test_c20_live_admission_requires_distinct_readout_rehearsal(installation, tmp_path):
+    root, commit = installation
+    store = tmp_path / "case-executor"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path)
+    spec = {"mode": "live", "source_commit": commit}
+    discrepancy(cli(root, "run", store, spec), "gate", "stand_in_qualification_missing")
+    folder = root / ITEM
+    rehearsal = referenced(folder, authority["rehearsal"])
+    rehearsal["observations"].pop("readout")
+    authority["rehearsal"] = retain(folder / "rehearsal.json", encoded(rehearsal))
+    pin_authority(root, authority)
+    rejected = cli(root, "run", store, spec)
+    discrepancy(rejected, "setup", "provider_qualification_mismatch")
+    assert not rejected["attempts"]
 
 
 @pytest.mark.parametrize("variant,damage", [("B1", "session"), ("B1", "delivery"),
