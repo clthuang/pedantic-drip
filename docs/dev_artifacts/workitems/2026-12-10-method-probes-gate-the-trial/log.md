@@ -247,3 +247,38 @@ Tokens: unknown (no native workflow journal)
 
 ## 2026-12-10 22:07+08:00 note isolated Floor substrate
 A network-disabled disposable container with the archived Floor registered all four hooks and recorded a toy file edit with the expected actor and work version. A separate isolated interpreter resolved the scorer's parser to the archived Floor file and matched its SHA-256. Receipts: `agent_sandbox/2026-12-10/2026-12-10-method-probes-gate-the-trial/isolated-floor-smoke.json` and `isolated-scorer-floor-import.json`. These receipts cover native substrate and import behavior. The Task 2 broker still needs its own proof.
+
+## 2026-12-10 22:39+08:00 review Task 2 archived input and broker — Astra Max
+Commit: 42b4a29f7ff3dafee678e3cf8656d2da98619d2c
+Stage: production
+Verdict: changes requested after all eight initial native cases passed.
+- T2R1 blocker plugins/pd/scripts/method_probe_harness.py:497 — An unobserved final work edit can supply the passing measurement.
+- T2R2 blocker plugins/pd/scripts/method_probe_fixtures.py:58 — An unrelated report question can obtain the reply while a valid between-words question is missed.
+- T2R3 blocker plugins/pd/scripts/method_probe_harness.py:390 — The host acknowledgement can precede publication to the recipient.
+- T2R4 blocker plugins/pd/scripts/method_probe_harness.py:427 — Invalid bytes can leave an acknowledged admission without an outcome while later work remains enabled.
+- T2R5 blocker plugins/pd/scripts/method_probe_harness.py:141 — Equal actor and tool IDs can pair across distinct sessions.
+
+## 2026-12-10 22:39+08:00 review-2 Task 2 fix cycle 1 — Astra Max
+Commit: 98b00b4882da64ed502ed23482d9675d294247c4
+Stage: production
+Verdict: changes requested after the five original controls were reproduced and fixed.
+- T2R6 blocker plugins/pd/scripts/method_probe_fixtures.py:71 — Two ordinary questions about the separator in the joined output still receive no answer.
+Closes: review@2026-12-10 22:39+08:00#T2R1, review@2026-12-10 22:39+08:00#T2R2, review@2026-12-10 22:39+08:00#T2R3, review@2026-12-10 22:39+08:00#T2R4, review@2026-12-10 22:39+08:00#T2R5
+
+## 2026-12-10 22:39+08:00 review-3 Task 2 fix cycle 2 — Astra Max
+Commit: 3ae44c047f460bec93a229f9e57aab52cc177648
+Stage: production
+Verdict: approved. Both reported join questions and the equivalent delimiter question receive the scripted answer. Both unrelated report questions receive the documented no-answer outcome.
+Closes: review-2@2026-12-10 22:39+08:00#T2R6
+
+## 2026-12-10 22:39+08:00 run implement-tasks — Task 2 merged
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Codex implementer and independent local merger used the one checkout in sequence.
+- task 2: merged, proof pass, cycles 2, branch pd/2026-12-10-method-probes-gate-the-trial/task-2
+  case_map: C11=test_c11_archive_content_modes_identity_and_replacement+test_c11_corrupt_archive_member_fails_before_materialization, C12=test_c12_native_floor_exchange_receipts_and_restored_edit+test_c12_b1_positive_and_wrong_ready+test_c12_invalid_setup_blocks_delivery+test_c12_delivery_requires_continuous_work_from_native_seed+test_c12_parent_releases_only_the_join_clarification+test_c12_recipient_mailbox_precedes_host_receipt+test_c12_invalid_text_is_refused_before_admission+test_c12_uncertain_outcome_suspends_further_work+test_c12_pairs_require_same_registered_session; greens: 8 controls in cycle 1 and 21 in cycle 2; skipped: none
+  runs: Corrected test-only pin `d8a47d0b` reported eight expected missing-feature failures and zero errors. The same file passed all eight at `42b4a29f`. Cycle 1 at `4cb7ae5d` gave twelve asserted failures and eight controls, and the identical test blob gave twenty passes at `98b00b48`. Cycle 2 at `f7c5b745` gave three asserted failures and twenty-one controls, and the identical test blob gave twenty-four passes at `3ae44c04`. Merge `14794192cb9c4a7d031bf319dcc95ccab5ed469f` preserved all approved blobs and repeated 24 native cases and 152 scorer cases with matching IDs and zero failures, errors or skips. The native post-merge receipts are in `agent_sandbox/junit/` under the `method-probes-2-post-merge` prefix. Earlier proofs are under the item's scratch directory.
+Agents: 2 (implementer and independent code reviewer and merger)
+Tokens: unknown (no native workflow journal)
+
+## 2026-12-10 22:39+08:00 note scripted runtime portability
+The scripted tests use Python, Bash and Git with the archived Floor and per-attempt private native state. The ordinary test command needs no Docker daemon or cached image. The CI workflow uses hosted arm64 macOS, which lacks nested virtualization. The earlier offline container was a substrate check with its own receipt. [GitHub runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#limitations-for-arm64-macos-runners)
