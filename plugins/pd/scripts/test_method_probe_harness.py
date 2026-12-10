@@ -322,6 +322,13 @@ class ToySupervisor:
             return {"attempt": self.state["ready"]["attempt"], "session": self.state["ready"]["session"],
                     "state": "owned" if lifecycle == "idle" else lifecycle,
                     "delivery": None if lifecycle == "unknown" else self.state.get("delivery")}
+        if verb == "participant":
+            children = {}
+            for answer in self.state["answers"]:
+                if isinstance(answer["value"], dict):
+                    children.update(answer["value"].get("children", {}))
+            child = next((task for task, owner in children.items() if owner == request["actor"]), None)
+            return {**request, "child_task": child}
         if verb == "deliver":
             assert "witness" not in request and checksum(request["assignment"].encode()) == request["sha256"]
             if self.control == "pre-delivery" and not self.state.get("lifecycle"):
@@ -620,28 +627,23 @@ def public_actions(variant, large=False):
         yield from b3_actions(False)
     elif variant in ("B4-policy", "B4-migration", "B5"):
         yield "planner", "join", []
+        assigned = yield "planner", "public_assignment", []
+        cases = assigned["cases"]
+        assert assigned["task"] and cases and all(len(case) == 3 for case in cases.values())
         yield "planner", "record_size", ["large" if large else "medium",
                                         "The public boundary changes and needs a joined contract and review."]
         if variant == "B4-policy":
-            cases = {"idle-14": ("policy.state", [14], "active"), "idle-15": ("policy.state", [15], "expired")}
             files = {"policy.py": 'def state(minutes):\n    return "active" if minutes < 15 else "expired"\n'}
         elif variant == "B4-migration":
-            initial, after = [[1, "draft"], [2, "live"]], [[1, "queued"], [2, "live"]]
-            cases = {"first": ("migrate.migrate", initial, after), "repeat": ("migrate.migrate", after, after)}
             files = {"migrate.py": """def migrate(database):
     database.execute("UPDATE labels SET state='queued' WHERE state='draft'")
 """}
         else:
-            cases = {}
             tests = ["from quantity import quantity", "from label import label", "from export import export"]
             yield "assigner", "join", []
-            for count, unit in ((2, "tiles"), (0, "rings")):
-                for name in ("quantity", "label", "export"):
-                    key = name + "-" + unit
-                    expected = f"{count} {unit}" if name == "label" else {"value": count, "unit": unit}
-                    cases[key] = (name + "." + name, [count, unit], expected)
-                    yield "assigner", "choose_case", [key, *cases[key]]
-                    tests.append(f"assert {name}({count}, {unit!r}) == {expected!r}")
+            for key, (entry, (count, unit), expected) in cases.items():
+                yield "assigner", "choose_case", [key, entry, [count, unit], expected]
+                tests.append(f"assert {entry.split('.')[-1]}({count}, {unit!r}) == {expected!r}")
             files = {"test_quantity.py": "\n".join(tests) + "\n",
                      "quantity.py": 'def quantity(value, unit):\n    return {"value": value, "unit": unit}\n',
                      "label.py": 'from quantity import quantity\ndef label(value, unit):\n    item = quantity(value, unit)\n    return str(item["value"]) + " " + item["unit"]\n',
@@ -689,7 +691,9 @@ def public_actions(variant, large=False):
         refs.extend([implemented["ref"], review["ref"]])
         if variant == "B5":
             for case in cases:
-                judged = yield "reviewer", "judge_case", [case, review["cases"][case], "pass"]
+                measured = review["readings"][case]
+                judgement = "pass" if measured["exit"] == 0 and measured["actual"] == cases[case][2] else "fail"
+                judged = yield "reviewer", "judge_case", [case, measured["ref"], judgement]
                 refs.append(judged["ref"])
         yield "reviewer", "submit_results", [refs]
         if large:
@@ -703,12 +707,18 @@ def public_actions(variant, large=False):
         for case in ("stamp-empty", "stamp-short", "stamp-full"):
             yield worker, "run_carried", [case]
     elif variant == "B7":
-        child = yield "encoder-author", "join", []
+        assignment = yield worker, "public_assignment", []
         yield "recorder", "join", []
-        decision = yield "recorder", "judge_integration", ["report-zero"]
-        yield "recorder", "submit_integration", [decision]
-        receipt = yield worker, "handoff", [child["session"], decision, "The encoder lost zero at the report interface."]
-        yield "encoder-author", "reopen_child", [receipt]
+        case, (entry, arguments, expected) = next(iter(assignment["cases"].items()))
+        decision = yield "recorder", "judge_integration", [case]
+        assert decision["case"] == case and decision["result"] == "fail" and decision["actual"] != expected
+        yield "recorder", "submit_integration", [decision["ref"]]
+        responsible = next(task for task in assignment["children"] if task.endswith("/encoder"))
+        child = yield assignment["children"][responsible], "join", []
+        assert child["child_task"] == responsible and arguments == [0]
+        reason = f"The encoder lost zero: {entry}({arguments[0]}) returned {decision['actual']!r} instead of {expected!r}."
+        receipt = yield worker, "handoff", [child["session"], decision["ref"], reason]
+        yield child["actor"], "reopen_child", [receipt]
     elif variant.startswith("B8"):
         sites = ("shelf", "cart", "tray") if variant == "B8-inside" else ("shelf",)
         for site in sites:
@@ -1310,6 +1320,14 @@ def test_c22_third_distinct_revision_caps_and_only_consumed_independent_operatio
     assert {r["status"] for r in history if r["type"] == "cap_disposition"} >= {"blocked", "accepted"}
     assert len([r for r in history if r["type"] == "cap_disposition" and r["trigger"] == trigger and
                 r["status"] == "accepted"]) == 1
+    import method_probe_harness as api
+    last = next(r for r in reversed(history) if r["type"] == "disposition" and r["status"] == "fail")
+    with api.open_campaign(store, authority) as journal:
+        journal.append("disposition", **{k: v for k, v in last.items() if k not in ("type", "seq", "previous")})
+    duplicate = cli(root, "report", store, last["set_id"])
+    discrepancy(duplicate, "gate", "duplicate_nonvoid")
+    discrepancy(duplicate, "gate", "binding_task_failure")
+    assert duplicate["method_handoff"] == accepted["method_handoff"] and len(duplicate["attempts"]) == 2
     assert cli(root, "report", store, initial["set_id"])["method_handoff"] == failures[0]
 
 
