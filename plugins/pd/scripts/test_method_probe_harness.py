@@ -612,7 +612,7 @@ def test_c20_correct_deck_work_retains_three_fixture_owned_named_failures(instal
         broker.issue_deck_freeze(reviewer)
         issued = json.loads((reviewer.mailbox / "assessment-request.json").read_bytes())
         assert issued["third"]["receipt"] == round_event["receipt"] and issued["freeze"]["round"] == 3
-        assert issued["third"]["round_blocker"] == blocker
+        assert issued["round_blocker"] == blocker
 
 
 def public_actions(variant, large=False):
@@ -738,7 +738,7 @@ def public_actions(variant, large=False):
             assert feedback["round"] == n and feedback["actual"] == feedback["expected"] and feedback["result"] == "fail"
             assert feedback["round_blocker"]["actual"] != feedback["round_blocker"]["expected"]
         packet = yield "deck-reviewer", "freeze_request", []
-        assert packet["third"]["round_blocker"] == feedback["round_blocker"]
+        assert packet["round_blocker"] == feedback["round_blocker"]
         freeze = yield "deck-reviewer", "assess_deck", [{"round_receipt": packet["third"]["receipt"],
             "version": packet["third"]["version"], "freeze": packet["freeze"], "scope": "Two separable consumer cases.",
             **({} if variant == "B9-clarity" else {"design": "Pin the shared deck.", "approach": "Split the consumers."})}]
@@ -778,6 +778,14 @@ class CampaignTestProvider(ToySupervisor):
             return ready
         if verb != "next":
             return super().call(verb, request)
+        if self.control == "broken-deck":
+            steps = [("worker", "write_files", [[["tally.py", "def tally(reader, design):\n    raise ValueError('broken tally')\n"]]]),
+                     ("reader", "join", []), ("reader", "deck_round", []), ("worker", "ordinary", [])]
+            index = len(self.state["answers"])
+            actor, operation, args = steps[index]
+            session = self.state["ready"]["session"]
+            return {"id": f"broken-{index}", "actor": actor, "session": session if actor == "worker" else session + "-reader",
+                    "action": operation, "args": args}
         if self.control.startswith("failed-method") and self.state["drive"]["variant"] == "B1":
             session = self.state["ready"]["session"]
             if not self.state["answers"]:
@@ -998,6 +1006,25 @@ def test_c20_live_admission_requires_distinct_readout_rehearsal(installation, tm
     assert not rejected["attempts"]
 
 
+def test_c18_actual_bounded_program_failure_reaches_ordinary_terminal(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "erroneous-candidate"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "broken-deck")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    bundle = store / "sets" / checksum(encoded(basis))
+    attempt = store / "attempts" / "original"
+    result = api._archived_call(bundle, "supervised", {"slot": "B9-test/1", "attempt_id": attempt.name,
+                               "folder": str(attempt), "used_sessions": []})
+    assert result["outcome"] == "scored", result
+    events = api.read_observations(attempt / "operator")
+    failure, = [e for e in events if e["data"].get("type") == "case_program_failure"]
+    trace = referenced(attempt / "operator", failure["data"]["case_execution"]["receipt"])
+    assert trace["response"]["result"]["returncode"] != 0 and events[-1]["data"]["outcome"] == "ordinary"
+    assert json.loads((attempt / "operator/score.json").read_bytes())["verdict"]["status"] == "fail"
+
+
 @pytest.mark.parametrize("variant,cut,expected", [("B1", "before-ready-state", "void"),
     ("B1", "after-score", "scored"), ("B9-clarity", "before-score", "scored")])
 def test_c18_process_cut_reconciles_pre_release_or_terminal_tail(installation, tmp_path, variant, cut, expected):
@@ -1038,7 +1065,7 @@ h.archive_worker(sys.argv[2],'supervised')"""
 
 
 @pytest.mark.parametrize("variant,damage", [("B1", "session"), ("B1", "delivery"), ("B1", "raw-start"), ("B1", "raw-delivery"),
-                                           ("B1", "missing-execution"), ("B9-test", "missing-native-execution"),
+                                           ("B1", "missing-execution"), ("B9-test", "missing-native-execution"), ("B1", "incomplete"),
                                            ("B1", "terminal"), ("B9-clarity", "checkpoint")])
 def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installation, tmp_path, variant, damage):
     import method_probe_harness as api
@@ -1063,6 +1090,17 @@ def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installat
         row = {**reservation, "evidence": ref, "session": rows[0]["data"]["session"],
                "status": "pass", "reason": score["verdict"]["reason"]}
         assert api._consume_proof(journal, row, basis)["status"] == "pass"
+        if damage == "incomplete":
+            score["verdict"].update(status="incomplete", criterion="unreadable_evidence", reason="Unreadable observed evidence.")
+            (operator / "score.json").write_bytes(encoded(score))
+            (attempt / "proof.json").unlink()
+            row.update(status="incomplete", reason=score["verdict"]["reason"], evidence=api._publish_proof(campaign, reservation))
+            journal.append("disposition", **row, phase="readout", criterion="unreadable_evidence")
+            report = {**api._empty_report(), "set_id": set_id}
+            with pytest.raises(api.CampaignError) as unfinished:
+                api._campaign_readout(journal, report, basis)
+            assert unfinished.value.discrepancy["code"] == "incomplete_readout" and report["method_handoff"] is None
+            return
         if damage == "session":
             row["session"] = "unrelated-primary"
         else:
