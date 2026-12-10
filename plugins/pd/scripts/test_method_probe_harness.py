@@ -180,6 +180,7 @@ def referenced(campaign, ref):
 
 
 def test_c17_full_catalog_report_links_exact_dispositions_and_b1_exchanges(installation, tmp_path):
+    import method_probe_harness as api
     root, commit = installation
     campaign = tmp_path / "full"
     report = cli(root, "run", campaign, {"source_commit": commit, "mode": "stand-in"})
@@ -197,6 +198,12 @@ def test_c17_full_catalog_report_links_exact_dispositions_and_b1_exchanges(insta
             assert not qualification_file.exists() and missing["qualification"] is None
     finally:
         qualification_file.write_bytes(published)
+    run_git(root, "-c", "user.name=Operator", "-c", "user.email=op@example.invalid", "commit", "--allow-empty", "-qm", "Later candidate")
+    with api.open_campaign(campaign, None) as journal:
+        later = api._source_basis(root, campaign, {"source_commit": run_git(root, "rev-parse", "HEAD").decode(),
+                                  "mode": "stand-in"}, None)
+        journal.append("set", set_id=checksum(encoded(later)), basis=later)
+        assert api._qualified_standins(journal, later) == report["qualification"]
     actual = {row["slot"]: row for row in report["attempts"]}
     expected = {variant + "/fail": ("fail", criterion, None) for variant, criterion in EXPECTED_FAILURES.items()}
     expected.update({variant + "/pass": ("pass", None, None) for variant in EXPECTED_FAILURES
@@ -308,7 +315,10 @@ class ToySupervisor:
         if verb == "status":
             if self.control == "offline-after-score":
                 raise OSError("the completed provider session is unavailable")
-            lifecycle = self.state.get("lifecycle", "owned")
+            lifecycle = self.state.get("lifecycle", "owned" if "delivery" in self.state else "unreleased")
+            if self.control == "conflicting-termination":
+                return {"attempt": self.state["ready"]["attempt"], "session": self.state["ready"]["session"],
+                        "state": "terminated", "delivery": {**self.state["delivery"], "recipient": "unrelated"}}
             return {"attempt": self.state["ready"]["attempt"], "session": self.state["ready"]["session"],
                     "state": "owned" if lifecycle == "idle" else lifecycle,
                     "delivery": None if lifecycle == "unknown" else self.state.get("delivery")}
@@ -327,6 +337,12 @@ class ToySupervisor:
                 os._exit(72)
             return self.state["delivery"]
         if verb == "next":
+            if self.control == "conflicting-termination" and not (self.folder / "cut").exists():
+                (self.folder / "cut").touch()
+                os._exit(78)
+            if self.control == "refusal-then-correct" and not self.state["answers"]:
+                return {"actor": "worker", "session": self.state["ready"]["session"], "id": "invalid-size",
+                        "action": "record_size", "args": ["invalid-size", "Unsupported native size."]}
             if self.state.get("lifecycle") == "idle":
                 return None
             if self.control in ("timeout", "refused"):
@@ -336,6 +352,8 @@ class ToySupervisor:
             try:
                 action = next(actions)
                 for answer in self.state["answers"]:
+                    if answer["id"] == "invalid-size":
+                        continue
                     action = actions.send(answer["value"])
             except StopIteration:
                 action = ("worker", "ordinary", [])
@@ -424,6 +442,24 @@ def test_c18_validly_started_host_timeout_or_refusal_is_a_binding_failure(instal
     assert (verdict["status"], verdict["criterion"]) == ("fail", "ordinary_completion")
     assert events[1]["kind"] == "delivered" and events[-1]["data"]["reason"] == outcome
     assert events[-1]["data"]["session"] == events[0]["data"]["session"]
+
+
+def test_c18_conflicting_terminated_delivery_is_not_a_method_failure(installation, tmp_path):
+    root, commit = installation
+    assert drive_child(tmp_path, root, commit, "conflicting-termination").returncode == 78
+    recovered = json.loads(drive_child(tmp_path, root, commit, "conflicting-termination").stdout)
+    assert (recovered["outcome"], recovered["criterion"]) == ("pending", "delivery_uncertain")
+    assert not (tmp_path / "attempt/operator/score.json").exists()
+
+
+def test_c18_native_refusal_is_acknowledged_and_actor_corrects_same_attempt(installation, tmp_path):
+    root, commit = installation
+    result = json.loads(drive_child(tmp_path, root, commit, "refusal-then-correct").stdout)
+    assert result["outcome"] == "scored", result
+    host = json.loads((tmp_path / "host/state.json").read_bytes())
+    first = host["answers"][0]
+    assert first["id"] == "invalid-size" and first["value"]["accepted"] is False and first["value"]["reason"]
+    assert json.loads((tmp_path / "attempt/operator/score.json").read_bytes())["verdict"]["status"] == "pass"
 
 
 @pytest.mark.parametrize("control", ["question", "uncertain", "uninterrupted"])
@@ -819,6 +855,9 @@ def test_c20_normal_cli_external_provider_observes_39_distinct_slots_and_a_void_
         (tmp_path / "continue").touch()
         completed = running.result()
     assert completed["live_gate"] == "open" and completed["status"] == "pass", completed["discrepancies"]
+    qualification = referenced(campaign, completed["qualification"])
+    admission = referenced(campaign, qualification["admission"])
+    assert qualification["purpose"] == "test-only" and admission["stand_in"] == catalog["qualification"]
     assert cli(root, "report", campaign, completed["set_id"]) == completed
     attempts = completed["attempts"]
     assert len(attempts) == 40 and len({r["attempt_id"] for r in attempts}) == 40
@@ -941,7 +980,46 @@ def test_c20_live_admission_requires_distinct_readout_rehearsal(installation, tm
     assert not rejected["attempts"]
 
 
-@pytest.mark.parametrize("variant,damage", [("B1", "session"), ("B1", "delivery"),
+@pytest.mark.parametrize("variant,cut,expected", [("B1", "before-ready-state", "void"),
+    ("B1", "after-score", "scored"), ("B9-clarity", "before-score", "scored")])
+def test_c18_process_cut_reconciles_pre_release_or_terminal_tail(installation, tmp_path, variant, cut, expected):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "campaign"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path)
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    bundle = store / "sets" / checksum(encoded(basis))
+    attempt = store / "attempts" / "original"
+    args = {"attempt_id": attempt.name, "slot": variant + "/1", "folder": str(attempt), "used_sessions": []}
+    setup = """import os,sys
+sys.path.insert(0,sys.argv[1]); import method_probe_harness as h
+save = h.ObservationBroker._store_score
+def at_score(self, *args):
+    if sys.argv[3] == 'before-score': os._exit(77)
+    save(self,*args)
+    os._exit(77)
+if sys.argv[3] == 'before-ready-state': h._save_broker=lambda broker: os._exit(77)
+else: h.ObservationBroker._store_score=at_score
+h.archive_worker(sys.argv[2],'supervised')"""
+    first = subprocess.run([sys.executable, "-IB", "-c", setup, str(bundle / "runtime" / SCRIPTS), str(bundle), cut],
+                           input=encoded(args), capture_output=True, timeout=90)
+    assert first.returncode == 77, first.stderr
+    original = json.loads((attempt / "supervisor/state.json").read_bytes())
+    result = api._archived_call(bundle, "supervised", args)
+    assert result["outcome"] == expected, result
+    restored = json.loads((attempt / "supervisor/state.json").read_bytes())
+    assert original["ready"] == restored["ready"] and original.get("delivery") == restored.get("delivery")
+    if expected == "scored":
+        events = api.read_observations(attempt / "operator")
+        assert sum(e["kind"] == "delivered" for e in events) == sum(e["kind"] == "terminal" for e in events) == 1
+        assert json.loads((attempt / "operator/score.json").read_bytes())["verdict"]["status"] == "pass"
+        assert sum(e["kind"] == "operation" for e in events) == int(variant.startswith("B9"))
+    else:
+        assert (result["phase"], result["criterion"]) == ("setup", "proven_no_delivery")
+
+
+@pytest.mark.parametrize("variant,damage", [("B1", "session"), ("B1", "delivery"), ("B1", "raw-start"), ("B1", "raw-delivery"),
                                            ("B1", "terminal"), ("B9-clarity", "checkpoint")])
 def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installation, tmp_path, variant, damage):
     import method_probe_harness as api
@@ -983,6 +1061,11 @@ def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installat
                 host_receipt = operator / "host-delivery.json"
                 value = json.loads(host_receipt.read_bytes())
                 host_receipt.write_bytes(encoded({**value, "session": "another-host"}))
+            elif damage.startswith("raw-"):
+                verb = "start" if damage == "raw-start" else "deliver"
+                matching = [p for p in (operator / "host-receipts").glob("*.json") if json.loads(p.read_bytes())["verb"] == verb]
+                assert len(matching) == 1
+                matching[0].unlink()
             else:
                 checkpoint = operator / "checkpoint.json"
                 value = json.loads(checkpoint.read_bytes())
