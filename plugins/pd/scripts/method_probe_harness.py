@@ -2237,6 +2237,8 @@ def _public_action(broker, packet):
     if name == "join":
         binding = None if broker.host is None else broker.host.call("participant",
             {"attempt": broker.attempt_id, "session": session, "actor": actor})
+        if broker.host is not None and not isinstance(binding, dict):
+            raise PublicRefusal("host has not authenticated this participant session")
         joined = broker.join_actor(session, actor, host_binding=binding)
         return {"actor": actor, "session": session, "child_task": joined.child_task}
     channel = next((c for c in broker.channels if (c.session, c.actor) == (session, actor)), None)
@@ -2644,6 +2646,24 @@ def _verify_case_executions(events, traces, basis, operator, attempt_id):
             if (data["case_execution"]["origin"] != "snapshot" or
                     (variant != "B7" and digest(canonical(files)) != data["version"])):
                 raise ValueError("case execution differs from the measured version")
+            supplied = base64.b64decode(workload["stdin"], validate=True)
+            if data["type"] == "private_case":
+                case_input = json.loads(supplied)
+                rules = json.loads((operator / "fixture.json").read_bytes())["rules"]
+                if variant == "B1":
+                    matches = case_input == rules["input"]
+                elif variant == "B7":
+                    matches = case_input == data["input"] == rules["inputs"][data["case"]]
+                elif variant == "B4-migration":
+                    matches = case_input.get("series") == rules["series"] and data["case"] in rules["series"]["cases"]
+                else:
+                    matches = (case_input.get("entry"), case_input.get("arguments")) == (data["entry"], data["arguments"])
+                if not matches or ("returncode" in data and data["returncode"] != response["returncode"]):
+                    raise ValueError("case entry, arguments or exit differ from the actual execution")
+            elif (data["exit"] != response["returncode"] or (data["type"] == "case_expression" and
+                  workload["argv"] != ["-B", data["path"]]) or (data["type"] == "execution" and
+                  workload["argv"] != shlex.split(data["command"])[1:])):
+                raise ValueError("submitted check or exit differs from the actual execution")
             if "actual" in data:
                 raw = base64.b64decode(response["stdout"], validate=True)
                 try:
@@ -2715,6 +2735,13 @@ def _consume_proof(journal, row, basis):
         drive = json.loads((operator / "drive.json").read_bytes())
         if {"verb": "start", "request": drive, "response": start["supervisor"]} not in traces:
             raise ValueError("missing the original host start exchange for this session")
+        for event in events[1:]:
+            if event["kind"] == "ready":
+                actor = event["data"]
+                joined = {"attempt": row["attempt_id"], "actor": actor["actor"], "session": actor["session"]}
+                binding = {**joined, "child_task": actor.get("child_binding", {}).get("task")}
+                if actor.get("participant") != binding or {"verb": "participant", "request": joined, "response": binding} not in traces:
+                    raise ValueError("missing the authenticated participant session and child ownership exchange")
         delivered = {k: v for k, v in receipt.items() if k != "mailbox"}
         direct = {"verb": "deliver", "request": {**delivered, "assignment": assignment.decode()}, "response": delivered}
         identity = {"attempt": row["attempt_id"], "session": start["session"]}
