@@ -710,15 +710,17 @@ class CampaignTestProvider(ToySupervisor):
                 "session": session if actor == "worker" else session + "-" + actor}
 
 
-def qualified_provider(root, authority, controls, behavior="normal"):
-    directory = root / ITEM
-    body = ("#!/usr/bin/env -S python3 -IB\nimport hashlib,json,os,sys,time\nfrom pathlib import Path\n"
+TEST_PROVIDER_PROGRAM = ("#!/usr/bin/env -S python3 -IB\nimport hashlib,json,os,sys,time\nfrom pathlib import Path\n"
             "from uuid import uuid4\n" + "\n".join(inspect.getsource(fn) for fn in
                 (encoded, checksum, b3_actions, ToySupervisor, public_actions, CampaignTestProvider)) +
             "\np = json.load(sys.stdin)\nprofile = p['profile']\n"
             "host = CampaignTestProvider(p['endpoint'], profile['behavior'])\nhost.controls = Path(profile['controls'])\n"
             "host.profile_sha = checksum(encoded(profile))\nprint(json.dumps(host.call(p['verb'], p['payload'])))\n")
-    authority["driver"] = retain(directory / "supervisor", body.encode())
+
+
+def qualified_provider(root, authority, controls, behavior="normal"):
+    directory = root / ITEM
+    authority["driver"] = retain(directory / "supervisor", TEST_PROVIDER_PROGRAM.encode())
     (directory / "supervisor").chmod(0o755)
     authority["profile"] = retain(directory / "profile.json", encoded({"behavior": behavior, "controls": str(controls)}))
     session = uuid4().hex
