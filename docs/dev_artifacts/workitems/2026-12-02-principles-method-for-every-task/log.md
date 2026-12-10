@@ -410,3 +410,13 @@ Stage: production
 - N1 note shape.md:167 — Attribute implicit dependency and example provenance checks to B1. B2 scans the named patterns.
 
 The revision uses the earlier section-by-section decision in this log, principle 11's call to principle 13 in the essay and the artifact filtering in the Phase Verify gate. It adds an artifact-only rehearsal and retains the current generic gate.
+
+## 2026-12-10 09:02+08:00 review Method Contracts scoped — Astra Max
+Verdict: approved (R1–R3 and N1 resolved). Commit: 980110ac7c42b8f1ef44df0b89fa8c23f96ae702.
+Stage: production
+Closes: review@2026-12-10 08:59+08:00#R1, review@2026-12-10 08:59+08:00#R2, review@2026-12-10 08:59+08:00#R3
+
+The scoped review confirmed section and clause coverage, indirect essay reliance, and freshness of all three evidence entries. The generic Verify gate accepted the artifact-only edit with old QA and refused a watched file edit in the disposable rehearsal. Receipt: `agent_sandbox/2026-12-10/2026-12-02-principles-method-for-every-task/design-gate-rehearsal.log`.
+
+## 2026-12-10 09:02+08:00 phase design -> create-plan
+The Design gate passed. The reviewed Requirements prefix matches `1110dfc6`.
