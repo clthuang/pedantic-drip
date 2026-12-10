@@ -1996,6 +1996,15 @@ def run_supervised_attempt(package, folder, variant, attempt_id, host, designati
         if (operator / "broker-state.json").is_file():
             broker = _resume_broker(package, folder, variant, attempt_id, host)
             actor = next(c for c in broker.channels if c.session == broker.host_ready["session"])
+            if (operator / "score.json").is_file():
+                observed = read_observations(operator)
+                score = json.loads((operator / "score.json").read_bytes())
+                delivery = json.loads((operator / "delivery.json").read_bytes())
+                rescored, records = broker._score(delivery["version"])
+                if (not observed or observed[-1]["kind"] != "terminal" or not broker.delivered
+                        or delivery["records"] != records or score != rescored):
+                    raise ValueError("terminal and retained score cannot be reconciled")
+                return outcome("scored", "run", None)
             status = host.call("status", {"attempt": attempt_id, "session": actor.session})
             if (status.get("attempt"), status.get("session")) != (attempt_id, actor.session):
                 return outcome("pending", "run", "delivery_uncertain", status)
@@ -2007,8 +2016,6 @@ def run_supervised_attempt(package, folder, variant, attempt_id, host, designati
                     return outcome("pending", "run", "delivery_uncertain", status)
                 broker.deliver(actor, recovered=status["delivery"])
                 _save_broker(broker)
-            if (operator / "score.json").is_file():
-                return outcome("scored", "run", None)
             if status["state"] == "terminated":
                 broker._observe("terminal", "host", {"outcome": "interrupted", "session": actor.session})
                 return outcome("fail", "run", "absent_result", status)
@@ -2039,19 +2046,21 @@ def run_supervised_attempt(package, folder, variant, attempt_id, host, designati
             _save_broker(broker)
         requests = operator / "requests"
         requests.mkdir(exist_ok=True)
+        pending = operator / "pending-request.json"
         while not broker.closed:
-            current = host.call("next", {"attempt": attempt_id, "session": actor.session})
+            current = (json.loads(pending.read_bytes()) if pending.exists() else
+                       host.call("next", {"attempt": attempt_id, "session": actor.session}))
             if current is None:
                 return outcome("pending", "run", "owned_session")
             identity = current["id"]
             if not isinstance(identity, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", identity):
                 raise ValueError("invalid producer request identifier")
-            call = requests / (identity + ".json")
-            response = requests / (identity + ".response.json")
+            key = digest(canonical(identity))
+            call = requests / (key + ".json")
+            response = requests / (key + ".response.json")
             packet = {**current, "exchange": digest(canonical([attempt_id, current["session"], identity]))}
             already_started = call.exists()
             _publish_once(call, canonical(packet))
-            pending = operator / "pending-request.json"
             if pending.exists() and pending.read_bytes() != canonical(packet):
                 raise ValueError("another producer request is still unacknowledged")
             _publish_once(pending, canonical(packet))
