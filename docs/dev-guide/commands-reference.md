@@ -72,6 +72,13 @@ and three fresh passes per variant. Run the same request again to reconcile a
 pending slot with its existing host. The report retains void attempts and their
 replacements.
 
+In a large B4 or B5 task the planner can add the numbered `combined` integration
+check to the current public task record and call `split_large` with its child
+records and reason. Each child check runs `pd-probe-case CASE` against the same
+assembled work. `complete_large_child` executes the accepted child checks on its
+canonical Floor branch. The independent reviewer uses `measure_large` to record
+the combined output against Floor’s current integration basis.
+
 ## Release
 
 Run it in your normal shell: `release-pr.sh` needs your `gh` login.

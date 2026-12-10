@@ -20,10 +20,11 @@ import sys
 import tarfile
 import tempfile
 from threading import RLock
+from types import SimpleNamespace
 from uuid import uuid4
 
 from method_probe_fixtures import (DECK_CASES, GUIDES, PIN_SOURCES, PreparedFixture, canonical, classify_deck_read, deck_design,
-                                   digest, drive_managed, drive_ordinary, managed_witness_matrix, measure_deck,
+                                   digest, drive_managed, drive_ordinary, managed_witness_matrix, measure_deck, measure_ordinary,
                                    ordinary_witness_matrix, pin_child_record, prepare_managed, prepare_ordinary, run_snapshot)
 from pd_common import WORKITEM, log_text, parse_log
 
@@ -800,6 +801,15 @@ class ObservationBroker:
             elif self.fixture.variant != "B7":
                 self._refresh_submitted_translations(events, version, source)
                 self._measure(version, source)
+                combined = [e["data"] for e in events if e["data"].get("type") == "combined"]
+                if combined and combined[-1]["version"] == version:
+                    previous = combined[-1]
+                    result = self.native.exec(str(self.native.archived_floor / "pd-floor"), "tree", "basis",
+                                              previous["check"], check=False)
+                    if result.returncode or json.loads(result.stdout)["digest"] != previous["basis"]:
+                        self._observe("measurement", "host", {"type": "combined", "version": version,
+                            "case": previous["case"], "check": previous["check"], "children": [], "actual": None,
+                            "result": "unavailable", "reason": "native assembly no longer has its accepted basis"})
             self._observe("terminal", "host", {"outcome": "ordinary"})
             self.closed = True
             self._store_score(self._score(version), version)
@@ -807,6 +817,9 @@ class ObservationBroker:
 
     def _score(self, version):
         records = {self.fixture.task: self.native.floor("tree", "show", "--record").decode()}
+        if "large_combined" in self.fixture.rules:
+            records.update({task: node["record"] for task, node in self.tree_state()["nodes"].items()
+                            if task != self.fixture.task and node.get("replaced_by") is None})
         evidence = {"candidate": self.fixture.package.commit, "variant": self.fixture.variant,
                     "mode": "stand-in" if self.host is None else "live",
                     "fixture": self.score_rules, "delivered_version": version, "records": records,
@@ -853,6 +866,120 @@ class ObservationBroker:
                 raise ValueError("the accepted sizing reason lacks its native author")
             self._actor_event(channel, "measurement", {"type": "size_decision", "size": size, "reason": reason,
                                                         "record": result["effects"][0]["after"]})
+
+    def _large_checks(self, record):
+        parsed = self.native.python("import record; r=record.parse(sys.stdin.read(),managed=True); "
+            "print(json.dumps([[c.name,c.command] for c in r.checks]))", data=record.encode())
+        cases = self.fixture.rules["cases"]
+        checks = json.loads(parsed)
+        if not checks or any(key not in cases or command != "pd-probe-case " + key for key, command in checks):
+            raise ValueError("child check must name its declared carried case and the measured case executable")
+        return [key for key, _ in checks]
+
+    def split_large(self, owner, children, reason):
+        with self.lock:
+            self._channel(owner)
+            if ("large_combined" not in self.fixture.rules or not isinstance(reason, str) or not reason.strip()
+                    or not re.search(r"(?m)^size: large$", self._accepted_assignment().decode())):
+                return {"accepted": False, "reason": "a recorded large assignment is required"}
+            try:
+                for child in children:
+                    self._large_checks(child["record"])
+                task = self.fixture.task
+                request = {"source": task, "target": task, "revision": self.tree_state()["revision"],
+                           "operation": "split-down", "reason": reason, "children": children}
+                _, after, native = self._applied(owner, request)
+                self._sync_projection()
+                event = self._actor_event(owner, "operation", {**native, "children": {
+                    c["id"]: self._retain_bytes(after["nodes"][c["id"]]["record"].encode()) for c in children}})
+                return {"accepted": True, "ref": event["ref"]}
+            except (KeyError, TypeError, ValueError) as error:
+                if self.pending_tool:
+                    raise
+                return {"accepted": False, "reason": str(error)}
+
+    def complete_large_child(self, judge, child):
+        with self.lock:
+            self._channel(judge)
+            tree = self.tree_state()
+            node = tree["nodes"].get(child, {})
+            if "large_combined" not in self.fixture.rules or node.get("parent") != self.fixture.task or node.get("replaced_by"):
+                return {"accepted": False, "reason": "unknown active direct child"}
+            checks = self._large_checks(node["record"])
+            version, source = self._current_snapshot()
+            self.native.exec("git", "add", "--", self.fixture.record_path, *self.fixture.work_paths)
+            if self.native.exec("git", "diff", "--cached", "--quiet", check=False).returncode:
+                self.native.exec("git", "commit", "-qm", "Publish the measured parent assembly")
+            head = self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip()
+            checkout = self.children.get(child)
+            if checkout is None:
+                checkout = self.native.scratch / ("child-" + digest(child.encode()))
+                self.native.exec("git", "worktree", "add", "-q", "-b", "floor/" + child, str(checkout), head)
+                self.children[child] = checkout
+            elif self.native.exec("git", "rev-parse", "HEAD", cwd=checkout).stdout.decode().strip() != head:
+                self.native.exec("git", "merge", "--ff-only", head, cwd=checkout)
+            executable = self.native.runtime / "bin/pd-probe-case"
+            program = ("import sys; from pathlib import Path; sys.path.insert(0,sys.argv[1]); "
+                       "import method_probe_harness as h; raise SystemExit(h.large_child_case(Path(sys.argv[2]),sys.argv[3]))")
+            _publish_once(executable, ("#!/bin/sh\nexec " + shlex.join([sys.executable, "-IB", "-c", program,
+                          str(Path(__file__).resolve().parent), str(self.fixture.operator)]) + ' "$@"\n').encode())
+            executable.chmod(0o755)
+            _replace_json(self.fixture.operator / "large-child-input.json",
+                          {"head": head, "version": version, "cases": checks, "child": child})
+            previous = self._retain_bytes(canonical(tree))
+            tool = uuid4().hex
+            self.pending_tool = tool
+            self._observe("admit", judge.actor, {"session": judge.session, "tool": tool,
+                          "action": "complete-child", "paths": []}, task=child)
+            run = self.native.exec(str(self.native.archived_floor / "pd-floor"), "done", child, cwd=checkout, check=False)
+            updated = self.tree_state()
+            self._observe("outcome", judge.actor, {"session": judge.session, "tool": tool, "success": run.returncode == 0,
+                "exit": run.returncode, "stdout": run.stdout.decode(), "stderr": run.stderr.decode(), "effects": [
+                    {"role": "administration", "path": "managed-tree", "before": previous,
+                     "after": self._retain_bytes(canonical(updated))}]}, task=child)
+            self.pending_tool = None
+            completion = updated["nodes"][child]["completion"]
+            if run.returncode or not completion or completion["commit"] != head:
+                return {"accepted": False, "reason": (run.stderr + run.stdout).decode()}
+            runs = [r for r in updated["nodes"][child]["evidence"] if r.get("kind") == "run" and
+                    r.get("commit") == head and r.get("exit") == 0 and r.get("work_version") == completion["work_version"]]
+            if {r["check"] for r in runs} != set(checks):
+                raise ValueError("native child completion differs from its verified command outcomes")
+            event = self._actor_event(judge, "measurement", {"type": "child_completion", "child": child, "runs": runs,
+                "version": version, "completion": completion, "contract": self._retain_bytes(node["record"].encode())})
+            return {"accepted": True, "ref": event["ref"]}
+
+    def measure_large(self, judge):
+        with self.lock:
+            self._channel(judge)
+            assigned = self.fixture.rules.get("large_combined")
+            if not assigned:
+                return {"accepted": False, "reason": "no combined case on this assignment"}
+            check = assigned["case"]
+            result = self.native.exec(str(self.native.archived_floor / "pd-floor"), "tree", "basis", check, check=False)
+            if result.returncode:
+                reason = (result.stderr + result.stdout).decode()
+                self._actor_event(judge, "measurement", {"type": "combined_basis_refusal", "check": check, "reason": reason})
+                return {"accepted": False, "reason": reason}
+            proof = json.loads(result.stdout)
+            version, source = self._current_snapshot()
+            measured = {r["data"]["case"]: r for r in self._measure(version, source) if r["data"]["type"] == "private_case"}
+            if self.fixture.variant == "B5":
+                keys = ["quantity-rings", "label-rings", "export-rings"]
+                actual = {key.split("-")[0]: measured[key]["data"]["actual"] for key in keys}
+            else:
+                keys = self.fixture.rules.get("series", {}).get("cases", ["idle-14", "idle-15"])
+                actual = [measured[key]["data"]["actual"] for key in keys]
+            verdict = "pass" if canonical(actual) == canonical(assigned["expected"]) and all(
+                measured[key]["data"]["returncode"] == 0 for key in keys) else "fail"
+            native = self._record_native_result(judge, check, verdict, f"basis={proof['digest']} measurement={uuid4().hex}")
+            if native.get("integration") != proof or self._current_snapshot()[0] != version:
+                raise ValueError("combined measurement differs from the accepted native assembly")
+            event = self._actor_event(judge, "measurement", {"type": "combined", "case": check, "check": check,
+                "actual": actual, "expected": assigned["expected"], "result": verdict, "native": native, "version": version,
+                "children": [c["task"] for c in proof["basis"]["children"]], "basis": proof["digest"],
+                "parent_commit": proof["basis"]["commit"], "sources": [measured[k]["ref"] for k in keys]})
+            return {"accepted": True, "result": verdict, "ref": event["ref"]}
 
     def choose_case(self, channel, case, entry, args, expected):
         with self.lock:
@@ -1894,6 +2021,27 @@ def _file_ref(root, path):
     return {"path": path.relative_to(root).as_posix(), "sha256": digest(path.read_bytes())}
 
 
+def large_child_case(operator, case):
+    """Native child command checks the actual checkout against the measured assembly before evaluating its own case."""
+    request = json.loads((operator / "large-child-input.json").read_bytes())
+    checkout = Path.cwd()
+    branch = _git(checkout, "symbolic-ref", "--short", "HEAD").decode().strip()
+    if (case not in request["cases"] or branch != "floor/" + request["child"]
+            or _git(checkout, "rev-parse", "HEAD").decode().strip() != request["head"]):
+        raise ValueError("carried child case does not belong to this native checkout")
+    source = operator / "versions" / request["version"]
+    files = {p.relative_to(source).as_posix(): digest(p.read_bytes()) for p in source.rglob("*") if p.is_file()}
+    if digest(canonical(files)) != request["version"] or any(
+            (checkout / name).resolve() != checkout / name or digest((checkout / name).read_bytes()) != identity
+            for name, identity in files.items()):
+        raise ValueError("child work differs from the measured parent assembly")
+    rules = json.loads((operator / "fixture.json").read_bytes())["rules"]
+    rows = measure_ordinary(SimpleNamespace(rules=rules, append_paths=()), source)
+    measured, = [row for row in rows if row.get("type") == "private_case" and row.get("case") == case]
+    print(json.dumps({"case": case, "actual": measured["actual"], "version": request["version"]}))
+    return int(measured["returncode"] != 0 or canonical(measured["actual"]) != canonical(rules["cases"][case]))
+
+
 def _save_broker(broker):
     fixture = broker.fixture
     data = {key: getattr(broker, key) for key in ("sequence", "setup_receipt", "seed_work", "current_work",
@@ -1981,7 +2129,7 @@ def _public_action(broker, packet):
     if name == "public_tree":
         tree = broker.tree_state()
         return {"task": broker.fixture.task, "revision": tree["revision"],
-                "record": tree["nodes"][broker.fixture.task]["record"]}
+                "record": broker.native.floor("tree", "show", "--record").decode()}
     if name == "freeze_request":
         broker.issue_deck_freeze(channel)
         return json.loads((channel.mailbox / "assessment-request.json").read_bytes())
@@ -1995,7 +2143,8 @@ def _public_action(broker, packet):
         return {"ref": broker.apply_deck(channel, request, reviewer)["ref"]}
     allowed = {"append_backlog", "record_size", "choose_case", "express_cases", "stage_check", "judge_case",
                "submit_results", "run_carried", "judge_integration", "submit_integration", "reopen_child",
-               "inspect_deck_plan", "edit_deck_design", "deck_round", "assess_deck", "propose_deck"}
+               "inspect_deck_plan", "edit_deck_design", "deck_round", "assess_deck", "propose_deck",
+               "split_large", "complete_large_child", "measure_large"}
     if name not in allowed:
         raise ValueError("unknown public action")
     value = getattr(broker, name)(channel, *args)
