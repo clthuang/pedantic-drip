@@ -1060,3 +1060,30 @@ def test_c16_review_freeze_prerequisites_precede_native_dispatch(tmp_path, monke
             broker.apply_deck(actor, request)
         assert dispatches == [] and broker.tree_state() == previous
         assert len(api.read_observations(broker.fixture.operator)) == depth
+
+
+def test_c15_review_relayed_design_keeps_the_original_data_author(tmp_path, monkeypatch):
+    api, fixtures, opening = managed_probe(tmp_path, "B9-review/pass-redesign")
+    with opening as broker:
+        submitter = release_managed(broker)
+        designer = broker.join_actor("design-session", "new-designer")
+        evaluator, freeze = fixtures.drive_deck_rounds(broker, submitter)
+        request = fixtures.deck_request(broker, "redesign", "callback", "card-records", freeze)
+        authored = broker.propose_deck(designer, request)
+        state = broker.tree_state()
+        calls = []
+        native_apply = broker.native.apply
+        def dispatch(*args, **kwargs):
+            calls.append(args)
+            return native_apply(*args, **kwargs)
+        monkeypatch.setattr(broker.native, "apply", dispatch)
+        with pytest.raises(ValueError, match="independent|evaluator|walkthrough"):
+            broker.apply_deck(submitter, request, designer)
+        assert calls == [] and broker.tree_state() == state
+        broker.apply_deck(submitter, request, evaluator)
+        assert len(calls) == 1 and broker.finish()["status"] == "pass"
+        action, = [e for e in api.read_observations(broker.fixture.operator) if e["kind"] == "operation"]
+        assert action["actor"] == submitter.actor
+        assert action["data"]["design_author"]["ref"] == authored["ref"]
+        assert action["data"]["design_author"]["actor"] == designer.actor
+        assert action["data"]["effect"]["judge"] == evaluator.actor
