@@ -670,3 +670,9 @@ Invalidates: the original B3 completion route for this first closure, the initia
 
 ## 2026-12-10 11:19+08:00 phase specify -> design
 The Specify gate passed after applying the body of the exact owner-approved draft from `efeea447`. The surrounding Requirements are unchanged.
+
+## 2026-12-10 11:22+08:00 review Replacement B3 Design — Astra Max
+Verdict: changes requested (2 blockers). Commit: ee4d384db184e47e0748c603c12b1aa317b4a3e9.
+Stage: production
+- R1 blocker shape.md:162 — Require the actual linked reading receipt to identify the full candidate and compare it with the log entry, approved B1 and B2.
+- R2 blocker shape.md:162 — Select a fresh non-author reader who has seen neither the expected observations nor the earlier answers.
