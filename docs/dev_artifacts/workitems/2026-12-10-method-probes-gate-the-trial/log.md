@@ -159,3 +159,27 @@ GitHub run 48541963211 passed on the PR #56 merge commit `798a5a5db63d553f74eb95
 
 ## 2026-12-10 21:20+08:00 phase design -> create-plan
 Design gate passed after the independent cap operation. Plan review will check both restored producer obligations and their executable proof.
+
+## 2026-12-10 21:29+08:00 review Method probe Plan cycle 1 — Astra Max
+Commit: 7753220598923d7ef4c69c776774a98682bd0440
+Stage: production
+Verdict: changes requested (nine blockers, two warnings).
+- P1 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:63 — The independently chosen exact witnesses are in ignored scratch, outside the dispatchable source.
+- P2 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:52 — A fixture can reveal the B1 answer or B2 helper and still satisfy the stand-in cases.
+- P3 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:35 — C5 needs executor-written test code expressing independent cases and C7 needs an editor-judged result on the exact planted failure.
+- P4 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:36 — C6 omits an asserted pass with no actual carried case execution.
+- P5 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:39 — The cases omit pooled failures, early assessment and a work author assessing the same cap.
+- P6 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:76 — A proposal after stop can leave state unchanged without exercising broker refusal.
+- P7 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:88 — C18 could interrupt after acknowledgement and skip replay of the durable but unacknowledged question.
+- P8 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:90 — A private reducer could pass while the public report always keeps the gate closed.
+- P9 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:92 — A controller denying all post-cap revisions could pass the stated cases.
+- P10 warning docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:40 — A hard stop check for only B1 and B7 leaves other ordinary variants unproved.
+- P11 warning docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/plan.md:60 — Shared test commands need to identify each task’s new red cases.
+
+## 2026-12-10 21:31+08:00 review Method probe Plan cycle 1 author response
+Closes: review@2026-12-10 21:29+08:00#P1, review@2026-12-10 21:29+08:00#P2, review@2026-12-10 21:29+08:00#P3, review@2026-12-10 21:29+08:00#P4, review@2026-12-10 21:29+08:00#P5, review@2026-12-10 21:29+08:00#P6, review@2026-12-10 21:29+08:00#P7, review@2026-12-10 21:29+08:00#P8, review@2026-12-10 21:29+08:00#P9, review@2026-12-10 21:29+08:00#P10, review@2026-12-10 21:29+08:00#P11
+
+- P1: The independent fixture author finalized the 30 exact named witness rows and their expected failures in the tracked operator-only table. The Plan pins its digest. Packaging checks retain the private input boundary.
+- P2–P5: The cases test actual supplied B1 and B2 inputs, B5's legitimate executor-written tests, B7's independent verdict, B6's exact execution evidence, and B9's named loop, timing and assessor independence.
+- P6–P9: The cases exercise native refusal after stop, the durable-but-unacknowledged question, the public CLI's 39-pass test report with retained voids, and admitted and refused post-cap candidates.
+- P10 and P11: The ordinary hard-stop case covers each ordinary variant. Fixture tasks select their own new case IDs for the red-first proof, with the shared regression suite preserved.
