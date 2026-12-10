@@ -693,3 +693,11 @@ Stage: production
 - P1 blocker plan.md:65 — Use the actual latest receipt and compare its own full commit with the entry and B1/B2. An incomplete latest set leaves Verify open.
 - P2 blocker plan.md:65 — Apply full reader eligibility and collect the reader's own Method citations.
 - P3 blocker plan.md:63 — Retain the actual unavailable reader inputs and the independent B1 cap assessment.
+
+## 2026-12-10 11:26+08:00 review Replacement B3 Plan scoped — Astra Max
+Verdict: approved (P1–P3 resolved and no new issues). Commit: 12dc0e6a9d78ed64abd92d9f41e1c61b0a0bafc4.
+Stage: production
+Closes: review@2026-12-10 11:25+08:00#P1, review@2026-12-10 11:25+08:00#P2, review@2026-12-10 11:25+08:00#P3
+
+## 2026-12-10 11:26+08:00 phase create-plan -> implement
+The Plan gate passed at the current Design blob. Execute only Task 3. Tasks 1 and 2 already landed and their evidence remains in this log.

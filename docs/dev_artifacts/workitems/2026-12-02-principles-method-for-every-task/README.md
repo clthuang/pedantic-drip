@@ -3,7 +3,7 @@ id: 2026-12-02-principles-method-for-every-task
 type: workitem
 title: One principle-based method every task follows, at any size
 status: active
-phase: create-plan
+phase: implement
 mode: standard
 stage: production
 branch: workitem/2026-12-02-principles-method-for-every-task
@@ -14,7 +14,9 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-Plan the two guide clarifications and their regression checks as Task 3. The independent four-case reading is a Verify requirement at the revised candidate.
+run in flight: implement-tasks session 01a254c4-4ba2-7f53-8600-38feae55d23b
+
+Task 3 supplies the two explicit guide directions and proves their regression cases. Both earlier tasks have independent implementation receipts.
 
 ## Links
 
