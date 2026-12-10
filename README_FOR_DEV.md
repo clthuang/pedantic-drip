@@ -228,6 +228,14 @@ Hooks run automatically, registered in `plugins/pd/hooks/hooks.json`. `scripts/c
 
 `pre-edit-unicode-guard.sh` delegates to `pre-edit-unicode-guard.py`, a worker the wrapper calls; it isn't registered on its own. Writing a hook: [docs/dev-guide/hook-development.md](docs/dev-guide/hook-development.md).
 
+### Managed Floor task trees
+
+Set `floor_checks: on` in the repository's `.claude/pd.local.md`. The owner runs `pd-floor tree enable` from a terminal outside Claude Code. From a `workitem/<id>` branch, `pd-floor tree init --max-depth N --record FILE` imports an open task record. Each child uses a `floor/<root>/<child>` branch.
+
+The CLI lives at `plugins/pd/floor/pd-floor`. Use `tree show --record` to export the current editable projection and `tree apply FILE` to submit a structural decision against a specific tree revision. `tree basis CHECK` shows which parent commit and completed children an integration result must cover. `tokens` reports separate own, live-subtree and spent totals and identifies measurement gaps.
+
+The task's independent checks and clean commit establish its completion. A base merge of a managed root also requires current descendant proof and the review, QA and security checks. The task-tree design documents how to record a freeze for a capped check and how Floor validates the merge's exact commit. [Task-tree contracts](docs/dev_artifacts/workitems/2026-12-09-floor-checks-across-the-task-tree/shape.md#contracts)
+
 ## Workflow Mechanics
 
 Each phase command in `plugins/pd/commands/` is a thin entry point: it invokes its stage skill, which is the conductor's playbook for that stage. `workflow-transitions` is the contract every playbook shares. The design is `docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md`.

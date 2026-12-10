@@ -7,6 +7,10 @@ class Unreadable(Exception):
     pass
 
 
+class InvalidManagedStatus(Unreadable):
+    pass
+
+
 @dataclass
 class Check:
     name: str
@@ -53,7 +57,7 @@ ENTRY_LINE = re.compile(
     r"^- (\d{4}-\d{2}-\d{2} \d{2}:\d{2}[+-]\d{2}:\d{2}) (decision|split|escalation|combine|assessment): (\S.*)$")
 
 
-def parse(text):
+def parse(text, *, managed=False):
     lines = text.split("\n")
     if lines[0] != "---" or "---" not in lines[1:]:
         raise Unreadable("frontmatter missing")
@@ -63,7 +67,11 @@ def parse(text):
         match = FRONTMATTER_LINE.match(raw)
         if not match:
             raise Unreadable(f"malformed frontmatter line: {raw!r}")
+        if managed and match[1] == "status" and "status" in fields:
+            raise InvalidManagedStatus("managed record requires a single status field")
         fields[match[1]] = match[2].strip()
+    if managed and fields.get("status") not in ("open", "done"):
+        raise InvalidManagedStatus("managed record requires a status of open or done")
     record = Record(status=fields.get("status", ""), size=fields.get("size", ""))
     section = None
     why = []

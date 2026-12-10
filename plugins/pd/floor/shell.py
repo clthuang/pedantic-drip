@@ -4,11 +4,28 @@ import re
 import shlex
 import subprocess
 from dataclasses import dataclass
+from pathlib import Path
+
+import facts
 
 
 @dataclass
 class Refused:
     part: str
+
+
+@dataclass(frozen=True)
+class LocalMerge:
+    directory: str
+    global_options: tuple[str, ...]
+    operands: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class GitHubMerge:
+    branch: str
+    expected_heads: tuple[str, ...]
+    explicitly_named: bool
 
 
 # quoted operators are data: _prepare swaps them for these characters, _parse swaps them back in the words
@@ -209,6 +226,8 @@ def _git(words):
 
 
 SAFE_GIT_GLOBALS = {"--no-pager", "-P", "--no-optional-locks", "--no-replace-objects", "--literal-pathspecs"}
+MERGE_LOCATION_GIT_GLOBALS = SAFE_GIT_GLOBALS | {"-C", "-p", "--paginate"}
+MERGE_DIRECTORY_PART = "merge: use a separate Bash call from the intended directory"
 
 
 def _safe_git_globals(words):
@@ -311,9 +330,16 @@ def _gh_pr_args(words):
     repo_flag = False
     while i < len(args):
         a = args[i]
+        if a == "--":
+            rest.extend(args[i:])
+            break
         if a in ("-R", "--repo") or a.startswith("--repo="):
             repo_flag = True
             i += 1 if "=" in a else 2
+            continue
+        if a in GH_VALUE_FLAGS and i + 1 < len(args):
+            rest.extend(args[i:i + 2])
+            i += 2
             continue
         rest.append(a)
         i += 1
@@ -321,48 +347,87 @@ def _gh_pr_args(words):
 
 
 def _gh_merge(words, cwd):
-    """The head a `gh pr merge` names, a Refused, or None when words aren't that form."""
+    """The branch and expected heads of an existing plain `gh pr merge` form."""
     rest, repo_flag = _gh_pr_args(words)
     if rest[:2] != ["pr", "merge"]:
         return None
-    k = 0
     if repo_flag:
         return Refused("merge: another repository")
-    tail, positional, i = rest[k + 2:], [], 0
+    if cwd is None:
+        return Refused(MERGE_DIRECTORY_PART)
+    tail, positional, expected_heads, i = rest[2:], [], [], 0
     while i < len(tail):
-        if tail[i] in GH_VALUE_FLAGS:
+        word = tail[i]
+        if word == "--":
+            positional.extend(tail[i + 1:])
+            break
+        if word.startswith("--match-head-commit="):
+            expected_heads.append(word.partition("=")[2])
+        if word in GH_VALUE_FLAGS:
+            if word == "--match-head-commit" and i + 1 < len(tail):
+                expected_heads.append(tail[i + 1])
             i += 1
-        elif not tail[i].startswith("-"):
-            positional.append(tail[i])
+        elif not word.startswith("-"):
+            positional.append(word)
         i += 1
     if not positional:
-        return _checked_out(cwd) or Refused("merge: unreadable form")
+        branch = _checked_out(cwd)
+        return GitHubMerge(branch, tuple(expected_heads), False) if branch else Refused("merge: unreadable form")
     if positional[0].isdigit() or "://" in positional[0]:
         return Refused("merge: name the branch: gh pr merge <branch>")
-    return positional[0]
+    return GitHubMerge(positional[0], tuple(expected_heads), len(positional) == 1)
 
 
-def _git_merge(words, cwd, base):
-    """The heads a `git merge` brings into base ([] when another branch is checked out), None if not a merge."""
-    if _git(words) is None or _git(words)[0] != "merge":
+def _git_merge(words, cwd, repository):
+    """Keep a local merge invocation together and verify the effective repository."""
+    subcommand = _git(words)
+    if subcommand is None or subcommand[0] != "merge":
         return None
-    where, rest = str(cwd), words[1:]
+    where = str(cwd) if cwd is not None else None
+    rest, global_options = words[1:], []
     while rest and rest[0].startswith("-"):
-        if rest[0] == "-C":
-            where = os.path.join(where, rest[1])
-        rest = rest[2:] if rest[0] in GIT_VALUE_GLOBALS else rest[1:]
-    if _checked_out(where) != base:
-        return []
-    args, refs, i = _git(words)[1], [], 0
+        option = rest[0]
+        global_options.append(option)
+        if option == "-C":
+            path = rest[1]
+            if where is not None:
+                where = os.path.join(where, path)
+            elif os.path.isabs(path):
+                where = path
+        rest = rest[2:] if option in GIT_VALUE_GLOBALS else rest[1:]
+    if where is None:
+        return Refused(MERGE_DIRECTORY_PART)
+    if repository is not None:
+        try:
+            effective = Path(facts.git_common_dir(where)).resolve(strict=True)
+            caller = Path(facts.git_common_dir(repository)).resolve(strict=True)
+        except (facts.Unreadable, OSError) as e:
+            return Refused(f"merge: repository unreadable ({e})")
+        if effective != caller:
+            return Refused("merge: another repository")
+    args, refs, i = subcommand[1], [], 0
     while i < len(args):
+        if args[i] == "--":
+            refs.extend(args[i + 1:])
+            break
         if args[i] in GIT_MERGE_VALUE_FLAGS:
             i += 1
         elif not args[i].startswith("-"):
             refs.append(args[i])
         i += 1
-    remotes = {"origin"} | set(subprocess.run(["git", "-C", str(where), "remote"],
+    return LocalMerge(where, tuple(global_options), tuple(refs))
+
+
+def singleton_merge_heads(candidate, base, *, checked_out=None):
+    where = candidate.directory
+    if checked_out is None:
+        checked_out = _checked_out(where)
+    if checked_out != base:
+        return []
+    remotes = {"origin"} | set(subprocess.run(["git", "-C", where, "remote"],
                                               capture_output=True, text=True).stdout.split())
-    return [r for r in refs if r != base and not any(r == f"{x}/{base}" for x in remotes)]
+    return [ref for ref in candidate.operands
+            if ref != base and not any(ref == f"{remote}/{base}" for remote in remotes)]
 
 
 # Text the parser can't read (a call that doesn't parse; for merges, also one that isn't plain) is read failing closed:
@@ -485,7 +550,23 @@ def merges_only(command):
                                 for w, ts in parsed)
 
 
-def merges(command, cwd, base):
+def _retains_merge_directory(words):
+    # Unwrap builtin dispatch only for cwd tracking. Query options do not invoke their operand.
+    while words and words[0] in ("builtin", "command"):
+        dispatch, *words = words
+        if dispatch == "command":
+            while words and re.fullmatch(r"-p+", words[0]):
+                words = words[1:]
+        if words[:1] == ["--"]:
+            words = words[1:]
+    if not words:
+        return True
+    if words[0] == "cd":
+        return words == ["cd", "."]
+    return words[0] not in ("pushd", "popd", "eval", "source", ".")
+
+
+def merge_candidates(command, cwd, *, repository=None):
     shown = lambda pattern, text: len(list(pattern.finditer(text)))
     top = _parse(command, nested=False)
     if (top is None or not plain_exemption_text(command)) and shows_merge(joined(command)):
@@ -493,16 +574,38 @@ def merges(command, cwd, base):
         return Refused("merge: unreadable form")
     if _xargs_merges(joined(command)):
         return Refused("merge: unreadable form")
-    heads = []
+    candidates = []
+    directory = cwd
     for words, _ in top or []:
-        found_gh = _gh_merge(words, cwd) if _named(words[0]) == "gh" else None
+        # The command reader does not retain the shell conditions under which a directory change runs.
+        if not _retains_merge_directory(words):
+            directory = None
+        found_gh = _gh_merge(words, directory) if _named(words[0]) == "gh" else None
         if isinstance(found_gh, Refused):
             return found_gh
-        found_git = _git_merge(words, cwd, base) if _named(words[0]) == "git" else None
-        heads += ([found_gh] if found_gh is not None else []) + (found_git or [])
+        found_git = _git_merge(words, directory, repository) if _named(words[0]) == "git" else None
+        if isinstance(found_git, Refused):
+            return found_git
+        if found_gh is not None:
+            candidates.append(found_gh)
+        if found_git is not None:
+            candidates.append(found_git)
         # each command's own words are counted on their own: a read merge accounts for at most one occurrence there
         own = " ".join(words)
         if (shown(GH_MERGE_TEXT, own) > (found_gh is not None) or GH_API_MERGE_TEXT.search(own)
                 or shown(GIT_MERGE_TEXT, own) > (found_git is not None)):
             return Refused("merge: unreadable form")
+    return candidates
+
+
+def merges(command, cwd, base):
+    candidates = merge_candidates(command, cwd)
+    if isinstance(candidates, Refused):
+        return candidates
+    heads = []
+    for candidate in candidates:
+        if isinstance(candidate, GitHubMerge):
+            heads.append(candidate.branch)
+        else:
+            heads.extend(singleton_merge_heads(candidate, base))
     return heads

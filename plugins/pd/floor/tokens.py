@@ -47,10 +47,11 @@ def _fallback_append(entry):
         pass  # the fallback is best effort; nothing may refuse a tool call
 
 
-def _fallback_gaps():
+def _fallback_gaps(repository=None):
     try:
         entries = [json.loads(line) for line in _fallback_path().read_text().splitlines() if line.strip()]
-        return [e for e in entries if e.get("repository") == _repository()]
+        repository = _repository() if repository is None else repository
+        return [e for e in entries if e.get("repository") == repository]
     except (OSError, ValueError):
         return []
 
@@ -144,7 +145,7 @@ def _read_file(path, store, seen, session, file, known_gaps):
             last_ts = ts or last_ts
             continue
         branch = obj.get("gitBranch")
-        task = (facts.branch_task_id(branch) if isinstance(branch, str) and branch else None) or UNATTRIBUTED
+        task = (facts.usage_task_id(branch) if isinstance(branch, str) and branch else None) or UNATTRIBUTED
         if not (isinstance(ts, str) and isinstance(message.get("id"), str) and isinstance(obj.get("requestId"), str)
                 and all(isinstance(usage.get(k), int) for k in USAGE_COUNTERS)):
             # required fields missing: the gap names the task when the line does
@@ -177,12 +178,13 @@ def _read_file(path, store, seen, session, file, known_gaps):
                                         "counted": counted}))
 
 
-def _catch_up(path):
+def _catch_up(path, fallback_gaps=None):
     """Reads every known transcript past its cursor; returns the store, with what this appended."""
     store = facts.read_file(path)
     seen = _seen_so_far(store)
     sessions = {(f["session"], f["transcript"]) for f in store if f["kind"] == "session"}
-    sessions |= {(g["session"], g["transcript"]) for g in _fallback_gaps() if "transcript" in g}
+    fallback_gaps = _fallback_gaps() if fallback_gaps is None else fallback_gaps
+    sessions |= {(g["session"], g["transcript"]) for g in fallback_gaps if "transcript" in g}
     known_gaps = {(f["reason"], f["file"], f["from_byte"]) for f in store if f["kind"] == "gap"}
     for session, transcript in sorted(sessions, key=str):
         files, unlistable = _session_files(transcript)
@@ -199,7 +201,7 @@ def _catch_up(path):
     return store
 
 
-def _open_gaps(task, store):
+def _open_gaps(task, store, fallback_gaps=None):
     points = [(i, f) for i, f in enumerate(store) if f["kind"] == "point"]
     with_usage = {p["session"] for _, p in points if task in p["tasks"]}
     worked = {f["session"] for f in store if f["kind"] == "session_task" and f["task"] == task}
@@ -216,7 +218,8 @@ def _open_gaps(task, store):
                 j > i and p["file"] == g["file"] and p["to_byte"] > g["from_byte"] for j, p in points):
             continue
         out.append({"from": g["from"], "to": g["to"], "reason": g["reason"]})
-    for g in _fallback_gaps():
+    fallback_gaps = _fallback_gaps() if fallback_gaps is None else fallback_gaps
+    for g in fallback_gaps:
         if "transcript" in g:  # a register fallback gap, closed by a point of its transcript
             mine = g["session"] in with_usage or task == UNATTRIBUTED
             closed = any(p["file"] == g["transcript"] for _, p in points)
@@ -230,18 +233,45 @@ def _open_gaps(task, store):
     return out
 
 
+def _measured_use(task, store, fallback_gaps=None):
+    counts = [p["counted"][task] for p in store if p["kind"] == "point" and task in p["counted"]]
+    stamps = lambda key: [c[key] for c in counts if c[key]]
+    return {"total": sum(c["input"] + c["output"] + c["cache_creation"] for c in counts),
+            "cache_read": sum(c["cache_read"] for c in counts),
+            "from": min(stamps("from"), default=None), "to": max(stamps("to"), default=None),
+            "gaps": _open_gaps(task, store, fallback_gaps)}
+
+
 def token_use(task):
     try:
         with facts.locked() as path:
             store = _catch_up(path)
     except (facts.Unreadable, OSError) as e:
         raise StoreUnreadable(str(e))
-    counts = [p["counted"][task] for p in store if p["kind"] == "point" and task in p["counted"]]
-    stamps = lambda key: [c[key] for c in counts if c[key]]
-    return {"total": sum(c["input"] + c["output"] + c["cache_creation"] for c in counts),
-            "cache_read": sum(c["cache_read"] for c in counts),
-            "from": min(stamps("from"), default=None), "to": max(stamps("to"), default=None),
-            "gaps": _open_gaps(task, store)}
+    return _measured_use(task, store)
+
+
+def managed_section(path, task, live, spent):
+    """Measure the captured lineage using the caller's already locked facts path."""
+    fallback_gaps = _fallback_gaps(path.parent.name)
+    try:
+        store = _catch_up(path, fallback_gaps)
+    except (facts.Unreadable, OSError) as e:
+        raise StoreUnreadable(str(e)) from e
+    has_inventory = bool(store) and store[0]["kind"] == "installed"
+    usage = {member: _measured_use(member, store, fallback_gaps) for member in sorted(spent)}
+    lines = []
+    for label, members in (("Own", {task}), ("Live subtree", live), ("Spent", spent)):
+        total = sum(usage[member]["total"] for member in members)
+        cached = sum(usage[member]["cache_read"] for member in members)
+        incomplete = not has_inventory or any(usage[member]["gaps"] for member in members)
+        status = "incomplete" if incomplete else "complete"
+        lines.append(f"- {label} usage totals {total} known tokens and {cached} cache reads ({status}).")
+    lines.extend(f"- Usage gap for {member} from {gap['from'] or 'unknown'} to {gap['to'] or 'now'} ({gap['reason']})."
+                 for member, use in usage.items() for gap in use["gaps"])
+    if not has_inventory:
+        lines.append("- Usage is incomplete until the installation inventory is recorded.")
+    return lines
 
 
 def _section(task):
@@ -257,18 +287,25 @@ def _section(task):
     return lines
 
 
-def _replace_section(text, section):
+def _replace_section(text, section, *, managed=False):
     lines = text.split("\n")
-    if "## Token use" not in lines:
+    headings = (index for index, line in enumerate(lines)
+                if line == "## Token use" or (managed and line.startswith("## ") and line[3:].strip() == "Token use"))
+    first = next(headings, None)
+    if first is None:
         return text.rstrip("\n") + "\n\n## Token use\n" + "\n".join(section) + "\n"
-    i = lines.index("## Token use")
-    j = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
+    if managed:
+        for duplicate in reversed(list(headings)):
+            next_heading = next((k for k in range(duplicate + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
+            # A final duplicate leaves the preceding section's closing newline in place.
+            lines[duplicate:next_heading] = [""] if next_heading == len(lines) else []
+    end = next((k for k in range(first + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
     trailing = 0  # the blank lines that end the section stay where they were
-    body = lines[i + 1:j]
+    body = lines[first + 1:end]
     while body and not body[-1].strip():
         body.pop()
         trailing += 1
-    return "\n".join(lines[:i + 1] + section + [""] * trailing + lines[j:])
+    return "\n".join(lines[:first + 1] + section + [""] * trailing + lines[end:])
 
 
 def write_record(task_ref):
