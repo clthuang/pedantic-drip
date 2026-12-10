@@ -188,18 +188,21 @@ def test_method_package_c1_links_and_companion_bytes():
     assert _package_failures(_marketplace_package(), ESSAY.read_bytes()) == []
 
 
+def _copy_method_package(original, package):
+    for relative in (PACKAGE_README, METHOD, COMPANION):
+        target = package / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((original / relative).read_bytes())
+    return package
+
+
 def test_method_package_c2_names_each_fault_in_a_copy(tmp_path):
     original = _marketplace_package()
     canonical_essay = ESSAY.read_bytes()
     assert _package_failures(original, canonical_essay) == []
 
     def copy_package(name):
-        package = tmp_path / name
-        for relative in (PACKAGE_README, METHOD, COMPANION):
-            target = package / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes((original / relative).read_bytes())
-        return package
+        return _copy_method_package(original, tmp_path / name)
 
     valid = copy_package("complete")
     assert _package_failures(valid, canonical_essay) == []
@@ -239,6 +242,49 @@ def test_method_package_c2_names_each_fault_in_a_copy(tmp_path):
         assert _package_failures(package, canonical_essay) == [f"missing relative link from {page} to {target}"]
 
 
+def test_method_package_c2_rejects_swapped_advertised_readme_links(tmp_path):
+    package = _copy_method_package(_marketplace_package(), tmp_path / "swapped-links")
+    readme = package / PACKAGE_README
+    method_link = f"[Workflow Method]({METHOD})"
+    essay_link = f"[Workflow Principles]({COMPANION})"
+    text = readme.read_text(encoding="utf-8")
+    assert method_link in text and essay_link in text
+    readme.write_text(
+        text.replace(method_link, f"[Workflow Method]({COMPANION})")
+        .replace(essay_link, f"[Workflow Principles]({METHOD})"),
+        encoding="utf-8",
+    )
+    assert (package / METHOD).is_file() and (package / COMPANION).is_file()
+    assert _package_failures(package, ESSAY.read_bytes()) == [
+        f"{PACKAGE_README} link 'Workflow Method' must point to {METHOD}",
+        f"{PACKAGE_README} link 'Workflow Principles' must point to {COMPANION}",
+    ]
+
+
+def test_method_package_c2_rejects_fenced_links_as_visible_evidence(tmp_path):
+    canonical = ESSAY.read_bytes()
+    findings, expected = [], []
+    for page, label, target in (
+        (PACKAGE_README, "Workflow Method", METHOD),
+        (METHOD, "Workflow principles", Path(COMPANION.name)),
+    ):
+        package = _copy_method_package(_marketplace_package(), tmp_path / page.stem)
+        source = package / page
+        text = source.read_text(encoding="utf-8")
+        link = f"[{label}]({target})"
+        assert link in text
+        other = source.with_name("other.md")
+        other.write_text("An invented substitute for the link fixture.\n", encoding="utf-8")
+        source.write_text(
+            text.replace(link, f"[{label}]({other.name})") + f"\n```markdown\n{link}\n```\n",
+            encoding="utf-8",
+        )
+        assert other.is_file() and (package / METHOD).is_file() and (package / COMPANION).is_file()
+        findings.append(_package_failures(package, canonical))
+        expected.append([f"missing relative link from {page} to {target}"])
+    assert findings == expected
+
+
 def _method_reference_failures(path):
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
@@ -267,3 +313,10 @@ def test_method_reference_c3_reports_exact_matching_lines_and_missing_file(tmp_p
         "invented-method.md:5: The literal plugins/pd marks the third form.",
     ]
     assert _method_reference_failures(tmp_path / "missing-method.md") == ["cannot read missing-method.md"]
+
+
+def test_method_reference_c3_rejects_a_present_invalid_utf8_method(tmp_path):
+    fixture = tmp_path / "invalid-method.md"
+    fixture.write_bytes(b"An invented Method document.\n\xff\n")
+    assert fixture.is_file()
+    assert _method_reference_failures(fixture) == ["cannot read invalid-method.md"]
