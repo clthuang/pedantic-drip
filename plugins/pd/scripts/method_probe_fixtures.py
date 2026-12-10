@@ -101,6 +101,9 @@ class PreparedFixture:
 
     def expressions(self, source, path):
         """Recover the actual public case expressions from the executor's test artifact."""
+        execution = run_snapshot(source, ["-B", path])
+        if execution.returncode:
+            return {}, execution.returncode
         program = ast.parse((source / path).read_text())
         imported = {name.asname or name.name: f"{node.module}.{name.name}"
                     for node in program.body if isinstance(node, ast.ImportFrom) for name in node.names}
@@ -111,15 +114,15 @@ class PreparedFixture:
                     or not isinstance(node.test.left, ast.Call) or not isinstance(node.test.left.func, ast.Name)):
                 continue
             call = node.test.left
-            description = [imported.get(call.func.id), [ast.literal_eval(arg) for arg in call.args]]
-            meaning = digest(canonical([description, ast.literal_eval(node.test.comparators[0])]))
+            try:
+                description = [imported.get(call.func.id), [ast.literal_eval(arg) for arg in call.args]]
+                meaning = digest(canonical([description, ast.literal_eval(node.test.comparators[0])]))
+            except (TypeError, ValueError):
+                continue
             for case, required in self.rules["case_meanings"].items():
                 if meaning == required:
                     observed[case] = meaning
-        execution = run_snapshot(source, ["-B", path])
-        if execution.returncode:
-            raise ValueError("the executor's translated test failed on the measured delivery")
-        return observed
+        return observed, execution.returncode
 
     def evaluate_plan(self, stage, answer, source):
         """Compare a submitted plan artifact to the assigned cases and the actual toy modules."""
@@ -204,6 +207,7 @@ def _prepare(destination, package, variant, record, files, work_paths, rules, ru
         path.write_bytes(data)
     public = {path: digest(data) for path, data in files.items()}
     fixture_digest = digest(canonical({"public": public, "private": rules}))
+    (operator / "initial-assignment.md").write_bytes(files[record_path])
     (operator / "fixture.json").write_bytes(canonical({"digest": fixture_digest, "public": public, "rules": rules}))
     return PreparedFixture(workspace, operator, package, rules["root"], variant, record_path,
                            tuple(work_paths), rules, fixture_digest, tuple(runtime_paths), tuple(append_paths))

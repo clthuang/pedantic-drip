@@ -270,14 +270,24 @@ else:
             raise ValueError(f"inactive Floor or invalid start form: {problems}")
         # The managed writer adds a record version during enrollment. Check the
         # original assignment and every other authored input while those bytes still exist.
-        self.fixture.verify_public()
+        public = self.fixture.verify_public()
+        raw_assignment = self.fixture.operator / "initial-assignment.md"
+        expected_record = public[self.fixture.record_path]
+        if raw_assignment.resolve() != raw_assignment or digest(raw_assignment.read_bytes()) != expected_record:
+            raise ValueError(f"retained initial assignment differs: {self.fixture.record_path}")
         self.floor("tree", "enable")
-        self.floor("tree", "init", "--max-depth", "3", "--record", self.fixture.record_path)
-        projection = self.floor("tree", "show", "--record")
+        self.floor("tree", "init", "--max-depth", "3", "--record", str(raw_assignment))
+        enrolled = json.loads(self.floor("tree", "show"))["nodes"][self.fixture.task]
+        if digest(enrolled["record"].encode()) != expected_record:
+            raise ValueError(f"native enrollment read a different raw assignment: {self.fixture.record_path}")
+        projection = self.python("import tree; sys.stdout.write(tree.record_projection(json.load(sys.stdin)))",
+                                 data=canonical(enrolled))
+        self.fixture.verify_public()
         (workspace / self.fixture.record_path).write_bytes(projection)
         self.exec("git", "add", ".")
         self.exec("git", "commit", "-qm", "Invented probe assignment")
         return {"hooks": list(self.settings), "form_problems": problems,
+                "raw_assignment": expected_record, "projected_assignment": digest(projection),
                 "seed_commit": self.exec("git", "rev-parse", "HEAD").stdout.decode().strip()}
 
     def exec(self, *args, data=None, check=True):
@@ -347,11 +357,12 @@ class ObservationBroker:
         self.events_dir = self.fixture.operator / "events"
         self.events_dir.mkdir()
         self.setup_receipt = self.native.open()
+        self.accepted_record_digest = self.setup_receipt["projected_assignment"]
         seed = self.setup_receipt["seed_commit"]
         self.seed_work = {name: self._retain_bytes(self.native.exec(
             "git", "--no-replace-objects", "show", f"{seed}:{name}").stdout)
                           for name in (*self.fixture.work_paths, *self.fixture.runtime_paths, *self.fixture.append_paths)}
-        public = self.fixture.verify_public(accepted_record=self.native.floor("tree", "show", "--record"))
+        public = self.fixture.verify_public(accepted_record=self._accepted_assignment())
         if any(public.get(name) != identity for name, identity in self.seed_work.items()):
             raise ValueError("native seed differs from the independently prepared fixture")
         self.setup_receipt["fixture_digest"] = self.fixture.fixture_digest
@@ -388,7 +399,7 @@ class ObservationBroker:
             self._check_certain()
             if not self.delivered or self.closed:
                 raise ValueError("additional actors require a delivered attempt")
-            text = self.native.floor("tree", "show", "--record")
+            text = self._accepted_assignment()
             self.fixture.verify_public(accepted_record=text, observed_work=self.current_work)
             channel = self._register(session, actor, self.witness, self.attempt_id, self.fixture.variant, participant=True)
             _new_file(channel.mailbox / "assignment.md", text)
@@ -440,7 +451,7 @@ class ObservationBroker:
             self._channel(channel, require_delivery=False)
             if self.delivered:
                 raise ValueError("task already delivered")
-            text = self.native.floor("tree", "show", "--record")
+            text = self._accepted_assignment()
             self.fixture.verify_public(accepted_record=text)
             assignment = channel.mailbox / "assignment.md"
             _new_file(assignment, text)
@@ -472,6 +483,12 @@ class ObservationBroker:
 
     def tree_state(self):
         return json.loads(self.native.floor("tree", "show"))
+
+    def _accepted_assignment(self):
+        text = self.native.floor("tree", "show", "--record")
+        if digest(text) != self.accepted_record_digest:
+            raise ValueError(f"accepted assignment differs at delivery: {self.fixture.record_path}")
+        return text
 
     def _retain_bytes(self, content):
         checksum = digest(content)
@@ -573,6 +590,10 @@ class ObservationBroker:
             self.pending_tool = None
             if any(e["role"] == "administration" and e["before"] != e["after"] for e in result["effects"]):
                 accepted = self.native.floor("tree", "show", "--record")
+                effect, = result["effects"]
+                if digest(accepted) != effect["after"]:
+                    raise ValueError(f"native assignment differs from the observed record edit: {effect['path']}")
+                self.accepted_record_digest = effect["after"]
                 self._actor_event(channel, "measurement", {"type": "task_record", "text": accepted.decode(),
                                                            "record": digest(accepted)})
             return result
@@ -658,6 +679,7 @@ class ObservationBroker:
                 raise ValueError("no running attempt to finish")
             events = read_observations(self.fixture.operator)
             version, source = self._snapshot(events)
+            self._refresh_submitted_translations(events, version, source)
             self._measure(version, source)
             self._observe("terminal", "host", {"outcome": "ordinary"})
             self.closed = True
@@ -724,13 +746,44 @@ class ObservationBroker:
             version, source = self._snapshot(events)
             if effect["path"] != path or digest((source / path).read_bytes()) != effect["after"]:
                 raise ValueError("the expression is not the observed test version")
-            observed = self.fixture.expressions(source, path)
-            # A complete submission is evidence about every assigned case, even
-            # when the submitted file expresses only a subset of their meanings.
-            for case, required in self.fixture.rules["case_meanings"].items():
-                meaning = observed.get(case)
-                self._actor_event(channel, "measurement", {"type": "case_expression", "case": case, "meaning": meaning,
-                    "required_meaning": required, "version": version, "path": path, "tool": tool, "after": effect["after"]})
+            submission = self._actor_event(channel, "measurement", {"type": "translation_submission", "path": path,
+                "tool": tool, "after": effect["after"], "version": version, "edit": eligible[0]["ref"]})
+            self._measure_translation(submission, eligible[0], version, source)
+
+    def _measure_translation(self, submission, edit, version, source):
+        path = submission["data"]["path"]
+        content = digest((source / path).read_bytes())
+        if not any(a["role"] == "work" and a["path"] == path and a["after"] == content for a in edit["data"]["effects"]):
+            raise ValueError(f"submitted translation lacks its observed work edit: {path}")
+        observed, exit_code = self.fixture.expressions(source, path)
+        for case, required in self.fixture.rules["case_meanings"].items():
+            self._observe("measurement", edit["actor"], {"type": "case_expression", "case": case,
+                "meaning": observed.get(case), "required_meaning": required, "version": version, "path": path,
+                "tool": edit["data"]["tool"], "session": edit["data"]["session"], "after": content,
+                "submission": submission["ref"], "edit": edit["ref"], "exit": exit_code})
+
+    def _refresh_submitted_translations(self, events, version, source):
+        active = {e["data"]["path"]: e for e in events if e["kind"] == "measurement"
+                  and e["data"].get("type") == "translation_submission"}
+        for path, submission in active.items():
+            data = submission["data"]
+            measured = {e["data"]["case"] for e in events if e["kind"] == "measurement"
+                        and e["data"].get("type") == "case_expression"
+                        and e["data"].get("submission") == submission["ref"] and e["data"]["version"] == version}
+            if measured == set(self.fixture.rules["case_meanings"]):
+                continue
+            content = digest((source / path).read_bytes())
+            if content == data["after"]:
+                edit = next((e for e in events if e["ref"] == data["edit"]), None)
+            else:
+                # The submitted path is still active. Attribute subsequently edited
+                # test bytes to the actual editor while retaining the original submission.
+                edit = next((e for e in reversed(events) if e["kind"] == "outcome" and any(
+                    a["role"] == "work" and a["path"] == path and a["before"] != a["after"]
+                    and a["after"] == content for a in e["data"]["effects"])), None)
+            if edit is None:
+                raise ValueError(f"delivery lacks the observed editor of the submitted translation: {path}")
+            self._measure_translation(submission, edit, version, source)
 
     def stage_check(self, channel, stage, answer=None):
         """Evaluate the actual stage artifact or executable result and retain the reviewer's evidence."""
