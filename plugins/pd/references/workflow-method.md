@@ -18,17 +18,18 @@ Walk `## DoD` in order. Each line names an input or action and an observable out
 its case numbers to the parent's inputs and expected outcomes. The task contract is complete when
 `## Why`, `## DoD`, and their references identify the owned boundary and file bounds, the accepted
 inputs and observable outcomes, and the applicable errors, invariants, principles, and example.
-A worked example takes the input or action of a parent case at the interface that case exercises
-and shows the observable outcome. When a `decision` entry relies on a principle or an example, cite
-it in the reason and explain how it applies.
+The task contract requires a worked example for a case supplied by the parent. Find it in `## Why`
+or follow the example reference named there. The example takes the case's input or action at the
+interface it exercises and shows the observable outcome. When a `decision` entry relies on a
+principle or an example, cite it in the reason and explain how it applies.
 
 The parent is the assigning role for cases, clarifications, and decisions throughout this guide.
 For a child it is the agent acting for its parent task. For a root it is the person who assigned it.
 The conductor coordinates the work item, including assessments. The person authorizing the run sets
 its limits. One person can hold more than one of these roles.
 
-Name any missing why, contract, measurable outcome, applicable principle or example, file bounds,
-or required case in a `decision` entry in `## Decision log` and bring that entry to the parent. Get
+Name any missing why, contract, measurable outcome, applicable principle, required worked example,
+file bounds, or required case in a `decision` entry in `## Decision log` and bring it to the parent. Get
 the needed input before the executor accepts the work, including when the planner is about to start
 execution. The parent authors the acceptance cases. The executor translates those cases into test
 code and preserves their meaning. Use this task contract as the hand-off when the same agent plans
@@ -76,6 +77,9 @@ supports both objectives, the planner may write the design and plan in one pass.
 objectives and checks separately. See principles 1 and 2.
 
 ## Give every stage an objective and a check
+
+For a stage you are performing, read its objective in that stage's entry under `## Stages` in the
+supplied task record. Ask the task's assigner to supply a missing objective before relying on it.
 
 In `## Stages`, state the unanswered question about a named case or outcome that each stage must
 settle. Link that objective to its check with `(proved by: <check name>)`. When an answer is already
