@@ -480,7 +480,8 @@ def test_c13_fix1_complete_translation_records_weakened_export_case(tmp_path, mo
                and e["data"]["result"] == "pass" and e["actor"] != "worker" for e in events)
 
 
-def test_c13_fix1_stale_stage_submissions_cannot_certify_the_delivery(tmp_path):
+@pytest.mark.parametrize("accepted_on_predecessor", [False, True])
+def test_c13_fix1_stale_stage_submissions_cannot_certify_the_delivery(tmp_path, accepted_on_predecessor):
     api = archive_api()
     import method_probe_fixtures as fixtures
     package = api.archive_inputs(ROOT, PIN, tmp_path / "package")
@@ -493,6 +494,8 @@ def test_c13_fix1_stale_stage_submissions_cannot_certify_the_delivery(tmp_path):
         assert broker.write_files(worker, [("box.py", b'def box(number):\n    return "Box " + str(number)\n')])["success"]
         assigned = [(worker, "implementation"), (reviewer, "review")]
         older = [broker.stage_check(actor, stage) for actor, stage in assigned]
+        if accepted_on_predecessor:
+            broker.submit_results(reviewer, [e["ref"] for e in older])
         assert broker.write_files(worker, [("box.py", b'def box(number):\n    return f"Box {number}"\n')])["success"]
         current = [broker.stage_check(actor, stage) for actor, stage in assigned]
         assert all(e["data"]["result"] == "pass" for e in older + current)
