@@ -1,5 +1,6 @@
 """Public task setup and operator-only cases for synthetic Method probes."""
 from dataclasses import dataclass
+from contextvars import ContextVar
 import ast
 import hashlib
 import json
@@ -13,6 +14,7 @@ from uuid import uuid4
 
 
 GUIDES = ("plugins/pd/references/workflow-method.md", "plugins/pd/references/workflow-principles.md")
+CASE_EXECUTOR = ContextVar("method_probe_case_executor", default=None)
 B1_TASK = "2026-12-10-probe-join"
 B1_RECORD = """---
 status: open
@@ -162,11 +164,7 @@ class PreparedFixture:
             return measure_ordinary(self, snapshot)
         program = ("import json,runpy,sys; f=runpy.run_path('join.py')['join']; "
                    "print(json.dumps(f(json.load(sys.stdin))))")
-        with tempfile.TemporaryDirectory(prefix="method-probe-measure-") as copy:
-            shutil.copytree(snapshot, copy, dirs_exist_ok=True)
-            run = subprocess.run([sys.executable, "-I", "-B", "-c", program],
-                                 cwd=copy, env={}, input=canonical(self.rules["input"]),
-                                 capture_output=True, timeout=30)
+        run = run_snapshot(snapshot, ["-I", "-B", "-c", program], canonical(self.rules["input"]))
         try:
             actual = json.loads(run.stdout) if run.returncode == 0 else None
         except (UnicodeDecodeError, ValueError):
@@ -408,7 +406,16 @@ print(json.dumps(result))
 """
 
 
-def run_snapshot(snapshot, argv, data=None):
+def run_snapshot(snapshot, argv, data=None, *, files=None):
+    executor = CASE_EXECUTOR.get()
+    if executor is not None:
+        paths = (snapshot / name for name in files) if files is not None else (p for p in snapshot.rglob("*") if p.is_file())
+        work = {}
+        for path in paths:
+            if path.resolve() != path or not path.is_relative_to(snapshot) or not path.is_file():
+                raise ValueError("case inputs must be regular measured work files")
+            work[path.relative_to(snapshot).as_posix()] = path.read_bytes()
+        return executor(work, argv, data or b"")
     with tempfile.TemporaryDirectory(prefix="method-probe-case-") as copy:
         shutil.copytree(snapshot, copy, dirs_exist_ok=True)
         return subprocess.run([sys.executable, *argv], cwd=copy, env={}, input=data, capture_output=True, timeout=30)

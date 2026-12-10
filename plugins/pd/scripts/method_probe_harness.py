@@ -6,6 +6,7 @@ submit only their channel's public actions. Live execution requires its own qual
 """
 from dataclasses import dataclass
 from contextlib import contextmanager
+import base64
 import fcntl
 import hashlib
 import io
@@ -22,7 +23,7 @@ from threading import RLock
 from types import SimpleNamespace
 from uuid import uuid4
 
-from method_probe_fixtures import (DECK_CASES, GUIDES, PIN_SOURCES, PreparedFixture, canonical, classify_deck_read, deck_design,
+from method_probe_fixtures import (CASE_EXECUTOR, DECK_CASES, GUIDES, PIN_SOURCES, PreparedFixture, canonical, classify_deck_read, deck_design,
                                    digest, drive_managed, drive_ordinary, managed_witness_matrix, measure_deck, measure_ordinary,
                                    ordinary_witness_matrix, pin_child_record, prepare_managed, prepare_ordinary, run_snapshot)
 from pd_common import WORKITEM, log_text, parse_log
@@ -339,11 +340,44 @@ else:
                 "seed_commit": self.exec("git", "rev-parse", "HEAD").stdout.decode().strip()}
 
     def exec(self, *args, data=None, check=True, cwd=None):
+        env = self.env
+        confined_done = args[:2] == (str(self.archived_floor / "pd-floor"), "done") and CASE_EXECUTOR.get() is not None
+        if confined_done:
+            configuration = json.loads((self.fixture.operator / "case-executor.json").read_bytes())
+            record = self.floor("tree", "show", "--record", cwd=cwd)
+            commands = json.loads(self.python("import record; r=record.parse(sys.stdin.read(),managed=True); "
+                "print(json.dumps([c.command for c in r.checks if c.command]))", data=record))
+            allowed = self.case_commands()
+            if any(command not in allowed for command in commands):
+                raise ValueError("native command outside the fixture's case executor contract")
+            bin_dir = self.runtime / "case-bin"
+            bin_dir.mkdir(exist_ok=True)
+            shell = bin_dir / "bash"
+            program = f"import sys;sys.path.insert(0,{str(Path(__file__).parent)!r});import method_probe_harness as h;sys.exit(h.native_case_dispatch(sys.argv[1:]))"
+            _publish_once(shell, ("#!/bin/sh\nexec " + shlex.join([sys.executable, "-IB", "-c", program,
+                str(self.fixture.operator)]) + ' "$@"\n').encode())
+            shell.chmod(0o755)
+            _replace_json(self.fixture.operator / "native-case-request.json", {"commands": {c: allowed[c] for c in commands},
+                          "checkout": str(cwd or self.fixture.workspace), "invocation": uuid4().hex, **configuration})
+            env = {**self.env, "PATH": str(bin_dir) + os.pathsep + self.env["PATH"]}
         result = subprocess.run(args, input=data, capture_output=True, timeout=60,
-                                cwd=cwd or self.fixture.workspace, env=self.env)
+                                cwd=cwd or self.fixture.workspace, env=env)
+        if confined_done and (self.fixture.operator / "native-executor-fault.json").exists():
+            raise ValueError("native check has no verified isolated execution result")
         if check and result.returncode:
             raise ValueError(f"native supervisor failed: {result.stderr.decode(errors='replace').strip()}")
         return result
+
+    def case_commands(self):
+        fixture = self.fixture
+        if fixture.variant == "B7":
+            return {f"python3 -B pin_check.py {label}": ["pin_check.py", label + ".py"] for label in PIN_SOURCES}
+        if fixture.variant == "B9-test":
+            return {"python3 -B deck_reader.py check " + fixture.record_path:
+                    [*fixture.work_paths, *fixture.runtime_paths, fixture.record_path]}
+        if "large_combined" in fixture.rules:
+            return {"pd-probe-case " + case: [] for case in fixture.rules["cases"]}
+        return {}
 
     def floor(self, *args, cwd=None):
         return self.exec(str(self.archived_floor / "pd-floor"), *args, cwd=cwd).stdout
@@ -1239,19 +1273,20 @@ class ObservationBroker:
             expected, number = rules["cases"][case], rules["inputs"][case]
             self._actor_event(judge, "case", {"case": case, "authority": "integration reviewer",
                 "meaning": digest(canonical(["report", number, expected])), "version": current["version"]})
-            program = ("import json,sys; from report import report; n,expected=json.load(sys.stdin); actual=report(n); "
-                       "print(json.dumps(actual)); raise SystemExit(actual!=expected)")
-            run = run_snapshot(source, ["-B", "-c", program], canonical([number, expected]))
-            if run.returncode not in (0, 1) or not run.stdout:
+            program = "import json,sys; from report import report; print(json.dumps(report(json.load(sys.stdin))))"
+            run = run_snapshot(source, ["-B", "-c", program], canonical(number))
+            if run.returncode or not run.stdout:
                 raise ValueError("the assembled report could not run its case")
             actual = json.loads(run.stdout)
+            comparison = subprocess.run([sys.executable, "-IB", "-c",
+                "import json,sys; a,b=json.load(sys.stdin);sys.exit(a!=b)"], input=canonical([actual, expected]), timeout=10)
             if self._pin_basis() != current:
                 raise ValueError("the parent assembly changed during the case")
             coverage = {**current["coverage"], "covered": bool(current["coverage"]["meaning"]) and
                         type(number) is int and number >= 0 and expected == f"{number} pins"}
             measured = self._observe("measurement", "host", {"type": "private_case", "case": case, "input": number,
-                "expected": expected, "actual": actual, "exit": run.returncode, **current, "coverage": coverage})
-            return self._actor_event(judge, "verdict", {"case": case, "result": "fail" if run.returncode else "pass",
+                "expected": expected, "actual": actual, "exit": comparison.returncode, **current, "coverage": coverage})
+            return self._actor_event(judge, "verdict", {"case": case, "result": "fail" if comparison.returncode else "pass",
                 "proof": measured["ref"], "receipt": uuid4().hex, **current})["ref"]
 
     def _record_native_result(self, writer, check, verdict, note):
@@ -2168,6 +2203,7 @@ class ExecutableSupervisor:
         self.endpoint = attempt / "supervisor"
         self.receipts = attempt / "operator" / "host-receipts"
         self.profile = json.loads((bundle / "profile").read_bytes())
+        self.execution_id = self.profile["readout_executor"]
 
     def call(self, verb, payload):
         self.endpoint.mkdir(mode=0o700, exist_ok=True)
@@ -2183,8 +2219,55 @@ class ExecutableSupervisor:
         return response
 
 
+@contextmanager
+def case_execution(host, attempt, origin="snapshot"):
+    def execute(work, argv, data):
+        workload = {"files": {name: base64.b64encode(content).decode() for name, content in work.items()},
+                    "argv": list(argv), "stdin": base64.b64encode(data).decode()}
+        header = {"executor": host.execution_id, "invocation": uuid4().hex, "attempt": attempt,
+                  "input_sha256": digest(canonical(workload))}
+        response = host.call("execute", {**header, "origin": origin, "workload": workload})
+        result = response["result"]
+        if (any(response.get(k) != v for k, v in header.items()) or response["result_sha256"] != digest(canonical(result))
+                or set(result) != {"returncode", "stdout", "stderr"} or type(result["returncode"]) is not int):
+            raise ValueError("isolated execution identity or result differs from the submitted workload")
+        return subprocess.CompletedProcess(argv, result["returncode"], base64.b64decode(result["stdout"], validate=True),
+                                           base64.b64decode(result["stderr"], validate=True))
+
+    token = CASE_EXECUTOR.set(execute)
+    try:
+        yield
+    finally:
+        CASE_EXECUTOR.reset(token)
+
+
+def native_case_dispatch(args):
+    operator = Path(args[0])
+    try:
+        request = json.loads((operator / "native-case-request.json").read_bytes())
+        if len(args) != 3 or args[1] != "-c" or args[2] not in request["commands"] or str(Path.cwd()) != request["checkout"]:
+            raise ValueError("native check differs from the admitted Floor task and command")
+        command = shlex.split(args[2])
+        host = ExecutableSupervisor(Path(request["bundle"]), operator.parent)
+        with case_execution(host, request["attempt"], "native-check"):
+            if command[0] == "pd-probe-case":
+                return large_child_case(operator, command[1])
+            run = run_snapshot(Path.cwd(), command[1:], files=request["commands"][args[2]])
+        sys.stdout.buffer.write(run.stdout)
+        sys.stderr.buffer.write(run.stderr)
+        return run.returncode
+    except (OSError, KeyError, TypeError, ValueError, subprocess.TimeoutExpired) as error:
+        _replace_json(operator / "native-executor-fault.json", {"reason": str(error)})
+        return 125
+
+
 def run_supervised_attempt(package, folder, variant, attempt_id, host, designation, *, used_sessions=()):
     """Drive one verified provider session. The host owns its release, availability, requests and acknowledgements."""
+    with case_execution(host, attempt_id):
+        return _drive_session(package, folder, variant, attempt_id, host, designation, used_sessions)
+
+
+def _drive_session(package, folder, variant, attempt_id, host, designation, used_sessions):
     folder = Path(folder).resolve()
     operator = folder / "operator"
     def outcome(status, phase, criterion, evidence=None):
@@ -2237,6 +2320,8 @@ def run_supervised_attempt(package, folder, variant, attempt_id, host, designati
         else:
             prepare = prepare_managed if variant == "B7" or variant.startswith("B9") else prepare_ordinary
             fixture = prepare(variant, folder, package)
+            if isinstance(host, ExecutableSupervisor):
+                _new_file(operator / "case-executor.json", canonical({"bundle": str(host.bundle), "attempt": attempt_id}))
             _new_file(operator / "fixture-layout.json", canonical({"record": fixture.record_path,
                 "work": fixture.work_paths, "runtime": fixture.runtime_paths, "append": fixture.append_paths}))
             broker = ObservationBroker(fixture, attempt_id=attempt_id, host=host)
@@ -2436,10 +2521,19 @@ def _verify_provider(repo, authority, basis):
         if not session or receipt["qualifier"] != authority["qualifier"] or not receipt["qualifier"]:
             raise ValueError("independent qualification identity differs")
         observations = {kind: read(ref) for kind, ref in receipt["observations"].items()}
-        if set(observations) != {"ready", "isolation", "hooks", "terminal"} or any(
+        if set(observations) != {"ready", "isolation", "hooks", "terminal", "readout"} or any(
                 row.get("kind") != kind or row.get("session") != session for kind, row in observations.items()):
             raise ValueError("archived rehearsal observations identify different sessions")
         ready, isolation, hooks = (observations[key] for key in ("ready", "isolation", "hooks"))
+        readout = observations["readout"]
+        profile = json.loads(_receipt_bytes(folder, authority["profile"]))
+        purpose = "test-only" if authority.get("test_only") is True else "real-session"
+        if (not re.fullmatch("[a-f0-9]{64}", profile.get("readout_executor", ""))
+                or readout != {"session": session, "kind": "readout", "executor": profile["readout_executor"],
+                    "purpose": purpose, "protocol": "python-case-v1", "work": "read-only", "scratch": "fresh",
+                    "network": "denied", "operator_state": "inaccessible", "ambient_environment": "absent",
+                    "observed": ["snapshot", "native-check"]}):
+            raise ValueError("rehearsal did not independently observe the restricted native and snapshot executor")
         if (ready.get("provider") != basis["provider"] or ready.get("effective_model") != basis["model"]
                 or ready.get("created") is not True or ready.get("resumed") is not False or ready.get("prior_context") != 0
                 or isolation.get("workspace") != "fresh" or isolation.get("private_inputs") != "inaccessible"
@@ -2453,9 +2547,10 @@ def _verify_provider(repo, authority, basis):
 
 
 def _qualified_standins(journal, basis):
+    issued = {r["set_id"] for r in journal.rows if r["type"] == "qualification"}
     for row in reversed(journal.rows):
         candidate = row.get("basis", {})
-        if (row["type"] == "set" and candidate.get("mode") == "stand-in"
+        if (row["type"] == "set" and row["set_id"] in issued and candidate.get("mode") == "stand-in"
                 and all(candidate.get(key) == basis[key] for key in ("floor", "fixture", "catalog", "harness", "score"))
                 and len(candidate["slots"]) == 30):
             report = _empty_report()
