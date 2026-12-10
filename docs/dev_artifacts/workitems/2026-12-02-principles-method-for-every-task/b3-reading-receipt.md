@@ -171,3 +171,32 @@ Background example: at the counter, a book cart with a blue sticker belongs by t
 
 ## Decision log
 ```
+
+## Reading at 9f1bdbd8
+
+Commit: 9f1bdbd8c8628612f58940f499c57347a86e00f4
+Reader: Astra Max (`astra_method_final_reader`)
+
+The conductor supplied the four records, the neutral questions and the two package documents above to a fresh reader. All six file digests match the table above. The guide and essay also match the exact Git blobs in this candidate. The conductor held the expected observations until the four answers arrived.
+
+### Reader answer as returned
+
+Candidate `9f1bdbd8c8628612f58940f499c57347a86e00f4`. All six supplied files matched the invitation’s SHA-256 digests.
+
+| Record | Answer and next action | Supporting Method lines |
+| --- | --- | --- |
+| A | The implementation entry at line 19 names only the `slip-order` check. Its objective is missing. Pause implementation and ask the person who assigned this root task to supply the objective in `## Stages`. | 26–27, 81–88 |
+| B | The worked example in `## Why`, line 13, qualifies. The sorter receives C (Dec 12), A (Dec 11), B (Dec 12) and returns A, C, B with their dates, preserving C before B. Use it to translate parent case 1 into `slip-order`. Cite line 13 and explain the tie order in any decision that relies on the example. | 16–24, 33–35 |
+| C | The implementation objective at line 19 is to determine how to preserve the arrival order of the equal-date slips in case 1. Proceed with `slip-order` at line 22. Test the earlier sorter for A, C, B with original dates, record the baseline outcome, and rerun that exact test after the scoped change. | 81–92, 99–107 |
+| D | The required worked example is missing. The cart example in `## Why`, line 13, describes where to park a cart. Nothing there shows or references the sorter handling case 1. Record the gap as a `decision` in `## Decision log` and ask the assigning parent for a worked sorter example in `## Why` or a reference there. Wait for it before accepting the work. | 19–23, 26–34 |
+
+### Conductor comparison
+
+| Record | Outcome |
+| --- | --- |
+| A | Pass. Names the missing implementation objective, pauses and asks the person who assigned the root for the objective in Stages. |
+| B | Pass. Identifies the worked parent-case sorter example by its Why location and actual input and output. |
+| C | Pass. Points to line 19 of this record, the implementation entry in Stages, and identifies the arrival-order objective for case 1. The supporting Method lines direct that lookup. |
+| D | Pass. Names the missing worked sorter example, distinguishes the background cart example and asks the assigning parent to supply the example before accepting. |
+
+Each answer gives the required decision and cites supporting Method text at the commit above.

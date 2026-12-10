@@ -14,9 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-run in flight: verify-change session 01a254c4-4ba2-7f53-8600-38feae55d23b
-
-Repeat the independent B4 rehearsal with the explicit frontmatter field. Refresh B1–B3 and the full QA battery on the revised candidate.
+The revised candidate passed B1–B3, the independent B4 rehearsal and full QA. Run Verify's exit check and record Finish.
 
 ## Links
 
