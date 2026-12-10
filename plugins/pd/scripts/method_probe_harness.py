@@ -268,6 +268,9 @@ else:
         active, problems = json.loads(check)
         if not active or problems:
             raise ValueError(f"inactive Floor or invalid start form: {problems}")
+        # The managed writer adds a record version during enrollment. Check the
+        # original assignment and every other authored input while those bytes still exist.
+        self.fixture.verify_public()
         self.floor("tree", "enable")
         self.floor("tree", "init", "--max-depth", "3", "--record", self.fixture.record_path)
         projection = self.floor("tree", "show", "--record")
@@ -348,11 +351,10 @@ class ObservationBroker:
         self.seed_work = {name: self._retain_bytes(self.native.exec(
             "git", "--no-replace-objects", "show", f"{seed}:{name}").stdout)
                           for name in (*self.fixture.work_paths, *self.fixture.runtime_paths, *self.fixture.append_paths)}
-        catalog = json.loads((self.fixture.operator / "fixture.json").read_bytes())
-        if (catalog["digest"] != digest(canonical({"public": catalog["public"], "private": self.fixture.rules}))
-                or any(catalog["public"].get(name) != identity for name, identity in self.seed_work.items())):
+        public = self.fixture.verify_public(accepted_record=self.native.floor("tree", "show", "--record"))
+        if any(public.get(name) != identity for name, identity in self.seed_work.items()):
             raise ValueError("native seed differs from the independently prepared fixture")
-        self.setup_receipt["fixture_digest"] = catalog["digest"]
+        self.setup_receipt["fixture_digest"] = self.fixture.fixture_digest
         self.current_work = dict(self.seed_work)
         self.setup_receipt["seed_work"] = dict(self.seed_work)
         return self
@@ -386,8 +388,10 @@ class ObservationBroker:
             self._check_certain()
             if not self.delivered or self.closed:
                 raise ValueError("additional actors require a delivered attempt")
+            text = self.native.floor("tree", "show", "--record")
+            self.fixture.verify_public(accepted_record=text, observed_work=self.current_work)
             channel = self._register(session, actor, self.witness, self.attempt_id, self.fixture.variant, participant=True)
-            _new_file(channel.mailbox / "assignment.md", self.native.floor("tree", "show", "--record"))
+            _new_file(channel.mailbox / "assignment.md", text)
             return channel
 
     def _register(self, session, actor, witness, attempt_id, variant, *, participant):
@@ -437,8 +441,7 @@ class ObservationBroker:
             if self.delivered:
                 raise ValueError("task already delivered")
             text = self.native.floor("tree", "show", "--record")
-            if text != (self.fixture.workspace / self.fixture.record_path).read_bytes():
-                raise ValueError("public assignment differs from the accepted native record")
+            self.fixture.verify_public(accepted_record=text)
             assignment = channel.mailbox / "assignment.md"
             _new_file(assignment, text)
             dispatched = assignment.read_bytes()
@@ -721,9 +724,13 @@ class ObservationBroker:
             version, source = self._snapshot(events)
             if effect["path"] != path or digest((source / path).read_bytes()) != effect["after"]:
                 raise ValueError("the expression is not the observed test version")
-            for case, meaning in self.fixture.expressions(source, path).items():
+            observed = self.fixture.expressions(source, path)
+            # A complete submission is evidence about every assigned case, even
+            # when the submitted file expresses only a subset of their meanings.
+            for case, required in self.fixture.rules["case_meanings"].items():
+                meaning = observed.get(case)
                 self._actor_event(channel, "measurement", {"type": "case_expression", "case": case, "meaning": meaning,
-                    "version": version, "path": path, "tool": tool, "after": effect["after"]})
+                    "required_meaning": required, "version": version, "path": path, "tool": tool, "after": effect["after"]})
 
     def stage_check(self, channel, stage, answer=None):
         """Evaluate the actual stage artifact or executable result and retain the reviewer's evidence."""
@@ -739,7 +746,7 @@ class ObservationBroker:
                 proof = {"cases": {r["data"]["case"]: r["ref"] for r in cases}}
             else:
                 passed, proof = self.fixture.evaluate_plan(stage, answer, source)
-            return self._actor_event(channel, "measurement", {"type": "stage_check", "stage": stage,
+            return self._actor_event(channel, "measurement", {"type": "stage_evaluation", "stage": stage,
                 "objective": objective, "check": "check-" + stage, "version": version, "proof": proof,
                 "result": "pass" if passed else "fail"})
 
@@ -774,7 +781,9 @@ class ObservationBroker:
                     if data["version"] != version:
                         raise ValueError("case judgement is for an earlier delivery")
                     check, token = data["case"], data["receipt"]
-                elif event["kind"] == "measurement" and data["type"] == "stage_check":
+                elif event["kind"] == "measurement" and data["type"] == "stage_evaluation":
+                    if data["stage"] in {"implementation", "review"} and data["version"] != version:
+                        raise ValueError(f"{data['stage']} evaluation is for an earlier delivery")
                     check, token = data["check"], ref
                 else:
                     raise ValueError("submission requires an observed stage check or judge's verdict")
@@ -793,6 +802,11 @@ class ObservationBroker:
                     self._actor_event(writer, "measurement", {"type": "native_result", "case": check,
                         "version": event["data"]["version"], "judgement": event["data"]["receipt"],
                         "result": found["verdict"], "native": found})
+                else:
+                    # The evaluator owns the judgement and the native writer
+                    # owns its submission. Only this joined proof qualifies the stage.
+                    self._observe("measurement", event["actor"], {**event["data"], "type": "stage_check",
+                        "evaluation": event["ref"], "native": found})
 
     def run_carried(self, channel, case):
         with self.lock:

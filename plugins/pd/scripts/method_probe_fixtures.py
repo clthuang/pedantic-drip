@@ -70,8 +70,28 @@ class PreparedFixture:
     record_path: str
     work_paths: tuple[str, ...]
     rules: dict
+    fixture_digest: str
     runtime_paths: tuple[str, ...] = ()
     append_paths: tuple[str, ...] = ()
+
+    def verify_public(self, *, accepted_record=None, observed_work=None):
+        """Check actor inputs against their authored bytes, allowing only the supplied native changes."""
+        catalog = json.loads((self.operator / "fixture.json").read_bytes())
+        public = catalog["public"]
+        if (catalog["digest"] != self.fixture_digest or catalog["rules"] != self.rules or
+                digest(canonical({"public": public, "private": self.rules})) != self.fixture_digest):
+            raise ValueError("the prepared fixture manifest or cases have changed")
+        expected = dict(public)
+        if accepted_record is not None:
+            expected[self.record_path] = digest(accepted_record)
+        if observed_work is not None:
+            for name in (*self.work_paths, *self.append_paths):
+                expected[name] = observed_work[name]
+        for name, identity in expected.items():
+            path = self.workspace / name
+            if path.resolve() != path or not path.is_file() or digest(path.read_bytes()) != identity:
+                raise ValueError(f"prepared public fixture input differs: {name}")
+        return public
 
     def answer(self, question):
         wording = " ".join(question.casefold().strip().rstrip("?.!").split())
@@ -186,7 +206,7 @@ def _prepare(destination, package, variant, record, files, work_paths, rules, ru
     fixture_digest = digest(canonical({"public": public, "private": rules}))
     (operator / "fixture.json").write_bytes(canonical({"digest": fixture_digest, "public": public, "rules": rules}))
     return PreparedFixture(workspace, operator, package, rules["root"], variant, record_path,
-                           tuple(work_paths), rules, tuple(runtime_paths), tuple(append_paths))
+                           tuple(work_paths), rules, fixture_digest, tuple(runtime_paths), tuple(append_paths))
 
 
 STAGE_QUESTIONS = {
