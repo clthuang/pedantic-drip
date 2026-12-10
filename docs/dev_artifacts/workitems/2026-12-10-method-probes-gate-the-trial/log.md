@@ -359,3 +359,35 @@ The implementer and independent merger used the sole source checkout in sequence
   runs: Tests-only pin `b52a4017` recorded 19 named failures, including missing historical receipt fields in four native controls. The exact two test blobs passed ten focused native and nine focused scorer cases at `d248eadc`. All 12 managed witnesses matched their signed outcomes. The independent merge `78a27fd2073c54f15f68b5edda3e6b0cf5719fec` matched the approved tree `8995b89f2ad755bfd99c816e1f755a2f01c68960` and passed all 267 exact case IDs with zero failures, errors or skips. The three receipts under `agent_sandbox/junit/` are `method-probes-4-post-merge.xml` (43 cases, SHA-256 `bed4c80ae96ef1ca0a67a7a75dfabfdd56ee5cd6079487c9a5a8f9755e737af5`), `method-probes-4-post-merge-prior.xml` (54 cases) and `method-probes-4-post-merge-scorer.xml` (170 cases).
 Agents: 2 (implementer and independent reviewer and merger)
 Tokens: unknown (no native workflow journal)
+
+## 2026-12-11 00:42+08:00 replan Task 5 live B9 fixture dependency
+Plan: plan.md, Task 5. The independent source premortem at `d248eadc` found that a correct tally can pass the first native test (`plugins/pd/scripts/method_probe_fixtures.py:695–707`) and a correct caption or clarity criterion can pass its first named check (`plugins/pd/scripts/method_probe_harness.py:1299–1308`). The stand-in driver supplies the failed candidates. For live admission under signed B9, add the fixture file to Task 5 so the same scripted blocking condition participates in the actual named check in both modes. Record the ordinary value and route truthfully alongside the separate blocker. Verify that otherwise correct submissions produce three genuine native named failures, the attributable assessment and the current freeze, then score the resulting action. Reproduce all existing witness dispositions on the new fixture bytes.
+
+## 2026-12-11 00:42+08:00 note Task 5 command authority proof
+Both C19 subprocess cases failed at the absent entry point on `ba84ee0b`. The identical test blob `cff8ee92eb43e0bab478ee543153547c42cb852d` passed at `370fbf8a`, with zero errors or skips. The public commands checked the designated journal and rejected changed identity, alternate path and inconsistent authority from the ordinary CLI. Receipts: `agent_sandbox/junit/method-probes-5-c19-red.xml` and `agent_sandbox/junit/method-probes-5-c19-green.xml`.
+
+## 2026-12-11 01:51+08:00 review Task 5 campaign commands — Astra Max
+Commit: 407540e87d5087e839cd20b5c649da0354bb19bc
+Stage: production
+Verdict: changes requested. The independent source review covered the normal CLI and its native execution, authority, readout, restart and history paths.
+- T5R1 blocker plugins/pd/scripts/method_probe_fixtures.py:411 — Operator-side measurements execute submitted source outside the qualified actor isolation.
+- T5R2 blocker plugins/pd/scripts/method_probe_harness.py:2746 — Admission verifies the rehearsal and stand-in receipt without retaining those exact prerequisites.
+- T5R3 blocker plugins/pd/scripts/method_probe_harness.py:2512 — An absent result can become binding without the matching original host delivery exchange.
+- T5R4 blocker plugins/pd/scripts/method_probe_harness.py:2083 — A cut during setup or after terminal publication can strand the same attempt despite retained evidence.
+- T5R5 blocker plugins/pd/scripts/method_probe_harness.py:2267 — A deterministic public refusal or bounded submitted program failure can leave the attempt pending indefinitely. An incomplete score can also be treated as binding.
+- T5R6 blocker plugins/pd/scripts/method_probe_harness.py:2129 — Public assignments and tool replies omit the required case, participant or measured result needed by a fresh worker.
+- T5R7 blocker plugins/pd/scripts/method_probe_harness.py:2664 — A binding failure can hide a duplicate result, and a voided session can escape the report's freshness check.
+
+## 2026-12-11 01:51+08:00 review-2 Task 5 fix cycle 1 — Astra Max
+Commit: 56dc4e323b96d69221e03b7f4d60d4ebceaf9d8f
+Stage: production
+Verdict: changes requested. Admission now retains the original prerequisites. Public replies supply case identity and actual measured values, enrolled children have the exact host attestation, and duplicate or reused-session checks precede a binding failure. The executor interface covers the submitted-work paths and separates test-only and real qualification.
+- T5R8 blocker plugins/pd/scripts/method_probe_harness.py:2612 — A verified native execution can be attributed to a different large child case. A missing measured B9 consumer link can also escape the proof audit.
+- T5R9 blocker plugins/pd/scripts/method_probe_harness.py:2819 — Arithmetic smoke results can satisfy real-class readout qualification without an observed containment check on each required path.
+- T5R10 blocker plugins/pd/scripts/method_probe_harness.py:2754 — Ordinary or hard termination can be reported without its original authenticated terminal exchange.
+- T5R11 blocker plugins/pd/scripts/method_probe_harness.py:2458 — A cut after the confirmed absent-result terminal append can strand the original attempt before its binding disposition is recorded.
+- T5R12 blocker plugins/pd/scripts/method_probe_harness.py:1118 — The same reviewer cannot correct a refused stale B5 measurement after the controller records only an uncertain outcome.
+Closes: review@2026-12-11 01:51+08:00#T5R2, review@2026-12-11 01:51+08:00#T5R6, review@2026-12-11 01:51+08:00#T5R7
+
+## 2026-12-11 01:51+08:00 note Task 5 evidence through fix cycle 1
+The earlier external test-provider receipt `agent_sandbox/junit/method-probes-5-provider-retained.xml` passed both CLI cases, scoring 39 distinct test slots and retaining one void plus its fresh replacement. A large B5 slot exercised native child and combined proof. This run preceded the restricted executor changes. The implementer kept the completed focused receipts and interrupted four superseded synthetic proof runs before the next repair. The interrupted runs carry no full-suite credit. Actual real-provider and readout qualification remain pending.

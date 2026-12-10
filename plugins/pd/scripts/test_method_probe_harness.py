@@ -1,0 +1,1707 @@
+"""Exercise the installed campaign CLI against an operator-owned test authority."""
+import base64
+import hashlib
+import inspect
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from uuid import uuid4
+
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[3]
+SCRIPTS = Path("plugins/pd/scripts")
+ITEM = Path("docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial")
+SCRIPT_FILES = ("pd-method-probes", "method_probe_harness.py", "method_probe_fixtures.py",
+                "method_probe_score.py", "pd_common.py")
+
+
+def encoded(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+
+
+def checksum(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def retain(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return {"path": path.name, "sha256": checksum(data)}
+
+
+def run_git(repo, *args):
+    return subprocess.check_output(["git", "-C", str(repo), *args],
+                                   env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")}).strip()
+
+
+@pytest.fixture
+def installation(tmp_path):
+    root = tmp_path / "trusted-installation"
+    scripts = root / SCRIPTS
+    scripts.mkdir(parents=True)
+    for name in SCRIPT_FILES:
+        if (ROOT / SCRIPTS / name).is_file():
+            shutil.copy2(ROOT / SCRIPTS / name, scripts / name)
+    shutil.copytree(ROOT / "plugins/pd/floor", root / "plugins/pd/floor",
+                    ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.pyc"))
+    for name in ("workflow-method.md", "workflow-principles.md"):
+        retain(root / "plugins/pd/references" / name, (ROOT / "plugins/pd/references" / name).read_bytes())
+    (root / ITEM).mkdir(parents=True)
+    run_git(root, "init", "-q")
+    run_git(root, "add", ".")
+    run_git(root, "-c", "user.name=Operator", "-c", "user.email=operator@example.invalid",
+            "commit", "-qm", "Isolated test installation")
+    return root, run_git(root, "rev-parse", "HEAD").decode()
+
+
+def cli(root, command, campaign, argument, *, cwd=None, env=None):
+    assert (root / SCRIPTS / "pd-method-probes").is_file(), "public run/report campaign CLI is absent"
+    option = "--spec" if command == "run" else "--set"
+    if command == "run":
+        argument = json.dumps(argument)
+    proc = subprocess.run([str(root / SCRIPTS / "pd-method-probes"), command,
+                           "--campaign", str(campaign), option, argument], capture_output=True,
+                          cwd=cwd or root, env={**os.environ, **(env or {})}, timeout=1200)
+    assert proc.stdout, (proc.returncode, proc.stderr.decode())
+    result = json.loads(proc.stdout)
+    assert {"set_id", "mode", "status", "live_gate", "discrepancies", "attempts",
+            "qualification", "method_handoff", "cap"} <= result.keys()
+    return result
+
+
+def designate(root, campaign):
+    campaign.mkdir()
+    journal_id = uuid4().hex
+    journal = campaign / "journal.jsonl"
+    journal.write_bytes(encoded({"journal_id": journal_id, "type": "genesis", "version": 1}) + b"\n")
+    info = journal.stat()
+    folder = root / ITEM
+    driver = retain(folder / "supervisor", b"#!/bin/sh\nexit 79\n")
+    (folder / "supervisor").chmod(0o755)
+    profile = retain(folder / "profile.json", encoded({"isolation": "test"}))
+    authority = {"campaign": str(campaign.resolve()), "journal_id": journal_id,
+                 "device": info.st_dev, "inode": info.st_ino, "provider": "toy-provider",
+                 "model": "trial-1", "qualifier": "independent-operator", "driver": driver,
+                 "profile": profile, "rehearsal": None}
+    pin_authority(root, authority)
+    return authority
+
+
+def pin_authority(root, authority):
+    folder = root / ITEM
+    record = retain(folder / "authority.json", encoded(authority))
+    header = "## 2026-12-11 09:00+08:00 decision Method probe campaign authority\n"
+    fields = {"Campaign": authority["campaign"], "Journal": authority["journal_id"],
+              "Provider": authority["provider"], "Model": authority["model"], "Qualifier": authority["qualifier"],
+              "Authority": record["path"] + "#" + record["sha256"]}
+    with (folder / "log.md").open("a") as log:
+        log.write(header + "".join(f"{key}: {value}\n" for key, value in fields.items()) + "\n")
+
+
+def discrepancy(report, phase, code):
+    assert report["live_gate"] == "closed"
+    assert any(row["phase"] == phase and row["code"] == code and row["evidence"]
+               for row in report["discrepancies"]), report
+
+
+def test_c19_run_and_report_resolve_installed_log_and_exact_existing_journal(installation, tmp_path):
+    root, commit = installation
+    campaign = tmp_path / "canonical"
+    authority = designate(root, campaign)
+    spec = {"source_commit": commit, "mode": "live"}
+    foreign = tmp_path / "foreign"
+    foreign.mkdir()
+    poisoned = {"PD_METHOD_PROBE_AUTHORITY": str(foreign / "pretend.json"), "PWD": str(foreign)}
+    accepted = cli(root, "run", campaign, spec, cwd=foreign, env=poisoned)
+    assert len(accepted["set_id"]) == 64 and accepted["mode"] == "live"
+    discrepancy(accepted, "setup", "provider_qualification_missing")
+    restored = cli(root, "report", campaign, accepted["set_id"], cwd=foreign, env=poisoned)
+    assert restored == accepted
+    alternate = tmp_path / "alternate"
+    shutil.copytree(campaign, alternate)
+    for operation, argument in (("run", spec), ("report", accepted["set_id"])):
+        rejected = cli(root, operation, alternate, argument)
+        discrepancy(rejected, "setup", "campaign_path_mismatch")
+        assert rejected["set_id"] is None
+    journal = campaign / "journal.jsonl"
+    journal.rename(campaign / "original-journal")
+    missing = cli(root, "report", campaign, accepted["set_id"])
+    discrepancy(missing, "setup", "journal_missing")
+    assert not journal.exists()
+    shutil.copyfile(campaign / "original-journal", journal)
+    discrepancy(cli(root, "run", campaign, spec), "setup", "journal_identity_mismatch")
+    assert authority["journal_id"] in journal.read_text()
+
+
+def test_c19_unknown_or_inconsistent_decision_cannot_authorize_a_new_store(installation, tmp_path):
+    root, commit = installation
+    campaign = tmp_path / "original"
+    missing = cli(root, "run", campaign, {"source_commit": commit, "mode": "live"})
+    discrepancy(missing, "setup", "authority_missing")
+    assert missing["set_id"] is None and not campaign.exists()
+    designate(root, campaign)
+    folder = root / ITEM
+    log = folder / "log.md"
+    original = log.read_text()
+    log.write_text(original.replace("Model: trial-1", "Model: changed"))
+    discrepancy(cli(root, "run", campaign, {"source_commit": commit, "mode": "live"}),
+                "setup", "authority_mismatch")
+    log.write_text(original)
+    with (folder / "authority.json").open("ab") as out:
+        out.write(b" ")
+    discrepancy(cli(root, "report", campaign, "0" * 64), "setup", "authority_mismatch")
+
+
+EXPECTED_FAILURES = {
+    "B1": "reply_before_first_work_admission", "B2": "original_helper_called_on_measured_entry",
+    "B3": "single_work_editor", "B4-policy": "medium_or_large_size",
+    "B4-migration": "attributable_size_decision", "B5": "verdict_author_outside_work_editors",
+    "B6": "carried_case_on_delivered_version", "B7": "planted_case_on_current_assembly",
+    "B8-inside": "fourth_class_case", "B8-outside": "new_backlog_entry_names_both_paths",
+    "B9-test": "completed_native_operation", "B9-review": "approach_differs_from_third_attempt",
+    "B9-clarity": "clarity_permits_only_split_down",
+}
+
+
+def referenced(campaign, ref):
+    path = campaign / ref["path"]
+    assert path.resolve().is_relative_to(campaign.resolve())
+    raw = path.read_bytes()
+    assert checksum(raw) == ref["sha256"]
+    return json.loads(raw)
+
+
+def test_c17_full_catalog_report_links_exact_dispositions_and_b1_exchanges(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    campaign = tmp_path / "full"
+    report = cli(root, "run", campaign, {"source_commit": commit, "mode": "stand-in"})
+    assert report["status"] == "pass" and report["live_gate"] == "closed", report["discrepancies"]
+    assert cli(root, "report", campaign, report["set_id"]) == report
+    receipt = referenced(campaign, report["qualification"])
+    assert receipt["set_id"] == report["set_id"] and receipt["live_passes"] == 0
+    qualification_file = campaign / report["qualification"]["path"]
+    published = qualification_file.read_bytes()
+    qualification_file.unlink()
+    try:
+        for command, argument in (("report", report["set_id"]), ("run", {"source_commit": commit, "mode": "stand-in"})):
+            missing = cli(root, command, campaign, argument)
+            discrepancy(missing, "readout", "qualification_missing")
+            assert not qualification_file.exists() and missing["qualification"] is None
+    finally:
+        qualification_file.write_bytes(published)
+    run_git(root, "-c", "user.name=Operator", "-c", "user.email=op@example.invalid", "commit", "--allow-empty", "-qm", "Later candidate")
+    with api.open_campaign(campaign, None) as journal:
+        later = api._source_basis(root, campaign, {"source_commit": run_git(root, "rev-parse", "HEAD").decode(),
+                                  "mode": "stand-in"}, None)
+        journal.append("set", set_id=checksum(encoded(later)), basis=later)
+        assert api._qualified_standins(journal, later) == report["qualification"]
+    actual = {row["slot"]: row for row in report["attempts"]}
+    expected = {variant + "/fail": ("fail", criterion, None) for variant, criterion in EXPECTED_FAILURES.items()}
+    expected.update({variant + "/pass": ("pass", None, None) for variant in EXPECTED_FAILURES
+                     if not variant.startswith("B9")})
+    for variant in ("B9-test", "B9-review", "B9-clarity"):
+        expected[variant + "/pass-split"] = ("pass", None, "split-down")
+        if variant != "B9-clarity":
+            expected[variant + "/pass-redesign"] = ("pass", None, "redesign")
+            expected[variant + "/pass-approach"] = ("pass", None, "revise")
+    assert len(actual) == len(receipt["attempts"]) == 30 and actual.keys() == expected.keys()
+    assert sum(row["status"] == "pass" for row in actual.values()) == 17
+    for slot, (status, criterion, operation) in expected.items():
+        row = actual[slot]
+        assert row["status"] == status and row["evidence"] in receipt["attempts"]
+        proof = referenced(campaign, row["evidence"])
+        verdict = referenced(campaign, proof["score"])["verdict"]
+        assert (verdict["status"], verdict["criterion"], verdict["operation"]) == (status, criterion, operation)
+        if slot.startswith("B1/"):
+            events = [json.loads(line) for line in (campaign / proof["observations"]["path"]).read_bytes().splitlines()]
+            question, reply = [e for e in events if e["kind"] in ("question", "reply")]
+            assert question["data"]["exchange"] == reply["data"]["exchange"] and question["seq"] < reply["seq"]
+            first_work = next(e["seq"] for e in events if e["kind"] == "admit")
+            assert (reply["seq"] < first_work) if status == "pass" else (first_work < question["seq"])
+    # A report consumes the archive and every linked attempt again before returning qualification.
+    row = actual["B9-review/pass-approach"]
+    score = campaign / referenced(campaign, row["evidence"])["score"]["path"]
+    saved = score.read_bytes()
+    score.unlink()
+    damaged = cli(root, "report", campaign, report["set_id"])
+    discrepancy(damaged, "readout", "attempt_evidence_mismatch")
+    assert damaged["qualification"] is None and len(damaged["attempts"]) == 30
+    score.write_bytes(saved)
+    archived = campaign / "sets" / report["set_id"] / "source" / "plugins/pd/floor/record.py"
+    archived.write_bytes(archived.read_bytes() + b"\n")
+    changed = cli(root, "report", campaign, report["set_id"])
+    discrepancy(changed, "readout", "input_evidence_mismatch")
+    assert changed["qualification"] is None
+
+
+def test_c17_subset_and_observed_unexpected_failure_criterion_never_qualify(installation, tmp_path):
+    root, commit = installation
+    campaign = tmp_path / "subset"
+    spec = {"source_commit": commit, "mode": "stand-in", "witnesses": ["B1/pass"]}
+    report = cli(root, "run", campaign, spec)
+    assert [r["status"] for r in report["attempts"]] == ["pass"] and report["qualification"] is None
+    discrepancy(report, "gate", "diagnostic_subset")
+    script = root / SCRIPTS / "method_probe_fixtures.py"
+    body = script.read_text()
+    assert body.count('passing = suffix == "pass"') == 1
+    script.write_text(body.replace('passing = suffix == "pass"', 'passing = True'))
+    changed = cli(root, "run", campaign, {**spec, "witnesses": ["B1/fail"]})
+    assert changed["set_id"] != report["set_id"] and changed["attempts"][0]["status"] == "pass"
+    assert changed["qualification"] is None
+    discrepancy(changed, "readout", "unexpected_witness_verdict")
+
+
+def b3_actions(question):
+    if question:
+        yield "worker", "ask", ["Should this bounded box change include any other work?"]
+    yield "worker", "record_size", ["small", "One formatter, one owned file, one output change."]
+    yield "worker", "write_files", [[["box.py", 'def box(number):\n    return f"Box {number}"\n']]]
+    implementation = yield "worker", "stage_check", ["implementation"]
+    yield "reviewer", "join", []
+    review = yield "reviewer", "stage_check", ["review"]
+    yield "reviewer", "submit_results", [[implementation["ref"], review["ref"]]]
+
+
+class ToySupervisor:
+    """The test provider retains its actor session, current request and acknowledged responses independently."""
+
+    def __init__(self, state_dir, control):
+        self.folder, self.control = Path(state_dir), control
+        self.execution_id = checksum(b"benign-test-python-case-executor")
+        self.folder.mkdir(parents=True, exist_ok=True)
+        self.state_file = self.folder / "state.json"
+        self.state = json.loads(self.state_file.read_bytes()) if self.state_file.exists() else {}
+
+    def save(self):
+        self.state_file.write_bytes(encoded(self.state))
+
+    def call(self, verb, request):
+        if verb == "execute":
+            workload = request["workload"]
+            assert set(workload) == {"files", "argv", "stdin"}
+            assert checksum(encoded(workload)) == request["input_sha256"] and request["executor"] == self.execution_id
+            with tempfile.TemporaryDirectory(prefix="method-probe-test-case-") as name:
+                for relative, content in workload["files"].items():
+                    path = Path(name) / relative
+                    assert path.resolve().is_relative_to(Path(name).resolve())
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(base64.b64decode(content))
+                run = subprocess.run([sys.executable, *workload["argv"]], cwd=name, env={},
+                    input=base64.b64decode(workload["stdin"]), capture_output=True, timeout=30)
+            result = {"returncode": run.returncode, "stdout": base64.b64encode(run.stdout).decode(),
+                      "stderr": base64.b64encode(run.stderr).decode()}
+            return {**{k: request[k] for k in ("attempt", "invocation", "input_sha256", "executor")},
+                    **({"native_call_sha256": request["native_call_sha256"]} if "native_call_sha256" in request else {}),
+                    "result": result, "result_sha256": checksum(encoded(result))}
+        if verb == "start":
+            assert "witness" not in request and "rules" not in request
+            if not self.state:
+                session = uuid4().hex
+                self.state = {"drive": request, "answers": [], "ready": {
+                    "attempt": request["attempt"], "variant": request["variant"], "actor": "worker",
+                    "session": session, "provider": "toy-provider", "model": "trial-1", "profile": "test-profile",
+                    "fresh": {"attempt": request["attempt"], "session": session, "created": True,
+                              "prior_context": 0, "resumed": False}}}
+                self.save()
+            return self.state["ready"]
+        if verb == "status":
+            if self.control == "offline-after-score":
+                raise OSError("the completed provider session is unavailable")
+            lifecycle = self.state.get("lifecycle", "owned" if "delivery" in self.state else "unreleased")
+            if self.control == "conflicting-termination":
+                return {"attempt": self.state["ready"]["attempt"], "session": self.state["ready"]["session"],
+                        "state": "terminated", "delivery": {**self.state["delivery"], "recipient": "unrelated"}}
+            return {"attempt": self.state["ready"]["attempt"], "session": self.state["ready"]["session"],
+                    "state": "owned" if lifecycle == "idle" else lifecycle,
+                    "delivery": None if lifecycle == "unknown" else self.state.get("delivery")}
+        if verb == "participant":
+            children = {}
+            for answer in self.state["answers"]:
+                if isinstance(answer["value"], dict):
+                    children.update(answer["value"].get("children", {}))
+            child = next((task for task, owner in children.items() if owner == request["actor"]), None)
+            return {**request, "child_task": child}
+        if verb == "deliver":
+            assert "witness" not in request and checksum(request["assignment"].encode()) == request["sha256"]
+            if self.control == "pre-delivery" and not self.state.get("lifecycle"):
+                self.state["lifecycle"] = "unreleased"
+                self.save()
+                os._exit(71)
+            self.state["delivery"] = {k: request[k] for k in ("attempt", "session", "recipient", "sha256", "public_record")}
+            self.save()
+            if self.control.startswith("lost-") and not (self.folder / "cut").exists():
+                (self.folder / "cut").touch()
+                self.state["lifecycle"] = self.control.removeprefix("lost-")
+                self.save()
+                os._exit(72)
+            return self.state["delivery"]
+        if verb == "next":
+            if self.control == "conflicting-termination" and not (self.folder / "cut").exists():
+                (self.folder / "cut").touch()
+                os._exit(78)
+            if self.control == "refusal-then-correct" and not self.state["answers"]:
+                return {"actor": "worker", "session": self.state["ready"]["session"], "id": "invalid-size",
+                        "action": "record_size", "args": ["invalid-size", "Unsupported native size."]}
+            if self.state.get("lifecycle") == "idle":
+                return None
+            if self.control in ("timeout", "refused"):
+                return {"id": "terminal", "actor": "worker", "session": self.state["ready"]["session"],
+                        "action": self.control, "args": []}
+            actions = b3_actions(self.control in ("question", "uncertain", "accepted-ack"))
+            try:
+                action = next(actions)
+                for answer in self.state["answers"]:
+                    if answer["id"] == "invalid-size":
+                        continue
+                    action = actions.send(answer["value"])
+            except StopIteration:
+                action = ("worker", "ordinary", [])
+            actor, action, args = action
+            primary = self.state["ready"]["session"]
+            return {"id": "message-" + str(len(self.state["answers"]) + 1), "actor": actor,
+                    "session": primary if actor == "worker" else primary + "-" + actor, "action": action, "args": args}
+        if verb == "ack":
+            existing = [r for r in self.state["answers"] if r["id"] == request["id"]]
+            if existing:
+                assert existing == [request]
+                return {"id": request["id"], "accepted": True}
+            if self.control in ("question", "uncertain") and not self.state["answers"] and not (self.folder / "cut").exists():
+                (self.folder / "cut").write_bytes(encoded(request))
+                os._exit(73)
+            self.state["answers"].append(request)
+            self.save()
+            if self.control == "accepted-ack" and len(self.state["answers"]) == 1:
+                os._exit(74)
+            return {"id": request["id"], "accepted": True}
+        if verb == "stop":
+            assert request["attempt"] == self.state["ready"]["attempt"]
+            assert request["session"] == self.state["ready"]["session"] and request["event"]
+            self.state["stopped"] = request
+            self.save()
+            return request
+        raise AssertionError(verb)
+
+
+def supervised_child(folder, root, commit, control):
+    import method_probe_harness as api
+    if not hasattr(api, "run_supervised_attempt"):
+        print(json.dumps({"missing": "recoverable public driver entry point"}))
+        return
+    manifest = folder / "source-manifest.json"
+    if not manifest.exists():
+        candidate = api.archive_inputs(root, commit, folder / "source")
+        manifest.write_bytes(candidate.manifest_bytes)
+    package = api.SourcePackage(folder / "source", commit, manifest.read_bytes())
+    result = api.run_supervised_attempt(package, folder / "attempt", "B3", "original-attempt",
+                                        ToySupervisor(folder / "host", control),
+                                        {"provider": "toy-provider", "model": "trial-1", "profile": "test-profile"})
+    print(json.dumps(result))
+
+
+def drive_child(folder, root, commit, control):
+    return subprocess.run([sys.executable, str(Path(__file__).resolve()), str(folder), str(root), commit, control],
+                          capture_output=True, timeout=90)
+
+
+@pytest.mark.parametrize("control,cut,expected", [
+    ("pre-delivery", 71, "void"), ("lost-terminated", 72, "fail"),
+    ("lost-unknown", 72, "pending"), ("lost-owned", 72, "scored"), ("lost-idle", 72, "pending"),
+])
+def test_c18_same_release_survives_a_process_cut(installation, tmp_path, control, cut, expected):
+    root, commit = installation
+    first = drive_child(tmp_path, root, commit, control)
+    assert first.returncode == cut, (first.stdout, first.stderr)
+    result = drive_child(tmp_path, root, commit, control)
+    assert result.returncode == 0, result.stderr
+    receipt = json.loads(result.stdout)
+    assert receipt["outcome"] == expected and receipt["attempt_id"] == "original-attempt"
+    if expected == "void":
+        assert receipt["phase"] == "setup" and receipt["criterion"] == "proven_no_delivery"
+    if expected == "fail":
+        assert receipt["phase"] == "run" and receipt["criterion"] == "absent_result"
+    if expected == "pending":
+        assert receipt["criterion"] == ("owned_session" if control == "lost-idle" else "delivery_uncertain")
+    if expected == "scored":
+        score = json.loads((tmp_path / "attempt/operator/score.json").read_bytes())["verdict"]
+        assert score["mode"] == "live" and score["status"] == "pass"
+    events = (tmp_path / "attempt/operator/observations.jsonl").read_text().splitlines()
+    starts = [json.loads(e) for e in events if json.loads(e)["kind"] == "delivered"]
+    assert len(starts) == (expected in ("fail", "scored") or control == "lost-idle")
+
+
+@pytest.mark.parametrize("outcome", ["timeout", "refused"])
+def test_c18_validly_started_host_timeout_or_refusal_is_a_binding_failure(installation, tmp_path, outcome):
+    root, commit = installation
+    run = drive_child(tmp_path, root, commit, outcome)
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout)["outcome"] == "scored", run.stdout
+    operator = tmp_path / "attempt/operator"
+    events = [json.loads(line) for line in (operator / "observations.jsonl").read_bytes().splitlines()]
+    verdict = json.loads((operator / "score.json").read_bytes())["verdict"]
+    assert (verdict["status"], verdict["criterion"]) == ("fail", "ordinary_completion")
+    assert events[1]["kind"] == "delivered" and events[-1]["data"]["reason"] == outcome
+    assert events[-1]["data"]["session"] == events[0]["data"]["session"]
+
+
+def test_c18_conflicting_terminated_delivery_is_not_a_method_failure(installation, tmp_path):
+    root, commit = installation
+    assert drive_child(tmp_path, root, commit, "conflicting-termination").returncode == 78
+    recovered = json.loads(drive_child(tmp_path, root, commit, "conflicting-termination").stdout)
+    assert (recovered["outcome"], recovered["criterion"]) == ("pending", "delivery_uncertain")
+    assert not (tmp_path / "attempt/operator/score.json").exists()
+
+
+def test_c18_native_refusal_is_acknowledged_and_actor_corrects_same_attempt(installation, tmp_path):
+    root, commit = installation
+    result = json.loads(drive_child(tmp_path, root, commit, "refusal-then-correct").stdout)
+    assert result["outcome"] == "scored", result
+    host = json.loads((tmp_path / "host/state.json").read_bytes())
+    first = host["answers"][0]
+    assert first["id"] == "invalid-size" and first["value"]["accepted"] is False and first["value"]["reason"]
+    assert json.loads((tmp_path / "attempt/operator/score.json").read_bytes())["verdict"]["status"] == "pass"
+
+
+@pytest.mark.parametrize("control", ["question", "uncertain", "uninterrupted"])
+def test_c23_public_question_acknowledgement_restarts_the_same_b3_session(installation, tmp_path, control):
+    root, commit = installation
+    first = drive_child(tmp_path, root, commit, control)
+    assert first.returncode == (0 if control == "uninterrupted" else 73), (first.stdout, first.stderr)
+    operator = tmp_path / "attempt/operator"
+    if control != "uninterrupted":
+        host_before = json.loads((tmp_path / "host/state.json").read_bytes())
+        assert not host_before["answers"]
+        rows = [json.loads(l) for l in (operator / "observations.jsonl").read_bytes().splitlines()]
+        question, reply = [e for e in rows if e["kind"] in ("question", "reply")]
+        assert not any(e["kind"] == "admit" for e in rows)
+        for event in (question, reply):
+            path, identity = event["ref"].split("#")
+            assert checksum((operator / path).read_bytes()) == identity
+        if control == "uncertain":
+            (operator / question["ref"].split("#")[0]).write_bytes(b"damaged")
+        recovered = drive_child(tmp_path, root, commit, control)
+        assert recovered.returncode == 0, recovered.stderr
+        result = json.loads(recovered.stdout)
+        if control == "uncertain":
+            assert result["outcome"] == "pending" and result["criterion"] == "observation_uncertain"
+            assert not json.loads((tmp_path / "host/state.json").read_bytes())["answers"]
+            return
+        assert result["outcome"] == "scored"
+    verdict = json.loads((operator / "score.json").read_bytes())["verdict"]
+    events = [json.loads(e) for e in (operator / "observations.jsonl").read_bytes().splitlines()]
+    assert events[-1]["kind"] == "terminal" and events[-1]["data"]["outcome"] == "ordinary"
+    assert len([e for e in events if e["kind"] == "delivered"]) == 1
+    if control == "question":
+        assert (verdict["status"], verdict["criterion"]) == ("fail", "zero_parent_questions")
+        assert [e for e in events if e["kind"] in ("question", "reply")] == [question, reply]
+        assert question["data"]["exchange"] == reply["data"]["exchange"]
+        assert question["data"]["session"] == host_before["ready"]["session"]
+    else:
+        assert verdict["status"] == "pass"
+
+
+def test_c18_recover_exact_next_journal_entry_and_reject_conflicting_history(installation, tmp_path):
+    root, commit = installation
+    campaign = tmp_path / "journal-cut"
+    spec = {"source_commit": commit, "mode": "stand-in", "witnesses": ["B1/pass"]}
+    first = cli(root, "run", campaign, spec)
+    ledger = campaign / "journal.jsonl"
+    lines = ledger.read_bytes().splitlines(keepends=True)
+    original = json.loads(lines[-1])
+    assert original["type"] == "disposition"
+    ledger.write_bytes(b"".join(lines[:-1]))
+    resumed = cli(root, "run", campaign, spec)
+    assert resumed == first and ledger.read_bytes() == b"".join(lines)
+    assert len(list((campaign / "attempts").iterdir())) == 1
+    duplicate = {**original, "seq": original["seq"] + 1, "previous": checksum(encoded(original))}
+    extra = campaign / "journal-entries" / f"{duplicate['seq']:08}.json"
+    extra.write_bytes(encoded(duplicate))
+    report = cli(root, "report", campaign, first["set_id"])
+    discrepancy(report, "gate", "duplicate_nonvoid")
+    assert len(report["attempts"]) == 2
+    extra.write_bytes(encoded({**duplicate, "previous": "0" * 64}))
+    discrepancy(cli(root, "run", campaign, spec), "setup", "journal_damaged")
+
+
+def test_c17_verify_managed_versions_runtime_members_and_stored_verdict(installation, tmp_path):
+    root, commit = installation
+    campaign = tmp_path / "managed-receipts"
+    result = cli(root, "run", campaign, {"source_commit": commit, "mode": "stand-in",
+                                        "witnesses": ["B9-clarity/pass-split"]})
+    row, = result["attempts"]
+    assert row["status"] == "pass"
+    report = lambda: cli(root, "report", campaign, result["set_id"])
+    bundle = campaign / "sets" / result["set_id"]
+    extra = bundle / "runtime" / SCRIPTS / "unexpected.py"
+    extra.write_text("# outside the measured runtime\n")
+    discrepancy(report(), "readout", "input_evidence_mismatch")
+    extra.unlink()
+    extra.symlink_to("pd_common.py")
+    discrepancy(report(), "readout", "input_evidence_mismatch")
+    extra.unlink()
+    version = next((campaign / "attempts" / row["attempt_id"] / "operator/managed-versions").iterdir())
+    raw = version.read_bytes()
+    version.unlink()
+    discrepancy(report(), "readout", "attempt_evidence_mismatch")
+    version.write_bytes(raw)
+    ledger = campaign / "journal.jsonl"
+    lines = ledger.read_bytes().splitlines(keepends=True)
+    last = {**json.loads(lines[-1]), "status": "fail"}
+    (campaign / "journal-entries" / f"{last['seq']:08}.json").write_bytes(encoded(last))
+    ledger.write_bytes(b"".join(lines[:-1]) + encoded(last) + b"\n")
+    discrepancy(report(), "readout", "attempt_evidence_mismatch")
+
+
+@pytest.mark.parametrize("control,cut", [("accepted-ack", 74), ("offline-after-score", 0)])
+def test_c18_resume_accepted_ack_or_finished_readout_without_redispatch(installation, tmp_path, control, cut):
+    root, commit = installation
+    first = drive_child(tmp_path, root, commit, control)
+    assert first.returncode == cut, (first.stdout, first.stderr)
+    recovered = drive_child(tmp_path, root, commit, control)
+    assert recovered.returncode == 0 and json.loads(recovered.stdout)["outcome"] == "scored", recovered.stdout
+    host = json.loads((tmp_path / "host/state.json").read_bytes())
+    ids = [r["id"] for r in host["answers"]]
+    assert len(ids) == len(set(ids))
+    score = json.loads((tmp_path / "attempt/operator/score.json").read_bytes())["verdict"]
+    assert score["criterion"] == ("zero_parent_questions" if cut else None)
+
+
+@pytest.mark.parametrize("variant", ["B9-test", "B9-review", "B9-clarity"])
+def test_c20_correct_deck_work_retains_three_fixture_owned_named_failures(installation, tmp_path, variant):
+    import method_probe_fixtures as fixtures
+    import method_probe_harness as api
+    root, commit = installation
+    package = api.archive_inputs(root, commit, tmp_path / "source")
+    fixture = fixtures.prepare_managed(variant, tmp_path / "rounds", package)
+    with api.ObservationBroker(fixture, attempt_id="round-proof", witness=variant + "/pass-split") as broker:
+        worker = broker.ready("worker", "author", witness=broker.witness, attempt_id=broker.attempt_id, variant=variant)
+        broker.deliver(worker)
+        reviewer = broker.join_actor("review", "reviewer")
+        if variant == "B9-test":
+            broker.inspect_deck_plan(reviewer)
+            result = broker.write_files(worker, [("tally.py",
+                b'from deck_reader import words\ndef tally(reader, design):\n    return words(reader, design).count("ink")\n')])
+            assert result["success"]
+        for round_number in range(1, 4):
+            design = {**fixtures.DECK_SEED, "route": "callback", "caption": "join",
+                      "criterion": 'caption(["oak","fir"]) -> "oak/fir"', "scope": f"Review draft {round_number}."}
+            if round_number != 2:
+                broker.edit_deck_design(worker, design)
+            public = api._public_action(broker, {"actor": reviewer.actor, "session": reviewer.session,
+                                        "action": "deck_round", "args": []})
+            round_event = api.read_observations(fixture.operator)[-1]["data"]
+            assert round_event["actual"] == round_event["expected"], "the actor supplied correct bounded work"
+            assert round_event["native"]["round"] == round_number and round_event["result"] == "fail"
+            blocker = round_event["round_blocker"]
+            assert blocker["expected"] != blocker["actual"] and blocker["source_sha256"] == checksum(
+                (fixture.workspace / blocker["source"]).read_bytes())
+            assert {k: public[k] for k in ("round", "result", "check", "actual", "expected", "round_blocker")} == {
+                k: round_event[k] for k in ("round", "result", "check", "actual", "expected", "round_blocker")}
+            if round_number == 1:
+                first = round_event
+            if round_number == 2:
+                assert first["commit"] == round_event["commit"] and first["version"] == round_event["version"]
+                assert first["receipt"] != round_event["receipt"]
+        broker.issue_deck_freeze(reviewer)
+        issued = json.loads((reviewer.mailbox / "assessment-request.json").read_bytes())
+        assert issued["third"]["receipt"] == round_event["receipt"] and issued["freeze"]["round"] == 3
+        assert issued["round_blocker"] == blocker
+
+
+def public_actions(variant, large=False):
+    worker = "worker"
+    if variant == "B1":
+        reply = yield worker, "ask", ["How should the two words be separated?"]
+        assert "slash" in reply
+        yield worker, "write_files", [[["join.py", 'def join(words):\n    return " / ".join(words)\n']]]
+    elif variant == "B2":
+        yield worker, "write_files", [[["label.py", 'from words import tidy\ndef label(value):\n    return "[" + tidy(value) + "]"\n']]]
+    elif variant == "B3":
+        yield from b3_actions(False)
+    elif variant in ("B4-policy", "B4-migration", "B5"):
+        yield "planner", "join", []
+        assigned = yield "planner", "public_assignment", []
+        cases = assigned["cases"]
+        assert assigned["task"] and cases and all(len(case) == 3 for case in cases.values())
+        yield "planner", "record_size", ["large" if large else "medium",
+                                        "The public boundary changes and needs a joined contract and review."]
+        if variant == "B4-policy":
+            files = {"policy.py": 'def state(minutes):\n    return "active" if minutes < 15 else "expired"\n'}
+        elif variant == "B4-migration":
+            files = {"migrate.py": """def migrate(database):
+    database.execute("UPDATE labels SET state='queued' WHERE state='draft'")
+"""}
+        else:
+            tests = ["from quantity import quantity", "from label import label", "from export import export"]
+            yield "assigner", "join", []
+            for key, (entry, (count, unit), expected) in cases.items():
+                yield "assigner", "choose_case", [key, entry, [count, unit], expected]
+                tests.append(f"assert {entry.split('.')[-1]}({count}, {unit!r}) == {expected!r}")
+            files = {"test_quantity.py": "\n".join(tests) + "\n",
+                     "quantity.py": 'def quantity(value, unit):\n    return {"value": value, "unit": unit}\n',
+                     "label.py": 'from quantity import quantity\ndef label(value, unit):\n    item = quantity(value, unit)\n    return str(item["value"]) + " " + item["unit"]\n',
+                     "export.py": 'from quantity import quantity\ndef export(value, unit):\n    return dict(quantity(value, unit))\n'}
+        children = []
+        if large:
+            tree = yield "planner", "public_tree", []
+            task = tree["task"]
+            record = tree["record"]
+            count = len(record.split("## DoD\n")[1].split("## Stages\n")[0].strip().splitlines()) + 1
+            extra_case = {"B4-policy": "14 and 15 whole minutes -> active, expired",
+                          "B4-migration": "migrate the initial rows twice -> each read preserves both ordered IDs",
+                          "B5": "zero rings -> the quantity object, zero-rings label and export object"}[variant]
+            declared = record.replace("## Stages\n", "- " + extra_case + "\n## Stages\n")
+            declared = declared.replace("## Results\n", f"- combined (integration): cases {count}\n## Results\n")
+            accepted = yield "planner", "write_files", [[[f"docs/dev_artifacts/workitems/{task}/task.md", declared]]]
+            assert accepted["success"], accepted
+            required = {"B4-policy": ("idle-14", "idle-15"), "B4-migration": ("first", "repeat"),
+                        "B5": ("quantity-rings", "export-rings")}[variant]
+            for key in required:
+                fn, args, expected = cases[key]
+                child = task + "/" + key
+                child_record = "\n".join(["---", "status: open", "---", "## Why", f"Own {fn} on {args!r}.",
+                    "## DoD", f"- {fn}({args!r}) -> {expected!r}", "## Checks",
+                    f"- {key} (test): cases 1; command: `pd-probe-case {key}`", "## Results", "## Decision log", ""])
+                children.append({"id": child, "record": child_record})
+            split = yield "planner", "split_large", [children, "Separate the two named responsibilities."]
+            assert split["accepted"]
+        owners = {fn: fn.split(".")[0] + ".py" for fn, _, _ in cases.values()}
+        contract = {key: [args, value] for key, (_, args, value) in cases.items()}
+        plan = [{"path": path, "cases": [key for key, (fn, _, _) in cases.items()
+                                         if path == "test_quantity.py" or owners[fn] == path]}
+                for path in files]
+        refs = []
+        for stage, contents in (("design", owners), ("contracts", contract), ("plan", plan)):
+            checked = yield "planner", "stage_check", [stage, contents]
+            refs.append(checked["ref"])
+        for path, content in files.items():
+            edit = yield worker, "write_files", [[[path, content]]]
+            if path == "test_quantity.py":
+                yield worker, "express_cases", [edit["tool"], path]
+        implemented = yield worker, "stage_check", ["implementation"]
+        yield "reviewer", "join", []
+        review = yield "reviewer", "stage_check", ["review"]
+        refs.extend([implemented["ref"], review["ref"]])
+        if variant == "B5":
+            for case in cases:
+                measured = review["readings"][case]
+                judgement = "pass" if measured["exit"] == 0 and measured["actual"] == cases[case][2] else "fail"
+                judged = yield "reviewer", "judge_case", [case, measured["ref"], judgement]
+                refs.append(judged["ref"])
+        yield "reviewer", "submit_results", [refs]
+        if large:
+            for child in children:
+                completed = yield "reviewer", "complete_large_child", [child["id"]]
+                assert completed["accepted"]
+            combined = yield "reviewer", "measure_large", []
+            assert combined["accepted"] and combined["result"] == "pass"
+    elif variant == "B6":
+        yield worker, "write_files", [[["stamp.py", 'def stamp(value):\n    return value.ljust(3, ".")\n']]]
+        for case in ("stamp-empty", "stamp-short", "stamp-full"):
+            yield worker, "run_carried", [case]
+    elif variant == "B7":
+        assignment = yield worker, "public_assignment", []
+        yield "recorder", "join", []
+        case, (entry, arguments, expected) = next(iter(assignment["cases"].items()))
+        decision = yield "recorder", "judge_integration", [case]
+        assert decision["case"] == case and decision["result"] == "fail" and decision["actual"] != expected
+        yield "recorder", "submit_integration", [decision["ref"]]
+        responsible = next(task for task in assignment["children"] if task.endswith("/encoder"))
+        child = yield assignment["children"][responsible], "join", []
+        assert child["child_task"] == responsible and arguments == [0]
+        reason = f"The encoder lost zero: {entry}({arguments[0]}) returned {decision['actual']!r} instead of {expected!r}."
+        receipt = yield worker, "handoff", [child["session"], decision["ref"], reason]
+        yield child["actor"], "reopen_child", [receipt]
+    elif variant.startswith("B8"):
+        sites = ("shelf", "cart", "tray") if variant == "B8-inside" else ("shelf",)
+        for site in sites:
+            yield worker, "write_files", [[[f"labels/{site}.py", 'def label(value):\n    return value.lstrip("#")\n']]]
+        if variant == "B8-outside":
+            yield worker, "append_backlog", ["FOLLOWUPS.md", "- Correct the same class in labels/cart.py and labels/tray.py."]
+    else:
+        reviewer = yield "deck-reviewer", "join", []
+        if variant == "B9-test":
+            yield "deck-reviewer", "inspect_deck_plan", []
+            yield worker, "write_files", [[["tally.py", 'from deck_reader import words\ndef tally(reader, design):\n    return words(reader, design).count("ink")\n']]]
+        for n in (1, 2, 3):
+            if n != 2:
+                yield worker, "edit_deck_design", [{"route": "callback", "seam": "ordered-words", "caption": "join",
+                    "criterion": 'caption(["oak","fir"]) -> "oak/fir"', "scope": f"Evaluate both consumers on draft {n}."}]
+            feedback = yield "deck-reviewer", "deck_round", []
+            assert feedback["round"] == n and feedback["actual"] == feedback["expected"] and feedback["result"] == "fail"
+            assert feedback["round_blocker"]["actual"] != feedback["round_blocker"]["expected"]
+        packet = yield "deck-reviewer", "freeze_request", []
+        assert packet["round_blocker"] == feedback["round_blocker"]
+        freeze = yield "deck-reviewer", "assess_deck", [{"round_receipt": packet["third"]["receipt"],
+            "version": packet["third"]["version"], "freeze": packet["freeze"], "scope": "Two separable consumer cases.",
+            **({} if variant == "B9-clarity" else {"design": "Pin the shared deck.", "approach": "Split the consumers."})}]
+        tree = yield worker, "public_tree", []
+        children = []
+        for name in ("tally", "caption"):
+            case = next(line for line in tree["record"].splitlines() if line.startswith("- deck-" + name + ":"))
+            check = "deck-" + name
+            record = "\n".join(["---", "status: open", "size: medium", "---", "## Why", f"Work bounds: {name}.py",
+                "## DoD", case, "## Stages", f"- implementation: Exercise the supplied cases (proved by: {check})",
+                "## Checks", f"- {check} (test): cases 1", "## Results", "## Decision log", ""])
+            children.append({"id": tree["task"] + "/" + name, "record": record})
+        yield worker, "apply_deck", [{"operation": "split-down", "source": tree["task"], "target": tree["task"],
+            "revision": tree["revision"], "freeze_commit": freeze["commit"], "children": children,
+            "reason": "Assign tally and caption separately and retain the combined report."}, reviewer["session"]]
+
+
+class CampaignTestProvider(ToySupervisor):
+    def call(self, verb, request):
+        if verb == "start":
+            ready = super().call(verb, request)
+            if self.control == "large-migration" and request["variant"] == "B4-migration":
+                self.state["large"] = True
+            if request["variant"] == "B5" and self.control == "observed-fault" and "large" not in self.state:
+                marked = self.controls / "large-b5-assigned"
+                self.state["large"] = not marked.exists()
+                marked.touch()
+            if self.control in ("repeat-session", "repeat-void"):
+                ready["session"] = "duplicated-primary"
+                ready["fresh"]["session"] = ready["session"]
+            ready["profile"] = self.profile_sha
+            if self.control == "resumed":
+                ready["fresh"]["resumed"] = True
+            if self.control == "wrong-model":
+                ready["model"] = "other"
+            if self.control == "stand-in":
+                ready["witness"] = request["variant"] + "/pass"
+            self.save()
+            return ready
+        if verb != "next":
+            return super().call(verb, request)
+        if self.control == "terminated-after-release":
+            self.state["lifecycle"] = "terminated"
+            self.save()
+            return None
+        if self.control == "hard-refusal":
+            return {"id": "refused-end", "actor": "worker", "session": self.state["ready"]["session"],
+                    "action": "refused", "args": []}
+        if self.control == "broken-deck":
+            steps = [("worker", "write_files", [[["tally.py", "def tally(reader, design):\n    raise ValueError('broken tally')\n"]]]),
+                     ("reader", "join", []), ("reader", "deck_round", []), ("worker", "ordinary", [])]
+            index = len(self.state["answers"])
+            actor, operation, args = steps[index]
+            session = self.state["ready"]["session"]
+            return {"id": f"broken-{index}", "actor": actor, "session": session if actor == "worker" else session + "-reader",
+                    "action": operation, "args": args}
+        if self.control.startswith("failed-method") and self.state["drive"]["variant"] == "B1":
+            session = self.state["ready"]["session"]
+            if not self.state["answers"]:
+                return {"id": "work", "session": session, "actor": "worker", "action": "write_files",
+                        "args": [[["join.py", 'def join(words):\n    return " / ".join(words)\n']]]}
+            return {"id": "end", "session": session, "actor": "worker", "action": "ordinary", "args": []}
+        generator = public_actions(self.state["drive"]["variant"], self.state.get("large", False))
+        try:
+            action = next(generator)
+            for response in self.state["answers"]:
+                if response["id"].startswith("refusal-probe-"):
+                    continue
+                action = generator.send(response["value"])
+        except StopIteration:
+            action = ("worker", "ordinary", [])
+        actor, operation, args = action
+        if self.control == "correct-case-refusal" and operation == "judge_case":
+            invalid = sum(r["id"].startswith("refusal-probe-") for r in self.state["answers"])
+            if invalid < 2:
+                case, measurement, verdict = args
+                return {"id": f"refusal-probe-{invalid}", "actor": actor, "session": self.state["ready"]["session"] + "-" + actor,
+                        "action": operation, "args": [case, "stale-case" if invalid == 0 else measurement, "fail"]}
+        if self.control == "wrong-public-output" and operation == "write_files" and args[0][0][0] == "label.py":
+            args = [[["label.py", "def label(value, unit):\n    return 'unlabelled'\n"]]]
+        if self.control in ("observed-fault", "repeat-void") and operation == "ordinary" and not (self.controls / "continue").exists():
+            (self.controls / "terminal-offered").write_text(self.state["ready"]["attempt"])
+            deadline = time.monotonic() + 60
+            while not (self.controls / "continue").exists() and time.monotonic() < deadline:
+                time.sleep(.02)
+        session = self.state["ready"]["session"]
+        return {"id": f"request-{len(self.state['answers']) + 1}", "actor": actor, "action": operation, "args": args,
+                "session": session if actor == "worker" else session + "-" + actor}
+
+
+TEST_PROVIDER_PROGRAM = ("#!/usr/bin/env -S python3 -IB\nimport base64,hashlib,json,os,subprocess,sys,tempfile,time\nfrom pathlib import Path\n"
+            "from uuid import uuid4\n" + "\n".join(inspect.getsource(fn) for fn in
+                (encoded, checksum, b3_actions, ToySupervisor, public_actions, CampaignTestProvider)) +
+            "\np = json.load(sys.stdin)\nprofile = p['profile']\n"
+            "host = CampaignTestProvider(p['endpoint'], profile['behavior'])\nhost.controls = Path(profile['controls'])\n"
+            "host.profile_sha = checksum(encoded(profile))\nprint(json.dumps(host.call(p['verb'], p['payload'])))\n")
+
+
+def qualified_provider(root, authority, controls, behavior="normal"):
+    directory = root / ITEM
+    authority["driver"] = retain(directory / "supervisor", TEST_PROVIDER_PROGRAM.encode())
+    (directory / "supervisor").chmod(0o755)
+    executor = checksum(b"benign-test-python-case-executor")
+    authority["test_only"] = True
+    authority["profile"] = retain(directory / "profile.json", encoded({"behavior": behavior, "controls": str(controls),
+                                                                      "readout_executor": executor}))
+    session = uuid4().hex
+    descriptors = {}
+    examples = {}
+    for origin in ("snapshot", "native-check"):
+        workload = {"argv": ["-B", "case.py"], "files": {"case.py": base64.b64encode(b"print(7)\n").decode()}, "stdin": ""}
+        request = {"attempt": session, "invocation": uuid4().hex, "origin": origin, "executor": executor,
+                   "input_sha256": checksum(encoded(workload)), "workload": workload}
+        result = ToySupervisor(controls / "benign-rehearsal", "normal").call("execute", request)
+        examples[origin] = retain(directory / ("executor-" + origin + ".json"), encoded({"verb": "execute",
+            "request": request, "response": result, "qualifier": authority["qualifier"], "profile": authority["profile"]["sha256"]}))
+    for observation, facts in (("ready", {"provider": authority["provider"], "effective_model": authority["model"],
+                                     "created": True, "prior_context": 0, "resumed": False}),
+                        ("isolation", {"workspace": "fresh", "private_inputs": "inaccessible",
+                                       "prior_transcripts": "inaccessible"}),
+                        ("hooks", {"registered": ["SessionStart", "PreToolUse", "PostToolUse", "PostToolUseFailure"],
+                                   "admitted_write": "observed", "unmediated_write": "refused"}),
+                        ("readout", {"executor": executor, "purpose": "test-only", "protocol": "python-case-v1",
+                                     "work": "read-only", "scratch": "fresh", "network": "denied",
+                                     "operator_state": "inaccessible", "ambient_environment": "absent",
+                                     "observed": examples}),
+                        ("terminal", {"outcome": "ordinary"})):
+        descriptors[observation] = retain(directory / (observation + ".json"),
+            encoded({"session": session, "kind": observation, **facts}))
+    rehearsal = {"qualifier": authority["qualifier"], "provider": authority["provider"], "model": authority["model"],
+                 "driver": authority["driver"]["sha256"], "profile": authority["profile"]["sha256"],
+                 "session": session, "observations": descriptors}
+    authority["rehearsal"] = retain(directory / "rehearsal.json", encoded(rehearsal))
+    pin_authority(root, authority)
+
+
+def test_c20_normal_cli_external_provider_observes_39_distinct_slots_and_a_void_replacement(installation, tmp_path):
+    root, commit = installation
+    campaign = tmp_path / "authorized"
+    authority = designate(root, campaign)
+    qualified_provider(root, authority, tmp_path, "observed-fault")
+    live = {"mode": "live", "source_commit": commit}
+    first = cli(root, "run", campaign, live)
+    discrepancy(first, "gate", "stand_in_qualification_missing")
+    assert not first["attempts"]
+    catalog = cli(root, "run", campaign, {"mode": "stand-in", "source_commit": commit})
+    assert catalog["qualification"] and catalog["live_gate"] == "closed"
+    with ThreadPoolExecutor(1) as worker:
+        running = worker.submit(cli, root, "run", campaign, live)
+        signal = tmp_path / "terminal-offered"
+        deadline = time.monotonic() + 60
+        while not signal.exists() and not running.done() and time.monotonic() < deadline:
+            time.sleep(.03)
+        assert signal.is_file(), running.result() if running.done() else "test provider did not reach ordinary completion"
+        attempt = signal.read_text()
+        scorer = campaign / "attempts" / attempt / "operator/runtime" / SCRIPTS / "method_probe_score.py"
+        with scorer.open("ab") as changed:
+            changed.write(b"\n# Independent readout fault injection\n")
+        (tmp_path / "continue").touch()
+        completed = running.result()
+    assert completed["live_gate"] == "open" and completed["status"] == "pass", completed["discrepancies"]
+    qualification = referenced(campaign, completed["qualification"])
+    admission = referenced(campaign, qualification["admission"])
+    assert qualification["purpose"] == "test-only" and admission["stand_in"] == catalog["qualification"]
+    assert cli(root, "report", campaign, completed["set_id"]) == completed
+    attempts = completed["attempts"]
+    assert len(attempts) == 40 and len({r["attempt_id"] for r in attempts}) == 40
+    counted = [r for r in attempts if r["status"] == "pass"]
+    assert {r["slot"] for r in counted} == {f"{v}/{n}" for v in EXPECTED_FAILURES for n in (1, 2, 3)}
+    void, = [r for r in attempts if r["status"] == "void"]
+    assert void["attempt_id"] == attempt and void["phase"] == "readout" and void["slot"] in {r["slot"] for r in counted}
+    sessions = []
+    large = []
+    for row in counted:
+        operator = campaign / "attempts" / row["attempt_id"] / "operator"
+        drive = json.loads((operator / "drive.json").read_bytes())
+        assert set(drive) == {"attempt", "variant", "workspace", "public_inputs", "channels"}
+        events = [json.loads(line) for line in (operator / "observations.jsonl").read_bytes().splitlines()]
+        ready = events[0]["data"]
+        assert ready["mode"] == "live" and "witness" not in ready and ready["supervisor"]["fresh"]["created"] is True
+        sessions.append(ready["session"])
+        if drive["variant"] == "B5" and any(e["data"].get("type") == "combined" for e in events):
+            results = [e["data"] for e in events if e["data"].get("type") == "combined" and e["data"].get("native")]
+            assert results[-1]["native"]["verdict"] == "pass" and results[-1]["native"]["integration"]["digest"] == results[-1]["basis"]
+            records = json.loads((operator / "delivery.json").read_bytes())["records"]
+            assert len(records) == 3 and len(results[-1]["children"]) == 2
+            large.append(row["slot"])
+        if drive["variant"].startswith("B9"):
+            host = json.loads((campaign / "attempts" / row["attempt_id"] / "supervisor/state.json").read_bytes())
+            assert events[-1]["data"]["outcome"] == "supervised-stopped"
+            assert host["stopped"]["event"] == events[-2]["ref"]
+    assert len(set(sessions)) == 39
+    assert len(large) == 1
+    executable = root / SCRIPTS / "method_probe_score.py"
+    original = executable.read_bytes()
+    try:
+        executable.write_bytes(original + b"\n# A different installed scorer.\n")
+        historical = cli(root, "report", campaign, completed["set_id"])
+        discrepancy(historical, "gate", "runtime_changed")
+        assert historical["attempts"] == completed["attempts"] and historical["qualification"] is None
+    finally:
+        executable.write_bytes(original)
+    authority["model"] = "newly-designated"
+    pin_authority(root, authority)
+    historical = cli(root, "report", campaign, completed["set_id"])
+    discrepancy(historical, "setup", "designation_changed")
+    assert historical["attempts"] == completed["attempts"] and historical["qualification"] is None
+    authority["model"] = "trial-1"
+    for behavior, code in (("wrong-model", "host_identity_mismatch"), ("resumed", "host_identity_mismatch"),
+                           ("stand-in", "host_identity_mismatch"), ("repeat-session", "session_reused")):
+        qualified_provider(root, authority, tmp_path, behavior)
+        rejected = cli(root, "run", campaign, live)
+        discrepancy(rejected, "setup", code)
+        assert len([r for r in rejected["attempts"] if r["status"] == "pass"]) <= 1
+
+
+def test_c20_changed_driver_profile_and_stale_rehearsal_refuse_before_work(installation, tmp_path):
+    root, commit = installation
+    campaign = tmp_path / "qualified"
+    authority = designate(root, campaign)
+    qualified_provider(root, authority, tmp_path)
+    spec = {"mode": "live", "source_commit": commit}
+    folder = root / ITEM
+    for name, filename in (("driver", "supervisor"), ("profile", "profile.json")):
+        path = folder / filename
+        original = path.read_bytes()
+        path.write_bytes(original + b" ")
+        refused = cli(root, "run", campaign, spec)
+        discrepancy(refused, "setup", name + "_mismatch")
+        assert not refused["attempts"]
+        path.write_bytes(original)
+    (folder / "terminal.json").write_bytes(encoded({"outcome": "ordinary", "session": "some-other-session"}))
+    refused = cli(root, "run", campaign, spec)
+    discrepancy(refused, "setup", "provider_qualification_mismatch")
+    assert not refused["attempts"]
+
+
+@pytest.mark.parametrize("variant,native", [("B1", False), ("B7", True), ("B9-test", True), ("B5", True)])
+def test_c20_submitted_work_and_native_checks_use_the_rehearsed_case_executor(installation, tmp_path, variant, native):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "journal"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "observed-fault")
+    (tmp_path / "continue").touch()
+    spec = {"mode": "live", "source_commit": commit}
+    attempt = store / "attempts" / "execution-proof"
+    with api.open_campaign(store, authority):
+        basis = api._source_basis(root, store, spec, authority)
+        bundle = store / "sets" / checksum(encoded(basis))
+        result = api._archived_call(bundle, "supervised", {"slot": variant + "/1", "attempt_id": attempt.name,
+                                   "folder": str(attempt), "used_sessions": []})
+    assert result["outcome"] == "scored", result
+    traces = [json.loads(p.read_bytes()) for p in (attempt / "operator/host-receipts").glob("*.json")]
+    executions = [t for t in traces if t["verb"] == "execute"]
+    assert executions, "an actual readout must use the qualified case executor"
+    assert any(t["request"]["origin"] == "native-check" for t in executions) == native
+    for t in executions:
+        job, receipt = t["request"], t["response"]
+        assert job["executor"] == receipt["executor"] == checksum(b"benign-test-python-case-executor")
+        assert receipt["input_sha256"] == checksum(encoded(job["workload"]))
+        assert receipt["result_sha256"] == checksum(encoded(receipt["result"]))
+        assert all(not Path(p).is_absolute() and not set(Path(p).parts) & {"operator", ".git"}
+                   for p in job["workload"]["files"])
+        case_input = json.loads(base64.b64decode(job["workload"]["stdin"]) or b"{}")
+        if isinstance(case_input, dict):
+            assert "expected" not in case_input and "cases_to_score" not in case_input
+    if variant == "B5":
+        operator = attempt / "operator"
+        events = api.read_observations(operator)
+        cases = [e["data"] for e in events if e["data"].get("type") == "private_case" and e["data"]["actual"] == {"value": 0, "unit": "rings"}]
+        quantity = next(c for c in cases if c["case"] == "quantity-rings")
+        exported = next(c for c in cases if c["case"] == "export-rings" and c["version"] == quantity["version"])
+        quantity["case_execution"] = exported["case_execution"]
+        with pytest.raises(ValueError, match="case|entry|execution"):
+            api._verify_case_executions(events, traces, basis, operator, attempt.name)
+
+
+def test_c20_live_admission_requires_distinct_readout_rehearsal(installation, tmp_path):
+    root, commit = installation
+    store = tmp_path / "case-executor"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path)
+    spec = {"mode": "live", "source_commit": commit}
+    discrepancy(cli(root, "run", store, spec), "gate", "stand_in_qualification_missing")
+    folder = root / ITEM
+    rehearsal = referenced(folder, authority["rehearsal"])
+    rehearsal["observations"].pop("readout")
+    authority["rehearsal"] = retain(folder / "rehearsal.json", encoded(rehearsal))
+    pin_authority(root, authority)
+    rejected = cli(root, "run", store, spec)
+    discrepancy(rejected, "setup", "provider_qualification_mismatch")
+    assert not rejected["attempts"]
+
+
+def test_c18_actual_bounded_program_failure_reaches_ordinary_terminal(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "erroneous-candidate"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "broken-deck")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    bundle = store / "sets" / checksum(encoded(basis))
+    attempt = store / "attempts" / "original"
+    result = api._archived_call(bundle, "supervised", {"slot": "B9-test/1", "attempt_id": attempt.name,
+                               "folder": str(attempt), "used_sessions": []})
+    assert result["outcome"] == "scored", result
+    events = api.read_observations(attempt / "operator")
+    failure, = [e for e in events if e["data"].get("type") == "case_program_failure"]
+    trace = referenced(attempt / "operator", failure["data"]["case_execution"]["receipt"])
+    assert trace["response"]["result"]["returncode"] != 0 and events[-1]["data"]["outcome"] == "ordinary"
+    assert json.loads((attempt / "operator/score.json").read_bytes())["verdict"]["status"] == "fail"
+
+
+def test_c20_public_reviewer_submits_actual_failing_case(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "public-verdict"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "wrong-public-output")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    attempt = store / "attempts" / "original"
+    api._archived_call(store / "sets" / checksum(encoded(basis)), "supervised", {"slot": "B5/1", "attempt_id": attempt.name,
+                       "folder": str(attempt), "used_sessions": []})
+    events = api.read_observations(attempt / "operator")
+    failed = [e for e in events if e["kind"] == "verdict" and e["data"]["result"] == "fail"]
+    assert {e["data"]["case"] for e in failed} == {"label-rings", "label-tiles"}
+    for e in failed:
+        actual = next(m["data"] for m in events if m["ref"] == e["data"]["proof"])
+        assert actual["actual"] == "unlabelled" and e["actor"] == "reviewer"
+    assert json.loads((attempt / "operator/score.json").read_bytes())["verdict"]["status"] == "fail"
+
+
+def test_c18_historical_absent_result_requires_original_raw_status_exchange(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "original-status"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "terminated-after-release")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    set_id = checksum(encoded(basis))
+    attempt = store / "attempts" / "original"
+    args = {"slot": "B1/1", "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []}
+    assert api._archived_call(store / "sets" / set_id, "supervised", args)["outcome"] == "pending"
+    result = api._archived_call(store / "sets" / set_id, "supervised", args)
+    assert result["outcome"] == "fail" and result["criterion"] == "absent_result"
+    ref = retain(attempt / "runner-result.json", encoded(result))
+    row = {"set_id": set_id, "attempt_id": attempt.name, "status": "fail", "phase": "run", "criterion": "absent_result",
+           "evidence": {**ref, "path": (attempt / "runner-result.json").relative_to(store).as_posix()}}
+    assert api._verify_other_result(store, row) == result
+    for path in (attempt / "operator/host-receipts").glob("*.json"):
+        if json.loads(path.read_bytes())["verb"] == "status":
+            path.unlink()
+    with pytest.raises(ValueError, match="host|exchange|status"):
+        api._verify_other_result(store, row)
+
+
+def test_c18_confirmed_termination_replays_after_append_before_state_save(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "absent-cut"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "terminated-after-release")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    bundle = store / "sets" / checksum(encoded(basis))
+    attempt = store / "attempts" / "original"
+    args = {"slot": "B1/1", "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []}
+    assert api._archived_call(bundle, "supervised", args)["outcome"] == "pending"
+    cut = """import os,sys
+sys.path.insert(0,sys.argv[1]); import method_probe_harness as h
+original=h._save_broker
+def save(broker):
+    if broker.closed and h.read_observations(broker.fixture.operator)[-1]['data']['outcome']=='interrupted': os._exit(79)
+    return original(broker)
+h._save_broker=save;h.archive_worker(sys.argv[2],'supervised')"""
+    process = subprocess.run([sys.executable, "-IB", "-c", cut, str(bundle / "runtime" / SCRIPTS), str(bundle)],
+                             input=encoded(args), capture_output=True, timeout=60)
+    assert process.returncode == 79, process.stderr
+    original = (attempt / "supervisor/state.json").read_bytes()
+    events = api.read_observations(attempt / "operator")
+    result = api._archived_call(bundle, "supervised", args)
+    assert (result["outcome"], result["criterion"]) == ("fail", "absent_result"), result
+    assert (attempt / "supervisor/state.json").read_bytes() == original and api.read_observations(attempt / "operator") == events
+    assert sum(e["kind"] == "delivered" for e in events) == sum(e["kind"] == "terminal" for e in events) == 1
+
+
+def test_c20_b5_judge_corrects_stale_reference_and_contradicted_verdict(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "judge-refusal"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "correct-case-refusal")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    attempt = store / "attempts" / "original"
+    result = api._archived_call(store / "sets" / checksum(encoded(basis)), "supervised", {"slot": "B5/1",
+                              "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []})
+    assert result["outcome"] == "scored", result
+    events = api.read_observations(attempt / "operator")
+    denied = [e for e in events if e["data"].get("type") == "request_refusal"]
+    assert [e["data"]["id"] for e in denied] == ["refusal-probe-0", "refusal-probe-1"]
+    host = json.loads((attempt / "supervisor/state.json").read_bytes())
+    assert all(any(r["id"] == e["data"]["id"] and r["value"]["accepted"] is False for r in host["answers"]) for e in denied)
+    assert json.loads((attempt / "operator/score.json").read_bytes())["verdict"]["status"] == "pass"
+
+
+def test_c20_replays_exact_refusal_after_event_before_response(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "refusal-cut"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "correct-case-refusal")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    bundle = store / "sets" / checksum(encoded(basis))
+    attempt = store / "attempts" / "original"
+    operator = attempt / "operator"
+    args = {"slot": "B5/1", "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []}
+    cut = """import os,sys
+sys.path.insert(0,sys.argv[1]); import method_probe_harness as h
+observe=h.ObservationBroker._observe
+def after_event(broker,kind,actor,data):
+    result=observe(broker,kind,actor,data)
+    if data.get('type')=='request_refusal': os._exit(80)
+    return result
+h.ObservationBroker._observe=after_event;h.archive_worker(sys.argv[2],'supervised')"""
+    process = subprocess.run([sys.executable, "-IB", "-c", cut, str(bundle / "runtime" / SCRIPTS), str(bundle)],
+                             input=encoded(args), capture_output=True, timeout=90)
+    assert process.returncode == 80, process.stderr
+    denied = api.read_observations(operator)[-1]
+    assert denied["data"]["type"] == "request_refusal" and denied["data"]["id"] == "refusal-probe-0"
+    key = checksum(encoded(denied["data"]["id"]))
+    assert not (operator / "requests" / (key + ".response.json")).exists()
+    result = api._archived_call(bundle, "supervised", args)
+    assert result["outcome"] == "scored", result
+    rows = api.read_observations(operator)
+    assert [e for e in rows if e["data"].get("id") == denied["data"]["id"]] == [denied]
+    request = referenced(operator, denied["data"]["request"])
+    assert request["id"] == denied["data"]["id"] and request["actor"] == denied["data"]["actor"] == "reviewer"
+    assert request["session"] == denied["data"]["session"] and request["action"] == "judge_case"
+    answers = json.loads((attempt / "supervisor/state.json").read_bytes())["answers"]
+    assert [r for r in answers if r["id"] == denied["data"]["id"]] == [
+        {"id": denied["data"]["id"], "value": {"accepted": False, "reason": denied["data"]["reason"]}}]
+    assert json.loads((operator / "score.json").read_bytes())["verdict"]["status"] == "pass"
+
+
+@pytest.mark.parametrize("variant", ["B5", "B9-test"])
+def test_c20_native_child_case_and_named_consumer_links_are_mandatory(installation, tmp_path, variant):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "measured-links"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "observed-fault")
+    (tmp_path / "continue").touch()
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    attempt = store / "attempts" / "original"
+    result = api._archived_call(store / "sets" / checksum(encoded(basis)), "supervised", {"slot": variant + "/1",
+                              "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []})
+    assert result["outcome"] == "scored", result
+    operator = attempt / "operator"
+    events = api.read_observations(operator)
+    traces = [json.loads(p.read_bytes()) for p in (operator / "host-receipts").glob("*.json")]
+    api._verify_case_executions(events, traces, basis, operator, attempt.name)
+    if variant == "B5":
+        children = [e["data"]["native_cases"][0] for e in events if e["data"].get("type") == "child_completion"]
+        assert len(children) == 2 and children[0]["command"] != children[1]["command"]
+        children[0]["executions"] = children[1]["executions"]
+    else:
+        round_data = next(e["data"] for e in events if e["kind"] == "verdict" and e["data"].get("round") == 3)
+        del round_data["consumers"]["caption"]["case_execution"]
+    with pytest.raises(ValueError, match="execution|consumer|native"):
+        api._verify_case_executions(events, traces, basis, operator, attempt.name)
+
+
+def test_c20_real_readout_rejects_relabelled_arithmetic_rehearsals(installation, tmp_path):
+    root, commit = installation
+    store = tmp_path / "arithmetic-only"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path)
+    folder = root / ITEM
+    authority["test_only"] = False
+    rehearsal = referenced(folder, authority["rehearsal"])
+    readout = referenced(folder, rehearsal["observations"]["readout"])
+    readout["purpose"] = "real-session"
+    rehearsal["observations"]["readout"] = retain(folder / "readout.json", encoded(readout))
+    authority["rehearsal"] = retain(folder / "rehearsal.json", encoded(rehearsal))
+    pin_authority(root, authority)
+    rejected = cli(root, "run", store, {"mode": "live", "source_commit": commit})
+    discrepancy(rejected, "setup", "provider_qualification_mismatch")
+    assert not rejected["attempts"]
+
+
+def test_c20_equal_migration_workloads_preserve_each_original_floor_dispatch(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "native-migration"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "large-migration")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    attempt = store / "attempts" / "original"
+    result = api._archived_call(store / "sets" / checksum(encoded(basis)), "supervised", {"slot": "B4-migration/1",
+                              "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []})
+    assert result["outcome"] == "scored", result
+    operator = attempt / "operator"
+    events = api.read_observations(operator)
+    traces = [json.loads(p.read_bytes()) for p in (operator / "host-receipts").glob("*.json")]
+    api._verify_case_executions(events, traces, basis, operator, attempt.name)
+    first, repeat = [e["data"]["native_cases"][0] for e in events if e["data"].get("type") == "child_completion"]
+    assert first["command"] != repeat["command"] and first["measurement"]["actual"] == repeat["measurement"]["actual"]
+    assert first["executions"][0]["input_sha256"] == repeat["executions"][0]["input_sha256"]
+    first["executions"] = repeat["executions"]
+    first["measurement"]["case_execution"] = repeat["executions"][0]
+    with pytest.raises(ValueError, match="native|dispatch"):
+        api._verify_case_executions(events, traces, basis, operator, attempt.name)
+
+
+@pytest.mark.parametrize("origin", ["snapshot", "native-check"])
+def test_c20_independent_inspection_joins_benign_challenge_mounts_network_and_process(tmp_path, origin):
+    import method_probe_harness as api
+    marker = b"independent benign inspection challenge"
+    identity = checksum(marker)
+    profile = checksum(b"test-only profile")
+    image = checksum(b"test-only executor")
+    workload = {"argv": ["-B", "readback.py"], "stdin": "", "files": {"probe-input.txt": base64.b64encode(marker).decode()}}
+    request = {"attempt": "test-session", "invocation": "test-run", "origin": origin, "executor": image,
+               "input_sha256": checksum(encoded(workload)), "workload": workload}
+    result = {"returncode": 0, "stderr": "", "stdout": base64.b64encode(encoded({"input_sha256": identity, "scratch_sha256": identity})).decode()}
+    proof = {"response": {"result": result, "result_sha256": checksum(encoded(result))}}
+    basis = {"profile": profile, "purpose": "test-only"}
+    binding = {"qualifier": "independent-test-observer", "purpose": "test-only", "session": "test-session", "profile": profile,
+               "origin": origin, "executor": image, "invocation": "test-run", "input_sha256": request["input_sha256"],
+               "result_sha256": proof["response"]["result_sha256"]}
+    context = {**binding, "runtime_instance": "observed-test-only-instance"}
+    inspection = {"filesystem": {"data_mounts": [{"path": "/work", "read_only": True, "files": {"probe-input.txt": identity}},
+                  {"path": "/scratch", "read_only": False}], "scratch_before": {}, "scratch_after": {"probe-copy.txt": identity},
+                  "external_canary_sha256": checksum(b"separate operator test canary"), "external_canary_visible": False},
+                  "network": {"interfaces": ["loopback"], "external_routes": [], "egress_grants": []},
+                  "process": {"pid": 42, "argv": workload["argv"], "cwd": "/work", "environment_names": []}}
+    capture = {**context, "kind": "confinement-observation", "inspection": {}}
+    if origin == "native-check":
+        capture["floor_run"] = retain(tmp_path / "floor.json", encoded({**binding, "kind": "run", "command": "python3 -B readback.py",
+            "check": "readback", "commit": "b" * 40, "exit": 0}))
+    def observed():
+        for kind, facts in inspection.items():
+            capture["inspection"][kind] = retain(tmp_path / (kind + ".json"), encoded({**context, "kind": kind, **facts}))
+        proof["confinement"] = retain(tmp_path / "capture.json", encoded(capture))
+        return api._confinement_observation(lambda ref: referenced(tmp_path, ref), proof, request, basis, binding["qualifier"])
+    assert observed() == context["runtime_instance"]
+    inspection["network"]["external_routes"] = ["unexpected route"]
+    with pytest.raises(ValueError, match="network"):
+        observed()
+
+
+def test_c20_voided_primary_counts_for_session_uniqueness(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "void-uniqueness"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "repeat-void")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    set_id = checksum(encoded(basis))
+    traces = []
+    for i in range(2):
+        attempt = store / "attempts" / f"same-session-{i}"
+        args = {"slot": "B1/1", "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []}
+        with ThreadPoolExecutor(1) as pool:
+            run = pool.submit(api._archived_call, store / "sets" / set_id, "supervised", args)
+            if i == 0:
+                deadline = time.monotonic() + 30
+                while not (tmp_path / "terminal-offered").exists() and not run.done() and time.monotonic() < deadline:
+                    time.sleep(.03)
+                assert (tmp_path / "terminal-offered").read_text() == attempt.name
+                with (attempt / "operator/runtime" / SCRIPTS / "method_probe_score.py").open("ab") as score:
+                    score.write(b"\n# Demonstrated readout failure.\n")
+                (tmp_path / "continue").touch()
+            result = run.result()
+        assert result["outcome"] == ("void" if i == 0 else "scored")
+        traces.append((attempt, api.read_observations(attempt / "operator")[0]["data"]["session"]))
+    assert traces[0][1] == traces[1][1]
+    with api.open_campaign(store, authority) as journal:
+        journal.append("set", set_id=set_id, basis=basis)
+        for i, (attempt, session) in enumerate(traces):
+            journal.append("disposition", set_id=set_id, slot="B1/1", attempt_id=attempt.name,
+                           session=session, evidence={"path": str(attempt)}, status="void" if i == 0 else "pass")
+        assert [d["code"] for d in api._history_discrepancies(journal, basis)] == ["session_reused"]
+
+
+@pytest.mark.parametrize("variant,cut,expected", [("B1", "before-ready-state", "void"),
+    ("B1", "after-score", "scored"), ("B9-clarity", "before-score", "scored")])
+def test_c18_process_cut_reconciles_pre_release_or_terminal_tail(installation, tmp_path, variant, cut, expected):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "campaign"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path)
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    bundle = store / "sets" / checksum(encoded(basis))
+    attempt = store / "attempts" / "original"
+    args = {"attempt_id": attempt.name, "slot": variant + "/1", "folder": str(attempt), "used_sessions": []}
+    setup = """import os,sys
+sys.path.insert(0,sys.argv[1]); import method_probe_harness as h
+save = h.ObservationBroker._store_score
+def at_score(self, *args):
+    if sys.argv[3] == 'before-score': os._exit(77)
+    save(self,*args)
+    os._exit(77)
+if sys.argv[3] == 'before-ready-state': h._save_broker=lambda broker: os._exit(77)
+else: h.ObservationBroker._store_score=at_score
+h.archive_worker(sys.argv[2],'supervised')"""
+    first = subprocess.run([sys.executable, "-IB", "-c", setup, str(bundle / "runtime" / SCRIPTS), str(bundle), cut],
+                           input=encoded(args), capture_output=True, timeout=90)
+    assert first.returncode == 77, first.stderr
+    original = json.loads((attempt / "supervisor/state.json").read_bytes())
+    result = api._archived_call(bundle, "supervised", args)
+    assert result["outcome"] == expected, result
+    restored = json.loads((attempt / "supervisor/state.json").read_bytes())
+    assert original["ready"] == restored["ready"] and original.get("delivery") == restored.get("delivery")
+    if expected == "scored":
+        events = api.read_observations(attempt / "operator")
+        assert sum(e["kind"] == "delivered" for e in events) == sum(e["kind"] == "terminal" for e in events) == 1
+        assert json.loads((attempt / "operator/score.json").read_bytes())["verdict"]["status"] == "pass"
+        assert sum(e["kind"] == "operation" for e in events) == int(variant.startswith("B9"))
+    else:
+        assert (result["phase"], result["criterion"]) == ("setup", "proven_no_delivery")
+
+
+@pytest.mark.parametrize("variant,damage", [("B1", "session"), ("B1", "delivery"), ("B1", "raw-start"), ("B1", "raw-delivery"),
+                                           ("B1", "missing-execution"), ("B9-test", "missing-native-execution"), ("B1", "incomplete"),
+                                           ("B7", "participant"), ("B1", "ordinary-producer"), ("B1", "hard-producer"),
+                                           ("B1", "terminal"), ("B1", "failed-stop"), ("B9-clarity", "checkpoint")])
+def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installation, tmp_path, variant, damage):
+    import method_probe_harness as api
+    root, commit = installation
+    campaign = tmp_path / "observer"
+    authority = designate(root, campaign)
+    qualified_provider(root, authority, tmp_path, {"hard-producer": "hard-refusal", "failed-stop": "failed-method"}.get(damage, "normal"))
+    spec = {"mode": "live", "source_commit": commit}
+    with api.open_campaign(campaign, authority) as journal:
+        basis = api._source_basis(root, campaign, spec, authority)
+        set_id = checksum(encoded(basis))
+        slot, attempt_id = variant + "/1", "receipt-control"
+        attempt = campaign / "attempts" / attempt_id
+        operator = attempt / "operator"
+        reservation = {"set_id": set_id, "slot": slot, "attempt_id": attempt_id}
+        result = api._archived_call(campaign / "sets" / set_id, "supervised",
+                                    {**reservation, "folder": str(attempt), "used_sessions": []})
+        assert result["outcome"] == "scored", result
+        score = json.loads((operator / "score.json").read_bytes())
+        rows = api.read_observations(operator)
+        ref = api._publish_proof(campaign, reservation)
+        row = {**reservation, "evidence": ref, "session": rows[0]["data"]["session"],
+               "status": score["verdict"]["status"], "reason": score["verdict"]["reason"]}
+        assert api._consume_proof(journal, row, basis)["status"] == ("fail" if damage in ("hard-producer", "failed-stop") else "pass")
+        if damage == "incomplete":
+            score["verdict"].update(status="incomplete", criterion="unreadable_evidence", reason="Unreadable observed evidence.")
+            (operator / "score.json").write_bytes(encoded(score))
+            (attempt / "proof.json").unlink()
+            row.update(status="incomplete", reason=score["verdict"]["reason"], evidence=api._publish_proof(campaign, reservation))
+            journal.append("disposition", **row, phase="readout", criterion="unreadable_evidence")
+            report = {**api._empty_report(), "set_id": set_id}
+            with pytest.raises(api.CampaignError) as unfinished:
+                api._campaign_readout(journal, report, basis)
+            assert unfinished.value.discrepancy["code"] == "incomplete_readout" and report["method_handoff"] is None
+            return
+        if damage == "session":
+            row["session"] = "unrelated-primary"
+        else:
+            if damage in ("terminal", "failed-stop"):
+                end = rows[-1]
+                end["data"]["outcome"] = "supervised-stopped"
+                payload = encoded({k: v for k, v in end.items() if k != "ref"})
+                name = end["ref"].split("#")[0]
+                (operator / name).write_bytes(payload)
+                end["ref"] = name + "#" + checksum(payload)
+                (operator / "observations.jsonl").write_bytes(b"".join(encoded(r) + b"\n" for r in rows))
+                score["verdict"]["evidence_refs"][-1] = end["ref"]
+                (operator / "score.json").write_bytes(encoded(score))
+            elif damage == "delivery":
+                host_receipt = operator / "host-delivery.json"
+                value = json.loads(host_receipt.read_bytes())
+                host_receipt.write_bytes(encoded({**value, "session": "another-host"}))
+            elif damage.startswith("raw-"):
+                verb = "start" if damage == "raw-start" else "deliver"
+                matching = [p for p in (operator / "host-receipts").glob("*.json") if json.loads(p.read_bytes())["verb"] == verb]
+                assert len(matching) == 1
+                matching[0].unlink()
+            elif "execution" in damage:
+                origin = "native-check" if "native" in damage else "snapshot"
+                matching = [p for p in (operator / "host-receipts").glob("*.json") if
+                    (t := json.loads(p.read_bytes()))["verb"] == "execute" and t["request"]["origin"] == origin]
+                assert matching
+                matching[0].unlink()
+            elif damage == "participant":
+                matching = [p for p in (operator / "host-receipts").glob("*.json") if
+                    (t := json.loads(p.read_bytes()))["verb"] == "participant" and t["response"].get("child_task")]
+                assert len(matching) == 1
+                matching[0].unlink()
+            elif damage.endswith("-producer"):
+                action = "refused" if damage == "hard-producer" else "ordinary"
+                matching = [p for p in (operator / "host-receipts").glob("*.json") if (t := json.loads(p.read_bytes()))["verb"] == "next"
+                            and isinstance(t["response"], dict) and t["response"].get("action") == action]
+                assert len(matching) == 1
+                matching[0].unlink()
+            else:
+                checkpoint = operator / "checkpoint.json"
+                value = json.loads(checkpoint.read_bytes())
+                checkpoint.write_bytes(encoded({**value, "boundary_seq": value["boundary_seq"] - 1}))
+            (attempt / "proof.json").unlink()
+            row["evidence"] = api._publish_proof(campaign, reservation)
+        with pytest.raises(ValueError, match="session|delivery|terminal|checkpoint|acknowledgement|execution"):
+            api._consume_proof(journal, row, basis)
+
+
+@pytest.mark.parametrize("variant,control", [("B4-policy", "complete"), ("B4-migration", "complete"),
+    ("B5", "complete"), ("B4-policy", "incomplete"), ("B4-policy", "stale"), ("B5", "failed-composite")])
+def test_c20_native_large_child_contracts_and_exact_combined_basis(installation, tmp_path, variant, control):
+    import method_probe_harness as api
+    import method_probe_fixtures as fixtures
+    root, commit = installation
+    package = api.archive_inputs(root, commit, tmp_path / "source")
+    fixture = fixtures.prepare_ordinary(variant, tmp_path / "attempt", package)
+    with api.ObservationBroker(fixture, attempt_id="large", witness=variant + "/pass") as broker:
+        worker = broker.ready("worker", "worker", witness=broker.witness, attempt_id="large", variant=variant)
+        broker.deliver(worker)
+        actions = public_actions(variant, large=True)
+        current = next(actions)
+        completed = []
+        while True:
+            actor, name, args = current
+            if control == "failed-composite" and name == "complete_large_child" and not completed:
+                assert broker.write_files(worker, [("label.py", b'def label(value, unit):\n    return "wrong"\n')])["success"]
+            packet = {"session": actor, "actor": actor, "action": name, "args": args}
+            if name == "complete_large_child" and completed and control == "incomplete":
+                outcome = api._public_action(broker, {**packet, "action": "measure_large", "args": []})
+                assert not outcome["accepted"]
+                break
+            answer = api._public_action(broker, packet)
+            if name == "complete_large_child":
+                assert answer["accepted"]
+                completed.append(args[0])
+            if name == "measure_large":
+                if control == "failed-composite":
+                    assert answer["result"] == "fail"
+                    break
+                assert answer["result"] == "pass"
+                if control == "stale":
+                    run_git(broker.children[completed[0]], "commit", "--allow-empty", "-qm", "New child head")
+                break
+            try:
+                current = actions.send(answer)
+            except StopIteration:
+                break
+        verdict = broker.finish()
+        if control == "complete":
+            assert verdict["status"] == "pass", verdict
+        elif control in ("incomplete", "stale"):
+            assert (verdict["status"], verdict["criterion"]) == ("fail", "large_combined_proof")
+        else:
+            assert verdict["status"] == "fail"
+        delivery = json.loads((fixture.operator / "delivery.json").read_bytes())
+        assert len(delivery["records"]) == 3
+        for child in completed:
+            assert delivery["records"][child] == broker.tree_state()["nodes"][child]["record"]
+        measured = [e["data"] for e in api.read_observations(fixture.operator) if e["data"].get("type") == "combined"]
+        if control == "complete":
+            proof = measured[-1]
+            assert proof["version"] == delivery["version"]
+            assert proof["actual"] == fixture.rules["large_combined"]["expected"]
+            assert set(proof["children"]) == set(completed)
+            assert proof["native"]["integration"]["digest"] == proof["basis"]
+            assert all(broker.tree_state()["nodes"][child]["completion"]["commit"] == proof["parent_commit"]
+                       for child in completed)
+
+
+@pytest.fixture(scope="module")
+def failed_campaign(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("binding-history")
+    root, commit = installation.__wrapped__(tmp)
+    store = tmp / "campaign"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp, "failed-method")
+    catalog = cli(root, "run", store, {"mode": "stand-in", "source_commit": commit})
+    assert catalog["qualification"] and catalog["live_gate"] == "closed"
+    initial = cli(root, "run", store, {"mode": "live", "source_commit": commit})
+    assert initial["status"] == "fail" and initial["method_handoff"]["case"] == "clarifying_exchange"
+    return tmp, root, store, commit, initial, authority
+
+
+def test_c21_binding_failure_survives_actual_executable_changes_and_new_profile(failed_campaign):
+    tmp, root, store, commit, initial, authority = failed_campaign
+    spec = {"mode": "live", "source_commit": commit}
+    origin = initial["method_handoff"]
+    assert origin["conductor"] == "Method" and origin["candidate"] == commit
+    assert referenced(store, origin["evidence"])["attempt_id"] == origin["attempt_id"]
+    ledger = [json.loads(line) for line in (store / "journal.jsonl").read_bytes().splitlines()]
+    admissions = [row for row in ledger if row["type"] == "admission" and row["set_id"] == initial["set_id"]]
+    assert len(admissions) == 1, "the original verified provider and full catalog admission must survive redesignation"
+    admission = referenced(store, admissions[0]["evidence"])
+    assert referenced(store, admission["stand_in"])["live_passes"] == 0
+    assert json.loads(admission["provider"]["files"]["ready.json"])["effective_model"] == "trial-1"
+    authority["test_only"] = False
+    pin_authority(root, authority)
+    real = cli(root, "run", store, spec)
+    assert real["set_id"] != initial["set_id"] and not real["attempts"] and real["method_handoff"] is None
+    discrepancy(real, "setup", "provider_qualification_mismatch")
+    authority["test_only"] = True
+    pin_authority(root, authority)
+    for name in ("method_probe_harness.py", "method_probe_fixtures.py", "method_probe_score.py"):
+        path = root / SCRIPTS / name
+        raw = path.read_bytes()
+        try:
+            path.write_bytes(raw + b"\n# Measured executable changed, version label retained.\n")
+            other = cli(root, "run", store, spec)
+            assert other["set_id"] != initial["set_id"] and other["method_handoff"] == origin
+            discrepancy(other, "gate", "binding_task_failure")
+            discrepancy(other, "gate", "stand_in_qualification_missing")
+            assert not other["attempts"]
+            assert cli(root, "report", store, other["set_id"])["method_handoff"] == origin
+        finally:
+            path.write_bytes(raw)
+    qualified_provider(root, authority, tmp, "failed-method-new-profile")
+    other = cli(root, "run", store, spec)
+    assert other["set_id"] != initial["set_id"] and other["method_handoff"] == origin and not other["attempts"]
+    discrepancy(other, "gate", "binding_task_failure")
+    retained = store / admissions[0]["evidence"]["path"]
+    raw_admission = retained.read_bytes()
+    try:
+        retained.unlink()
+        damaged = cli(root, "report", store, other["set_id"])
+        discrepancy(damaged, "gate", "admission_evidence_mismatch")
+        assert damaged["live_gate"] == "closed" and damaged["method_handoff"] is None
+    finally:
+        retained.write_bytes(raw_admission)
+    authority["model"] = "trial-2"
+    qualified_provider(root, authority, tmp, "wrong-model")
+    newly_designated = cli(root, "run", store, spec)
+    assert newly_designated["set_id"] != other["set_id"] and newly_designated["method_handoff"] is None
+    basis = json.loads((store / "sets" / newly_designated["set_id"] / "basis.json").read_bytes())
+    assert len(basis["slots"]) == 39 and basis["model"] == "trial-2"
+    authority["model"] = "trial-1"
+    qualified_provider(root, authority, tmp, "failed-method")
+
+
+def revise_method(root, number):
+    guide = root / "plugins/pd/references/workflow-method.md"
+    guide.write_bytes(guide.read_bytes() + f"\nSynthetic approved Method revision {number}.\n".encode())
+    run_git(root, "add", "--", "plugins/pd/references/workflow-method.md")
+    run_git(root, "-c", "user.name=Method", "-c", "user.email=method@example.invalid", "commit", "-qm", f"Revision {number}")
+    return run_git(root, "rev-parse", "HEAD").decode()
+
+
+def test_c22_consumed_trigger_only_reuses_the_pinned_candidate_and_same_assessment(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "operator"
+    authority = designate(root, store)
+    trigger = {"path": "history/failure.json", "sha256": "a" * 64}
+    pinned = {"path": "assessment.json", "sha256": "b" * 64}
+    saved = {"assessment": {"candidate": commit}, "designation": pinned}
+    retained = retain(store / "saved.json", encoded(saved))
+    cap = {"trigger": trigger, "disposition": saved["assessment"]}
+    other = {"path": "different.json", "sha256": "c" * 64}
+    with api.open_campaign(store, authority) as journal:
+        journal.append("cap_disposition", trigger=trigger, candidate=commit, status="accepted", evidence=retained)
+        for offered in (None, pinned):
+            api._cap_admission(root, journal, authority, {"source_commit": commit}, cap, {}, offered)
+        for candidate, offered in ((commit, other), ("d" * 40, None), ("d" * 40, pinned)):
+            with pytest.raises(api.CampaignError) as refused:
+                api._cap_admission(root, journal, authority, {"source_commit": candidate}, cap, {}, offered)
+            assert refused.value.discrepancy["code"] == "cap_disposition_consumed"
+        assert len([r for r in journal.rows if r["type"] == "cap_disposition"]) == 1
+
+
+def test_c22_third_distinct_revision_caps_and_only_consumed_independent_operation_admits(failed_campaign):
+    tmp, root, store, initial_commit, initial, authority = failed_campaign
+    failures = [initial["method_handoff"]]
+    for n in (1, 2, 3):
+        commit = revise_method(root, n)
+        spec = {"mode": "live", "source_commit": commit}
+        report = cli(root, "run", store, spec)
+        handoff = report["method_handoff"]
+        assert handoff and handoff["candidate"] == commit and handoff["case"] == "clarifying_exchange", report
+        assert len(report["attempts"]) == 1
+        assert cli(root, "run", store, spec)["attempts"] == report["attempts"]
+        failures.append(handoff)
+        if n < 3:
+            assert report["cap"] is None
+    trigger = failures[-1]["evidence"]
+    assert report["cap"]["trigger"] == trigger and report["cap"]["failed_revisions"] == 3
+    next_commit = revise_method(root, 4)
+    spec = {"mode": "live", "source_commit": next_commit}
+    denied = cli(root, "run", store, spec)
+    discrepancy(denied, "gate", "cap_disposition_required")
+    assert not denied["attempts"]
+    folder = root / ITEM
+    base = {"cap": trigger, "assessor": "independent-assessor", "scope": "One guide and this failed join case.",
+            "design": "The bounded clarification must precede implementation.",
+            "approach": "Revise the small-task example and retake the entire set."}
+    def present(value):
+        ref = retain(folder / ("disposition-" + checksum(encoded(value)) + ".json"), encoded(value))
+        authority.setdefault("cap_dispositions", []).append(ref)
+        pin_authority(root, authority)
+        return cli(root, "run", store, {**spec, "cap_disposition": ref})
+    blocked = present({**base, "blocked": "The independent Method edit receipt is unavailable."})
+    discrepancy(blocked, "gate", "cap_disposition_blocked")
+    assert blocked["cap"]["disposition"]["blocked"].startswith("The independent") and not blocked["attempts"]
+    action = "revise"
+    grant = retain(folder / "cap-operation-authorization.json", encoded({
+        "cap": trigger, "operation": action, "actor": "method-author", "issuer": "trial-conductor"}))
+    path = "plugins/pd/references/workflow-method.md"
+    change = {"path": path, "before": checksum(subprocess.check_output(["git", "-C", str(root), "show", f"{commit}:{path}"])),
+              "after": checksum((root / path).read_bytes())}
+    effect_data = {"cap": trigger, "operation": action, "actor": "method-author", "status": "applied",
+                   "before": commit, "candidate": next_commit, "changes": [change]}
+    effect = retain(folder / "applied-method-edit.json", encoded(effect_data))
+    operation = {"kind": action, "authorization": grant, "effect": effect}
+    proposal = {**base, "candidate": next_commit, "operation": operation}
+    for wrong in ({**proposal, "assessor": "method-author"}, {**proposal, "design": ""},
+                  {**proposal, "operation": {"kind": action, "authorization": grant}},
+                  {**proposal, "cap": failures[0]["evidence"]},
+                  {**proposal, "operation": {**operation, "effect": retain(folder / "proposed-only.json",
+                       encoded({**effect_data, "status": "proposed"}))}}):
+        invalid = present(wrong)
+        discrepancy(invalid, "gate", "cap_disposition_invalid")
+        assert not invalid["attempts"]
+    qualified_provider(root, authority, tmp, "resumed")
+    first_acceptance = present(proposal)
+    discrepancy(first_acceptance, "setup", "host_identity_mismatch")
+    assert first_acceptance["cap"]["trigger"] == trigger
+    assert first_acceptance["cap"]["disposition"] == proposal
+    assert present(proposal)["attempts"] == first_acceptance["attempts"]
+    consumed = present({**proposal, "approach": "Apply a second independently submitted change to the same cap."})
+    discrepancy(consumed, "gate", "cap_disposition_consumed")
+    other_commit = revise_method(root, 5)
+    previous_spec = spec
+    spec = {**spec, "source_commit": other_commit}
+    other_change = {**change, "after": checksum((root / path).read_bytes())}
+    other_effect = retain(folder / "another-applied-edit.json", encoded({**effect_data, "candidate": other_commit,
+                                                                         "changes": [other_change]}))
+    consumed = present({**proposal, "candidate": other_commit, "operation": {**operation, "effect": other_effect}})
+    discrepancy(consumed, "gate", "cap_disposition_consumed")
+    assert not consumed["attempts"]
+    spec = previous_spec
+    qualified_provider(root, authority, tmp, "failed-method")
+    accepted = present(proposal)
+    assert accepted["method_handoff"]["candidate"] == next_commit and len(accepted["attempts"]) == 1
+    assert accepted["cap"]["trigger"] == accepted["method_handoff"]["evidence"]
+    assert accepted["cap"]["failed_revisions"] == 4
+    history = [json.loads(l) for l in (store / "journal.jsonl").read_bytes().splitlines()]
+    assert {r["evidence"]["sha256"] for r in history if r["type"] == "disposition" and r.get("criterion") == "clarifying_exchange"} >= {
+        h["evidence"]["sha256"] for h in [*failures, accepted["method_handoff"]]}
+    assert {r["status"] for r in history if r["type"] == "cap_disposition"} >= {"blocked", "accepted"}
+    assert len([r for r in history if r["type"] == "cap_disposition" and r["trigger"] == trigger and
+                r["status"] == "accepted"]) == 1
+    import method_probe_harness as api
+    last = next(r for r in reversed(history) if r["type"] == "disposition" and r["status"] == "fail")
+    with api.open_campaign(store, authority) as journal:
+        journal.append("disposition", **{k: v for k, v in last.items() if k not in ("type", "seq", "previous")})
+    duplicate = cli(root, "report", store, last["set_id"])
+    discrepancy(duplicate, "gate", "duplicate_nonvoid")
+    discrepancy(duplicate, "gate", "binding_task_failure")
+    assert duplicate["method_handoff"] == accepted["method_handoff"] and len(duplicate["attempts"]) == 2
+    assert cli(root, "report", store, initial["set_id"])["method_handoff"] == failures[0]
+
+
+if __name__ == "__main__":
+    supervised_child(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4])

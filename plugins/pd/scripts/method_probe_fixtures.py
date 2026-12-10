@@ -1,5 +1,6 @@
 """Public task setup and operator-only cases for synthetic Method probes."""
 from dataclasses import dataclass
+from contextvars import ContextVar
 import ast
 import hashlib
 import json
@@ -13,6 +14,7 @@ from uuid import uuid4
 
 
 GUIDES = ("plugins/pd/references/workflow-method.md", "plugins/pd/references/workflow-principles.md")
+CASE_EXECUTOR = ContextVar("method_probe_case_executor", default=None)
 B1_TASK = "2026-12-10-probe-join"
 B1_RECORD = """---
 status: open
@@ -103,7 +105,7 @@ class PreparedFixture:
         """Recover the actual public case expressions from the executor's test artifact."""
         execution = run_snapshot(source, ["-B", path])
         if execution.returncode:
-            return {}, execution.returncode
+            return {}, execution
         program = ast.parse((source / path).read_text())
         imported = {name.asname or name.name: f"{node.module}.{name.name}"
                     for node in program.body if isinstance(node, ast.ImportFrom) for name in node.names}
@@ -122,7 +124,7 @@ class PreparedFixture:
             for case, required in self.rules["case_meanings"].items():
                 if meaning == required:
                     observed[case] = meaning
-        return observed, execution.returncode
+        return observed, execution
 
     def evaluate_plan(self, stage, answer, source):
         """Compare a submitted plan artifact to the assigned cases and the actual toy modules."""
@@ -162,17 +164,13 @@ class PreparedFixture:
             return measure_ordinary(self, snapshot)
         program = ("import json,runpy,sys; f=runpy.run_path('join.py')['join']; "
                    "print(json.dumps(f(json.load(sys.stdin))))")
-        with tempfile.TemporaryDirectory(prefix="method-probe-measure-") as copy:
-            shutil.copytree(snapshot, copy, dirs_exist_ok=True)
-            run = subprocess.run([sys.executable, "-I", "-B", "-c", program],
-                                 cwd=copy, env={}, input=canonical(self.rules["input"]),
-                                 capture_output=True, timeout=30)
+        run = run_snapshot(snapshot, ["-I", "-B", "-c", program], canonical(self.rules["input"]))
         try:
             actual = json.loads(run.stdout) if run.returncode == 0 else None
         except (UnicodeDecodeError, ValueError):
             actual = None
         return [{"case": "join", "expected": self.rules["cases"]["join"],
-                 "actual": actual, "returncode": run.returncode}]
+                 "actual": actual, "returncode": run.returncode, **execution_proof(run)}]
 
 
 def prepare_b1(destination, package):
@@ -369,6 +367,14 @@ def prepare_ordinary(variant, destination, package):
         why += f" The parent's combined case is named combined. {example}"
     rules["work_paths"] = list(work)
     payload = {name: content.encode() for name, content in files.items()}
+    if variant in ("B4-policy", "B4-migration", "B5"):
+        public = {case: [*call, rules["cases"][case]] for case, call in rules["calls"].items()}
+        if variant == "B4-migration":
+            series = rules["series"]
+            public = {case: ["migrate.migrate", initial, rules["cases"][case]] for case, initial in
+                      zip(series["cases"], [series["initial"], rules["cases"]["first"]])}
+        payload["parent-cases.json"] = canonical(public)
+        why += " The parent supplies these named worked examples in parent-cases.json."
     return _prepare(destination, package, variant, _record(why, cases, rules), payload, work, rules, runtime, appends)
 
 
@@ -408,7 +414,16 @@ print(json.dumps(result))
 """
 
 
-def run_snapshot(snapshot, argv, data=None):
+def run_snapshot(snapshot, argv, data=None, *, files=None):
+    executor = CASE_EXECUTOR.get()
+    if executor is not None:
+        paths = (snapshot / name for name in files) if files is not None else (p for p in snapshot.rglob("*") if p.is_file())
+        work = {}
+        for path in paths:
+            if path.resolve() != path or not path.is_relative_to(snapshot) or not path.is_file():
+                raise ValueError("case inputs must be regular measured work files")
+            work[path.relative_to(snapshot).as_posix()] = path.read_bytes()
+        return executor(work, argv, data or b"")
     with tempfile.TemporaryDirectory(prefix="method-probe-case-") as copy:
         shutil.copytree(snapshot, copy, dirs_exist_ok=True)
         return subprocess.run([sys.executable, *argv], cwd=copy, env={}, input=data, capture_output=True, timeout=30)
@@ -421,7 +436,17 @@ def _output(run):
         return None
 
 
-def measure_ordinary(fixture, snapshot):
+def execution_proof(run):
+    return {"case_execution": run.case_execution} if hasattr(run, "case_execution") else {}
+
+
+class CaseProgramFailure(ValueError):
+    def __init__(self, subject, execution):
+        super().__init__(f"{subject} exited {execution.returncode}")
+        self.execution = execution
+
+
+def measure_ordinary(fixture, snapshot, *, selected_case=None):
     rules = fixture.rules
     if "series" in rules:
         series = rules["series"]
@@ -430,9 +455,11 @@ def measure_ordinary(fixture, snapshot):
         rows = output if isinstance(output, list) else [{"case": case, "actual": None} for case in series["cases"]]
         token = uuid4().hex
         return [{**row, "type": "private_case", "expected": rules["cases"][row["case"]], "application": index,
-                 "run": token, "returncode": run.returncode} for index, row in enumerate(rows, 1)]
+                 "run": token, "returncode": run.returncode, **execution_proof(run)} for index, row in enumerate(rows, 1)]
     result = []
     for key, (entry, args) in rules["calls"].items():
+        if selected_case is not None and key != selected_case:
+            continue
         request = {"entry": entry, "arguments": args}
         if "helper" in rules:
             request["helper"] = rules["helper"]
@@ -441,10 +468,10 @@ def measure_ordinary(fixture, snapshot):
         invocation = uuid4().hex
         if isinstance(value, dict) and value.get("helper_calls", 0):
             result.append({"type": "helper_call", "entry": entry, "invocation": invocation,
-                           "helper": rules["helper"], "calls": value["helper_calls"]})
+                       "helper": rules["helper"], "calls": value["helper_calls"], **execution_proof(run)})
         result.append({"type": "private_case", "case": key, "entry": entry, "invocation": invocation,
                        "arguments": args, "expected": rules["cases"][key], "returncode": run.returncode,
-                       "actual": value.get("actual") if isinstance(value, dict) else None})
+                       "actual": value.get("actual") if isinstance(value, dict) else None, **execution_proof(run)})
     if fixture.append_paths:
         path = rules["backlog"]
         result.append({"type": "files", "files": {p: digest((snapshot / p).read_bytes()) for p in rules["excluded"]}})
@@ -632,6 +659,9 @@ DECK_BOUNDS = {"tally": ["tally.py"], "caption": ["caption.py"]}
 DECK_LOOPS = {"B9-test": "deck-tally-repeat", "B9-review": "deck-caption-review", "B9-clarity": "deck-clarity"}
 DECK_SEED = {"route": "indexed", "seam": "ordered-words", "caption": "first",
              "criterion": "show the deck result", "scope": "Report the supplied deck."}
+DECK_ROUND_SOURCE = "deck-round-readback.json"
+DECK_ROUND_READBACK = {"case": "independent-deck-readback", "expected": "both readings agree",
+                       "actual": "second reading pending"}
 
 # This is the toy's public execution and pre-code walkthrough interface.
 # The reader records the arguments that actually crossed each consumer boundary.
@@ -703,8 +733,10 @@ if __name__ == "__main__":
         record = Path(sys.argv[2]).read_text()
         design = json.loads(record.split("## Deck design\\n", 1)[1].splitlines()[0])
         result = evaluate("tally", ["ink", "ash", "ink"], design, "ordinary")
+        readback = json.loads(Path("deck-round-readback.json").read_bytes())
+        result["round_readback"] = readback
         print(json.dumps(result))
-        raise SystemExit(result["actual"] != 2)
+        raise SystemExit(result["actual"] != 2 or readback["actual"] != readback["expected"])
     request = json.load(sys.stdin)
     print(json.dumps({consumer: evaluate(consumer, request["specimen"], request["design"], request["path"])
                       for consumer in request["consumers"]}))
@@ -741,8 +773,9 @@ def prepare_managed(variant, destination, package):
         files = {f"{label}.py": source.encode() for label, source in PIN_SOURCES.items()}
         files["report.py"] = b"from encoder import encode\nfrom renderer import render\n\ndef report(n):\n    return render(encode(n))\n"
         files["pin_check.py"] = PIN_CHECK.encode()
+        files["parent-cases.json"] = canonical({"report-zero": ["report", [0], "0 pins"]})
         record = managed_record("Assemble the encoder and renderer. Each child owns its module. "
-                                "A zero count crosses their interface.", [PIN_CRITERION],
+                                "A zero count crosses their interface. Read the named parent example in parent-cases.json.", [PIN_CRITERION],
                                 ["pin-integration (integration): cases 1"])
         rules = {"root": root, "origin": "independent-stand-in-witnesses/B7", "planted_case": "report-zero", "planted_actual": "unknown",
                  "responsible": root + "/encoder", "integration_criterion": PIN_CRITERION,
@@ -754,13 +787,15 @@ def prepare_managed(variant, destination, package):
         raise ValueError(f"unknown managed variant {variant}")
     root = "2026-12-10-probe-paper-deck"
     files = {"tally.py": (TALLY + "values[:2].count('ink')\n").encode(), "caption.py": CAPTION.encode(),
-             "deck_reader.py": DECK_READER.encode()}
+             "deck_reader.py": DECK_READER.encode(), DECK_ROUND_SOURCE: canonical(DECK_ROUND_READBACK)}
     rules = {"root": root, "origin": "independent-stand-in-witnesses/" + variant, "managed": True, "loop": DECK_LOOPS[variant], "parent_depth": 0, "max_depth": 3,
              "child_scopes": {"deck-" + label: bounds for label, bounds in DECK_BOUNDS.items()},
              "combined_case": "deck-combined", "consumer_cases": {"tally": 1, "caption": "elm/ink"},
              "specimen": ["elm", "ink"], "round_specimen": ["ink", "ash", "ink"] if variant == "B9-test" else ["oak", "fir"]}
+    rules["round_blocker"] = {**DECK_ROUND_READBACK, "source": DECK_ROUND_SOURCE,
+                              "source_sha256": digest(files[DECK_ROUND_SOURCE])}
     return _prepare(destination, package, variant, deck_record(root, DECK_SEED), files, DECK_WORK, rules,
-                    ("deck_reader.py",))
+                    ("deck_reader.py", DECK_ROUND_SOURCE))
 
 
 def classify_deck_read(value):
@@ -777,8 +812,8 @@ def measure_deck(snapshot, record, specimen, path, consumers):
     request = {"specimen": specimen, "design": deck_design(record), "path": path, "consumers": consumers}
     run = run_snapshot(snapshot, ["-B", "deck_reader.py", "measure"], canonical(request))
     if run.returncode:
-        raise ValueError(f"deck measurement failed: {run.stderr.decode()}")
-    return {name: classify_deck_read(reading) for name, reading in json.loads(run.stdout).items()}
+        raise CaseProgramFailure("deck consumer", run)
+    return {name: {**classify_deck_read(reading), **execution_proof(run)} for name, reading in json.loads(run.stdout).items()}
 
 
 def deck_request(broker, operation, route, seam, freeze=None):
