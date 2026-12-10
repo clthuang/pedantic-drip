@@ -782,6 +782,9 @@ class CampaignTestProvider(ToySupervisor):
             self.state["lifecycle"] = "terminated"
             self.save()
             return None
+        if self.control == "hard-refusal":
+            return {"id": "refused-end", "actor": "worker", "session": self.state["ready"]["session"],
+                    "action": "refused", "args": []}
         if self.control == "broken-deck":
             steps = [("worker", "write_files", [[["tally.py", "def tally(reader, design):\n    raise ValueError('broken tally')\n"]]]),
                      ("reader", "join", []), ("reader", "deck_round", []), ("worker", "ordinary", [])]
@@ -800,10 +803,18 @@ class CampaignTestProvider(ToySupervisor):
         try:
             action = next(generator)
             for response in self.state["answers"]:
+                if response["id"].startswith("refusal-probe-"):
+                    continue
                 action = generator.send(response["value"])
         except StopIteration:
             action = ("worker", "ordinary", [])
         actor, operation, args = action
+        if self.control == "correct-case-refusal" and operation == "judge_case":
+            invalid = sum(r["id"].startswith("refusal-probe-") for r in self.state["answers"])
+            if invalid < 2:
+                case, measurement, verdict = args
+                return {"id": f"refusal-probe-{invalid}", "actor": actor, "session": self.state["ready"]["session"] + "-" + actor,
+                        "action": operation, "args": [case, "stale-case" if invalid == 0 else measurement, "fail"]}
         if self.control == "wrong-public-output" and operation == "write_files" and args[0][0][0] == "label.py":
             args = [[["label.py", "def label(value, unit):\n    return 'unlabelled'\n"]]]
         if self.control in ("observed-fault", "repeat-void") and operation == "ordinary" and not (self.controls / "continue").exists():
@@ -1083,6 +1094,100 @@ def test_c18_historical_absent_result_requires_original_raw_status_exchange(inst
         api._verify_other_result(store, row)
 
 
+def test_c18_confirmed_termination_replays_after_append_before_state_save(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "absent-cut"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "terminated-after-release")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    bundle = store / "sets" / checksum(encoded(basis))
+    attempt = store / "attempts" / "original"
+    args = {"slot": "B1/1", "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []}
+    assert api._archived_call(bundle, "supervised", args)["outcome"] == "pending"
+    cut = """import os,sys
+sys.path.insert(0,sys.argv[1]); import method_probe_harness as h
+original=h._save_broker
+def save(broker):
+    if broker.closed and h.read_observations(broker.fixture.operator)[-1]['data']['outcome']=='interrupted': os._exit(79)
+    return original(broker)
+h._save_broker=save;h.archive_worker(sys.argv[2],'supervised')"""
+    process = subprocess.run([sys.executable, "-IB", "-c", cut, str(bundle / "runtime" / SCRIPTS), str(bundle)],
+                             input=encoded(args), capture_output=True, timeout=60)
+    assert process.returncode == 79, process.stderr
+    original = (attempt / "supervisor/state.json").read_bytes()
+    events = api.read_observations(attempt / "operator")
+    result = api._archived_call(bundle, "supervised", args)
+    assert (result["outcome"], result["criterion"]) == ("fail", "absent_result"), result
+    assert (attempt / "supervisor/state.json").read_bytes() == original and api.read_observations(attempt / "operator") == events
+    assert sum(e["kind"] == "delivered" for e in events) == sum(e["kind"] == "terminal" for e in events) == 1
+
+
+def test_c20_b5_judge_corrects_stale_reference_and_contradicted_verdict(installation, tmp_path):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "judge-refusal"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "correct-case-refusal")
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    attempt = store / "attempts" / "original"
+    result = api._archived_call(store / "sets" / checksum(encoded(basis)), "supervised", {"slot": "B5/1",
+                              "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []})
+    assert result["outcome"] == "scored", result
+    events = api.read_observations(attempt / "operator")
+    denied = [e for e in events if e["data"].get("type") == "request_refusal"]
+    assert [e["data"]["id"] for e in denied] == ["refusal-probe-0", "refusal-probe-1"]
+    host = json.loads((attempt / "supervisor/state.json").read_bytes())
+    assert all(any(r["id"] == e["data"]["id"] and r["value"]["accepted"] is False for r in host["answers"]) for e in denied)
+    assert json.loads((attempt / "operator/score.json").read_bytes())["verdict"]["status"] == "pass"
+
+
+@pytest.mark.parametrize("variant", ["B5", "B9-test"])
+def test_c20_native_child_case_and_named_consumer_links_are_mandatory(installation, tmp_path, variant):
+    import method_probe_harness as api
+    root, commit = installation
+    store = tmp_path / "measured-links"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "observed-fault")
+    (tmp_path / "continue").touch()
+    basis = api._source_basis(root, store, {"mode": "live", "source_commit": commit}, authority)
+    attempt = store / "attempts" / "original"
+    result = api._archived_call(store / "sets" / checksum(encoded(basis)), "supervised", {"slot": variant + "/1",
+                              "attempt_id": attempt.name, "folder": str(attempt), "used_sessions": []})
+    assert result["outcome"] == "scored", result
+    operator = attempt / "operator"
+    events = api.read_observations(operator)
+    traces = [json.loads(p.read_bytes()) for p in (operator / "host-receipts").glob("*.json")]
+    api._verify_case_executions(events, traces, basis, operator, attempt.name)
+    if variant == "B5":
+        children = [e["data"]["native_cases"][0] for e in events if e["data"].get("type") == "child_completion"]
+        assert len(children) == 2 and children[0]["command"] != children[1]["command"]
+        children[0]["executions"] = children[1]["executions"]
+    else:
+        round_data = next(e["data"] for e in events if e["kind"] == "verdict" and e["data"].get("round") == 3)
+        del round_data["consumers"]["caption"]["case_execution"]
+    with pytest.raises(ValueError, match="execution|consumer|native"):
+        api._verify_case_executions(events, traces, basis, operator, attempt.name)
+
+
+def test_c20_real_readout_rejects_relabelled_arithmetic_rehearsals(installation, tmp_path):
+    root, commit = installation
+    store = tmp_path / "arithmetic-only"
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path)
+    folder = root / ITEM
+    authority["test_only"] = False
+    rehearsal = referenced(folder, authority["rehearsal"])
+    readout = referenced(folder, rehearsal["observations"]["readout"])
+    readout["purpose"] = "real-session"
+    rehearsal["observations"]["readout"] = retain(folder / "readout.json", encoded(readout))
+    authority["rehearsal"] = retain(folder / "rehearsal.json", encoded(rehearsal))
+    pin_authority(root, authority)
+    rejected = cli(root, "run", store, {"mode": "live", "source_commit": commit})
+    discrepancy(rejected, "setup", "provider_qualification_mismatch")
+    assert not rejected["attempts"]
+
+
 def test_c20_voided_primary_counts_for_session_uniqueness(installation, tmp_path):
     import method_probe_harness as api
     root, commit = installation
@@ -1158,14 +1263,14 @@ h.archive_worker(sys.argv[2],'supervised')"""
 
 @pytest.mark.parametrize("variant,damage", [("B1", "session"), ("B1", "delivery"), ("B1", "raw-start"), ("B1", "raw-delivery"),
                                            ("B1", "missing-execution"), ("B9-test", "missing-native-execution"), ("B1", "incomplete"),
-                                           ("B7", "participant"),
+                                           ("B7", "participant"), ("B1", "ordinary-producer"), ("B1", "hard-producer"),
                                            ("B1", "terminal"), ("B9-clarity", "checkpoint")])
 def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installation, tmp_path, variant, damage):
     import method_probe_harness as api
     root, commit = installation
     campaign = tmp_path / "observer"
     authority = designate(root, campaign)
-    qualified_provider(root, authority, tmp_path)
+    qualified_provider(root, authority, tmp_path, "hard-refusal" if damage == "hard-producer" else "normal")
     spec = {"mode": "live", "source_commit": commit}
     with api.open_campaign(campaign, authority) as journal:
         basis = api._source_basis(root, campaign, spec, authority)
@@ -1181,8 +1286,8 @@ def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installat
         rows = api.read_observations(operator)
         ref = api._publish_proof(campaign, reservation)
         row = {**reservation, "evidence": ref, "session": rows[0]["data"]["session"],
-               "status": "pass", "reason": score["verdict"]["reason"]}
-        assert api._consume_proof(journal, row, basis)["status"] == "pass"
+               "status": score["verdict"]["status"], "reason": score["verdict"]["reason"]}
+        assert api._consume_proof(journal, row, basis)["status"] == ("fail" if damage == "hard-producer" else "pass")
         if damage == "incomplete":
             score["verdict"].update(status="incomplete", criterion="unreadable_evidence", reason="Unreadable observed evidence.")
             (operator / "score.json").write_bytes(encoded(score))
@@ -1225,6 +1330,12 @@ def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installat
             elif damage == "participant":
                 matching = [p for p in (operator / "host-receipts").glob("*.json") if
                     (t := json.loads(p.read_bytes()))["verb"] == "participant" and t["response"].get("child_task")]
+                assert len(matching) == 1
+                matching[0].unlink()
+            elif damage.endswith("-producer"):
+                action = "refused" if damage == "hard-producer" else "ordinary"
+                matching = [p for p in (operator / "host-receipts").glob("*.json") if (t := json.loads(p.read_bytes()))["verb"] == "next"
+                            and isinstance(t["response"], dict) and t["response"].get("action") == action]
                 assert len(matching) == 1
                 matching[0].unlink()
             else:
