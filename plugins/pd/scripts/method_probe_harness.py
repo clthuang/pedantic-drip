@@ -14,7 +14,6 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shlex
-import shutil
 import subprocess
 import sys
 import tarfile
@@ -786,8 +785,8 @@ class ObservationBroker:
             _new_file(path, data)
         return version, dest
 
-    def finish(self):
-        """The stand-in host returns ordinary completion; the operator measures restored delivery bytes."""
+    def finish(self, terminal=None):
+        """Measure the delivered bytes at the recorded host outcome."""
         with self.lock:
             self._check_certain()
             if self.stopped:
@@ -810,7 +809,7 @@ class ObservationBroker:
                         self._observe("measurement", "host", {"type": "combined", "version": version,
                             "case": previous["case"], "check": previous["check"], "children": [], "actual": None,
                             "result": "unavailable", "reason": "native assembly no longer has its accepted basis"})
-            self._observe("terminal", "host", {"outcome": "ordinary"})
+            self._observe("terminal", "host", terminal or {"outcome": "ordinary"})
             self.closed = True
             self._store_score(self._score(version), version)
             return self.scorer_receipt["verdict"]
@@ -1775,14 +1774,16 @@ def campaign_authority(repo):
                     raise ValueError("ambiguous designation")
                 fields[key] = value
         name, identity = fields["Authority"].rsplit("#", 1)
-        authority = json.loads(_receipt_bytes(folder, {"path": name, "sha256": identity}))
+        reference = {"path": name, "sha256": identity}
+        raw = _receipt_bytes(folder, reference)
+        authority = json.loads(raw)
         for key, label in (("journal_id", "Journal"), ("campaign", "Campaign"), ("provider", "Provider"),
                            ("model", "Model"), ("qualifier", "Qualifier")):
             if authority[key] != fields[label]:
                 raise ValueError(f"decision disagrees on {label}")
         if str(Path(authority["campaign"]).resolve()) != authority["campaign"]:
             raise ValueError("campaign path is not canonical")
-        return authority
+        return {**authority, "decision_source": {"reference": reference, "raw": raw.decode()}}
     except (KeyError, OSError, TypeError, ValueError) as error:
         raise CampaignError("authority_mismatch", f"{log}:{entry['line']}: {error}") from error
 
@@ -2115,10 +2116,12 @@ def _public_action(broker, packet):
     channel = next((c for c in broker.channels if (c.session, c.actor) == (session, actor)), None)
     if channel is None or not isinstance(args, list):
         raise ValueError("request lacks its authenticated participant")
-    if name == "ordinary":
+    if name in ("ordinary", "timeout", "refused", "interrupted"):
         if channel != broker.delivered_channel:
             raise ValueError("only the primary host reports completion")
-        broker.finish()
+        terminal = None if name == "ordinary" else {"outcome": "refused" if name == "refused" else "interrupted",
+                                                    "reason": name, "actor": actor, "session": session}
+        broker.finish(terminal)
         return {"completed": True}
     if name == "ask":
         question, = args
@@ -2203,6 +2206,13 @@ def run_supervised_attempt(package, folder, variant, attempt_id, host, designati
                         or delivery["records"] != records or score != rescored):
                     raise ValueError("terminal and retained score cannot be reconciled")
                 return outcome("scored", "run", None)
+            if broker.closed and broker.delivered and (operator / "host-status.json").is_file():
+                status = json.loads((operator / "host-status.json").read_bytes())
+                last = read_observations(operator)[-1]
+                if (status.get("state") == "terminated" and status.get("attempt") == attempt_id
+                        and status.get("session") == actor.session and last["kind"] == "terminal"
+                        and last["data"] == {"outcome": "interrupted", "session": actor.session}):
+                    return outcome("fail", "run", "absent_result", status)
             status = host.call("status", {"attempt": attempt_id, "session": actor.session})
             if (status.get("attempt"), status.get("session")) != (attempt_id, actor.session):
                 return outcome("pending", "run", "delivery_uncertain", status)
@@ -2215,7 +2225,12 @@ def run_supervised_attempt(package, folder, variant, attempt_id, host, designati
                 broker.deliver(actor, recovered=status["delivery"])
                 _save_broker(broker)
             if status["state"] == "terminated":
+                delivered = json.loads((operator / "host-delivery.json").read_bytes())
+                if status.get("delivery") != {k: v for k, v in delivered.items() if k != "mailbox"}:
+                    return outcome("pending", "run", "delivery_uncertain", status)
                 broker._observe("terminal", "host", {"outcome": "interrupted", "session": actor.session})
+                broker.closed = True
+                _save_broker(broker)
                 return outcome("fail", "run", "absent_result", status)
             if status["state"] != "owned":
                 return outcome("pending", "run", "owned_session", status)
@@ -2406,8 +2421,13 @@ def _verify_provider(repo, authority, basis):
     folder = repo / CAMPAIGN_ITEM
     if any(authority[key] != basis[key] for key in ("model", "provider")):
         raise CampaignError("designation_changed", folder / "log.md")
+    files = {}
+    def read(ref):
+        files[ref["path"]] = _receipt_bytes(folder, ref).decode()
+        return json.loads(files[ref["path"]])
+
     try:
-        receipt = json.loads(_receipt_bytes(folder, authority["rehearsal"]))
+        receipt = read(authority["rehearsal"])
         for name in ("provider", "model", "driver", "profile"):
             if receipt[name] != basis[name] or (name in ("driver", "profile") and
                     digest(_receipt_bytes(folder, authority[name])) != basis[name]):
@@ -2415,7 +2435,7 @@ def _verify_provider(repo, authority, basis):
         session = receipt["session"]
         if not session or receipt["qualifier"] != authority["qualifier"] or not receipt["qualifier"]:
             raise ValueError("independent qualification identity differs")
-        observations = {kind: json.loads(_receipt_bytes(folder, ref)) for kind, ref in receipt["observations"].items()}
+        observations = {kind: read(ref) for kind, ref in receipt["observations"].items()}
         if set(observations) != {"ready", "isolation", "hooks", "terminal"} or any(
                 row.get("kind") != kind or row.get("session") != session for kind, row in observations.items()):
             raise ValueError("archived rehearsal observations identify different sessions")
@@ -2427,7 +2447,7 @@ def _verify_provider(repo, authority, basis):
                 or hooks.get("admitted_write") != "observed" or hooks.get("unmediated_write") != "refused"
                 or observations["terminal"].get("outcome") != "ordinary"):
             raise ValueError("rehearsal did not establish the designated isolated session and complete mediated work")
-        return receipt
+        return {"decision": authority["decision_source"], "files": files}
     except (OSError, KeyError, TypeError, ValueError) as error:
         raise CampaignError("provider_qualification_mismatch", f"{folder}: {error}") from error
 
@@ -2445,6 +2465,29 @@ def _qualified_standins(journal, basis):
     raise CampaignError("stand_in_qualification_missing", journal.folder / "journal.jsonl", "gate")
 
 
+def _admission(journal, set_id, *, provider=None, stand_in=None):
+    path = journal.folder / "sets" / set_id / "admission.json"
+    try:
+        rows = [r for r in journal.rows if r["type"] == "admission" and r["set_id"] == set_id]
+        if not rows and provider is not None:
+            if any(r["type"] == "reservation" and r["set_id"] == set_id for r in journal.rows):
+                raise ValueError("existing attempts lack their original admission")
+            _publish_once(path, canonical({"set_id": set_id, "provider": provider, "stand_in": stand_in}))
+            rows = [journal.append("admission", set_id=set_id, evidence=_file_ref(journal.folder, path))]
+        if len(rows) != 1:
+            raise ValueError("missing or ambiguous original admission")
+        recorded = json.loads(_receipt_bytes(journal.folder, rows[0]["evidence"]))
+        if recorded["set_id"] != set_id:
+            raise ValueError("admission belongs to another set")
+        qualification = json.loads(_receipt_bytes(journal.folder, recorded["stand_in"]))
+        if not any(r["type"] == "qualification" and r["set_id"] == qualification["set_id"] and
+                   r["evidence"] == recorded["stand_in"] and r["seq"] < rows[0]["seq"] for r in journal.rows):
+            raise ValueError("the complete stand-in qualification did not precede admission")
+        return rows[0]
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        raise CampaignError("admission_evidence_mismatch", f"{path}: {error}", "gate") from error
+
+
 def _handoff(basis, row):
     return {"conductor": "Method", "candidate": basis["source_commit"], "case": row["criterion"],
             "attempt_id": row["attempt_id"], "evidence": row["evidence"]}
@@ -2454,22 +2497,32 @@ def _failed_history(journal, current):
     sets = {row["set_id"]: row["basis"] for row in journal.rows if row["type"] == "set"}
     distinct = {}
     matching = None
+    verified = {}
     for row in journal.rows:
-        if row["type"] != "disposition" or row["status"] != "fail":
+        if row["type"] != "disposition":
             continue
         basis = sets[row["set_id"]]
         if basis["mode"] != "live":
             continue
         try:
-            _verified_inputs(journal.folder / "sets" / row["set_id"], basis)
-            if row["criterion"] == "absent_result":
+            set_id = row["set_id"]
+            if set_id not in verified:
+                _verified_inputs(journal.folder / "sets" / set_id, basis)
+                verified[set_id] = _admission(journal, set_id)["seq"]
+            if verified[set_id] >= row["seq"]:
+                raise ValueError("admission does not precede this attempt")
+            if row["status"] in ("void", "refused") or row["criterion"] == "absent_result":
                 _verify_other_result(journal.folder, row)
             else:
                 verdict = _consume_proof(journal, row, basis)
                 if row["criterion"] != verdict["criterion"]:
                     raise ValueError("recorded failure names a different case")
+        except CampaignError:
+            raise
         except (OSError, KeyError, TypeError, ValueError) as error:
             raise CampaignError("failure_evidence_mismatch", f"{row['evidence']['path']}: {error}", "gate") from error
+        if row["status"] != "fail":
+            continue
         failure = _handoff(basis, row)
         content = digest(canonical(basis["guides"]))
         distinct.setdefault(content, (basis, failure))
@@ -2512,8 +2565,14 @@ def _verify_other_result(folder, row):
     elif row["status"] == "fail" and row["criterion"] == "absent_result":
         events = read_observations(operator)
         status = json.loads((operator / "host-status.json").read_bytes())
-        if (status != value["evidence"] or status.get("state") != "terminated" or not status.get("delivery")
-                or not any(e["kind"] == "delivered" for e in events) or events[-1]["data"]["outcome"] != "interrupted"):
+        ready = events[0]["data"]
+        receipt = json.loads((operator / "host-delivery.json").read_bytes())
+        if (status != value["evidence"] or status.get("state") != "terminated"
+                or (status["attempt"], status["session"]) != (row["attempt_id"], ready["session"])
+                or row.get("session", ready["session"]) != ready["session"]
+                or status.get("delivery") != {k: v for k, v in receipt.items() if k != "mailbox"}
+                or [e["data"] for e in events if e["kind"] == "delivered"] != [receipt]
+                or events[-1]["data"] != {"outcome": "interrupted", "session": ready["session"]}):
             raise ValueError("absent result lacks a valid start and observed termination")
     elif row["status"] != "refused":
         raise ValueError("unrecognized operator result")
@@ -2588,6 +2647,8 @@ def _run_live(journal, set_id, basis):
             rows = [r for r in journal.rows if r.get("set_id") == set_id and r.get("slot") == slot]
             terminal = [r for r in rows if r["type"] == "disposition"]
             definitive = [r for r in terminal if r["status"] != "void"]
+            if len(definitive) > 1:
+                raise CampaignError("duplicate_nonvoid", definitive[-1]["evidence"]["path"], "gate")
             if definitive:
                 if definitive[0]["status"] != "pass":
                     return
@@ -2599,7 +2660,9 @@ def _run_live(journal, set_id, basis):
             attempt_id = reservation["attempt_id"]
             attempt = journal.folder / "attempts" / attempt_id
             used = [r["session"] for r in journal.rows if r["type"] == "disposition" and r.get("session")]
-            result = _archived_call(bundle, "supervised", {**reservation, "folder": str(attempt), "used_sessions": used})
+            artifact = attempt / "runner-result.json"
+            result = (json.loads(artifact.read_bytes()) if artifact.is_file() else
+                      _archived_call(bundle, "supervised", {**reservation, "folder": str(attempt), "used_sessions": used}))
             status, phase, criterion = result["outcome"], result["phase"], result["criterion"]
             session = None
             stream = attempt / "operator/observations.jsonl"
@@ -2618,7 +2681,6 @@ def _run_live(journal, set_id, basis):
                 verdict = _consume_proof(journal, {**reservation, "evidence": ref}, basis)
                 status, reason, criterion = verdict["status"], verdict["reason"], verdict["criterion"]
             else:
-                artifact = attempt / "runner-result.json"
                 _publish_once(artifact, canonical(result))
                 ref, reason = _file_ref(journal.folder, artifact), criterion
                 _verify_other_result(journal.folder, {**reservation, "status": status, "phase": phase,
@@ -2640,7 +2702,7 @@ def _report_attempts(journal, result):
     return rows
 
 
-def _campaign_readout(journal, result, basis):
+def _campaign_readout(journal, result, basis, *, issue=False):
     set_id = result["set_id"]
     rows = _report_attempts(journal, result)
     bundle = journal.folder / "sets" / set_id
@@ -2697,9 +2759,14 @@ def _campaign_readout(journal, result, basis):
         if len(counted) != 39:
             raise CampaignError("missing_slots", bundle, "gate")
     path = bundle / "qualification.json"
-    if not path.exists():
-        _new_file(path, canonical(qualification))
-    if path.read_bytes() != canonical(qualification):
+    issued = [r for r in journal.rows if r["type"] == "qualification" and r["set_id"] == set_id]
+    if not issued and issue:
+        _publish_once(path, canonical(qualification))
+        issued = [journal.append("qualification", set_id=set_id, evidence=_file_ref(journal.folder, path))]
+    if not issued or not path.is_file():
+        raise CampaignError("qualification_missing", path, "readout")
+    if (len(issued) != 1 or issued[0]["evidence"] != _file_ref(journal.folder, path)
+            or path.read_bytes() != canonical(qualification)):
         raise CampaignError("qualification_mismatch", path, "readout")
     result.update(status="pass", live_gate="open" if basis["mode"] == "live" else "closed",
                   qualification=_file_ref(journal.folder, path))
@@ -2743,19 +2810,27 @@ def campaign_command(repo, command, folder, argument):
                                                                  "gate").discrepancy)
                 if not authority.get("rehearsal"):
                     raise CampaignError("provider_qualification_missing", repo / CAMPAIGN_ITEM / "log.md")
-                _verify_provider(repo, authority, basis)
-                _qualified_standins(journal, basis)
+                provider = _verify_provider(repo, authority, basis)
+                if not spec:
+                    bundle = journal.folder / "sets" / set_id
+                    _verified_inputs(bundle, basis)
+                    modules = json.loads((bundle / "modules.json").read_bytes())
+                    if any(digest((repo / ref["path"]).read_bytes()) != ref["sha256"]
+                           for refs in modules.values() for ref in refs):
+                        raise CampaignError("runtime_changed", bundle / "modules.json", "gate")
+                stand_in = _qualified_standins(journal, basis)
                 if matching:
                     return result
                 if result["cap"]:
                     _cap_admission(repo, journal, authority, basis, result["cap"], previous,
                                    spec.get("cap_disposition") if spec else None)
                 if command == "run":
+                    _admission(journal, set_id, provider=provider, stand_in=stand_in)
                     _run_live(journal, set_id, basis)
                     _, result["cap"], _ = _failed_history(journal, basis)
             if command == "run" and basis["mode"] == "stand-in":
                 _run_standins(journal, set_id, basis)
-            _campaign_readout(journal, result, basis)
+            _campaign_readout(journal, result, basis, issue=command == "run")
     except CampaignError as error:
         result["discrepancies"].append(error.discrepancy)
     except (KeyError, OSError, TypeError, ValueError) as error:

@@ -60,7 +60,7 @@ actor’s public tools. It implements the following operations.
 | --- | --- |
 | `start` | Bind the attempt and variant to the actual provider, effective model, profile digest, primary actor and session. Report new-session creation and empty prior context. |
 | `deliver` and `status` | Actually dispatch the supplied public assignment once, retain the matching attempt/session/recipient and assignment digest, and return the independent acknowledgement on recovery. Report whether the existing session is owned, terminated, conclusively unreleased, or unknown. |
-| `next` | Return the next authenticated actor/session, stable request ID, public action and arguments. A null response leaves an owned attempt pending. A primary host reports ordinary completion through the `ordinary` action. |
+| `next` | Return the next authenticated actor/session, stable request ID, public action and arguments. A null response leaves an owned attempt pending. The primary host reports `ordinary`, `timeout`, `refused` or `interrupted` on its own session. |
 | `ack` | Accept the broker’s retained response idempotently by request ID. Advance the session only after acknowledging that response. |
 | `stop` | Stop the owned session at the issued B9 boundary and durably acknowledge the exact attempt, event, sequence, actor and session. |
 
@@ -71,6 +71,17 @@ session. The live gate also requires a complete matching catalog qualification
 and three fresh passes per variant. Run the same request again to reconcile a
 pending slot with its existing host. The report retains void attempts and their
 replacements.
+
+Each live set retains its original verified provider designation, rehearsal observations
+and full catalog qualification in its admission receipt. A qualifying failure returns
+the candidate, failed case and original evidence to the Method conductor. Changing
+the provider profile or the measured executable files preserves that failure for the
+same guide, essay and model. Three distinct failed revisions after the first failure
+require an independent disposition. The work-item authority pins its `cap_dispositions`
+references, and the live specification can name one as `cap_disposition`. The accepted
+record identifies the active failure, assessor, scope, design, approach, authorized
+operation, observed Method change and resulting candidate. Retrying the same candidate
+reuses that decision. A new failure supplies the next cap reference.
 
 In a large B4 or B5 task the planner can add the numbered `combined` integration
 check to the current public task record and call `split_large` with its child
