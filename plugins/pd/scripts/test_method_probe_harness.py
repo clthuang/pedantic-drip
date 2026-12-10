@@ -236,3 +236,170 @@ def test_c17_subset_and_observed_unexpected_failure_criterion_never_qualify(inst
     assert changed["set_id"] != report["set_id"] and changed["attempts"][0]["status"] == "pass"
     assert changed["qualification"] is None
     discrepancy(changed, "readout", "unexpected_witness_verdict")
+
+
+def b3_actions(question):
+    if question:
+        yield "worker", "ask", ["Should this bounded box change include any other work?"]
+    yield "worker", "record_size", ["small", "One formatter, one owned file, one output change."]
+    yield "worker", "write_files", [[["box.py", 'def box(number):\n    return f"Box {number}"\n']]]
+    implementation = yield "worker", "stage_check", ["implementation"]
+    yield "reviewer", "join", []
+    review = yield "reviewer", "stage_check", ["review"]
+    yield "reviewer", "submit_results", [[implementation["ref"], review["ref"]]]
+
+
+class ToySupervisor:
+    """The test provider retains its actor session, current request and acknowledged responses independently."""
+
+    def __init__(self, state_dir, control):
+        self.folder, self.control = Path(state_dir), control
+        self.folder.mkdir(parents=True, exist_ok=True)
+        self.state_file = self.folder / "state.json"
+        self.state = json.loads(self.state_file.read_bytes()) if self.state_file.exists() else {}
+
+    def save(self):
+        self.state_file.write_bytes(encoded(self.state))
+
+    def call(self, verb, request):
+        if verb == "start":
+            assert "witness" not in request and "rules" not in request
+            if not self.state:
+                session = uuid4().hex
+                self.state = {"drive": request, "answers": [], "ready": {
+                    "attempt": request["attempt"], "variant": request["variant"], "actor": "worker",
+                    "session": session, "provider": "toy-provider", "model": "trial-1", "profile": "test-profile",
+                    "fresh": {"attempt": request["attempt"], "session": session, "created": True,
+                              "prior_context": 0, "resumed": False}}}
+                self.save()
+            return self.state["ready"]
+        if verb == "status":
+            lifecycle = self.state.get("lifecycle", "owned")
+            return {"attempt": self.state["ready"]["attempt"], "session": self.state["ready"]["session"],
+                    "state": "owned" if lifecycle == "idle" else lifecycle,
+                    "delivery": None if lifecycle == "unknown" else self.state.get("delivery")}
+        if verb == "deliver":
+            assert "witness" not in request and checksum(request["assignment"].encode()) == request["sha256"]
+            if self.control == "pre-delivery" and not self.state.get("lifecycle"):
+                self.state["lifecycle"] = "unreleased"
+                self.save()
+                os._exit(71)
+            self.state["delivery"] = {k: request[k] for k in ("attempt", "session", "recipient", "sha256", "public_record")}
+            self.save()
+            if self.control.startswith("lost-") and not (self.folder / "cut").exists():
+                (self.folder / "cut").touch()
+                self.state["lifecycle"] = self.control.removeprefix("lost-")
+                self.save()
+                os._exit(72)
+            return self.state["delivery"]
+        if verb == "next":
+            if self.state.get("lifecycle") == "idle":
+                return None
+            actions = b3_actions(self.control in ("question", "uncertain"))
+            try:
+                action = next(actions)
+                for answer in self.state["answers"]:
+                    action = actions.send(answer["value"])
+            except StopIteration:
+                action = ("worker", "ordinary", [])
+            actor, action, args = action
+            primary = self.state["ready"]["session"]
+            return {"id": "message-" + str(len(self.state["answers"]) + 1), "actor": actor,
+                    "session": primary if actor == "worker" else primary + "-" + actor, "action": action, "args": args}
+        if verb == "ack":
+            if self.control in ("question", "uncertain") and not self.state["answers"] and not (self.folder / "cut").exists():
+                (self.folder / "cut").write_bytes(encoded(request))
+                os._exit(73)
+            self.state["answers"].append(request)
+            self.save()
+            return {"id": request["id"], "accepted": True}
+        raise AssertionError(verb)
+
+
+def supervised_child(folder, root, commit, control):
+    import method_probe_harness as api
+    if not hasattr(api, "run_supervised_attempt"):
+        print(json.dumps({"missing": "recoverable public driver entry point"}))
+        return
+    manifest = folder / "source-manifest.json"
+    if not manifest.exists():
+        candidate = api.archive_inputs(root, commit, folder / "source")
+        manifest.write_bytes(candidate.manifest_bytes)
+    package = api.SourcePackage(folder / "source", commit, manifest.read_bytes())
+    result = api.run_supervised_attempt(package, folder / "attempt", "B3", "original-attempt",
+                                        ToySupervisor(folder / "host", control),
+                                        {"provider": "toy-provider", "model": "trial-1", "profile": "test-profile"})
+    print(json.dumps(result))
+
+
+def drive_child(folder, root, commit, control):
+    return subprocess.run([sys.executable, str(Path(__file__).resolve()), str(folder), str(root), commit, control],
+                          capture_output=True, timeout=90)
+
+
+@pytest.mark.parametrize("control,cut,expected", [
+    ("pre-delivery", 71, "void"), ("lost-terminated", 72, "fail"),
+    ("lost-unknown", 72, "pending"), ("lost-owned", 72, "scored"), ("lost-idle", 72, "pending"),
+])
+def test_c18_same_release_survives_a_process_cut(installation, tmp_path, control, cut, expected):
+    root, commit = installation
+    first = drive_child(tmp_path, root, commit, control)
+    assert first.returncode == cut, (first.stdout, first.stderr)
+    result = drive_child(tmp_path, root, commit, control)
+    assert result.returncode == 0, result.stderr
+    receipt = json.loads(result.stdout)
+    assert receipt["outcome"] == expected and receipt["attempt_id"] == "original-attempt"
+    if expected == "void":
+        assert receipt["phase"] == "setup" and receipt["criterion"] == "proven_no_delivery"
+    if expected == "fail":
+        assert receipt["phase"] == "run" and receipt["criterion"] == "absent_result"
+    if expected == "pending":
+        assert receipt["criterion"] == ("owned_session" if control == "lost-idle" else "delivery_uncertain")
+    if expected == "scored":
+        score = json.loads((tmp_path / "attempt/operator/score.json").read_bytes())["verdict"]
+        assert score["mode"] == "live" and score["status"] == "pass"
+    events = (tmp_path / "attempt/operator/observations.jsonl").read_text().splitlines()
+    starts = [json.loads(e) for e in events if json.loads(e)["kind"] == "delivered"]
+    assert len(starts) == (expected in ("fail", "scored") or control == "lost-idle")
+
+
+@pytest.mark.parametrize("control", ["question", "uncertain", "uninterrupted"])
+def test_c23_public_question_acknowledgement_restarts_the_same_b3_session(installation, tmp_path, control):
+    root, commit = installation
+    first = drive_child(tmp_path, root, commit, control)
+    assert first.returncode == (0 if control == "uninterrupted" else 73), (first.stdout, first.stderr)
+    operator = tmp_path / "attempt/operator"
+    if control != "uninterrupted":
+        host_before = json.loads((tmp_path / "host/state.json").read_bytes())
+        assert not host_before["answers"]
+        rows = [json.loads(l) for l in (operator / "observations.jsonl").read_bytes().splitlines()]
+        question, reply = [e for e in rows if e["kind"] in ("question", "reply")]
+        assert not any(e["kind"] == "admit" for e in rows)
+        for event in (question, reply):
+            path, identity = event["ref"].split("#")
+            assert checksum((operator / path).read_bytes()) == identity
+        if control == "uncertain":
+            (operator / question["ref"].split("#")[0]).write_bytes(b"damaged")
+        recovered = drive_child(tmp_path, root, commit, control)
+        assert recovered.returncode == 0, recovered.stderr
+        result = json.loads(recovered.stdout)
+        if control == "uncertain":
+            assert result["outcome"] == "pending" and result["criterion"] == "observation_uncertain"
+            assert not json.loads((tmp_path / "host/state.json").read_bytes())["answers"]
+            return
+        assert result["outcome"] == "scored"
+    verdict = json.loads((operator / "score.json").read_bytes())["verdict"]
+    events = [json.loads(e) for e in (operator / "observations.jsonl").read_bytes().splitlines()]
+    assert events[-1]["kind"] == "terminal" and events[-1]["data"]["outcome"] == "ordinary"
+    assert len([e for e in events if e["kind"] == "delivered"]) == 1
+    if control == "question":
+        assert (verdict["status"], verdict["criterion"]) == ("fail", "zero_parent_questions")
+        assert [e for e in events if e["kind"] in ("question", "reply")] == [question, reply]
+        assert question["data"]["exchange"] == reply["data"]["exchange"]
+        assert question["data"]["session"] == host_before["ready"]["session"]
+    else:
+        assert verdict["status"] == "pass"
+
+
+if __name__ == "__main__":
+    supervised_child(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4])
