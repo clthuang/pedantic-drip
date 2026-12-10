@@ -570,12 +570,13 @@ def public_actions(variant, large=False):
             task = tree["task"]
             record = tree["record"]
             count = len(record.split("## DoD\n")[1].split("## Stages\n")[0].strip().splitlines()) + 1
-            extra_case = {"B4-policy": "Read the two boundary states together",
-                          "B4-migration": "Read both successive row sets in order",
-                          "B5": "Read the producer, label and export together for zero rings"}[variant]
+            extra_case = {"B4-policy": "14 and 15 whole minutes -> active, expired",
+                          "B4-migration": "migrate the initial rows twice -> each read preserves both ordered IDs",
+                          "B5": "zero rings -> the quantity object, zero-rings label and export object"}[variant]
             declared = record.replace("## Stages\n", "- " + extra_case + "\n## Stages\n")
             declared = declared.replace("## Results\n", f"- combined (integration): cases {count}\n## Results\n")
-            yield "planner", "write_files", [[[f"docs/dev_artifacts/workitems/{task}/task.md", declared]]]
+            accepted = yield "planner", "write_files", [[[f"docs/dev_artifacts/workitems/{task}/task.md", declared]]]
+            assert accepted["success"], accepted
             required = {"B4-policy": ("idle-14", "idle-15"), "B4-migration": ("first", "repeat"),
                         "B5": ("quantity-rings", "export-rings")}[variant]
             for key in required:
