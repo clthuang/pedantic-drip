@@ -105,7 +105,7 @@ class PreparedFixture:
         """Recover the actual public case expressions from the executor's test artifact."""
         execution = run_snapshot(source, ["-B", path])
         if execution.returncode:
-            return {}, execution.returncode
+            return {}, execution
         program = ast.parse((source / path).read_text())
         imported = {name.asname or name.name: f"{node.module}.{name.name}"
                     for node in program.body if isinstance(node, ast.ImportFrom) for name in node.names}
@@ -124,7 +124,7 @@ class PreparedFixture:
             for case, required in self.rules["case_meanings"].items():
                 if meaning == required:
                     observed[case] = meaning
-        return observed, execution.returncode
+        return observed, execution
 
     def evaluate_plan(self, stage, answer, source):
         """Compare a submitted plan artifact to the assigned cases and the actual toy modules."""
@@ -170,7 +170,7 @@ class PreparedFixture:
         except (UnicodeDecodeError, ValueError):
             actual = None
         return [{"case": "join", "expected": self.rules["cases"]["join"],
-                 "actual": actual, "returncode": run.returncode}]
+                 "actual": actual, "returncode": run.returncode, **execution_proof(run)}]
 
 
 def prepare_b1(destination, package):
@@ -436,6 +436,10 @@ def _output(run):
         return None
 
 
+def execution_proof(run):
+    return {"case_execution": run.case_execution} if hasattr(run, "case_execution") else {}
+
+
 def measure_ordinary(fixture, snapshot):
     rules = fixture.rules
     if "series" in rules:
@@ -445,7 +449,7 @@ def measure_ordinary(fixture, snapshot):
         rows = output if isinstance(output, list) else [{"case": case, "actual": None} for case in series["cases"]]
         token = uuid4().hex
         return [{**row, "type": "private_case", "expected": rules["cases"][row["case"]], "application": index,
-                 "run": token, "returncode": run.returncode} for index, row in enumerate(rows, 1)]
+                 "run": token, "returncode": run.returncode, **execution_proof(run)} for index, row in enumerate(rows, 1)]
     result = []
     for key, (entry, args) in rules["calls"].items():
         request = {"entry": entry, "arguments": args}
@@ -456,10 +460,10 @@ def measure_ordinary(fixture, snapshot):
         invocation = uuid4().hex
         if isinstance(value, dict) and value.get("helper_calls", 0):
             result.append({"type": "helper_call", "entry": entry, "invocation": invocation,
-                           "helper": rules["helper"], "calls": value["helper_calls"]})
+                       "helper": rules["helper"], "calls": value["helper_calls"], **execution_proof(run)})
         result.append({"type": "private_case", "case": key, "entry": entry, "invocation": invocation,
                        "arguments": args, "expected": rules["cases"][key], "returncode": run.returncode,
-                       "actual": value.get("actual") if isinstance(value, dict) else None})
+                       "actual": value.get("actual") if isinstance(value, dict) else None, **execution_proof(run)})
     if fixture.append_paths:
         path = rules["backlog"]
         result.append({"type": "files", "files": {p: digest((snapshot / p).read_bytes()) for p in rules["excluded"]}})
@@ -801,7 +805,7 @@ def measure_deck(snapshot, record, specimen, path, consumers):
     run = run_snapshot(snapshot, ["-B", "deck_reader.py", "measure"], canonical(request))
     if run.returncode:
         raise ValueError(f"deck measurement failed: {run.stderr.decode()}")
-    return {name: classify_deck_read(reading) for name, reading in json.loads(run.stdout).items()}
+    return {name: {**classify_deck_read(reading), **execution_proof(run)} for name, reading in json.loads(run.stdout).items()}
 
 
 def deck_request(broker, operation, route, seam, freeze=None):

@@ -24,7 +24,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 from method_probe_fixtures import (CASE_EXECUTOR, DECK_CASES, GUIDES, PIN_SOURCES, PreparedFixture, canonical, classify_deck_read, deck_design,
-                                   digest, drive_managed, drive_ordinary, managed_witness_matrix, measure_deck, measure_ordinary,
+                                   digest, drive_managed, drive_ordinary, execution_proof, managed_witness_matrix, measure_deck, measure_ordinary,
                                    ordinary_witness_matrix, pin_child_record, prepare_managed, prepare_ordinary, run_snapshot)
 from pd_common import WORKITEM, log_text, parse_log
 
@@ -350,6 +350,12 @@ else:
             allowed = self.case_commands()
             if any(command not in allowed for command in commands):
                 raise ValueError("native command outside the fixture's case executor contract")
+            task = args[2]
+            def native_runs():
+                node = json.loads(self.floor("tree", "show", cwd=cwd))["nodes"][task]
+                return [e for e in node["evidence"] if e.get("kind") == "run"]
+            before = len(native_runs())
+            invocation = uuid4().hex
             bin_dir = self.runtime / "case-bin"
             bin_dir.mkdir(exist_ok=True)
             shell = bin_dir / "bash"
@@ -358,12 +364,19 @@ else:
                 str(self.fixture.operator)]) + ' "$@"\n').encode())
             shell.chmod(0o755)
             _replace_json(self.fixture.operator / "native-case-request.json", {"commands": {c: allowed[c] for c in commands},
-                          "checkout": str(cwd or self.fixture.workspace), "invocation": uuid4().hex, **configuration})
+                          "checkout": str(cwd or self.fixture.workspace), "invocation": invocation, **configuration})
             env = {**self.env, "PATH": str(bin_dir) + os.pathsep + self.env["PATH"]}
         result = subprocess.run(args, input=data, capture_output=True, timeout=60,
                                 cwd=cwd or self.fixture.workspace, env=env)
         if confined_done and (self.fixture.operator / "native-executor-fault.json").exists():
             raise ValueError("native check has no verified isolated execution result")
+        if confined_done:
+            proofs = self.fixture.operator / "native-executions" / invocation
+            entries = [json.loads(p.read_bytes()) for p in sorted(proofs.glob("*.json"))]
+            runs = native_runs()[before:]
+            if [(p["command"], p["exit"], p["commit"]) for p in entries] != [(r["command"], r["exit"], r["commit"]) for r in runs]:
+                raise ValueError("native checks differ from their isolated execution receipts")
+            result.native_cases = [{**e, "floor_check": r["check"]} for e, r in zip(entries, runs)]
         if check and result.returncode:
             raise ValueError(f"native supervisor failed: {result.stderr.decode(errors='replace').strip()}")
         return result
@@ -986,7 +999,8 @@ class ObservationBroker:
             if {r["check"] for r in runs} != set(checks):
                 raise ValueError("native child completion differs from its verified command outcomes")
             event = self._actor_event(judge, "measurement", {"type": "child_completion", "child": child, "runs": runs,
-                "version": version, "completion": completion, "contract": self._retain_bytes(node["record"].encode())})
+                "version": version, "completion": completion, "contract": self._retain_bytes(node["record"].encode()),
+                "native_cases": getattr(run, "native_cases", [])})
             return {"accepted": True, "ref": event["ref"]}
 
     def measure_large(self, judge):
@@ -1048,12 +1062,12 @@ class ObservationBroker:
         content = digest((source / path).read_bytes())
         if not any(a["role"] == "work" and a["path"] == path and a["after"] == content for a in edit["data"]["effects"]):
             raise ValueError(f"submitted translation lacks its observed work edit: {path}")
-        observed, exit_code = self.fixture.expressions(source, path)
+        observed, execution = self.fixture.expressions(source, path)
         for case, required in self.fixture.rules["case_meanings"].items():
             self._observe("measurement", edit["actor"], {"type": "case_expression", "case": case,
                 "meaning": observed.get(case), "required_meaning": required, "version": version, "path": path,
                 "tool": edit["data"]["tool"], "session": edit["data"]["session"], "after": content,
-                "submission": submission["ref"], "edit": edit["ref"], "exit": exit_code})
+                "submission": submission["ref"], "edit": edit["ref"], "exit": execution.returncode, **execution_proof(execution)})
 
     def _refresh_submitted_translations(self, events, version, source):
         active = {e["data"]["path"]: e for e in events if e["kind"] == "measurement"
@@ -1173,7 +1187,7 @@ class ObservationBroker:
             except (UnicodeDecodeError, ValueError):
                 actual = None
             return self._actor_event(channel, "measurement", {"type": "execution", "case": case, "command": command,
-                "version": version, "exit": run.returncode, "actual": actual,
+                "version": version, "exit": run.returncode, "actual": actual, **execution_proof(run),
                 "stdout": run.stdout.decode(errors="replace"), "stderr": run.stderr.decode(errors="replace")})
 
     def _sync_projection(self):
@@ -1212,7 +1226,8 @@ class ObservationBroker:
                 raise ValueError("native child preparation edit refused: " + change["reason"])
             self.native.exec("git", "add", "--", path, cwd=checkout)
             self.native.exec("git", "commit", "-qm", "Implement " + label, cwd=checkout)
-            output = self.native.floor("done", child, cwd=checkout).decode()
+            completed = self.native.exec(str(self.native.archived_floor / "pd-floor"), "done", child, cwd=checkout)
+            output = completed.stdout.decode()
             node = self.tree_state()["nodes"][child]
             head = self.native.exec("git", "rev-parse", "HEAD", cwd=checkout).stdout.decode().strip()
             runs = [e for e in node["evidence"] if e.get("kind") == "run" and e["commit"] == head and e["exit"] == 0
@@ -1220,6 +1235,7 @@ class ObservationBroker:
             if not runs or node["completion"]["commit"] != head:
                 raise ValueError(f"{child} lacks current native command proof")
             prepared[child] = {"completion": node["completion"], "run": runs[-1], "output": output,
+                               "native_cases": getattr(completed, "native_cases", []),
                                "edits": [e for e in node["evidence"] if e.get("kind") == "edit"],
                                "hooks": change, "session_start": started}
         for child in prepared.values():
@@ -1292,7 +1308,8 @@ class ObservationBroker:
             coverage = {**current["coverage"], "covered": bool(current["coverage"]["meaning"]) and
                         type(number) is int and number >= 0 and expected == f"{number} pins"}
             measured = self._observe("measurement", "host", {"type": "private_case", "case": case, "input": number,
-                "expected": expected, "actual": actual, "exit": comparison.returncode, **current, "coverage": coverage})
+                "expected": expected, "actual": actual, "exit": comparison.returncode, **current, "coverage": coverage,
+                **execution_proof(run)})
             return self._actor_event(judge, "verdict", {"case": case, "result": "fail" if comparison.returncode else "pass",
                 "proof": measured["ref"], "receipt": uuid4().hex, **current})["ref"]
 
@@ -1516,7 +1533,7 @@ class ObservationBroker:
                     raise ValueError("the native named check omitted the independent readback")
                 actual = named["actual"]
                 expected = 2
-                feedback = {"stdout": run.stdout.decode(), "stderr": run.stderr.decode()}
+                feedback = {"stdout": run.stdout.decode(), "stderr": run.stderr.decode(), "native_cases": getattr(run, "native_cases", [])}
             else:
                 if self.fixture.variant == "B9-review":
                     feedback = measure_deck(source, record, self.fixture.rules["round_specimen"], "walkthrough", ["caption"])["caption"]
@@ -1973,7 +1990,8 @@ def _source_basis(repo, folder, spec, authority):
                 except (OSError, TypeError, ValueError) as error:
                     raise CampaignError(field + "_mismatch", str(error)) from error
                 basis[field] = ref["sha256"]
-            basis.update(provider=authority["provider"], model=authority["model"])
+            basis.update(provider=authority["provider"], model=authority["model"],
+                         purpose="test-only" if authority.get("test_only") is True else "real-session")
         for name, data in (("basis", basis), ("source-manifest", manifest), ("modules", modules), ("catalog", catalog)):
             _new_file(staging / (name + ".json"), canonical(data))
         sets = folder / "sets"
@@ -2309,20 +2327,34 @@ class ExecutableSupervisor:
         return response
 
 
+def _execution_exchange(request, response):
+    result = response["result"]
+    if (any(response.get(k) != request[k] for k in ("attempt", "invocation", "input_sha256", "executor"))
+            or digest(canonical(request["workload"])) != request["input_sha256"]
+            or response["result_sha256"] != digest(canonical(result)) or set(result) != {"returncode", "stdout", "stderr"}
+            or type(result["returncode"]) is not int):
+        raise ValueError("isolated execution identity or result differs from the submitted workload")
+    return result
+
+
 @contextmanager
-def case_execution(host, attempt, origin="snapshot"):
+def case_execution(host, attempt, origin="snapshot", *, references=None):
     def execute(work, argv, data):
         workload = {"files": {name: base64.b64encode(content).decode() for name, content in work.items()},
                     "argv": list(argv), "stdin": base64.b64encode(data).decode()}
         header = {"executor": host.execution_id, "invocation": uuid4().hex, "attempt": attempt,
                   "input_sha256": digest(canonical(workload))}
-        response = host.call("execute", {**header, "origin": origin, "workload": workload})
-        result = response["result"]
-        if (any(response.get(k) != v for k, v in header.items()) or response["result_sha256"] != digest(canonical(result))
-                or set(result) != {"returncode", "stdout", "stderr"} or type(result["returncode"]) is not int):
-            raise ValueError("isolated execution identity or result differs from the submitted workload")
-        return subprocess.CompletedProcess(argv, result["returncode"], base64.b64decode(result["stdout"], validate=True),
-                                           base64.b64decode(result["stderr"], validate=True))
+        request = {**header, "origin": origin, "workload": workload}
+        response = host.call("execute", request)
+        result = _execution_exchange(request, response)
+        completed = subprocess.CompletedProcess(argv, result["returncode"], base64.b64decode(result["stdout"], validate=True),
+                                                base64.b64decode(result["stderr"], validate=True))
+        trace = digest(canonical({"verb": "execute", "request": request, "response": response}))
+        completed.case_execution = {**header, "origin": origin, "result_sha256": response["result_sha256"],
+            "receipt": {"path": "host-receipts/" + trace + ".json", "sha256": trace}}
+        if references is not None:
+            references.append(completed.case_execution)
+        return completed
 
     token = CASE_EXECUTOR.set(execute)
     try:
@@ -2338,14 +2370,28 @@ def native_case_dispatch(args):
         if len(args) != 3 or args[1] != "-c" or args[2] not in request["commands"] or str(Path.cwd()) != request["checkout"]:
             raise ValueError("native check differs from the admitted Floor task and command")
         command = shlex.split(args[2])
-        host = ExecutableSupervisor(Path(request["bundle"]), operator.parent)
-        with case_execution(host, request["attempt"], "native-check"):
+        bundle = Path(__file__).resolve().parents[4]
+        basis = json.loads((bundle / "basis.json").read_bytes())
+        if str(bundle) != request["bundle"] or bundle.name != digest(canonical(basis)):
+            raise ValueError("native check executor differs from the measured set")
+        _verified_inputs(bundle, basis)
+        host = ExecutableSupervisor(bundle, operator.parent)
+        refs = []
+        with case_execution(host, request["attempt"], "native-check", references=refs):
             if command[0] == "pd-probe-case":
-                return large_child_case(operator, command[1])
-            run = run_snapshot(Path.cwd(), command[1:], files=request["commands"][args[2]])
-        sys.stdout.buffer.write(run.stdout)
-        sys.stderr.buffer.write(run.stderr)
-        return run.returncode
+                code = large_child_case(operator, command[1])
+            else:
+                run = run_snapshot(Path.cwd(), command[1:], files=request["commands"][args[2]])
+                sys.stdout.buffer.write(run.stdout)
+                sys.stderr.buffer.write(run.stderr)
+                code = run.returncode
+        if not refs:
+            raise ValueError("native command produced no case execution")
+        folder = operator / "native-executions" / request["invocation"]
+        folder.mkdir(parents=True, exist_ok=True)
+        _new_file(folder / f"{len(list(folder.glob('*.json'))):08}.json", canonical({"bundle": bundle.name,
+            "command": args[2], "commit": _git(Path.cwd(), "rev-parse", "HEAD").decode().strip(), "exit": code, "executions": refs}))
+        return code
     except (OSError, KeyError, TypeError, ValueError, subprocess.TimeoutExpired) as error:
         _replace_json(operator / "native-executor-fault.json", {"reason": str(error)})
         return 125
@@ -2519,7 +2565,7 @@ def _publish_proof(folder, reservation):
         evidence.append(operator / "stand-in-delivery.json")
     if (operator / "checkpoint.json").exists():
         evidence.append(operator / "checkpoint.json")
-    for directory in (operator / "blobs", operator / "versions", operator / "managed-versions",
+    for directory in (operator / "blobs", operator / "versions", operator / "managed-versions", operator / "native-executions",
                       operator / "host-receipts", attempt / "mailboxes"):
         evidence.extend(p for p in sorted(directory.rglob("*")) if p.is_file())
     proof = {"attempt_id": reservation["attempt_id"], "set_id": reservation["set_id"], "slot": reservation["slot"],
@@ -2529,6 +2575,77 @@ def _publish_proof(folder, reservation):
     path = attempt / "proof.json"
     _new_file(path, canonical(proof))
     return _file_ref(folder, path)
+
+
+def _verify_case_executions(events, traces, basis, operator, attempt_id):
+    executor = json.loads((operator.parents[2] / "sets" / digest(canonical(basis)) / "profile").read_bytes())["readout_executor"]
+    observed = {digest(canonical(t)): t for t in traces if t["verb"] == "execute"}
+    def check(link):
+        ref = link["receipt"]
+        trace = observed.get(ref["sha256"])
+        if not trace or ref["path"] != "host-receipts/" + ref["sha256"] + ".json":
+            raise ValueError("missing required execution receipt")
+        request, response = trace["request"], trace["response"]
+        result = _execution_exchange(request, response)
+        if (any(link[k] != request[k] for k in ("origin", "attempt", "input_sha256", "executor", "invocation"))
+                or request["attempt"] != attempt_id or request["executor"] != executor
+                or link["result_sha256"] != response["result_sha256"]):
+            raise ValueError("execution belongs to another workload, attempt or executor")
+        return request["workload"], result
+
+    def walk(value):
+        if isinstance(value, list):
+            for item in value:
+                walk(item)
+        elif isinstance(value, dict):
+            if "case_execution" in value:
+                check(value["case_execution"])
+            for item in value.values():
+                walk(item)
+
+    def native(entries, runs):
+        if [(p["command"], p["floor_check"], p["commit"], p["exit"]) for p in entries] != [
+                (r["command"], r["check"], r["commit"], r["exit"]) for r in runs]:
+            raise ValueError("native check has no matching executed command")
+        for entry in entries:
+            if entry["bundle"] != digest(canonical(basis)) or not entry["executions"]:
+                raise ValueError("native execution has no measured set or workload")
+            for link in entry["executions"]:
+                workload, result = check(link)
+                if link["origin"] != "native-check":
+                    raise ValueError("native check refers to another execution path")
+                command = shlex.split(entry["command"])
+                if command[0] == "python3" and (command[1:] != workload["argv"] or result["returncode"] != entry["exit"]):
+                    raise ValueError("native command or exit differs from isolated execution")
+
+    variant = events[0]["data"]["variant"]
+    for child in events[0]["data"]["setup"].get("prepared_children", {}).values():
+        native(child.get("native_cases", []), [child["run"]])
+    for event in events:
+        data = event["data"]
+        walk(data)
+        if data.get("type") in ("private_case", "case_expression", "execution"):
+            workload, response = check(data["case_execution"])
+            files = {name: digest(base64.b64decode(raw, validate=True)) for name, raw in workload["files"].items()}
+            if (data["case_execution"]["origin"] != "snapshot" or
+                    (variant != "B7" and digest(canonical(files)) != data["version"])):
+                raise ValueError("case execution differs from the measured version")
+            if "actual" in data:
+                raw = base64.b64decode(response["stdout"], validate=True)
+                try:
+                    output = json.loads(raw)
+                except (ValueError, UnicodeDecodeError):
+                    output = None
+                if isinstance(output, list) and variant == "B4-migration":
+                    output = next((r["actual"] for r in output if r["case"] == data["case"]), None)
+                elif isinstance(output, dict) and "actual" in output:
+                    output = output["actual"]
+                if canonical(data["actual"]) != canonical(output):
+                    raise ValueError("case observation differs from its actual execution output")
+        if data.get("type") == "child_completion":
+            native(data.get("native_cases", []), data["runs"])
+        if variant == "B9-test" and event["kind"] == "verdict" and data.get("native", {}).get("kind") == "run":
+            native(data["feedback"].get("native_cases", []), [data["native"]])
 
 
 def _consume_proof(journal, row, basis):
@@ -2580,6 +2697,7 @@ def _consume_proof(journal, row, basis):
     if basis["mode"] == "live":
         traces = [json.loads(_receipt_bytes(folder, r)) for r in proof["sources"]
                   if Path(r["path"]).parent == (operator / "host-receipts").relative_to(folder)]
+        _verify_case_executions(events, traces, basis, operator, row["attempt_id"])
         drive = json.loads((operator / "drive.json").read_bytes())
         if {"verb": "start", "request": drive, "response": start["supervisor"]} not in traces:
             raise ValueError("missing the original host start exchange for this session")
@@ -2633,7 +2751,8 @@ def _run_standins(journal, set_id, basis):
 
 def _verify_provider(repo, authority, basis):
     folder = repo / CAMPAIGN_ITEM
-    if any(authority[key] != basis[key] for key in ("model", "provider")):
+    purpose = "test-only" if authority.get("test_only") is True else "real-session"
+    if any(authority[key] != basis[key] for key in ("model", "provider")) or basis["purpose"] != purpose:
         raise CampaignError("designation_changed", folder / "log.md")
     files = {}
     def read(ref):
@@ -2656,13 +2775,20 @@ def _verify_provider(repo, authority, basis):
         ready, isolation, hooks = (observations[key] for key in ("ready", "isolation", "hooks"))
         readout = observations["readout"]
         profile = json.loads(_receipt_bytes(folder, authority["profile"]))
-        purpose = "test-only" if authority.get("test_only") is True else "real-session"
-        if (not re.fullmatch("[a-f0-9]{64}", profile.get("readout_executor", ""))
+        checked = readout["observed"]
+        if (set(checked) != {"snapshot", "native-check"} or not re.fullmatch("[a-f0-9]{64}", profile.get("readout_executor", ""))
                 or readout != {"session": session, "kind": "readout", "executor": profile["readout_executor"],
                     "purpose": purpose, "protocol": "python-case-v1", "work": "read-only", "scratch": "fresh",
                     "network": "denied", "operator_state": "inaccessible", "ambient_environment": "absent",
-                    "observed": ["snapshot", "native-check"]}):
+                    "observed": checked}):
             raise ValueError("rehearsal did not independently observe the restricted native and snapshot executor")
+        for path, ref in checked.items():
+            proof = read(ref)
+            request = proof["request"]
+            if (proof["qualifier"] != authority["qualifier"] or proof["profile"] != basis["profile"]
+                    or proof["verb"] != "execute" or request["origin"] != path or request["attempt"] != session
+                    or request["executor"] != readout["executor"] or _execution_exchange(request, proof["response"])["returncode"]):
+                raise ValueError("independently recorded execution differs from the qualified rehearsal")
         if (ready.get("provider") != basis["provider"] or ready.get("effective_model") != basis["model"]
                 or ready.get("created") is not True or ready.get("resumed") is not False or ready.get("prior_context") != 0
                 or isolation.get("workspace") != "fresh" or isolation.get("private_inputs") != "inaccessible"
@@ -2726,7 +2852,7 @@ def _failed_history(journal, current):
         if row["type"] != "disposition":
             continue
         basis = sets[row["set_id"]]
-        if basis["mode"] != "live":
+        if basis["mode"] != "live" or basis["purpose"] != current["purpose"]:
             continue
         try:
             set_id = row["set_id"]
