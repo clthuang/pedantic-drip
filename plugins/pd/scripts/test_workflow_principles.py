@@ -297,6 +297,25 @@ def test_method_package_c2_rejects_fenced_links_as_visible_evidence(tmp_path):
     assert findings == expected
 
 
+def test_method_package_c2_rejects_inline_code_as_visible_link_evidence(tmp_path):
+    canonical = ESSAY.read_bytes()
+    findings, expected = [], []
+    for page, label, target, ticks in (
+        (PACKAGE_README, "Workflow Method", METHOD, "`"),
+        (METHOD, "Workflow principles", Path(COMPANION.name), "``"),
+    ):
+        package = _copy_method_package(_marketplace_package(), tmp_path / page.stem)
+        source = package / page
+        text = source.read_text(encoding="utf-8")
+        link = f"[{label}]({target})"
+        assert link in text
+        source.write_text(text.replace(link, f"{ticks}{link}{ticks}"), encoding="utf-8")
+        assert (package / METHOD).is_file() and (package / COMPANION).is_file()
+        findings.append(_package_failures(package, canonical))
+        expected.append([f"missing relative link from {page} to {target}"])
+    assert findings == expected
+
+
 def _method_reference_failures(path):
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
