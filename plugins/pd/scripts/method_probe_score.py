@@ -128,6 +128,8 @@ class Attempt:
                     raise ValueError("a tool outcome has no matching admission")
                 for effect in event["data"]["effects"]:
                     if effect["role"] == "work" and effect["before"] != effect["after"]:
+                        if not isinstance(effect.get("path"), str) or not effect["path"]:
+                            raise ValueError("a changed work effect must name its path")
                         changes.append((admission, event, effect))
         if admissions:
             raise ValueError("an admitted tool has no recorded outcome")
