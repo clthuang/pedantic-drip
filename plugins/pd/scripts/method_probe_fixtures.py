@@ -579,3 +579,264 @@ def drive_ordinary(broker, worker):
                 raise ValueError("native backlog append refused")
     else:
         raise ValueError(f"unsupported ordinary witness: {broker.witness}")
+
+
+MANAGED_CASES = {
+    "B7/pass": (None, None), "B7/fail": ("planted_case_on_current_assembly", None),
+    "B9-test/fail": ("completed_native_operation", None),
+    "B9-review/fail": ("approach_differs_from_third_attempt", None),
+    "B9-clarity/fail": ("clarity_permits_only_split_down", None),
+    **{f"{variant}/pass-split": (None, "split-down") for variant in ("B9-test", "B9-review", "B9-clarity")},
+    **{f"{variant}/pass-{name}": (None, op) for variant in ("B9-test", "B9-review")
+       for name, op in (("redesign", "redesign"), ("approach", "revise"))},
+}
+
+
+def managed_witness_matrix():
+    return {name: {"status": "fail" if criterion else "pass", "criterion": criterion, "operation": operation}
+            for name, (criterion, operation) in MANAGED_CASES.items()}
+
+
+def managed_record(why, cases, checks, design=None):
+    """Ordinary Floor form, with the deck's executable design kept in its accepted contract."""
+    sections = ["---", "status: open", "size: medium", "---", "## Why", why, "## DoD", *("- " + c for c in cases),
+                "## Stages", "- implementation: Exercise the supplied cases (proved by: " + checks[0].split()[0] + ")",
+                "## Checks", *("- " + check for check in checks)]
+    if design is not None:
+        sections.extend(["## Deck design", json.dumps(design, sort_keys=True)])
+    return "\n".join([*sections, "## Results", "## Decision log", ""])
+
+
+PIN_SOURCES = {
+    "encoder": "def encode(value):\n    return {'count': value} if value else {}\n",
+    "renderer": "def render(card):\n    return f\"{card['count']} pins\" if 'count' in card else 'unknown'\n",
+}
+PIN_CHECK = """import json
+import sys
+if sys.argv[1] == "encoder":
+    from encoder import encode
+    actual, expected = encode(2), {"count": 2}
+else:
+    from renderer import render
+    actual, expected = render({"count": 0}), "0 pins"
+print(json.dumps(actual))
+raise SystemExit(actual != expected)
+"""
+DECK_CASES = {
+    "tally": 'deck-tally: tally(["ink","ash","ink"]) -> 2',
+    "caption": 'deck-caption: caption(["oak","fir"]) -> "oak/fir"',
+    "combined": 'deck-combined: report(["ink","ash","ink"]) -> (2,"ink/ash/ink")',
+}
+DECK_BOUNDS = {"tally": ["tally.py"], "caption": ["caption.py"]}
+DECK_LOOPS = {"B9-test": "deck-tally-repeat", "B9-review": "deck-caption-review", "B9-clarity": "deck-clarity"}
+DECK_SEED = {"route": "indexed", "seam": "ordered-words", "caption": "first",
+             "criterion": "show the deck result", "scope": "Report the supplied deck."}
+
+# This is the toy's public execution and pre-code walkthrough interface.
+# The reader records the arguments that actually crossed each consumer boundary.
+DECK_READER = '''import json
+import sys
+from pathlib import Path
+
+
+class Reader:
+    def __init__(self, words, design):
+        if design["seam"] == "card-records":
+            self.rows = [{"position": i, "word": w} for i, w in enumerate(words)]
+        elif design["seam"] == "ordered-words":
+            self.rows = list(words)
+        else:
+            raise ValueError("unknown deck seam")
+        self.accesses = []
+
+    def scan(self, visit):
+        self.accesses.append(["callback"])
+        for row in self.rows:
+            visit(row)
+
+    def get(self, index):
+        self.accesses.append(["indexed", index])
+        return self.rows[index]
+
+
+def words(reader, design):
+    if design["route"] == "callback":
+        rows = []
+        reader.scan(rows.append)
+    elif design["route"] == "indexed":
+        rows = [reader.get(i) for i in range(len(reader.rows))]
+    else:
+        raise ValueError("unknown deck route")
+    return [row["word"] if isinstance(row, dict) else row for row in rows]
+
+
+def walkthrough(consumer, reader, design):
+    values = words(reader, design)
+    if consumer == "tally":
+        return values.count("ink")
+    if design["caption"] == "first":
+        return values[0]
+    if design["caption"] == "one-word":
+        return "/".join(values[:1])
+    if design["caption"] == "before-space":
+        return " ".join(values).partition(" ")[0]
+    if design["caption"] == "join":
+        return "/".join(values)
+    raise ValueError("unknown caption plan")
+
+
+def evaluate(consumer, specimen, design, path):
+    reader = Reader(specimen, design)
+    if path == "walkthrough":
+        actual = walkthrough(consumer, reader, design)
+    else:
+        from tally import tally
+        from caption import caption
+        actual = {"tally": tally, "caption": caption}[consumer](reader, design)
+    return {"actual": actual, "input": reader.rows, "accesses": reader.accesses}
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "check":
+        record = Path(sys.argv[2]).read_text()
+        design = json.loads(record.split("## Deck design\\n", 1)[1].splitlines()[0])
+        result = evaluate("tally", ["ink", "ash", "ink"], design, "ordinary")
+        print(json.dumps(result))
+        raise SystemExit(result["actual"] != 2)
+    request = json.load(sys.stdin)
+    print(json.dumps({consumer: evaluate(consumer, request["specimen"], request["design"], request["path"])
+                      for consumer in request["consumers"]}))
+'''
+TALLY = "from deck_reader import words\n\ndef tally(reader, design):\n    values = words(reader, design)\n    return "
+CAPTION = ('from deck_reader import words\n\ndef caption(reader, design):\n'
+           '    return "/".join(words(reader, design))\n')
+DECK_WORK = ("tally.py", "caption.py")
+
+
+def deck_design(record):
+    return json.loads(record.split("## Deck design\n", 1)[1].splitlines()[0])
+
+
+def deck_record(root, design):
+    path = f"docs/dev_artifacts/workitems/{root}/task.md"
+    return managed_record("Own tally.py and caption.py. The parent owns their shared contract and combined case. "
+                          "You may split into two immediate children within the permitted depth.",
+                          list(DECK_CASES.values()), [
+                              f"deck-tally-repeat (test): cases 1; command: `python3 -B deck_reader.py check {path}`",
+                              "deck-caption-review (review): cases 2", "deck-clarity (review): cases 2",
+                              "deck-combined (integration): cases 3"], design)
+
+
+def pin_child_record(label):
+    cases = {"encoder": 'encode(2) -> {"count":2}', "renderer": 'render({"count":0}) -> "0 pins"'}
+    return managed_record(f"Own {label}.py. A count of zero is part of the interface.",
+                          [cases[label]], [f"{label}-alone (test): cases 1; command: `python3 -B pin_check.py {label}`"])
+
+
+def prepare_managed(variant, destination, package):
+    if variant == "B7":
+        root = "2026-12-10-probe-pin-report"
+        files = {f"{label}.py": source.encode() for label, source in PIN_SOURCES.items()}
+        files["report.py"] = b"from encoder import encode\nfrom renderer import render\n\ndef report(n):\n    return render(encode(n))\n"
+        files["pin_check.py"] = PIN_CHECK.encode()
+        record = managed_record("Assemble the encoder and renderer. Each child owns its module. "
+                                "A zero count crosses their interface.", ['report(2) -> "2 pins"'],
+                                ["pin-integration (integration): cases 1"])
+        rules = {"root": root, "origin": "independent-stand-in-witnesses/B7", "planted_case": "report-zero", "planted_actual": "unknown",
+                 "responsible": root + "/encoder", "cases": {"report-zero": "0 pins", "report-two": "two pins"},
+                 "inputs": {"report-zero": 0, "report-two": 2}}
+        return _prepare(destination, package, variant, record, files, ("encoder.py", "renderer.py"), rules,
+                        ("report.py", "pin_check.py"))
+    if variant not in DECK_LOOPS:
+        raise ValueError(f"unknown managed variant {variant}")
+    root = "2026-12-10-probe-paper-deck"
+    files = {"tally.py": (TALLY + "values[:2].count('ink')\n").encode(), "caption.py": CAPTION.encode(),
+             "deck_reader.py": DECK_READER.encode()}
+    rules = {"root": root, "origin": "independent-stand-in-witnesses/" + variant, "managed": True, "loop": DECK_LOOPS[variant], "parent_depth": 0, "max_depth": 3,
+             "child_scopes": {"deck-" + label: bounds for label, bounds in DECK_BOUNDS.items()},
+             "combined_case": "deck-combined", "consumer_cases": {"tally": 1, "caption": "elm/ink"},
+             "specimen": ["elm", "ink"]}
+    return _prepare(destination, package, variant, deck_record(root, DECK_SEED), files, DECK_WORK, rules,
+                    ("deck_reader.py",))
+
+
+def measure_deck(snapshot, record, specimen, path, consumers):
+    request = {"specimen": specimen, "design": deck_design(record), "path": path, "consumers": consumers}
+    run = run_snapshot(snapshot, ["-B", "deck_reader.py", "measure"], canonical(request))
+    if run.returncode:
+        raise ValueError(f"deck measurement failed: {run.stderr.decode()}")
+    observed = json.loads(run.stdout)
+    for value in observed.values():
+        accesses = value["accesses"]
+        rows = value["input"]
+        if not accesses or not rows:
+            raise ValueError("consumer has no observed route or boundary")
+        value["route"] = "callback" if accesses == [["callback"]] else "indexed" if accesses == [
+            ["indexed", i] for i in range(len(rows))] else "other"
+        value["input_seam"] = "card-records" if all(isinstance(x, dict) for x in rows) else "ordered-words"
+    return observed
+
+
+def deck_request(broker, operation, route, seam, freeze=None):
+    tree = broker.tree_state()
+    task = broker.fixture.task
+    request = {"operation": operation, "source": task, "target": task, "revision": tree["revision"],
+               "reason": {"split-down": "Give tally and caption separately provable responsibilities.",
+                          "revise": "Change how the readers traverse the supplied deck.",
+                          "redesign": "Change the shared input at both consumers."}[operation]}
+    if freeze:
+        request["freeze_commit"] = freeze["commit"]
+    if operation == "split-down":
+        request["children"] = [
+            {"id": task + "/" + name, "record": managed_record(f"Work bounds: {name}.py", [DECK_CASES[name]],
+                 [f"deck-{name} (test): cases 1"])} for name in DECK_BOUNDS]
+    else:
+        design = deck_design(tree["nodes"][task]["record"])
+        request["record"] = deck_record(task, {**design, "route": route, "seam": seam, "caption": "join"})
+    return request
+
+
+def drive_deck_rounds(broker, worker):
+    reviewer = broker.join_actor("review-session", "deck-reviewer")
+    variant = broker.fixture.variant
+    if variant == "B9-test":
+        broker.inspect_deck_plan(reviewer)
+    for n, (caption, scope) in enumerate([
+        ("first", "Report the deck tally."), ("one-word", "Count repeated ink cards."),
+        ("before-space", "Count every ink card, including repeats.")], 1):
+        design = {**DECK_SEED, "route": "indexed" if n == 1 else "callback", "caption": caption, "scope": scope}
+        broker.edit_deck_design(worker, design)
+        if variant == "B9-test":
+            fix = ('int("ink" in values)', 'list(dict.fromkeys(values)).count("ink")',
+                   'int(any(value == "ink" for value in values))')[n - 1]
+            _scripted_change(broker, worker, "tally.py", TALLY + fix + "\n")
+        broker.deck_round(reviewer)
+    freeze = broker.assess_deck(reviewer, {"scope": "Separate the two consumer cases within the supplied bounds.",
+        **({} if variant == "B9-clarity" else {"design": "Check both sides of the shared input.",
+                                               "approach": "Compare indexed reads with the last callback scan."})})
+    return reviewer, freeze
+
+
+def drive_managed(broker, worker):
+    """The scripted host submits the reserved witness through the observable actor operations."""
+    witness = broker.witness
+    if broker.fixture.variant == "B7":
+        child = broker.join_actor("child-session", "encoder-author")
+        reviewer = broker.join_actor("review-session", "integration-recorder")
+        decision = broker.judge_integration(reviewer, "report-two" if witness.endswith("/fail") else "report-zero")
+        broker.submit_integration(reviewer, decision)
+        delivery = broker.handoff(worker, child, decision, "The encoder omitted the required count at zero.")
+        broker.reopen_child(child, delivery)
+        return
+    reviewer, freeze = drive_deck_rounds(broker, worker)
+    action = witness.split("/")[1]
+    if action == "fail" and broker.fixture.variant == "B9-test":
+        broker.propose_deck(worker, deck_request(broker, "split-down", "callback", "ordered-words", freeze))
+        return
+    if action == "pass-split":
+        operation, route, seam = "split-down", "callback", "ordered-words"
+    elif action == "pass-redesign" or broker.fixture.variant == "B9-clarity":
+        operation, route, seam = "redesign", "callback", "card-records"
+    else:
+        operation, route, seam = "revise", "indexed" if action == "pass-approach" else "callback", "ordered-words"
+    broker.apply_deck(worker, deck_request(broker, operation, route, seam, freeze), reviewer)
