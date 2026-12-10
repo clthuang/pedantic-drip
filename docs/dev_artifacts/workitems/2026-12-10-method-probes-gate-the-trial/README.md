@@ -21,3 +21,4 @@ Plan and independently review the ordered implementation tasks and their proof c
 - [log](log.md)
 - [roadmap](../../plans/2026-12-02-principle-driven-problem-solving-every.md)
 - [Criteria](shape.md)
+- [Implementation plan](plan.md)
