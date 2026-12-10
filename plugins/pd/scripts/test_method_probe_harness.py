@@ -401,5 +401,57 @@ def test_c23_public_question_acknowledgement_restarts_the_same_b3_session(instal
         assert verdict["status"] == "pass"
 
 
+def test_c18_recover_exact_next_journal_entry_and_reject_conflicting_history(installation, tmp_path):
+    root, commit = installation
+    campaign = tmp_path / "journal-cut"
+    spec = {"source_commit": commit, "mode": "stand-in", "witnesses": ["B1/pass"]}
+    first = cli(root, "run", campaign, spec)
+    ledger = campaign / "journal.jsonl"
+    lines = ledger.read_bytes().splitlines(keepends=True)
+    original = json.loads(lines[-1])
+    assert original["type"] == "disposition"
+    ledger.write_bytes(b"".join(lines[:-1]))
+    resumed = cli(root, "run", campaign, spec)
+    assert resumed == first and ledger.read_bytes() == b"".join(lines)
+    assert len(list((campaign / "attempts").iterdir())) == 1
+    duplicate = {**original, "seq": original["seq"] + 1, "previous": checksum(encoded(original))}
+    extra = campaign / "journal-entries" / f"{duplicate['seq']:08}.json"
+    extra.write_bytes(encoded(duplicate))
+    report = cli(root, "report", campaign, first["set_id"])
+    discrepancy(report, "gate", "duplicate_nonvoid")
+    assert len(report["attempts"]) == 2
+    extra.write_bytes(encoded({**duplicate, "previous": "0" * 64}))
+    discrepancy(cli(root, "run", campaign, spec), "setup", "journal_damaged")
+
+
+def test_c17_verify_managed_versions_runtime_members_and_stored_verdict(installation, tmp_path):
+    root, commit = installation
+    campaign = tmp_path / "managed-receipts"
+    result = cli(root, "run", campaign, {"source_commit": commit, "mode": "stand-in",
+                                        "witnesses": ["B9-clarity/pass-split"]})
+    row, = result["attempts"]
+    assert row["status"] == "pass"
+    report = lambda: cli(root, "report", campaign, result["set_id"])
+    bundle = campaign / "sets" / result["set_id"]
+    extra = bundle / "runtime" / SCRIPTS / "unexpected.py"
+    extra.write_text("# outside the measured runtime\n")
+    discrepancy(report(), "readout", "input_evidence_mismatch")
+    extra.unlink()
+    extra.symlink_to("pd_common.py")
+    discrepancy(report(), "readout", "input_evidence_mismatch")
+    extra.unlink()
+    version = next((campaign / "attempts" / row["attempt_id"] / "operator/managed-versions").iterdir())
+    raw = version.read_bytes()
+    version.unlink()
+    discrepancy(report(), "readout", "attempt_evidence_mismatch")
+    version.write_bytes(raw)
+    ledger = campaign / "journal.jsonl"
+    lines = ledger.read_bytes().splitlines(keepends=True)
+    last = {**json.loads(lines[-1]), "status": "fail"}
+    (campaign / "journal-entries" / f"{last['seq']:08}.json").write_bytes(encoded(last))
+    ledger.write_bytes(b"".join(lines[:-1]) + encoded(last) + b"\n")
+    discrepancy(report(), "readout", "attempt_evidence_mismatch")
+
+
 if __name__ == "__main__":
     supervised_child(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4])
