@@ -536,9 +536,11 @@ def test_method_reopen_c4_dependency_change_joins_canonical_branch(pd_repo, depe
         assert (rehearsal.item / "log.md").read_bytes() == rehearsal.prior_log
 
     guidance = sections((ROOT / "CLAUDE.md").read_text(encoding="utf-8")).get("Reopen the Workflow Method", "")
+    frontmatter_instruction = (
+        f"Set `status: active`, `phase: verify` and `branch: {METHOD_BRANCH}` in the frontmatter."
+    )
     expected = (str(METHOD_ITEM), "previously finished", "Method file", "through another rule", "Floor record value",
-                "`status: active`", "`phase: verify`", f"`branch: {METHOD_BRANCH}`", "frontmatter",
-                "`Now`", "`phase finish -> verify (back)`",
+                frontmatter_instruction, "`Now`", "`phase finish -> verify (back)`",
                 "`Reason`", "`Invalidates`", "`Method B4:", "canonical branch", "before reproof")
     assert not [requirement for requirement in expected if requirement not in " ".join(guidance.split())], guidance
 
