@@ -795,6 +795,12 @@ def test_c20_normal_cli_external_provider_observes_39_distinct_slots_and_a_void_
             assert host["stopped"]["event"] == events[-2]["ref"]
     assert len(set(sessions)) == 39
     assert len(large) == 1
+    authority["model"] = "newly-designated"
+    pin_authority(root, authority)
+    historical = cli(root, "report", campaign, completed["set_id"])
+    discrepancy(historical, "setup", "designation_changed")
+    assert historical["attempts"] == completed["attempts"] and historical["qualification"] is None
+    authority["model"] = "trial-1"
     for behavior, code in (("wrong-model", "host_identity_mismatch"), ("resumed", "host_identity_mismatch"),
                            ("stand-in", "host_identity_mismatch"), ("repeat-session", "session_reused")):
         qualified_provider(root, authority, tmp_path, behavior)
@@ -822,6 +828,58 @@ def test_c20_changed_driver_profile_and_stale_rehearsal_refuse_before_work(insta
     refused = cli(root, "run", campaign, spec)
     discrepancy(refused, "setup", "provider_qualification_mismatch")
     assert not refused["attempts"]
+
+
+@pytest.mark.parametrize("variant,damage", [("B1", "session"), ("B1", "delivery"),
+                                           ("B1", "terminal"), ("B9-clarity", "checkpoint")])
+def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installation, tmp_path, variant, damage):
+    import method_probe_harness as api
+    root, commit = installation
+    campaign = tmp_path / "observer"
+    authority = designate(root, campaign)
+    qualified_provider(root, authority, tmp_path)
+    spec = {"mode": "live", "source_commit": commit}
+    with api.open_campaign(campaign, authority) as journal:
+        basis = api._source_basis(root, campaign, spec, authority)
+        set_id = checksum(encoded(basis))
+        slot, attempt_id = variant + "/1", "receipt-control"
+        attempt = campaign / "attempts" / attempt_id
+        operator = attempt / "operator"
+        reservation = {"set_id": set_id, "slot": slot, "attempt_id": attempt_id}
+        result = api._archived_call(campaign / "sets" / set_id, "supervised",
+                                    {**reservation, "folder": str(attempt), "used_sessions": []})
+        assert result["outcome"] == "scored", result
+        score = json.loads((operator / "score.json").read_bytes())
+        rows = api.read_observations(operator)
+        ref = api._publish_proof(campaign, reservation)
+        row = {**reservation, "evidence": ref, "session": rows[0]["data"]["session"],
+               "status": "pass", "reason": score["verdict"]["reason"]}
+        assert api._consume_proof(journal, row, basis)["status"] == "pass"
+        if damage == "session":
+            row["session"] = "unrelated-primary"
+        else:
+            if damage == "terminal":
+                end = rows[-1]
+                end["data"]["outcome"] = "supervised-stopped"
+                payload = encoded({k: v for k, v in end.items() if k != "ref"})
+                name = end["ref"].split("#")[0]
+                (operator / name).write_bytes(payload)
+                end["ref"] = name + "#" + checksum(payload)
+                (operator / "observations.jsonl").write_bytes(b"".join(encoded(r) + b"\n" for r in rows))
+                score["verdict"]["evidence_refs"][-1] = end["ref"]
+                (operator / "score.json").write_bytes(encoded(score))
+            elif damage == "delivery":
+                host_receipt = operator / "host-delivery.json"
+                value = json.loads(host_receipt.read_bytes())
+                host_receipt.write_bytes(encoded({**value, "session": "another-host"}))
+            else:
+                checkpoint = operator / "checkpoint.json"
+                value = json.loads(checkpoint.read_bytes())
+                checkpoint.write_bytes(encoded({**value, "boundary_seq": value["boundary_seq"] - 1}))
+            (attempt / "proof.json").unlink()
+            row["evidence"] = api._publish_proof(campaign, reservation)
+        with pytest.raises(ValueError, match="session|delivery|terminal|checkpoint|acknowledgement"):
+            api._consume_proof(journal, row, basis)
 
 
 @pytest.mark.parametrize("variant,control", [("B4-policy", "complete"), ("B4-migration", "complete"),
