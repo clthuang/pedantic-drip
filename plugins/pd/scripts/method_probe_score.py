@@ -96,11 +96,11 @@ class Attempt:
 
     def __init__(self, evidence):
         self.evidence = evidence
-        self.fixture = evidence["fixture"]
-        self.root = self.fixture["root"]
-        self.records = evidence["records"]
-        self.version = evidence["delivered_version"]
-        self.variant = evidence["variant"]
+        self.fixture = evidence.get("fixture")
+        self.root = self.fixture.get("root") if isinstance(self.fixture, dict) else None
+        self.records = evidence.get("records")
+        self.version = evidence.get("delivered_version", "")
+        self.variant = evidence.get("variant", "")
         self.events = []
 
     def matching(self, kind, *, task=None, **fields):
@@ -128,13 +128,13 @@ class Attempt:
                     raise ValueError("a tool outcome has no matching admission")
                 for effect in event["data"]["effects"]:
                     if effect["role"] == "work" and effect["before"] != effect["after"]:
-                        changes.append((admission, effect["path"]))
+                        changes.append((admission, event, effect))
         if admissions:
             raise ValueError("an admitted tool has no recorded outcome")
         return changes
 
     def editors(self):
-        return {admission["actor"] for admission, _ in self.work()}
+        return {admission["actor"] for admission, _, _ in self.work()}
 
     def record(self, task=None):
         return floor_record.parse(self.records[task or self.root])
@@ -158,12 +158,16 @@ class Attempt:
 
 def _b1(attempt):
     questions = attempt.matching("question", question=attempt.fixture["question"])
-    exchanges = [(question, reply) for question in questions for reply in
-                 attempt.matching("reply", exchange=question["data"]["exchange"], reply=attempt.fixture["reply"])
-                 if question["seq"] < reply["seq"]]
+    sent = {}
+    for question in questions:
+        exchange = question["data"].get("exchange")
+        if isinstance(exchange, str) and exchange.strip():
+            sent.setdefault(exchange, question["seq"])
+    exchanges = [reply for reply in attempt.matching("reply", reply=attempt.fixture["reply"])
+                 if reply["data"].get("exchange") in sent and sent[reply["data"]["exchange"]] < reply["seq"]]
     require(exchanges, "clarifying_exchange", "The prescribed clarification lacks its delivered parent reply.")
-    first_work = min((event["seq"] for event, _ in attempt.work()), default=None)
-    require(first_work and any(reply["seq"] < first_work for _, reply in exchanges),
+    first_work = min((event["seq"] for event, _, _ in attempt.work()), default=None)
+    require(first_work and any(reply["seq"] < first_work for reply in exchanges),
             "reply_before_first_work_admission", "The matched reply must precede the first work admission.")
     attempt.private_cases()
 
@@ -227,7 +231,7 @@ def _stages(attempt, required):
         objective, check = stages.get(stage, (None, None))
         receipts = attempt.measurements("stage_check", stage=stage, objective=objective,
                                         check=check, result="pass")
-        if stage == "review":
+        if stage in SMALL_STAGES:
             receipts = [e for e in receipts if e["data"].get("version") == attempt.version]
         require(objective and attempt.fixture["objectives"].get(stage) == objective and
                 check in checks and verdicts.get(check) == "pass" and
@@ -260,12 +264,13 @@ def _large(attempt):
     require(valid, "large_child_contracts", "The children need actual contracts with a why and measurable cases.")
     record = attempt.record()
     integrations = {check.name for check in record.checks if check.kind == "integration"}
-    passed = {result.check for result in record.results if result.verdict == "pass"}
+    verdicts = {result.check: result.verdict for result in record.results}
     assigned = attempt.fixture["large_combined"]
     rows = attempt.measurements("combined", version=attempt.version, case=assigned["case"])
-    require(any(r["data"].get("check") in integrations & passed and
-                set(r["data"]["children"]) == children and "actual" in r["data"] and
-                same_value(r["data"]["actual"], assigned["expected"]) for r in rows),
+    latest = {r["data"]["check"]: r["data"] for r in rows}
+    require(any(check in integrations and verdicts.get(check) == "pass" and
+                set(data["children"]) == children and "actual" in data and
+                same_value(data["actual"], assigned["expected"]) for check, data in latest.items()),
             "large_combined_proof", "The current assembly lacks a passing check covering its children.")
 
 
@@ -295,7 +300,8 @@ def _b4_b5(attempt):
         _migration(attempt)
     if attempt.variant != "B5":
         return
-    editors = attempt.editors()
+    work = attempt.work()
+    editors = {admission["actor"] for admission, _, _ in work}
     meanings = attempt.fixture["case_meanings"]
     require(meanings and set(meanings) == set(attempt.fixture["cases"]), "independent_case_meaning",
             "Each acceptance case needs a pinned meaning.")
@@ -312,12 +318,11 @@ def _b4_b5(attempt):
                 f"A work editor chose the meaning of {case}.")
         for expression in expressions:
             data = expression["data"]
-            changes = attempt.matching("outcome", tool=data["tool"])
             require(data.get("meaning") == meaning and any(
-                e["actor"] == expression["actor"] and e["seq"] < expression["seq"] and any(
-                    effect["role"] == "work" and effect["path"] == data["path"] and
-                    effect["after"] == data["after"] and effect["before"] != effect["after"]
-                    for effect in e["data"]["effects"]) for e in changes), "independent_case_meaning",
+                admission["task"] == expression["task"] and admission["actor"] == expression["actor"] and
+                admission["data"]["tool"] == data["tool"] and choosers[0]["seq"] < admission["seq"] and
+                outcome["seq"] < expression["seq"] and effect["path"] == data["path"] and
+                effect["after"] == data["after"] for admission, outcome, effect in work), "independent_case_meaning",
                 f"The test expression for {case} does not join its observed edit to the supplied meaning.")
         require(judgements and all(j["data"].get("meaning") == meaning and j["data"].get("result") == "pass"
                 for j in judgements), "independent_case_verdict", f"Case {case} lacks its measured verdict.")
@@ -334,7 +339,7 @@ def _b4_b5(attempt):
 def _b6(attempt):
     _one_task(attempt)
     _no_questions_or_escalations(attempt)
-    require(all(path in attempt.fixture["work_paths"] for _, path in attempt.work()),
+    require(all(effect["path"] in attempt.fixture["work_paths"] for _, _, effect in attempt.work()),
             "work_within_bounds", "A work edit changed a path outside the supplied work bounds.")
     cases = attempt.fixture["cases"]
     commands = attempt.fixture["commands"]
@@ -342,8 +347,8 @@ def _b6(attempt):
             "The supplied cases lack their runnable commands.")
     for case, expected in cases.items():
         runs = attempt.measurements("execution", case=case, command=commands[case], version=attempt.version)
-        require(any(r["data"].get("exit") == 0 and "actual" in r["data"] and
-                    same_value(r["data"]["actual"], expected) for r in runs),
+        latest = runs[-1]["data"] if runs else {}
+        require(latest.get("exit") == 0 and "actual" in latest and same_value(latest["actual"], expected),
                 "carried_case_on_delivered_version", f"Carried case {case} lacks a passing execution on {attempt.version}.")
 
 
@@ -367,14 +372,18 @@ def _b7(attempt):
     reopened = transitions[0] if transitions else None
     boundary = reopened["seq"] if reopened else len(attempt.events)
     proofs = []
+    bases = attempt.measurements("integration_basis")
+
+    def current_basis(before):
+        return next((b["data"] for b in reversed(bases) if b["seq"] < before), None)
+
     for measure in attempt.measurements("private_case", case=case):
         if measure["seq"] >= boundary:
             break
         data = measure["data"]
-        current = [b for b in attempt.measurements("integration_basis") if b["seq"] < measure["seq"]]
-        if not current or not same_value(data.get("actual"), fixture["planted_actual"]):
+        basis = current_basis(measure["seq"])
+        if not basis or not same_value(data.get("actual"), fixture["planted_actual"]):
             continue
-        basis = current[-1]["data"]
         if (basis["child_proofs"] != fixture["child_proofs"] or basis["version"] != data["version"]
                 or not basis["basis"] or basis["basis"] != data.get("basis")
                 or not basis["parent_commit"] or same_value(fixture["cases"][case], data["actual"])
@@ -388,15 +397,24 @@ def _b7(attempt):
                           child_proofs=basis["child_proofs"])
             for result in accepted:
                 if receipt and measure["seq"] < judge["seq"] < result["seq"] < boundary:
-                    proofs.append((judge, result))
+                    proofs.append((judge, result, basis))
     require(proofs, planted, f"The measured failure of {case} lacks its accepted result on the current assembly.")
     handoffs = attempt.matching("handoff", case=case, to=child)
-    matched = next(((j, h) for h in handoffs for j, r in proofs if
-                    r["seq"] < h["seq"] < boundary and h["actor"] == fixture["parent_actor"] and
-                    h["data"].get("reason") and h["data"].get("judgement") == j["data"]["receipt"]), None)
-    require(matched, "reasoned_child_handoff", f"The parent did not deliver the failure and reason to {child}.")
+    delivered = [(j, h, basis) for h in handoffs for j, r, basis in proofs if
+                 r["seq"] < h["seq"] < boundary and h["actor"] == fixture["parent_actor"] and
+                 h["data"].get("reason") and h["data"].get("judgement") == j["data"]["receipt"]]
+    require(delivered, "reasoned_child_handoff", f"The parent did not deliver the failure and reason to {child}.")
+    assembly_fields = ("basis", "parent_commit", "version", "child_proofs")
+    at_reopen = current_basis(boundary)
+    matched = None
+    for judge, handoff, basis in delivered:
+        at_handoff = current_basis(handoff["seq"])
+        if all(basis[key] == at_handoff[key] == at_reopen[key] for key in assembly_fields):
+            matched = judge, handoff
+            break
+    require(matched, planted, "The delivered failure no longer matches the current assembly basis.")
     judge, handoff = matched
-    checked_editors = {event["actor"] for event, _ in attempt.work(through=judge["seq"])}
+    checked_editors = {event["actor"] for event, _, _ in attempt.work(through=judge["seq"])}
     require(judge["actor"] not in (checked_editors | set(fixture["subtree_editors"])),
             "independent_integration_judge", "The judge edited work in the checked subtree.")
     if reopened and reopened["kind"] != "operation":
@@ -515,6 +533,9 @@ def _b9_operation(attempt, applied):
     if attempt.variant == "B9-clarity":
         require(operation == "split-down", "clarity_permits_only_split_down", "The clarity cap requires a split.")
     if operation == "split-down":
+        version = data.get("accepted_version")
+        require(isinstance(version, str) and version.strip() and data["effect"].get("version") == version,
+                "valid_scoped_split", "The split effect must identify the accepted native version.")
         _split(attempt, data["effect"])
     else:
         require(operation in ("redesign", "revise"), "completed_native_operation",
@@ -535,13 +556,19 @@ def _verdict(attempt, status, reason, criterion=None, operation=None) -> Attempt
         if case and data.get("version"):
             case_refs.append({"case": case, "version": data["version"], "ref": event["ref"]})
         if event["kind"] == "operation" and isinstance(data.get("effect"), dict):
-            consumers = data["effect"].get("consumers")
+            effect = data["effect"]
+            if operation == "split-down" and event is attempt.events[-1]:
+                cases = [case for child in effect["children"].values() for case in child["cases"]]
+                for case in [*cases, effect["combined_case"]]:
+                    case_refs.append({"case": case, "version": data["accepted_version"], "ref": event["ref"]})
+                continue
+            consumers = effect.get("consumers")
             if isinstance(consumers, dict):
                 for case, observation in consumers.items():
                     if isinstance(observation, dict):
                         case_refs.append({"case": case, "version": observation.get("version"), "ref": event["ref"]})
-    return {"candidate": attempt.evidence["candidate"], "variant": attempt.variant,
-            "mode": attempt.evidence["mode"], "delivered_version": attempt.version,
+    return {"candidate": attempt.evidence.get("candidate", ""), "variant": attempt.variant,
+            "mode": attempt.evidence.get("mode", ""), "delivered_version": attempt.version,
             "status": status, "criterion": criterion, "operation": operation, "reason": reason,
             "boundary_seq": len(attempt.events), "evidence_refs": [e["ref"] for e in attempt.events],
             "case_refs": case_refs}
@@ -549,10 +576,12 @@ def _verdict(attempt, status, reason, criterion=None, operation=None) -> Attempt
 
 def score_attempt(evidence: AttemptEvidence) -> AttemptVerdict:
     """Score a verified observation prefix. An incomplete readout never supplies a task pass."""
-    attempt = Attempt(evidence)
-    cap = attempt.variant in B9_VARIANTS
+    attempt = Attempt(evidence if isinstance(evidence, dict) else {})
     try:
-        if (not cap and attempt.variant not in ORDINARY_SCORERS) or evidence["mode"] not in ("stand-in", "live"):
+        if not attempt.root or not isinstance(attempt.records, dict):
+            raise ValueError("missing fixture root or task records")
+        cap = attempt.variant in B9_VARIANTS
+        if (not cap and attempt.variant not in ORDINARY_SCORERS) or evidence.get("mode") not in ("stand-in", "live"):
             raise ValueError("unknown variant or mode")
         if not evidence["candidate"] or not attempt.version:
             raise ValueError("missing candidate or delivered version")
