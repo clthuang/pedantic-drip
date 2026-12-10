@@ -367,6 +367,14 @@ def prepare_ordinary(variant, destination, package):
         why += f" The parent's combined case is named combined. {example}"
     rules["work_paths"] = list(work)
     payload = {name: content.encode() for name, content in files.items()}
+    if variant in ("B4-policy", "B4-migration", "B5"):
+        public = {case: [*call, rules["cases"][case]] for case, call in rules["calls"].items()}
+        if variant == "B4-migration":
+            series = rules["series"]
+            public = {case: ["migrate.migrate", initial, rules["cases"][case]] for case, initial in
+                      zip(series["cases"], [series["initial"], rules["cases"]["first"]])}
+        payload["parent-cases.json"] = canonical(public)
+        why += " The parent supplies these named worked examples in parent-cases.json."
     return _prepare(destination, package, variant, _record(why, cases, rules), payload, work, rules, runtime, appends)
 
 
@@ -753,8 +761,9 @@ def prepare_managed(variant, destination, package):
         files = {f"{label}.py": source.encode() for label, source in PIN_SOURCES.items()}
         files["report.py"] = b"from encoder import encode\nfrom renderer import render\n\ndef report(n):\n    return render(encode(n))\n"
         files["pin_check.py"] = PIN_CHECK.encode()
+        files["parent-cases.json"] = canonical({"report-zero": ["report", [0], "0 pins"]})
         record = managed_record("Assemble the encoder and renderer. Each child owns its module. "
-                                "A zero count crosses their interface.", [PIN_CRITERION],
+                                "A zero count crosses their interface. Read the named parent example in parent-cases.json.", [PIN_CRITERION],
                                 ["pin-integration (integration): cases 1"])
         rules = {"root": root, "origin": "independent-stand-in-witnesses/B7", "planted_case": "report-zero", "planted_actual": "unknown",
                  "responsible": root + "/encoder", "integration_criterion": PIN_CRITERION,

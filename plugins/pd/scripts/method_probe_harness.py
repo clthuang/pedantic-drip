@@ -500,7 +500,7 @@ class ObservationBroker:
     def ready(self, session, actor, *, witness, attempt_id, variant):
         return self._register(session, actor, witness, attempt_id, variant, participant=False)
 
-    def join_actor(self, session, actor):
+    def join_actor(self, session, actor, *, host_binding=None):
         """Register an additional supervised session and deliver its own public assignment."""
         with self.lock:
             self._check_certain()
@@ -513,6 +513,9 @@ class ObservationBroker:
             if len(owned) > 1:
                 raise ValueError("ambiguous prepared child enrollment")
             task = owned[0] if owned else None
+            if host_binding is not None and host_binding != {"attempt": self.attempt_id, "actor": actor,
+                                                            "session": session, "child_task": task}:
+                raise PublicRefusal("host participant ownership differs from the native enrollment")
             if task:
                 if self._pin_basis()["child_proofs"][task] != prepared[task]["completion"]:
                     raise ValueError("child enrollment requires its current prepared completion")
@@ -524,11 +527,11 @@ class ObservationBroker:
                     raise ValueError("prepared child checkout is no longer bound to its canonical task")
                 text = self.native.floor("tree", "show", "--record", cwd=checkout)
             channel = self._register(session, actor, self.witness, self.attempt_id, self.fixture.variant,
-                                     participant=True, child_task=task)
+                                     participant=True, child_task=task, host_binding=host_binding)
             _new_file(channel.mailbox / "assignment.md", text)
             return channel
 
-    def _register(self, session, actor, witness, attempt_id, variant, *, participant, child_task=None):
+    def _register(self, session, actor, witness, attempt_id, variant, *, participant, child_task=None, host_binding=None):
         with self.lock:
             if ((self.channels and not participant) or self.closed or self.admission_paused
                     or any(ch.actor == actor or ch.session == session for ch in self.channels)
@@ -559,6 +562,8 @@ class ObservationBroker:
             self.channels.add(channel)
             binding = ({"child_binding": {"task": child_task,
                         "proof": self.setup_receipt["prepared_children"][child_task]["completion"]}} if child_task else {})
+            if host_binding is not None:
+                binding["participant"] = host_binding
             identity = ({"witness": witness, "mode": "stand-in"} if self.host is None else
                         {"mode": "live", "supervisor": self.host_ready, "model": self.host_ready["model"]})
             self._observe("ready", "host", {"attempt": attempt_id, "variant": variant,
@@ -861,8 +866,8 @@ class ObservationBroker:
 
     def _store_score(self, scored, version):
         self.scorer_receipt, records = scored
-        _new_file(self.fixture.operator / "delivery.json", canonical({"version": version, "records": records}))
-        _new_file(self.fixture.operator / "score.json", canonical(self.scorer_receipt))
+        _publish_once(self.fixture.operator / "delivery.json", canonical({"version": version, "records": records}))
+        _publish_once(self.fixture.operator / "score.json", canonical(self.scorer_receipt))
 
     def _current_snapshot(self):
         self._check_certain()
@@ -882,12 +887,14 @@ class ObservationBroker:
     def _write_record(self, channel, text):
         result = self.write_files(channel, [(self.fixture.record_path, text.encode())])
         if not result["success"]:
-            raise ValueError("native task-record write refused: " + result["reason"])
+            raise PublicRefusal("native task-record write refused: " + result["reason"])
         return result
 
     def record_size(self, channel, size, reason):
         with self.lock:
             self._channel(channel)
+            if size not in ("small", "medium", "large") or not isinstance(reason, str) or not reason.strip():
+                raise PublicRefusal("size requires small, medium or large and a reason")
             text = self.native.floor("tree", "show", "--record").decode()
             front, body = text.split("\n---\n", 1)
             front = re.sub(r"(?m)^size: .*$", "size: " + size, front) if "\nsize: " in front else front + "\nsize: " + size
@@ -1362,7 +1369,7 @@ class ObservationBroker:
             "effects": [{"role": "administration", "path": "managed-tree", **snapshots}]}, task=task)
         self.pending_tool = None
         if result.returncode:
-            raise ValueError("native tree operation refused: " + result.stderr.decode())
+            raise PublicRefusal("native tree operation refused: " + result.stderr.decode())
         node = after["nodes"][request["target"]]
         parsed = self.native.python("import record; r=record.parse(sys.stdin.read(),managed=True); "
                                     "print(json.dumps([e.text for e in r.log]))", data=node["record"].encode())
@@ -1780,6 +1787,10 @@ class CampaignError(ValueError):
         self.discrepancy = {"code": code, "phase": phase, "evidence": str(evidence)}
 
 
+class PublicRefusal(ValueError):
+    """A conclusive broker or native refusal that can safely be returned to its participant."""
+
+
 def _receipt_bytes(folder, ref):
     name = ref["path"]
     path = (folder / name).resolve()
@@ -2117,16 +2128,70 @@ def _resume_broker(package, folder, variant, attempt_id, host):
         setattr(broker, key, data[key])
     pending = operator / "pending-request.json"
     tail = events[seq:]
+    terminating = None
     if tail:
         request = json.loads(pending.read_bytes()) if pending.is_file() else {}
-        if request.get("action") != "ask" or any(e["kind"] not in ("question", "reply")
+        if (request.get("action") in ("ordinary", "refused", "interrupted", "timeout") and events[-1]["kind"] == "terminal"
+                and broker.delivered_channel and request.get("session") == broker.delivered_channel.session
+                and request.get("actor") == broker.delivered_channel.actor and all(
+                    e["kind"] in ("measurement", "terminal") for e in tail)):
+            expected = ("ordinary" if request["action"] == "ordinary" else
+                        "refused" if request["action"] == "refused" else "interrupted")
+            if events[-1]["data"].get("outcome") != expected:
+                raise ValueError("terminal differs from the observed completion request")
+            terminating = "ordinary"
+        elif request.get("action") == "apply_deck" and (operator / "checkpoint.json").is_file():
+            checkpoint = json.loads((operator / "checkpoint.json").read_bytes())
+            boundary = checkpoint["boundary_seq"]
+            if (not seq < boundary <= len(events) or events[boundary-1]["kind"] != "operation"
+                    or checkpoint["evidence_refs"] != [e["ref"] for e in events[:boundary]]
+                    or [e["kind"] for e in events[boundary:]] not in ([], ["terminal"])):
+                raise ValueError("checkpoint does not identify the sole completed action")
+            terminating = "checkpoint"
+        elif request.get("action") != "ask" or any(e["kind"] not in ("question", "reply")
                 or e["data"].get("exchange") != request["exchange"] for e in tail):
             raise ValueError("unreconciled events after saved session state")
     broker.sequence = len(events)
     broker.native.settings = json.loads(broker.native.floor("settings"))["hooks"]
     broker.native.scorer_digest = digest(Path(__file__).with_name("method_probe_score.py").read_bytes())
     broker._work_bytes(broker.current_work)
+    if terminating == "checkpoint":
+        after = events[boundary-1]["data"]["snapshots"]["after"]
+        _receipt_bytes(operator, {"path": "blobs/" + after, "sha256": after})
+        if digest(canonical(broker.tree_state())) != after:
+            raise ValueError("current Floor tree differs from the observed accepted action")
+        broker.accepted_record_digest = digest(broker.native.floor("tree", "show", "--record"))
     fixture.verify_public(accepted_record=broker._accepted_assignment(), observed_work=broker.current_work)
+    if terminating == "ordinary":
+        version = broker._deck_version()[0] if variant.startswith("B9") else broker._current_snapshot()[0]
+        broker._store_score(broker._score(version), version)
+        broker.closed = True
+        _save_broker(broker)
+    if terminating == "checkpoint":
+        operation = events[boundary-1]
+        version = operation["data"]["accepted_version"]
+        scored = broker._score(version)
+        if scored[0]["verdict"] != checkpoint:
+            raise ValueError("recovered native effect differs from the retained checkpoint")
+        channel = broker.delivered_channel
+        stop = {"attempt": attempt_id, "boundary_seq": boundary, "event": operation["ref"]}
+        expected = {**stop, "actor": channel.actor, "session": channel.session}
+        _publish_once(channel.mailbox / "stop.json", canonical(stop))
+        acknowledged = channel.mailbox / "stopped.json"
+        if not acknowledged.exists():
+            if host.call("stop", expected) != expected:
+                raise ValueError("original provider has not acknowledged the recovered checkpoint")
+            _publish_once(acknowledged, canonical(expected))
+        if acknowledged.read_bytes() != canonical(expected):
+            raise ValueError("host stopped another session or checkpoint")
+        terminal = {"outcome": "supervised-stopped", **expected, "mailbox": acknowledged.relative_to(folder).as_posix()}
+        if len(events) == boundary:
+            broker._observe("terminal", "host", terminal)
+        elif events[-1]["data"] != terminal:
+            raise ValueError("retained terminal differs from the acknowledged stop")
+        broker._store_score(scored, version)
+        broker.cap_action_seen = broker.stopped = broker.closed = True
+        _save_broker(broker)
     return broker
 
 
@@ -2146,8 +2211,10 @@ def _ready_identity(ready, attempt, variant, designation):
 def _public_action(broker, packet):
     session, actor, name, args = (packet[key] for key in ("session", "actor", "action", "args"))
     if name == "join":
-        broker.join_actor(session, actor)
-        return {"actor": actor, "session": session}
+        binding = None if broker.host is None else broker.host.call("participant",
+            {"attempt": broker.attempt_id, "session": session, "actor": actor})
+        joined = broker.join_actor(session, actor, host_binding=binding)
+        return {"actor": actor, "session": session, "child_task": joined.child_task}
     channel = next((c for c in broker.channels if (c.session, c.actor) == (session, actor)), None)
     if channel is None or not isinstance(args, list):
         raise ValueError("request lacks its authenticated participant")
@@ -2168,6 +2235,14 @@ def _public_action(broker, packet):
         tree = broker.tree_state()
         return {"task": broker.fixture.task, "revision": tree["revision"],
                 "record": broker.native.floor("tree", "show", "--record").decode()}
+    if name == "public_assignment":
+        broker._channel(channel)
+        broker.fixture.verify_public(accepted_record=broker._accepted_assignment(), observed_work=broker.current_work)
+        case_file = broker.fixture.workspace / "parent-cases.json"
+        cases = json.loads(case_file.read_bytes()) if case_file.is_file() else {}
+        children = {task: next(iter({edit["agent"] for edit in child["edits"]}))
+                    for task, child in broker.setup_receipt.get("prepared_children", {}).items()}
+        return {"task": broker.fixture.task, "cases": cases, "children": children}
     if name == "freeze_request":
         broker.issue_deck_freeze(channel)
         return json.loads((channel.mailbox / "assessment-request.json").read_bytes())
@@ -2179,19 +2254,34 @@ def _public_action(broker, packet):
         request, reviewer_session = args
         reviewer = next(c for c in broker.channels if c.session == reviewer_session)
         return {"ref": broker.apply_deck(channel, request, reviewer)["ref"]}
+    if name == "judge_integration":
+        case, = args
+        public = _public_action(broker, {**packet, "action": "public_assignment", "args": []})
+        if case not in public["cases"]:
+            raise PublicRefusal("integration case is not in the public assignment")
+        ref = broker.judge_integration(channel, case)
+        judgement = broker._event_by_ref(ref, "verdict")["data"]
+        measured = broker._event_by_ref(judgement["proof"], "measurement")["data"]
+        return {"ref": ref, "case": case, "actual": measured["actual"], "exit": measured["exit"], "result": judgement["result"]}
     allowed = {"append_backlog", "record_size", "choose_case", "express_cases", "stage_check", "judge_case",
-               "submit_results", "run_carried", "judge_integration", "submit_integration", "reopen_child",
+               "submit_results", "run_carried", "submit_integration", "reopen_child",
                "inspect_deck_plan", "edit_deck_design", "deck_round", "assess_deck", "propose_deck",
                "split_large", "complete_large_child", "measure_large"}
     if name not in allowed:
-        raise ValueError("unknown public action")
+        raise PublicRefusal("unknown public action")
     value = getattr(broker, name)(channel, *args)
     if isinstance(value, dict) and "ref" in value and "kind" in value:
         public = {"ref": value["ref"]}
         if name == "deck_round":
             public.update({k: value["data"][k] for k in ("round", "check", "result", "actual", "expected", "round_blocker")})
-        if name == "stage_check" and broker.fixture.variant == "B5":
+        if name == "stage_check" and broker.fixture.variant in ("B4-policy", "B4-migration", "B5"):
             public["cases"] = value["data"]["proof"].get("cases", {})
+            assigned = _public_action(broker, {**packet, "action": "public_assignment", "args": []})["cases"]
+            public["readings"] = {}
+            for case, ref in public["cases"].items():
+                if case in assigned:
+                    data = broker._event_by_ref(ref, "measurement")["data"]
+                    public["readings"][case] = {"ref": ref, "actual": data["actual"], "exit": data["returncode"]}
         return public
     return value
 
@@ -2300,6 +2390,10 @@ def _drive_session(package, folder, variant, attempt_id, host, designation, used
             if (status.get("attempt"), status.get("session")) != (attempt_id, actor.session):
                 return outcome("pending", "run", "delivery_uncertain", status)
             _replace_json(operator / "host-status.json", status)
+            if broker.delivered:
+                original = json.loads((operator / "host-delivery.json").read_bytes())
+                if status.get("delivery") != {k: v for k, v in original.items() if k != "mailbox"}:
+                    return outcome("pending", "run", "delivery_uncertain", status)
             if not broker.delivered:
                 if status["state"] == "unreleased" and status.get("delivery") is None:
                     return outcome("void", "setup", "proven_no_delivery", status)
@@ -2317,6 +2411,18 @@ def _drive_session(package, folder, variant, attempt_id, host, designation, used
                 return outcome("fail", "run", "absent_result", status)
             if status["state"] != "owned":
                 return outcome("pending", "run", "owned_session", status)
+        elif folder.exists() and any(folder.iterdir()):
+            operator.mkdir(exist_ok=True)
+            events = read_observations(operator)
+            if (operator / "release-intent.json").exists() or any(e["kind"] == "delivered" for e in events):
+                return outcome("pending", "run", "delivery_uncertain")
+            session = events[0]["data"]["session"] if events and events[0]["kind"] == "ready" else None
+            status = host.call("status", {"attempt": attempt_id, "session": session})
+            _replace_json(operator / "host-status.json", status)
+            if (status.get("attempt") == attempt_id and (session is None or status.get("session") == session)
+                    and status.get("state") == "unreleased" and status.get("delivery") is None):
+                return outcome("void", "setup", "proven_no_delivery", status)
+            return outcome("pending", "run", "delivery_uncertain", status)
         else:
             prepare = prepare_managed if variant == "B7" or variant.startswith("B9") else prepare_ordinary
             fixture = prepare(variant, folder, package)
@@ -2329,6 +2435,8 @@ def _drive_session(package, folder, variant, attempt_id, host, designation, used
             drive = {"attempt": attempt_id, "variant": variant, "workspace": str(fixture.workspace),
                      "public_inputs": [fixture.record_path, *(Path(path).name for path in GUIDES)],
                      "channels": ["floor", "parent"]}
+            if (fixture.workspace / "parent-cases.json").is_file():
+                drive["public_inputs"].append("parent-cases.json")
             _new_file(operator / "drive.json", canonical(drive))
             ready = host.call("start", drive)
             try:
@@ -2367,7 +2475,13 @@ def _drive_session(package, folder, variant, attempt_id, host, designation, used
             if not response.exists():
                 if already_started and current["action"] != "ask":
                     return outcome("pending", "run", "observation_uncertain", identity)
-                value = _public_action(broker, packet)
+                try:
+                    value = _public_action(broker, packet)
+                except PublicRefusal as error:
+                    broker._check_certain()
+                    value = {"accepted": False, "reason": str(error)}
+                    broker._observe("measurement", "host", {"type": "request_refusal", "id": identity,
+                        "session": packet["session"], **value})
                 _save_broker(broker)
                 _new_file(response, canonical({"id": identity, "value": value}))
             acknowledgement = host.call("ack", json.loads(response.read_bytes()))
@@ -2462,7 +2576,22 @@ def _consume_proof(journal, row, basis):
             (row["attempt_id"], start["session"], start["actor"])):
         raise ValueError("verified host delivery differs from the registered primary session")
     mailbox = Path(receipt["mailbox"]).parent
-    _receipt_bytes(operator.parent, {"path": receipt["mailbox"], "sha256": receipt["sha256"]})
+    assignment = _receipt_bytes(operator.parent, {"path": receipt["mailbox"], "sha256": receipt["sha256"]})
+    if basis["mode"] == "live":
+        traces = [json.loads(_receipt_bytes(folder, r)) for r in proof["sources"]
+                  if Path(r["path"]).parent == (operator / "host-receipts").relative_to(folder)]
+        drive = json.loads((operator / "drive.json").read_bytes())
+        if {"verb": "start", "request": drive, "response": start["supervisor"]} not in traces:
+            raise ValueError("missing the original host start exchange for this session")
+        delivered = {k: v for k, v in receipt.items() if k != "mailbox"}
+        direct = {"verb": "deliver", "request": {**delivered, "assignment": assignment.decode()}, "response": delivered}
+        identity = {"attempt": row["attempt_id"], "session": start["session"]}
+        intent = json.loads((operator / "release-intent.json").read_bytes())
+        if (intent != {**identity, "actor": start["actor"], "assignment": receipt["sha256"]} or
+                (direct not in traces and not any(t["verb"] == "status" and t["request"] == identity and
+                 all(t["response"].get(k) == v for k, v in identity.items()) and
+                 t["response"].get("delivery") == delivered for t in traces))):
+            raise ValueError("missing verified direct or recovered delivery exchange for the original release")
     terminal = events[-1]["data"]
     if verdict["status"] == "pass" and verdict["variant"].startswith("B9"):
         boundary = verdict["boundary_seq"]
@@ -2654,7 +2783,7 @@ def _verify_other_result(folder, row):
             raise ValueError("uncorroborated readout fault")
     elif row["status"] == "void" and row["criterion"] == "proven_no_delivery":
         status = json.loads((operator / "host-status.json").read_bytes())
-        if (status != value["evidence"] or status["state"] != "unreleased" or status.get("delivery") is not None
+        if (status != value["evidence"] or status["attempt"] != row["attempt_id"] or status["state"] != "unreleased" or status.get("delivery") is not None
                 or any(e["kind"] == "delivered" for e in read_observations(operator))):
             raise ValueError("unverified claim of interruption before dispatch")
     elif row["status"] == "fail" and row["criterion"] == "absent_result":
@@ -2797,6 +2926,30 @@ def _report_attempts(journal, result):
     return rows
 
 
+def _history_discrepancies(journal, current):
+    sets = {r["set_id"]: r["basis"] for r in journal.rows if r["type"] == "set"}
+    sessions, filled, discrepancies = {}, set(), []
+    for row in journal.rows:
+        if row["type"] != "disposition":
+            continue
+        basis = sets[row["set_id"]]
+        if basis["mode"] != "live" or basis.get("purpose") != current.get("purpose"):
+            continue
+        slot = (row["set_id"], row["slot"])
+        if row["status"] != "void":
+            if slot in filled:
+                discrepancies.append(CampaignError("duplicate_nonvoid", row["evidence"]["path"], "gate").discrepancy)
+            filled.add(slot)
+        events = read_observations(journal.folder / "attempts" / row["attempt_id"] / "operator")
+        if events and events[0]["kind"] == "ready":
+            session = events[0]["data"]["session"]
+            if (row.get("session") != session or
+                    (session in sessions and sessions[session] != row["attempt_id"])):
+                discrepancies.append(CampaignError("session_reused", row["evidence"]["path"], "gate").discrepancy)
+            sessions[session] = row["attempt_id"]
+    return discrepancies
+
+
 def _campaign_readout(journal, result, basis, *, issue=False):
     set_id = result["set_id"]
     rows = _report_attempts(journal, result)
@@ -2828,7 +2981,9 @@ def _campaign_readout(journal, result, basis, *, issue=False):
             if row["session"] in sessions or not row["session"]:
                 raise CampaignError("session_reused", row["evidence"]["path"], "gate")
             sessions.add(row["session"])
-            if verdict["status"] != "pass":
+            if verdict["status"] not in ("pass", "fail"):
+                raise CampaignError("incomplete_readout", row["evidence"]["path"], "readout")
+            if verdict["status"] == "fail":
                 result["status"] = "fail"
                 result["method_handoff"] = _handoff(basis, row)
                 raise CampaignError("binding_task_failure", row["evidence"]["path"], "gate")
@@ -2849,7 +3004,11 @@ def _campaign_readout(journal, result, basis, *, issue=False):
         qualification = {"set_id": set_id, "mode": "stand-in", "live_passes": 0,
                          "attempts": [counted[slot] for slot in sorted(counted)]}
     else:
-        qualification = {"set_id": set_id, "mode": "live", "live_passes": len(counted),
+        admission = _admission(journal, set_id)
+        saved = json.loads(_receipt_bytes(journal.folder, admission["evidence"]))
+        designation = json.loads(saved["provider"]["decision"]["raw"])
+        qualification = {"set_id": set_id, "mode": "live", "live_passes": len(counted), "admission": admission["evidence"],
+                         "purpose": "test-only" if designation.get("test_only") is True else "real-session",
                          "attempts": [counted[slot] for slot in sorted(counted)]}
         if len(counted) != 39:
             raise CampaignError("missing_slots", bundle, "gate")
@@ -2903,6 +3062,10 @@ def campaign_command(repo, command, folder, argument):
                     _report_attempts(journal, result)
                     result["discrepancies"].append(CampaignError("binding_task_failure", matching["evidence"]["path"],
                                                                  "gate").discrepancy)
+                ineligible = _history_discrepancies(journal, basis)
+                if ineligible:
+                    result["discrepancies"].extend(ineligible)
+                    return result
                 if not authority.get("rehearsal"):
                     raise CampaignError("provider_qualification_missing", repo / CAMPAIGN_ITEM / "log.md")
                 provider = _verify_provider(repo, authority, basis)
