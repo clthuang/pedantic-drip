@@ -3,7 +3,7 @@ id: 2026-12-10-method-probes-gate-the-trial
 type: workitem
 title: Gate the emergence trial with synthetic Method probes
 status: active
-phase: implement
+phase: verify
 mode: standard
 stage: production
 branch: workitem/2026-12-10-method-probes-gate-the-trial
@@ -14,7 +14,9 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-The campaign commands passed independent post-merge proof. Enter Verify and address the six whole-branch findings before qualifying a real provider.
+run in flight: verify-change session 01a254c4-4ba2-7f53-8600-38feae55d23b
+
+The campaign commands passed independent post-merge proof. Resolve the six whole-branch findings and run the Verify battery. Real qualification needs the designated model and independently qualified actor and readout runtimes.
 
 ## Links
 

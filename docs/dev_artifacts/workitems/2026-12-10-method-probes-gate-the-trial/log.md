@@ -415,3 +415,17 @@ Tokens: unknown (no native workflow journal)
 
 ## 2026-12-11 02:57+08:00 note actual-checkout stand-in rehearsal
 The normal CLI ran against Method and Floor at `798a5a5db63d553f74eb9574b51044737aa1eaf5` using Task 5 at `469005de`. A separate report reproduced the same bytes for set `140294cf80620712c4c9d2022637efb6e55665597a7f3d44bdce167251452fda`. The 30 dispositions include 17 expected passes and 13 expected task failures. Qualification counted zero live passes. Report SHA-256 `a3b49f3e8923dd3a92d3fdfb833f6deca0d820964f7c0bea0a45fda3e741c438`. Receipt directory: `agent_sandbox/2026-12-10/2026-12-10-method-probes-gate-the-trial/campaign-rehearsal-469005de/`.
+
+## 2026-12-11 02:57+08:00 phase implement -> verify
+The implement gate passed after the five local task merges and the independent 68-case final merge proof. The broader Verify review inspected the exact same source tree before the task merge.
+
+## 2026-12-11 02:57+08:00 review verify — Astra Max
+Commit: 469005dea9e2955d54d547bcf457583fa3e429eb
+Stage: production
+Verdict: changes requested. The reviewed tree is identical to `ae733d25`. Production Verify must resolve six additional findings across the complete workitem.
+- R1 blocker plugins/pd/scripts/method_probe_harness.py:2539 — Live restart can overlook an authenticated primary completion and bind an absent result. A cut after the delivery event can also strand the original session.
+- R2 blocker plugins/pd/scripts/method_probe_harness.py:1295 — The B7 verdict lacks the measured byte identity of the accepted assembly. The retained workload can have the same input and output on different bytes.
+- R3 blocker plugins/pd/scripts/method_probe_fixtures.py:42 — A separator question using the exact two public operands receives the no-answer reply.
+- R4 blocker plugins/pd/scripts/method_probe_fixtures.py:104 — Executed parent-derived tests using module-qualified calls lose their case meanings.
+- R5 blocker plugins/pd/scripts/method_probe_harness.py:1143 — A stale B5 result submission prevents the same writer from remeasuring and supplying the current result.
+- R6 blocker plugins/pd/scripts/method_probe_harness.py:2945 — An interrupted stand-in reservation with a partial attempt directory cannot advance or report a demonstrated setup fault.
