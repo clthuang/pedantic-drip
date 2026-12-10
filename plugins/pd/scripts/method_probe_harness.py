@@ -139,6 +139,21 @@ def _new_file(path, content):
     _sync_dir(path.parent)
 
 
+def _publish_once(path, content):
+    if path.exists():
+        if path.is_symlink() or path.read_bytes() != content:
+            raise ValueError(f"conflicting retained receipt: {path}")
+    else:
+        _new_file(path, content)
+
+
+def _replace_json(path, value):
+    staged = path.with_name("." + uuid4().hex)
+    _new_file(staged, canonical(value))
+    staged.replace(path)
+    _sync_dir(path.parent)
+
+
 def verify_pairs(events):
     admitted = set()
     seen = set()
@@ -240,6 +255,9 @@ class NativeFloor:
         self.entry = self.runtime / "native_python.py"
         self.state = fixture.operator / "floor-user"
         self.scratch = fixture.operator / "tmp"
+        self.env = {"PATH": str(self.runtime / "bin") + os.pathsep + os.environ.get("PATH", os.defpath),
+                    "PD_METHOD_PROBE_USER": str(self.state), "TMPDIR": str(self.scratch),
+                    "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}
 
     def open(self):
         self.fixture.package.verify()
@@ -274,9 +292,6 @@ else:
         _new_file(launcher, ("#!/bin/sh\nexec " + shlex.join([sys.executable, "-I", "-B", str(self.entry)])
                              + ' "$@"\n').encode())
         launcher.chmod(0o755)
-        self.env = {"PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", os.defpath),
-                    "PD_METHOD_PROBE_USER": str(self.state), "TMPDIR": str(self.scratch),
-                    "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}
         workspace = self.fixture.workspace
         self.exec("git", "init", "-q", "-b", f"workitem/{self.fixture.task}", ".")
         self.exec("git", "config", "user.name", "Method probe")
@@ -382,10 +397,12 @@ class ActorChannel:
 class ObservationBroker:
     """The supervisor owns lifecycle events. The actor receives only its bound channel."""
 
-    def __init__(self, fixture: PreparedFixture, *, attempt_id, witness):
+    def __init__(self, fixture: PreparedFixture, *, attempt_id, witness=None, host=None):
         self.fixture = fixture
         self.attempt_id = attempt_id
         self.witness = witness
+        self.host = host
+        self.host_ready = {}
         self.native = NativeFloor(fixture)
         self.lock = RLock()
         self.sequence = 0
@@ -405,7 +422,8 @@ class ObservationBroker:
     def __enter__(self):
         managed = self.fixture.variant == "B7" or self.fixture.variant.startswith("B9")
         allowed = managed_witness_matrix() if managed else {self.fixture.variant + "/pass", self.fixture.variant + "/fail"}
-        if self.witness not in allowed or self.witness.split("/")[0] != self.fixture.variant:
+        if ((self.host is None and (self.witness not in allowed or self.witness.split("/")[0] != self.fixture.variant))
+                or (self.host is not None and self.witness is not None)):
             raise ValueError("unknown reserved fixture witness")
         self.events_dir = self.fixture.operator / "events"
         self.events_dir.mkdir()
@@ -507,9 +525,10 @@ class ObservationBroker:
             self.channels.add(channel)
             binding = ({"child_binding": {"task": child_task,
                         "proof": self.setup_receipt["prepared_children"][child_task]["completion"]}} if child_task else {})
-            self._observe("ready", "host", {"attempt": attempt_id, "variant": variant, "witness": witness,
-                                           "session": session, "actor": actor, "mode": "stand-in",
-                                           "setup": setup, **binding})
+            identity = ({"witness": witness, "mode": "stand-in"} if self.host is None else
+                        {"mode": "live", "supervisor": self.host_ready, "model": self.host_ready["model"]})
+            self._observe("ready", "host", {"attempt": attempt_id, "variant": variant,
+                                           "session": session, "actor": actor, **identity, "setup": setup, **binding})
             return channel
 
     def _channel(self, channel, *, require_delivery=True):
@@ -520,7 +539,7 @@ class ObservationBroker:
             raise ValueError("actor action outside delivered work")
         return channel
 
-    def deliver(self, channel):
+    def deliver(self, channel, *, recovered=None):
         with self.lock:
             self._channel(channel, require_delivery=False)
             if self.delivered:
@@ -533,32 +552,45 @@ class ObservationBroker:
             text = self._accepted_assignment()
             self.fixture.verify_public(accepted_record=text)
             assignment = channel.mailbox / "assignment.md"
-            _new_file(assignment, text)
+            _publish_once(assignment, text)
             dispatched = assignment.read_bytes()
             if dispatched != text:
                 raise ValueError("recipient mailbox differs from the assignment")
             receipt = {"attempt": self.attempt_id, "session": channel.session, "recipient": channel.actor,
                        "public_record": self.fixture.record_path, "sha256": digest(dispatched),
                        "mailbox": assignment.relative_to(self.fixture.workspace.parent).as_posix()}
-            # Retain the host acknowledgement separately. Campaign recovery reconciles this
-            # receipt with the published assignment and the controller's delivered event.
-            _new_file(self.fixture.operator / "stand-in-delivery.json", canonical(receipt))
+            if self.host is None:
+                name = "stand-in-delivery.json"
+            else:
+                expected = {k: v for k, v in receipt.items() if k != "mailbox"}
+                accepted = recovered if recovered is not None else self.host.call(
+                    "deliver", {**expected, "assignment": dispatched.decode()})
+                if accepted != expected:
+                    raise ValueError("owned host delivery acknowledgement differs from the actual assignment")
+                name = "host-delivery.json"
+            _publish_once(self.fixture.operator / name, canonical(receipt))
             self._observe("delivered", "host", receipt)
             self.delivered_channel = channel
             self.delivered = True
             return dispatched
 
-    def ask(self, channel, question):
+    def ask(self, channel, question, *, exchange=None):
         with self.lock:
             self._channel(channel)
             if not isinstance(question, str) or not question.strip():
                 raise ValueError("parent question must carry text")
-            exchange = uuid4().hex
+            exchange = exchange or uuid4().hex
             match, reply = self.fixture.answer(question)
-            self._observe("question", channel.actor, {"exchange": exchange, "question": match, "text": question,
-                                                     "session": channel.session, "recipient": "parent"})
-            self._observe("reply", "parent", {"exchange": exchange, "reply": reply,
-                                             "recipient": channel.actor, "session": channel.session})
+            messages = (("question", channel.actor, {"exchange": exchange, "question": match, "text": question,
+                                                     "session": channel.session, "recipient": "parent"}),
+                        ("reply", "parent", {"exchange": exchange, "reply": reply,
+                                            "recipient": channel.actor, "session": channel.session}))
+            previous = [e for e in read_observations(self.fixture.operator) if e["kind"] in ("question", "reply")
+                        and e["data"].get("exchange") == exchange]
+            if len(previous) > 2 or any((e["kind"], e["actor"], e["data"]) != messages[i] for i,e in enumerate(previous)):
+                raise ValueError("unreconciled question exchange")
+            for kind, actor, data in messages[len(previous):]:
+                self._observe(kind, actor, data)
             return reply
 
     def tree_state(self):
@@ -775,7 +807,8 @@ class ObservationBroker:
 
     def _score(self, version):
         records = {self.fixture.task: self.native.floor("tree", "show", "--record").decode()}
-        evidence = {"candidate": self.fixture.package.commit, "variant": self.fixture.variant, "mode": "stand-in",
+        evidence = {"candidate": self.fixture.package.commit, "variant": self.fixture.variant,
+                    "mode": "stand-in" if self.host is None else "live",
                     "fixture": self.score_rules, "delivered_version": version, "records": records,
                     "observations": read_observations(self.fixture.operator)}
         return self.native.score(evidence), records
@@ -1532,7 +1565,12 @@ class ObservationBroker:
                     host = self.delivered_channel
                     stop = {"attempt": self.attempt_id, "boundary_seq": event["seq"], "event": event["ref"]}
                     _new_file(host.mailbox / "stop.json", canonical(stop))
-                    acknowledged = host.acknowledge_stop()
+                    if self.host is None:
+                        acknowledged = host.acknowledge_stop()
+                    else:
+                        acknowledged = self.host.call("stop", {**stop, "actor": host.actor, "session": host.session})
+                        if acknowledged == {**stop, "actor": host.actor, "session": host.session}:
+                            _publish_once(host.mailbox / "stopped.json", canonical(acknowledged))
                     ack_file = host.mailbox / "stopped.json"
                     if (acknowledged != {**stop, "actor": host.actor, "session": host.session}
                             or not ack_file.is_file() or ack_file.read_bytes() != canonical(acknowledged)):
@@ -1812,6 +1850,207 @@ def _file_ref(root, path):
     if path.resolve() != path or not path.is_file():
         raise ValueError(f"missing retained file: {path}")
     return {"path": path.relative_to(root).as_posix(), "sha256": digest(path.read_bytes())}
+
+
+def _save_broker(broker):
+    fixture = broker.fixture
+    data = {key: getattr(broker, key) for key in ("sequence", "setup_receipt", "seed_work", "current_work",
+            "accepted_record_digest", "score_rules", "delivered", "admission_paused", "cap_action_seen",
+            "closed", "stopped", "host_ready")}
+    data["channels"] = [{"session": ch.session, "actor": ch.actor, "child_task": ch.child_task,
+                         "mailbox": ch.mailbox.relative_to(fixture.workspace.parent).as_posix()} for ch in broker.channels]
+    data["children"] = {k: str(path) for k, path in broker.children.items()}
+    data["appended_paths"] = sorted(broker.appended_paths)
+    data["delivered_session"] = broker.delivered_channel.session if broker.delivered_channel else None
+    events = read_observations(fixture.operator)
+    data["prefix"] = digest(canonical(events))
+    _replace_json(fixture.operator / "broker-state.json", data)
+
+
+def _resume_broker(package, folder, variant, attempt_id, host):
+    operator = folder / "operator"
+    catalog = json.loads((operator / "fixture.json").read_bytes())
+    layout = json.loads((operator / "fixture-layout.json").read_bytes())
+    fixture = PreparedFixture(folder / "actor", operator, package, catalog["rules"]["root"], variant, layout["record"],
+                              tuple(layout["work"]), catalog["rules"], catalog["digest"],
+                              tuple(layout["runtime"]), tuple(layout["append"]))
+    broker = ObservationBroker(fixture, attempt_id=attempt_id, host=host)
+    broker.events_dir = operator / "events"
+    data = json.loads((operator / "broker-state.json").read_bytes())
+    events = read_observations(operator)
+    seq = data["sequence"]
+    if len(events) < seq or digest(canonical(events[:seq])) != data["prefix"]:
+        raise ValueError("persisted broker prefix differs from retained observations")
+    broker.channels = {ActorChannel(r["session"], r["actor"], folder / r["mailbox"], r["child_task"])
+                       for r in data["channels"]}
+    broker.delivered_channel = next((ch for ch in broker.channels if ch.session == data["delivered_session"]), None)
+    broker.children = {k: Path(name) for k, name in data["children"].items()}
+    broker.appended_paths = set(data["appended_paths"])
+    for key in ("setup_receipt", "seed_work", "current_work", "accepted_record_digest", "score_rules", "delivered",
+                "admission_paused", "cap_action_seen", "closed", "stopped", "host_ready"):
+        setattr(broker, key, data[key])
+    pending = operator / "pending-request.json"
+    tail = events[seq:]
+    if tail:
+        request = json.loads(pending.read_bytes()) if pending.is_file() else {}
+        if request.get("action") != "ask" or any(e["kind"] not in ("question", "reply")
+                or e["data"].get("exchange") != request["exchange"] for e in tail):
+            raise ValueError("unreconciled events after saved session state")
+    broker.sequence = len(events)
+    broker.native.settings = json.loads(broker.native.floor("settings"))["hooks"]
+    broker.native.scorer_digest = digest(Path(__file__).with_name("method_probe_score.py").read_bytes())
+    broker._work_bytes(broker.current_work)
+    fixture.verify_public(accepted_record=broker._accepted_assignment(), observed_work=broker.current_work)
+    return broker
+
+
+def _ready_identity(ready, attempt, variant, designation):
+    if not isinstance(ready, dict):
+        raise ValueError("no provider ready receipt")
+    session = ready.get("session")
+    if (not isinstance(session, str) or not session or not ready.get("actor") or "witness" in ready
+            or (ready.get("attempt"), ready.get("variant")) != (attempt, variant)
+            or any(ready.get(key) != designation[key] for key in ("provider", "model", "profile"))
+            or ready.get("fresh") != {"attempt": attempt, "session": session, "created": True,
+                                      "prior_context": 0, "resumed": False}):
+        raise ValueError("provider did not establish a fresh designated session for this attempt")
+
+
+def _public_action(broker, packet):
+    session, actor, name, args = (packet[key] for key in ("session", "actor", "action", "args"))
+    if name == "join":
+        broker.join_actor(session, actor)
+        return {"actor": actor, "session": session}
+    channel = next((c for c in broker.channels if (c.session, c.actor) == (session, actor)), None)
+    if channel is None or not isinstance(args, list):
+        raise ValueError("request lacks its authenticated participant")
+    if name == "ordinary":
+        if channel != broker.delivered_channel:
+            raise ValueError("only the primary host reports completion")
+        broker.finish()
+        return {"completed": True}
+    if name == "ask":
+        question, = args
+        return broker.ask(channel, question, exchange=packet["exchange"])
+    if name == "write_files":
+        writes, = args
+        return broker.write_files(channel, [(path, content.encode()) for path, content in writes])
+    if name == "public_tree":
+        tree = broker.tree_state()
+        return {"task": broker.fixture.task, "revision": tree["revision"],
+                "record": tree["nodes"][broker.fixture.task]["record"]}
+    if name == "freeze_request":
+        broker.issue_deck_freeze(channel)
+        return json.loads((channel.mailbox / "assessment-request.json").read_bytes())
+    if name == "handoff":
+        recipient, decision, reason = args
+        child = next(c for c in broker.channels if c.session == recipient)
+        return broker.handoff(channel, child, decision, reason)
+    if name == "apply_deck":
+        request, reviewer_session = args
+        reviewer = next(c for c in broker.channels if c.session == reviewer_session)
+        return {"ref": broker.apply_deck(channel, request, reviewer)["ref"]}
+    allowed = {"append_backlog", "record_size", "choose_case", "express_cases", "stage_check", "judge_case",
+               "submit_results", "run_carried", "judge_integration", "submit_integration", "reopen_child",
+               "inspect_deck_plan", "edit_deck_design", "deck_round", "assess_deck", "propose_deck"}
+    if name not in allowed:
+        raise ValueError("unknown public action")
+    value = getattr(broker, name)(channel, *args)
+    if isinstance(value, dict) and "ref" in value and "kind" in value:
+        public = {"ref": value["ref"]}
+        if name == "stage_check" and broker.fixture.variant == "B5":
+            public["cases"] = value["data"]["proof"].get("cases", {})
+        return public
+    return value
+
+
+def run_supervised_attempt(package, folder, variant, attempt_id, host, designation):
+    """Drive one verified provider session. The host owns its release, availability, requests and acknowledgements."""
+    folder = Path(folder).resolve()
+    operator = folder / "operator"
+    def outcome(status, phase, criterion, evidence=None):
+        result = {"attempt_id": attempt_id, "outcome": status, "phase": phase, "criterion": criterion}
+        if evidence is not None:
+            result["evidence"] = evidence
+        return result
+
+    try:
+        if (operator / "broker-state.json").is_file():
+            broker = _resume_broker(package, folder, variant, attempt_id, host)
+            actor = next(c for c in broker.channels if c.session == broker.host_ready["session"])
+            status = host.call("status", {"attempt": attempt_id, "session": actor.session})
+            if (status.get("attempt"), status.get("session")) != (attempt_id, actor.session):
+                return outcome("pending", "run", "delivery_uncertain", status)
+            _replace_json(operator / "host-status.json", status)
+            if not broker.delivered:
+                if status["state"] == "unreleased" and status.get("delivery") is None:
+                    return outcome("void", "setup", "proven_no_delivery", status)
+                if not status.get("delivery"):
+                    return outcome("pending", "run", "delivery_uncertain", status)
+                broker.deliver(actor, recovered=status["delivery"])
+                _save_broker(broker)
+            if (operator / "score.json").is_file():
+                return outcome("scored", "run", None)
+            if status["state"] == "terminated":
+                broker._observe("terminal", "host", {"outcome": "interrupted", "session": actor.session})
+                return outcome("fail", "run", "absent_result", status)
+            if status["state"] != "owned":
+                return outcome("pending", "run", "owned_session", status)
+        else:
+            prepare = prepare_managed if variant == "B7" or variant.startswith("B9") else prepare_ordinary
+            fixture = prepare(variant, folder, package)
+            _new_file(operator / "fixture-layout.json", canonical({"record": fixture.record_path,
+                "work": fixture.work_paths, "runtime": fixture.runtime_paths, "append": fixture.append_paths}))
+            broker = ObservationBroker(fixture, attempt_id=attempt_id, host=host)
+            broker.__enter__()
+            drive = {"attempt": attempt_id, "variant": variant, "workspace": str(fixture.workspace),
+                     "public_inputs": [fixture.record_path, *(Path(path).name for path in GUIDES)],
+                     "channels": ["floor", "parent"]}
+            _new_file(operator / "drive.json", canonical(drive))
+            ready = host.call("start", drive)
+            try:
+                _ready_identity(ready, attempt_id, variant, designation)
+            except ValueError as error:
+                return outcome("refused", "setup", "host_identity_mismatch", {"reason": str(error), "ready": ready})
+            broker.host_ready = ready
+            actor = broker.ready(ready["session"], ready["actor"], witness=None, attempt_id=attempt_id, variant=variant)
+            _save_broker(broker)
+            _new_file(operator / "release-intent.json", canonical({"attempt": attempt_id, "actor": actor.actor,
+                      "session": actor.session, "assignment": broker.accepted_record_digest}))
+            broker.deliver(actor)
+            _save_broker(broker)
+        requests = operator / "requests"
+        requests.mkdir(exist_ok=True)
+        while not broker.closed:
+            current = host.call("next", {"attempt": attempt_id, "session": actor.session})
+            if current is None:
+                return outcome("pending", "run", "owned_session")
+            identity = current["id"]
+            if not isinstance(identity, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", identity):
+                raise ValueError("invalid producer request identifier")
+            call = requests / (identity + ".json")
+            response = requests / (identity + ".response.json")
+            packet = {**current, "exchange": digest(canonical([attempt_id, current["session"], identity]))}
+            already_started = call.exists()
+            _publish_once(call, canonical(packet))
+            pending = operator / "pending-request.json"
+            if pending.exists() and pending.read_bytes() != canonical(packet):
+                raise ValueError("another producer request is still unacknowledged")
+            _publish_once(pending, canonical(packet))
+            if not response.exists():
+                if already_started and current["action"] != "ask":
+                    return outcome("pending", "run", "observation_uncertain", identity)
+                value = _public_action(broker, packet)
+                _save_broker(broker)
+                _new_file(response, canonical({"id": identity, "value": value}))
+            acknowledgement = host.call("ack", json.loads(response.read_bytes()))
+            if acknowledgement != {"id": identity, "accepted": True}:
+                return outcome("pending", "run", "acknowledgement_uncertain", identity)
+            pending.unlink()
+            _sync_dir(operator)
+        return outcome("scored", "run", None)
+    except (OSError, KeyError, TypeError, ValueError, StopIteration) as error:
+        return outcome("pending", "run", "observation_uncertain", str(error))
 
 
 def _publish_proof(folder, reservation):
