@@ -413,7 +413,7 @@ def _method_readme(state, phase, reason):
     )
 
 
-def _method_reopen_fixture(repo, dependency):
+def _method_reopen_fixture(repo, dependency, *, reopen_readme=None):
     item = repo.root / METHOD_ITEM
     item.mkdir(parents=True)
     readme = item / "README.md"
@@ -428,14 +428,24 @@ def _method_reopen_fixture(repo, dependency):
         path.write_text(before, encoding="utf-8")
     readme.write_text(_method_readme("active", "verify", "Prepare the invented Method."), encoding="utf-8")
     log.write_text("# Log\n", encoding="utf-8")
+    method = repo.root / METHOD_SOURCE
+    complete_method = method.read_text(encoding="utf-8")
+    drafts = []
+    for open_question in ("How is the draft selected?", "Who checks the draft?"):
+        method.write_text(complete_method + open_question + "\n", encoding="utf-8")
+        repo.git("add", "-A")
+        repo.git("commit", "-qm", "Save invented Method draft for review")
+        drafts.append(repo.git("rev-parse", "HEAD"))
+    method.write_text(complete_method, encoding="utf-8")
     repo.git("add", "-A")
     repo.git("commit", "-qm", "Prepare invented Method for QA")
     old_qa = repo.git("rev-parse", "HEAD")
     qa = subprocess.run(["/bin/bash", "-c", METHOD_QA], cwd=repo.root, capture_output=True, text=True)
     assert qa.returncode == 0, qa.stderr
-    old_evidence = _method_receipt(1, "qa", f"Commit: {old_qa}", f"Ran: `{METHOD_QA}` -> pass")
-    old_evidence += _method_review_and_scan(dict.fromkeys(("B1", "B2"), old_qa), 2)
-    old_evidence += "".join(_method_calvin(old_qa, cycle, 3 + cycle) for cycle in (1, 2, 3))
+    old_evidence = "".join(_method_calvin(commit, cycle, cycle, blockers=1) for cycle, commit in enumerate(drafts, 1))
+    old_evidence += _method_receipt(3, "qa", f"Commit: {old_qa}", f"Ran: `{METHOD_QA}` -> pass")
+    old_evidence += _method_review_and_scan(dict.fromkeys(("B1", "B2"), old_qa), 4)
+    old_evidence += _method_calvin(old_qa, 3, 6)
     finished_readme = _method_readme("done", "finish", "The invented Method has closed.")
     readme.write_text(finished_readme, encoding="utf-8")
     log.write_text("# Log\n" + old_evidence, encoding="utf-8")
@@ -449,7 +459,7 @@ def _method_reopen_fixture(repo, dependency):
     changed, _, after, reason = REOPEN_DEPENDENCIES[dependency]
     (repo.root / changed).write_text(after, encoding="utf-8")
     if reason:
-        readme.write_text(_method_readme("active", "verify", reason), encoding="utf-8")
+        readme.write_text(reopen_readme or _method_readme("active", "verify", reason), encoding="utf-8")
         log.write_bytes(prior_log + _method_receipt(
             10, "phase finish -> verify (back)", f"Reason: {reason}",
             f"Invalidates: {METHOD_INVALIDATION}", f"Method B4: {finished}",
@@ -486,11 +496,20 @@ def test_method_reopen_c4_dependency_change_joins_canonical_branch(pd_repo, depe
     if rehearsal.reason:
         fields, body, _ = split_frontmatter(rehearsal.readme)
         assert (fields["status"], fields["phase"], fields["branch"]) == ("active", "verify", METHOD_BRANCH)
-        assert sections(body)["Now"].strip() == rehearsal.reason
+        now = sections(body)["Now"].strip()
+        assert now == rehearsal.reason
         entry = parse_log(rehearsal.log)[-1]
         assert (entry["kind"], entry["rest"]) == ("phase", "finish -> verify (back)")
         assert entry["body"][:3] == [f"Reason: {rehearsal.reason}", f"Invalidates: {METHOD_INVALIDATION}",
                                      f"Method B4: {rehearsal.finished}"]
+        details = {
+            "method": ("staged", "committed", "draft"),
+            "indirect-essay": ("principle 11", "principle 13", "staged", "committed"),
+            "floor-value": ("advisory stage", "implementation", "build"),
+        }[dependency]
+        for description in (now, entry["body"][0].removeprefix("Reason: ")):
+            assert str(rehearsal.changed) in description
+            assert all(detail in description for detail in details)
     else:
         assert rehearsal.readme == rehearsal.finished_readme
         assert (rehearsal.item / "log.md").read_bytes() == rehearsal.prior_log
@@ -692,20 +711,101 @@ def test_method_evidence_c6_requires_each_commit_and_a_genuine_reset(pd_repo, st
         assert any(problem.startswith("B4 ") for problem in refused["problems"])
 
 
+@pytest.mark.parametrize("handoff", ("valid-then-closed", "closed", "wrong-phase", "wrong-id", "wrong-branch"))
+def test_method_evidence_c6_reads_canonical_readme_at_the_committed_handoff(pd_repo, handoff):
+    reason = REOPEN_DEPENDENCIES["method"][3]
+    active = _method_readme("active", "verify", reason)
+    closed = _method_readme("done", "finish", "The invented Method closed again.")
+    handoff_readme = {
+        "valid-then-closed": active,
+        "closed": closed,
+        "wrong-phase": _method_readme("active", "implement", reason),
+        "wrong-id": active.replace(f"id: {METHOD_ITEM_ID}", "id: invented-other-task"),
+        "wrong-branch": active.replace(f"branch: {METHOD_BRANCH}", "branch: workitem/invented-other-task"),
+    }[handoff]
+    rehearsal = _method_reopen_fixture(pd_repo, "method", reopen_readme=handoff_readme)
+    assert pd_repo.git("show", f"{rehearsal.change_commit}:{METHOD_ITEM / 'README.md'}") == handoff_readme.rstrip()
+    current_readme = closed if handoff == "valid-then-closed" else active
+    (rehearsal.item / "README.md").write_text(current_readme, encoding="utf-8")
+    pd_repo.git("add", str(METHOD_ITEM / "README.md"))
+    pd_repo.git("commit", "-qm", "Advance invented Method README after committed handoff")
+    candidate = pd_repo.tip(METHOD_BRANCH)
+    assert pd_repo.git("show", f"{candidate}:{METHOD_ITEM / 'README.md'}") == current_readme.rstrip()
+    assert pd_repo.git("show", f"{candidate}:{METHOD_ITEM / 'log.md'}") == rehearsal.log.rstrip()
+    assert pd_repo.git("merge-base", rehearsal.finished, rehearsal.change_commit) == rehearsal.finished
+
+    refreshed = rehearsal.log + _method_review_and_scan(dict.fromkeys(("B1", "B2"), candidate), 11)
+    refreshed += _method_calvin(candidate, 1, 13)
+    result = compare_method_evidence(refreshed, candidate, repository=rehearsal.root)
+    if handoff == "valid-then-closed":
+        assert result["ok"] and result["problems"] == []
+        assert result["reopened_from"] == rehearsal.finished and result["calvin_cycles"] == 1
+    else:
+        assert not result["ok"]
+        assert result["reopened_from"] is None
+        assert any(problem.startswith("B4 ") for problem in result["problems"])
+
+
 @pytest.mark.parametrize("cycle", (1, 2, 3))
 def test_method_evidence_c7_clear_cycle_passes_and_edits_reuse_the_count(cycle):
-    first_commit, edited_commit = "a" * 40, "b" * 40
-    log = _method_review_and_scan(dict.fromkeys(("B1", "B2"), first_commit), 1)
-    log += _method_calvin(first_commit, 1, 3)
-    candidate = first_commit
-    if cycle > 1:
-        candidate = edited_commit
-        log += _method_review_and_scan(dict.fromkeys(("B1", "B2"), candidate), 4)
-        log += "".join(_method_calvin(candidate, number, 4 + number) for number in range(2, cycle + 1))
+    revisions = ["a" * 40, "b" * 40, "c" * 40][:cycle]
+    candidate = revisions[-1]
+    log = "# Log\n"
+    for number, commit in enumerate(revisions, 1):
+        # Cycle two preserves a clean first report followed by an edit. Cycle three clears for the first time.
+        minute = 3 * number - 2
+        blocked = cycle == 3 and number < 3
+        log += _method_review_and_scan(dict.fromkeys(("B1", "B2"), commit), minute)
+        log += _method_calvin(commit, number, minute + 2, blockers=int(blocked))
+        intermediate = compare_method_evidence(log, commit)
+        assert intermediate["ok"] is not blocked and intermediate["calvin_cycles"] == number
+        assert intermediate["problems"] == (["B3 latest Calvin report has blockers"] if blocked else [])
     result = compare_method_evidence(log, candidate)
     assert result["ok"] and result["problems"] == []
     assert result["commits"] == dict.fromkeys(("B1", "B2", "B3"), candidate)
     assert result["calvin_cycles"] == cycle
+
+
+@pytest.mark.parametrize("damaged, replacement, problem", (
+    (None, None, None),
+    ("Commit", None, "needs one full Commit field"),
+    ("Commit", "Commit: abc1234", "needs one full Commit field"),
+    ("Ledger", None, "needs a ledger pointer"),
+    ("Blockers", None, "needs a nonnegative Blockers count"),
+    ("Blockers", "Blockers: -1", "needs a nonnegative Blockers count"),
+    ("Blockers", "Blockers: unclear", "needs a nonnegative Blockers count"),
+), ids=("complete", "no-commit", "short-commit", "no-ledger", "no-count", "negative-count", "nonnumeric-count"))
+def test_method_evidence_c7_checks_every_counted_report(damaged, replacement, problem):
+    previous, candidate = "a" * 40, "b" * 40
+    first = _method_calvin(previous, 1, 3, blockers=1)
+    if damaged:
+        original, = (line for line in first.splitlines() if line.startswith(f"{damaged}: "))
+        first = first.replace(original + "\n", replacement + "\n" if replacement else "")
+    log = _method_review_and_scan(dict.fromkeys(("B1", "B2"), candidate), 1)
+    log += first + _method_calvin(candidate, 2, 4)
+    result = compare_method_evidence(log, candidate)
+    assert result["calvin_cycles"] == 2
+    assert result["commits"] == dict.fromkeys(("B1", "B2", "B3"), candidate)
+    assert result["ok"] is (damaged is None)
+    assert result["problems"] == ([f"B3 Calvin report 1 {problem}"] if problem else [])
+
+
+def test_method_evidence_c7_clear_report_ends_review_of_the_same_commit():
+    candidate = "a" * 40
+    log = _method_review_and_scan(dict.fromkeys(("B1", "B2"), candidate), 1)
+    log += _method_calvin(candidate, 1, 3)
+    assert compare_method_evidence(log, candidate)["ok"]
+    repeated = compare_method_evidence(log + _method_calvin(candidate, 2, 4), candidate)
+    assert not repeated["ok"]
+    assert repeated["problems"] == [f"B3 Calvin report 2 repeats a clean review of {candidate}"]
+
+
+def test_method_evidence_c7_cap_guidance_adds_fields_to_the_standard_entry():
+    guidance = sections((ROOT / "CLAUDE.md").read_text(encoding="utf-8"))["Reopen the Workflow Method"]
+    for name in ("Deferred", "Follow-ups", "Decisions", "Assumptions"):
+        assert f"`{name}`" in guidance
+    assert "standard `capped`" in guidance
+    assert "Add `Cycles: 3`" in guidance
 
 
 @pytest.mark.parametrize("state", ("missing", "latest-blocked", "fourth", "edited-after-three", "refused-restart"))
@@ -715,19 +815,21 @@ def test_method_evidence_c7_stops_on_missing_blocking_or_spent_calvin_reports(st
     candidate = previous
     count, problem = 0, "B3 has no Calvin report"
     if state == "latest-blocked":
-        log += _method_calvin(previous, 1, 3) + _method_calvin(previous, 2, 4, blockers=1)
+        log += _method_calvin("c" * 40, 1, 3) + _method_calvin(previous, 2, 4, blockers=1)
         count, problem = 2, "B3 latest Calvin report has blockers"
     elif state != "missing":
-        log += "".join(_method_calvin(previous, cycle, 2 + cycle) for cycle in (1, 2, 3))
+        log += _method_calvin("c" * 40, 1, 3, blockers=1) + _method_calvin("d" * 40, 2, 4, blockers=1)
+        log += _method_calvin(previous, 3, 5)
+        candidate = edited
+        log += _method_review_and_scan(dict.fromkeys(("B1", "B2"), candidate), 6)
         if state == "fourth":
-            log += _method_calvin(previous, 4, 6)
+            log += _method_calvin(candidate, 4, 8)
             count, problem = 4, "B3 Calvin count exceeds three reports"
         else:
-            candidate = edited
-            log += _method_review_and_scan(dict.fromkeys(("B1", "B2"), edited), 7)
             count, problem = 3, f"B3 names {previous}, expected {edited}"
             if state == "refused-restart":
-                log += _method_receipt(9, "capped Method B3", "Cycles: 3", "Assessor: Independent editor",
+                log += _method_receipt(9, "capped Method B3", "Deferred: none", "Follow-ups: none",
+                                       "Decisions: none", "Assumptions: none", "Cycles: 3", "Assessor: Independent editor",
                                        "Outcome: Revise the scope in a separate work item.")
                 capped = compare_method_evidence(log, candidate)
                 assert not capped["ok"] and capped["calvin_cycles"] == 3
