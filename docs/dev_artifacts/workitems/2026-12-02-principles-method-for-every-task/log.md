@@ -701,3 +701,18 @@ Closes: review@2026-12-10 11:25+08:00#P1, review@2026-12-10 11:25+08:00#P2, revi
 
 ## 2026-12-10 11:26+08:00 phase create-plan -> implement
 The Plan gate passed at the current Design blob. Execute only Task 3. Tasks 1 and 2 already landed and their evidence remains in this log.
+
+## 2026-12-10 11:33+08:00 review Task 3 source — Astra Max
+Verdict: approved (zero findings). Commit: b36ea48bd88219bcc97effb09facc27944e59a38.
+Stage: production
+
+The published guide states that the worked parent-case example is the required task-contract example and points to its record location or reference in Why. It identifies the performed stage's objective under Stages and names the assigner for a missing objective. C8 and C9 check the two published relationships while preserving the guide's existing example bytes.
+
+## 2026-12-10 11:33+08:00 run implement-tasks — Task 3
+Codex implementer and independent merger used one checkout in sequence.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+- task 3: merged, proof pass, cycles 0, branch pd/2026-12-02-principles-method-for-every-task/task-3
+  case_map: C8=test_method_contract_example_c8_locates_the_required_worked_parent_case, C9=test_method_performed_stage_c9_locates_objective_and_routes_absence; greens: none; skipped: none
+  runs: `6070b565` to `b36ea48b` produced two intended assertion failures and then two passes at the identical test blob. The full module passed all 50. Independent merge `2bd440f2` reran 8 package, 33 reopen and 2 two-reference cases with exact IDs and zero errors or skips. Receipts: `agent_sandbox/junit/method-two-references-merge-first.xml`, `method-two-references-merge-head.xml`, `method-two-references-merge-post-3.xml` and the matching package and reopen receipts in that directory.
+Agents: 2 (one executor and one independent merger)
+Tokens: unknown (no native workflow journal)
