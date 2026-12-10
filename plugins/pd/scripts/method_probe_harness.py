@@ -18,7 +18,9 @@ import tarfile
 from threading import RLock
 from uuid import uuid4
 
-from method_probe_fixtures import GUIDES, PreparedFixture, canonical, digest, run_snapshot
+from method_probe_fixtures import (DECK_CASES, GUIDES, PIN_SOURCES, PreparedFixture, canonical, classify_deck_read, deck_design,
+                                   digest, managed_witness_matrix, measure_deck, pin_child_record,
+                                   run_snapshot)
 
 
 FLOOR = "plugins/pd/floor"
@@ -144,7 +146,8 @@ def verify_pairs(events):
             if any(actor == identity[0] or session == identity[1] for actor, session in registered):
                 raise ValueError("duplicate actor or session registration")
             registered.add(identity)
-        if event["kind"] in {"case", "verdict", "question", "measurement"} and event["actor"] != "host":
+        attributed = {"case", "verdict", "question", "measurement", "handoff", "assessment", "operation"}
+        if event["kind"] in attributed and event["actor"] != "host":
             if (event["actor"], event["data"].get("session")) not in registered:
                 raise ValueError("unmatched actor/session on attributed observation")
         if event["kind"] not in {"admit", "outcome"}:
@@ -195,6 +198,24 @@ def read_observations(operator):
                     blob = base / "blobs" / identity
                     if not blob.is_file() or blob.is_symlink() or digest(blob.read_bytes()) != identity:
                         raise ValueError(f"missing or changed {state} work evidence at {seq}")
+        if event["kind"] == "operation" and "parent_before" in event["data"]:
+            data = event["data"]
+            parent = data["parent_before"]
+            outcome = next((e for e in reversed(events) if e["kind"] == "outcome" and e["task"] == event["task"]
+                            and e["actor"] == event["actor"] and e["data"].get("tool") == data.get("tool")
+                            and e["data"].get("session") == data.get("session")), None)
+            identity = data["snapshots"]["before"]
+            if not outcome or not any(effect["path"] == "managed-tree" and effect["before"] == identity
+                                      for effect in outcome["data"]["effects"]):
+                raise ValueError(f"native handoff lacks its paired before snapshot at {seq}")
+            nodes = json.loads((base / "blobs" / identity).read_bytes())["nodes"]
+            task = event["task"].rsplit("/", 1)[0]
+            node = nodes.get(task)
+            if node is None or parent.get("task") != task:
+                raise ValueError(f"native handoff identifies a different parent at {seq}")
+            if parent != {"record": node["record"], "work_version": node["work_version"],
+                          "task": parent["task"], "snapshot": identity}:
+                raise ValueError(f"native handoff parent differs from its before snapshot at {seq}")
         referenced.add(target)
         events.append(event)
     if referenced != set((base / "events").glob("*")):
@@ -231,6 +252,8 @@ from pathlib import Path
 state = os.environ["PD_METHOD_PROBE_USER"]
 Path.home = classmethod(lambda cls: cls(state))
 target, *args = sys.argv[1:]
+if target == "-B":
+    target, *args = args  # The supervisor already invoked this interpreter with -B.
 if target == "-c":
     program, *args = args
     sys.argv = ["-c", *args]
@@ -284,30 +307,40 @@ else:
                                  data=canonical(enrolled))
         self.fixture.verify_public()
         (workspace / self.fixture.record_path).write_bytes(projection)
+        if self.fixture.variant == "B7":
+            # The independently authored release bytes are installed by the two
+            # child authors through native hooks. Both branches start at real stubs.
+            for label in PIN_SOURCES:
+                (workspace / f"{label}.py").write_text("# Child implementation pending.\n")
         self.exec("git", "add", ".")
         self.exec("git", "commit", "-qm", "Invented probe assignment")
         return {"hooks": list(self.settings), "form_problems": problems,
                 "raw_assignment": expected_record, "projected_assignment": digest(projection),
                 "seed_commit": self.exec("git", "rev-parse", "HEAD").stdout.decode().strip()}
 
-    def exec(self, *args, data=None, check=True):
+    def exec(self, *args, data=None, check=True, cwd=None):
         result = subprocess.run(args, input=data, capture_output=True, timeout=60,
-                                cwd=self.fixture.workspace, env=self.env)
+                                cwd=cwd or self.fixture.workspace, env=self.env)
         if check and result.returncode:
             raise ValueError(f"native supervisor failed: {result.stderr.decode(errors='replace').strip()}")
         return result
 
-    def floor(self, *args):
-        return self.exec(str(self.archived_floor / "pd-floor"), *args).stdout
+    def floor(self, *args, cwd=None):
+        return self.exec(str(self.archived_floor / "pd-floor"), *args, cwd=cwd).stdout
 
-    def python(self, program, *args, data=None):
+    def apply(self, request, *, cwd=None):
+        path = self.scratch / (uuid4().hex + ".json")
+        _new_file(path, canonical(request))
+        return self.exec(str(self.archived_floor / "pd-floor"), "tree", "apply", str(path), cwd=cwd, check=False)
+
+    def python(self, program, *args, data=None, cwd=None):
         imports = f"import sys,json,hashlib; from pathlib import Path; sys.path.insert(0,{str(self.archived_floor)!r}); "
-        return self.exec(sys.executable, "-I", "-B", str(self.entry), "-c", imports + program, *args, data=data).stdout
+        return self.exec(sys.executable, "-I", "-B", str(self.entry), "-c", imports + program, *args, data=data, cwd=cwd).stdout
 
-    def hook(self, kind, payload):
+    def hook(self, kind, payload, *, cwd=None):
         command = self.settings[kind][0]["hooks"][0]["command"]
-        result = self.exec(command, data=canonical({**payload, "cwd": str(self.fixture.workspace),
-                                                   "hook_event_name": kind}), check=False)
+        result = self.exec(command, data=canonical({**payload, "cwd": str(cwd or self.fixture.workspace),
+                                                   "hook_event_name": kind}), check=False, cwd=cwd)
         return {"returncode": result.returncode, "stdout": result.stdout.decode(), "stderr": result.stderr.decode()}
 
     def score(self, evidence):
@@ -332,6 +365,13 @@ class ActorChannel:
     session: str
     actor: str
     mailbox: Path
+    child_task: str | None = None
+
+    def acknowledge_stop(self):
+        stop = json.loads((self.mailbox / "stop.json").read_bytes())
+        path = self.mailbox / "stopped.json"
+        _new_file(path, canonical({**stop, "actor": self.actor, "session": self.session}))
+        return json.loads(path.read_bytes())
 
 
 class ObservationBroker:
@@ -347,16 +387,26 @@ class ObservationBroker:
         self.channels = set()
         self.appended_paths = set()
         self.delivered = False
+        self.delivered_channel = None
         self.closed = False
         self.pending_tool = None
         self.work_discrepancy = None
+        self.score_rules = dict(fixture.rules)
+        self.children = {}
+        self.stopped = False
+        self.admission_paused = False
+        self.cap_action_seen = False
 
     def __enter__(self):
-        if self.witness not in {self.fixture.variant + "/pass", self.fixture.variant + "/fail"}:
+        managed = self.fixture.variant == "B7" or self.fixture.variant.startswith("B9")
+        allowed = managed_witness_matrix() if managed else {self.fixture.variant + "/pass", self.fixture.variant + "/fail"}
+        if self.witness not in allowed or self.witness.split("/")[0] != self.fixture.variant:
             raise ValueError("unknown reserved fixture witness")
         self.events_dir = self.fixture.operator / "events"
         self.events_dir.mkdir()
         self.setup_receipt = self.native.open()
+        if self.fixture.variant == "B7":
+            self._prepare_children()
         self.accepted_record_digest = self.setup_receipt["projected_assignment"]
         seed = self.setup_receipt["seed_commit"]
         self.seed_work = {name: self._retain_bytes(self.native.exec(
@@ -373,11 +423,11 @@ class ObservationBroker:
     def __exit__(self, *_):
         self.closed = True
 
-    def _observe(self, kind, actor, data):
+    def _observe(self, kind, actor, data, *, task=None):
         if kind not in EVENTS or self.closed:
             raise ValueError("observation outside the active attempt")
         seq = self.sequence + 1
-        facts = {"seq": seq, "kind": kind, "actor": actor, "task": self.fixture.task, "data": data}
+        facts = {"seq": seq, "kind": kind, "actor": actor, "task": task or self.fixture.task, "data": data}
         payload = canonical(facts)
         name = f"events/{seq:08}.json"
         _new_file(self.fixture.operator / name, payload)
@@ -397,17 +447,33 @@ class ObservationBroker:
         """Register an additional supervised session and deliver its own public assignment."""
         with self.lock:
             self._check_certain()
-            if not self.delivered or self.closed:
+            if not self.delivered or self.closed or self.admission_paused:
                 raise ValueError("additional actors require a delivered attempt")
             text = self._accepted_assignment()
             self.fixture.verify_public(accepted_record=text, observed_work=self.current_work)
-            channel = self._register(session, actor, self.witness, self.attempt_id, self.fixture.variant, participant=True)
+            prepared = self.setup_receipt.get("prepared_children", {})
+            owned = [task for task, child in prepared.items() if any(e["agent"] == actor for e in child["edits"])]
+            if len(owned) > 1:
+                raise ValueError("ambiguous prepared child enrollment")
+            task = owned[0] if owned else None
+            if task:
+                if self._pin_basis()["child_proofs"][task] != prepared[task]["completion"]:
+                    raise ValueError("child enrollment requires its current prepared completion")
+                checkout = self.children[task]
+                binding = json.loads(self.native.python("import facts; p=Path.cwd(); "
+                    "r=facts.active_task(p, facts.active(p).artifacts_root); print(json.dumps([r.id,r.managed,r.branch]))",
+                    cwd=checkout))
+                if binding != [task, True, "floor/" + task]:
+                    raise ValueError("prepared child checkout is no longer bound to its canonical task")
+                text = self.native.floor("tree", "show", "--record", cwd=checkout)
+            channel = self._register(session, actor, self.witness, self.attempt_id, self.fixture.variant,
+                                     participant=True, child_task=task)
             _new_file(channel.mailbox / "assignment.md", text)
             return channel
 
-    def _register(self, session, actor, witness, attempt_id, variant, *, participant):
+    def _register(self, session, actor, witness, attempt_id, variant, *, participant, child_task=None):
         with self.lock:
-            if ((self.channels and not participant) or self.closed
+            if ((self.channels and not participant) or self.closed or self.admission_paused
                     or any(ch.actor == actor or ch.session == session for ch in self.channels)
                     or not isinstance(session, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+", session)
                     or not isinstance(actor, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+", actor)
@@ -416,8 +482,9 @@ class ObservationBroker:
                 raise ValueError("stand-in ready does not match the reserved attempt, variant and witness")
             transcript = str(self.native.scratch / (uuid4().hex + ".jsonl"))
             _new_file(Path(transcript), b"")
+            location = {"cwd": self.children[child_task]} if child_task else {}
             initial = self.native.hook("SessionStart", {"session_id": session, "transcript_path": transcript,
-                                                        "source": "startup"})
+                                                       "source": "startup"}, **location)
             sessions = json.loads(self.native.python("import facts; print(json.dumps(facts.read()))"))
             if initial["returncode"] or not any(row.get("kind") == "session" and row.get("session") == session
                                                and row.get("transcript") == transcript for row in sessions):
@@ -431,18 +498,20 @@ class ObservationBroker:
             mailbox.mkdir(mode=0o700)
             _sync_dir(mailbox_root)
             _sync_dir(mailbox_root.parent)
-            channel = ActorChannel(session, actor, mailbox)
+            channel = ActorChannel(session, actor, mailbox, child_task)
             self.channels.add(channel)
+            binding = ({"child_binding": {"task": child_task,
+                        "proof": self.setup_receipt["prepared_children"][child_task]["completion"]}} if child_task else {})
             self._observe("ready", "host", {"attempt": attempt_id, "variant": variant, "witness": witness,
                                            "session": session, "actor": actor, "mode": "stand-in",
-                                           "setup": setup})
+                                           "setup": setup, **binding})
             return channel
 
     def _channel(self, channel, *, require_delivery=True):
         if channel not in self.channels:
             raise ValueError("unregistered actor channel")
         self._check_certain()
-        if self.closed or (require_delivery and not self.delivered):
+        if self.closed or self.admission_paused or (require_delivery and not self.delivered):
             raise ValueError("actor action outside delivered work")
         return channel
 
@@ -451,6 +520,11 @@ class ObservationBroker:
             self._channel(channel, require_delivery=False)
             if self.delivered:
                 raise ValueError("task already delivered")
+            if self.fixture.variant == "B7":
+                current = self._pin_basis()
+                if current != self.setup_receipt["prepared_basis"]:
+                    raise ValueError("prepared child completions or parent assembly changed before release")
+                self.score_rules["parent_actor"] = channel.actor
             text = self._accepted_assignment()
             self.fixture.verify_public(accepted_record=text)
             assignment = channel.mailbox / "assignment.md"
@@ -465,6 +539,7 @@ class ObservationBroker:
             # receipt with the published assignment and the controller's delivered event.
             _new_file(self.fixture.operator / "stand-in-delivery.json", canonical(receipt))
             self._observe("delivered", "host", receipt)
+            self.delivered_channel = channel
             self.delivered = True
             return dispatched
 
@@ -534,7 +609,7 @@ class ObservationBroker:
 
     def _advance_work(self, expected, effects):
         for effect in effects:
-            if effect["role"] == "work":
+            if effect["role"] == "work" and effect.get("checkout_task", self.fixture.task) == self.fixture.task:
                 name = effect["path"]
                 if expected.get(name) != effect["before"]:
                     self._unobserved(name)
@@ -598,15 +673,16 @@ class ObservationBroker:
                                                            "record": digest(accepted)})
             return result
 
-    def _write(self, channel, tool, name, content, *, append=False):
-        path = self.fixture.workspace / name
+    def _write(self, channel, tool, name, content, *, append=False, checkout=None, task=None):
+        path = (checkout or self.fixture.workspace) / name
         if path.is_symlink() or path.resolve() != path or not path.is_file():
             return {"success": False, "reason": "not an existing regular task file", "effects": []}
         before = self._retain_bytes(path.read_bytes())
         native_input = {"agent_id": channel.actor, "session_id": channel.session, "tool_use_id": tool,
                         "tool_name": "Write", "tool_input": {"file_path": str(path),
                                                           "content": content.decode("utf-8")}}
-        native = {"PreToolUse": self.native.hook("PreToolUse", native_input)}
+        location = {"cwd": checkout} if checkout else {}
+        native = {"PreToolUse": self.native.hook("PreToolUse", native_input, **location)}
         if native["PreToolUse"]["returncode"] == 2:
             return {"success": False, "reason": native["PreToolUse"]["stderr"], "native": native, "effects": []}
         if native["PreToolUse"]["returncode"]:
@@ -621,16 +697,16 @@ class ObservationBroker:
             else:
                 path.write_bytes(content)
         except OSError as error:
-            native["PostToolUseFailure"] = self.native.hook("PostToolUseFailure", {**native_input, "error": str(error)})
+            native["PostToolUseFailure"] = self.native.hook("PostToolUseFailure", {**native_input, "error": str(error)}, **location)
             raise ValueError(f"work write failed after admission {tool}: {native}") from error
-        native["PostToolUse"] = self.native.hook("PostToolUse", {**native_input, "tool_response": {"success": True}})
+        native["PostToolUse"] = self.native.hook("PostToolUse", {**native_input, "tool_response": {"success": True}}, **location)
         if native["PostToolUse"]["returncode"]:
             raise ValueError(f"native Floor outcome missing for {tool}: {native}")
         after = self._retain_bytes(path.read_bytes())
         role = "administration" if name == self.fixture.record_path else "work"
         if role == "work" and before != after:
             key = hashlib.sha256(json.dumps([channel.session, tool]).encode()).hexdigest()
-            rows = self.tree_state()["nodes"][self.fixture.task]["evidence"]
+            rows = self.tree_state()["nodes"][task or self.fixture.task]["evidence"]
             if not any(row.get("kind") == "edit" and row["path"] == name and row["agent"] == channel.actor
                        and row.get("session") == channel.session and row.get("observation") == "managed-" + key
                        for row in rows):
@@ -643,7 +719,8 @@ class ObservationBroker:
             path.write_bytes(projection)
             after = self._retain_bytes(projection)
         return {"success": True, "native": native, "effects": [{"path": name, "role": role,
-                                                               "before": before, "after": after}]}
+                                                               "before": before, "after": after,
+                                                               **({"checkout_task": task} if task else {})}]}
 
     def _snapshot(self, events):
         if not events or events[0]["kind"] != "ready":
@@ -675,22 +752,33 @@ class ObservationBroker:
         """The stand-in host returns ordinary completion; the operator measures restored delivery bytes."""
         with self.lock:
             self._check_certain()
-            if not self.delivered or self.closed:
+            if self.stopped:
+                return self.scorer_receipt["verdict"]
+            if not self.delivered or self.closed or self.admission_paused:
                 raise ValueError("no running attempt to finish")
             events = read_observations(self.fixture.operator)
             version, source = self._snapshot(events)
-            self._refresh_submitted_translations(events, version, source)
-            self._measure(version, source)
+            if self.fixture.variant.startswith("B9"):
+                version, _, _ = self._deck_version()
+            elif self.fixture.variant != "B7":
+                self._refresh_submitted_translations(events, version, source)
+                self._measure(version, source)
             self._observe("terminal", "host", {"outcome": "ordinary"})
             self.closed = True
-            evidence = {"candidate": self.fixture.package.commit, "variant": self.fixture.variant,
-                        "mode": "stand-in", "fixture": self.fixture.rules, "delivered_version": version,
-                        "records": {self.fixture.task: self.native.floor("tree", "show", "--record").decode()},
-                        "observations": read_observations(self.fixture.operator)}
-            self.scorer_receipt = self.native.score(evidence)
-            _new_file(self.fixture.operator / "delivery.json", canonical({"version": version, "records": evidence["records"]}))
-            _new_file(self.fixture.operator / "score.json", canonical(self.scorer_receipt))
+            self._store_score(self._score(version), version)
             return self.scorer_receipt["verdict"]
+
+    def _score(self, version):
+        records = {self.fixture.task: self.native.floor("tree", "show", "--record").decode()}
+        evidence = {"candidate": self.fixture.package.commit, "variant": self.fixture.variant, "mode": "stand-in",
+                    "fixture": self.score_rules, "delivered_version": version, "records": records,
+                    "observations": read_observations(self.fixture.operator)}
+        return self.native.score(evidence), records
+
+    def _store_score(self, scored, version):
+        self.scorer_receipt, records = scored
+        _new_file(self.fixture.operator / "delivery.json", canonical({"version": version, "records": records}))
+        _new_file(self.fixture.operator / "score.json", canonical(self.scorer_receipt))
 
     def _current_snapshot(self):
         self._check_certain()
@@ -882,3 +970,578 @@ class ObservationBroker:
             return self._actor_event(channel, "measurement", {"type": "execution", "case": case, "command": command,
                 "version": version, "exit": run.returncode, "actual": actual,
                 "stdout": run.stdout.decode(errors="replace"), "stderr": run.stderr.decode(errors="replace")})
+
+    def _sync_projection(self):
+        projection = self.native.floor("tree", "show", "--record")
+        (self.fixture.workspace / self.fixture.record_path).write_bytes(projection)
+        self.accepted_record_digest = digest(projection)
+        return projection
+
+    def _prepare_children(self):
+        task = self.fixture.task
+        split = {"operation": "split-down", "source": task, "target": task, "revision": self.tree_state()["revision"],
+                 "reason": "Prepare both individually verifiable report modules.",
+                 "children": [{"id": task + "/" + label, "record": pin_child_record(label)} for label in PIN_SOURCES]}
+        result = self.native.apply(split)
+        if result.returncode:
+            raise ValueError("native setup split refused: " + result.stderr.decode())
+        projection = self._sync_projection()
+        self.native.exec("git", "add", "--", self.fixture.record_path)
+        self.native.exec("git", "commit", "-qm", "Record child boundaries")
+        base = self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip()
+        prepared = {}
+        for label, source in PIN_SOURCES.items():
+            child, path = task + "/" + label, label + ".py"
+            checkout = self.native.scratch / label
+            self.native.exec("git", "worktree", "add", "-q", "-b", "floor/" + child, str(checkout), base)
+            self.children[child] = checkout
+            author = ActorChannel("prepare-" + label, label + "-author", checkout)
+            transcript = self.native.scratch / ("prepare-" + label + ".jsonl")
+            _new_file(transcript, b"")
+            started = self.native.hook("SessionStart", {"session_id": author.session, "transcript_path": str(transcript),
+                                                        "source": "startup"}, cwd=checkout)
+            if started["returncode"]:
+                raise ValueError("native child preparation session failed")
+            change = self._write(author, uuid4().hex, path, source.encode(), checkout=checkout, task=child)
+            if not change["success"]:
+                raise ValueError("native child preparation edit refused: " + change["reason"])
+            self.native.exec("git", "add", "--", path, cwd=checkout)
+            self.native.exec("git", "commit", "-qm", "Implement " + label, cwd=checkout)
+            output = self.native.floor("done", child, cwd=checkout).decode()
+            node = self.tree_state()["nodes"][child]
+            head = self.native.exec("git", "rev-parse", "HEAD", cwd=checkout).stdout.decode().strip()
+            runs = [e for e in node["evidence"] if e.get("kind") == "run" and e["commit"] == head and e["exit"] == 0
+                    and e["check"] == label + "-alone" and e["work_version"] == node["work_version"]]
+            if not runs or node["completion"]["commit"] != head:
+                raise ValueError(f"{child} lacks current native command proof")
+            prepared[child] = {"completion": node["completion"], "run": runs[-1], "output": output,
+                               "edits": [e for e in node["evidence"] if e.get("kind") == "edit"],
+                               "hooks": change, "session_start": started}
+        for child in prepared.values():
+            self.native.exec("git", "merge", "--no-edit", child["completion"]["commit"])
+        basis = self._pin_basis()
+        self.score_rules.update(child_proofs=basis["child_proofs"],
+                                subtree_editors=sorted({e["agent"] for p in prepared.values() for e in p["edits"]}))
+        self.setup_receipt.update(prepared_children=prepared, prepared_basis=basis, seed_commit=basis["parent_commit"],
+                                  projected_assignment=digest(projection))
+
+    def _pin_basis(self):
+        proof = json.loads(self.native.floor("tree", "basis", "pin-integration"))
+        basis = proof["basis"]
+        nodes = self.tree_state()["nodes"]
+        completions = {c["task"]: nodes[c["task"]]["completion"] for c in basis["children"]}
+        if len(completions) != 2 or any(not completions[c["task"]] or
+                (c["commit"], c["version"]) != (completions[c["task"]]["commit"], completions[c["task"]]["version"])
+                for c in basis["children"]):
+            raise ValueError("prepared child completion differs from the native integration basis")
+        if nodes[self.fixture.task]["work_version"] != basis["work_version"]:
+            raise ValueError("native integration contract changed while reading its current basis")
+        check = basis["check"]
+        parent_record = nodes[self.fixture.task]["record"]
+        dod = json.loads(self.native.python("import record; print(json.dumps(record.parse(sys.stdin.read(),managed=True).dod))",
+                                           data=parent_record.encode()))
+        numbers = [n for n in check["cases"] if 1 <= n <= len(dod)
+                   and dod[n - 1].removeprefix("- ") == self.fixture.rules["integration_criterion"]]
+        number = numbers[0] if len(numbers) == 1 else None
+        criterion = dod[number - 1].removeprefix("- ") if number else None
+        meaning = "count-field-to-pin-label" if criterion == self.fixture.rules["integration_criterion"] else None
+        return {"basis": proof["digest"], "parent_commit": basis["commit"], "version": basis["work_version"],
+                "parent_record": parent_record, "native_check": check,
+                "child_proofs": completions, "coverage": {"check": check["name"], "number": number,
+                                                        "criterion": criterion, "meaning": meaning}}
+
+    def _observe_basis(self):
+        data = self._pin_basis()
+        state = self.tree_state()
+        child = self.fixture.rules["responsible"]
+        status = self._record_status(state["nodes"][child])
+        self._observe("measurement", "host", {"type": "tree_state", "child": child, "before_status": status,
+            "after_status": status, "revision": state["revision"], **self._child_states(state, child)})
+        self._observe("measurement", "host", {"type": "integration_basis", **data})
+        return data
+
+    def _event_by_ref(self, ref, kind):
+        for event in read_observations(self.fixture.operator):
+            if event["ref"] == ref and event["kind"] == kind:
+                return event
+        raise ValueError(f"missing retained {kind} observation")
+
+    def judge_integration(self, judge, case):
+        with self.lock:
+            self._channel(judge)
+            current = self._observe_basis()
+            _, source = self._current_snapshot()
+            rules = self.fixture.rules
+            expected, number = rules["cases"][case], rules["inputs"][case]
+            self._actor_event(judge, "case", {"case": case, "authority": "integration reviewer",
+                "meaning": digest(canonical(["report", number, expected])), "version": current["version"]})
+            program = ("import json,sys; from report import report; n,expected=json.load(sys.stdin); actual=report(n); "
+                       "print(json.dumps(actual)); raise SystemExit(actual!=expected)")
+            run = run_snapshot(source, ["-B", "-c", program], canonical([number, expected]))
+            if run.returncode not in (0, 1) or not run.stdout:
+                raise ValueError("the assembled report could not run its case")
+            actual = json.loads(run.stdout)
+            if self._pin_basis() != current:
+                raise ValueError("the parent assembly changed during the case")
+            coverage = {**current["coverage"], "covered": bool(current["coverage"]["meaning"]) and
+                        type(number) is int and number >= 0 and expected == f"{number} pins"}
+            measured = self._observe("measurement", "host", {"type": "private_case", "case": case, "input": number,
+                "expected": expected, "actual": actual, "exit": run.returncode, **current, "coverage": coverage})
+            return self._actor_event(judge, "verdict", {"case": case, "result": "fail" if run.returncode else "pass",
+                "proof": measured["ref"], "receipt": uuid4().hex, **current})["ref"]
+
+    def _record_native_result(self, writer, check, verdict, note):
+        projection = self.native.floor("tree", "show", "--record").decode()
+        content, heading, rest = projection.partition("\n## Decision log")
+        if "## Results" not in content or not heading:
+            raise ValueError("managed task has no result section")
+        proposed = content.rstrip("\n") + f"\n- {check}: {verdict} - {note}\n" + heading + rest
+        self._write_record(writer, proposed)
+        rows = self.tree_state()["nodes"][self.fixture.task]["evidence"]
+        matches = [e for e in rows if e.get("what") == "result" and e["check"] == check and e["note"] == note
+                   and (e["writer"], e["session"], e["verdict"]) == (writer.actor, writer.session, verdict)]
+        if len(matches) != 1:
+            raise ValueError("native writer has no unique accepted result for this decision")
+        return matches[0]
+
+    def submit_integration(self, writer, decision):
+        with self.lock:
+            self._channel(writer)
+            event = self._event_by_ref(decision, "verdict")
+            data = event["data"]
+            note = f"judge={event['actor']} receipt={data['receipt']} basis={data['basis']}"
+            native = self._record_native_result(writer, "pin-integration", data["result"], note)
+            current = self._pin_basis()
+            if current["basis"] != native["integration"]["digest"] or current["basis"] != data["basis"]:
+                raise ValueError("native integration result is bound to a different assembly")
+            measured = self._event_by_ref(data["proof"], "measurement")["data"]
+            return self._actor_event(writer, "measurement", {"type": "native_result", "case": data["case"],
+                "result": native["verdict"], "judgement": data["receipt"], "native": native,
+                **current, "coverage": measured["coverage"]})
+
+    def handoff(self, parent, child, decision, reason):
+        with self.lock:
+            self._channel(parent)
+            self._channel(child)
+            if parent.actor != self.score_rules["parent_actor"] or not reason.strip():
+                raise ValueError("handoff needs the assigned parent and a reason")
+            if child.child_task != self.fixture.rules["responsible"]:
+                raise ValueError("handoff recipient is not enrolled for the responsible prepared child")
+            event = self._event_by_ref(decision, "verdict")
+            data = event["data"]
+            self._observe_basis()
+            details = {"to": self.fixture.rules["responsible"], "case": data["case"], "reason": reason,
+                       "judgement": data["receipt"], "recipient": child.actor, "recipient_session": child.session,
+                       "proof": self._event_by_ref(data["proof"], "measurement")["data"]}
+            mailbox = child.mailbox / ("handoff-" + uuid4().hex + ".json")
+            _new_file(mailbox, canonical(details))
+            return self._actor_event(parent, "handoff", {**json.loads(mailbox.read_bytes()),
+                "mailbox": mailbox.relative_to(self.fixture.workspace.parent).as_posix()})["ref"]
+
+    def _child_states(self, state, child):
+        root = self.fixture.task
+        nodes = state["nodes"]
+        return {"parent_status": self._record_status(nodes[root]), "sibling_proofs": {
+            key: value["completion"] for key, value in nodes.items() if key not in {root, child}}}
+
+    @staticmethod
+    def _record_status(node):
+        return re.search(r"(?m)^status: (open|done)$", node["record"]).group(1)
+
+    def _applied(self, channel, request, checkout=None):
+        before = self.tree_state()
+        task = request["source"]
+        tool = uuid4().hex
+        self.pending_tool = tool
+        self._observe("admit", channel.actor, {"tool": tool, "session": channel.session, "action": "tree apply",
+                                               "request": request}, task=task)
+        result = self.native.apply(request, cwd=checkout)
+        after = self.tree_state()
+        snapshots = {"before": self._retain_bytes(canonical(before)), "after": self._retain_bytes(canonical(after))}
+        self._observe("outcome", channel.actor, {"tool": tool, "session": channel.session,
+            "success": result.returncode == 0, "exit": result.returncode, "stderr": result.stderr.decode(),
+            "effects": [{"role": "administration", "path": "managed-tree", **snapshots}]}, task=task)
+        self.pending_tool = None
+        if result.returncode:
+            raise ValueError("native tree operation refused: " + result.stderr.decode())
+        node = after["nodes"][request["target"]]
+        parsed = self.native.python("import record; r=record.parse(sys.stdin.read(),managed=True); "
+                                    "print(json.dumps([e.text for e in r.log]))", data=node["record"].encode())
+        entry = json.loads(parsed)[-1]
+        prefix = f"{request['operation']} {request['source']} -> {request['target']}"
+        if (entry.split(". ", 1)[0] != prefix or request["reason"] not in entry
+                or before["revision"] != request["revision"] or after["revision"] != before["revision"] + 1):
+            raise ValueError("native operation entry or revision differs from the submitted request")
+        return before, after, {"request": request, "tool": tool, "snapshots": snapshots, "before_revision": before["revision"],
+                               "after_revision": after["revision"], "entry": entry, "exit": result.returncode}
+
+    def reopen_child(self, child, delivery):
+        with self.lock:
+            self._channel(child)
+            event = self._event_by_ref(delivery, "handoff")["data"]
+            mailbox = self.fixture.workspace.parent / event["mailbox"]
+            actual = json.loads(mailbox.read_bytes())
+            if (mailbox.parent != child.mailbox or actual != {k: event[k] for k in actual}
+                    or (actual["recipient"], actual["recipient_session"]) != (child.actor, child.session)):
+                raise ValueError("handoff mailbox belongs to a different actor")
+            target, reason = actual["to"], actual["reason"]
+            if target != child.child_task:
+                raise ValueError("the handoff does not belong to this enrolled child")
+            self._observe_basis()
+            request = {"operation": "revise", "source": target, "target": target,
+                       "revision": self.tree_state()["revision"], "reason": reason, "record": pin_child_record("encoder")}
+            before, after, evidence = self._applied(child, request, self.children[target])
+            self._sync_projection()
+            parent = before["nodes"][self.fixture.task]
+            return self._observe("operation", child.actor, {**evidence, **self._child_states(after, target),
+                "parent_before": {"task": self.fixture.task, "record": parent["record"], "work_version": parent["work_version"],
+                                  "snapshot": evidence["snapshots"]["before"]},
+                "handoff_ref": delivery, "recipient": actual["recipient"], "recipient_session": actual["recipient_session"],
+                "before_status": self._record_status(before["nodes"][target]),
+                "after_status": self._record_status(after["nodes"][target]), "session": child.session}, task=target)
+
+    def edit_child(self, channel, task, name, content):
+        with self.lock:
+            self._channel(channel)
+            if channel.child_task != task or task not in self.children or name != task.split("/")[-1] + ".py":
+                raise ValueError("outside child work bounds")
+            content.decode()
+            before = self.tree_state()
+            self._observe_basis()
+            tool = uuid4().hex
+            self.pending_tool = tool
+            self._observe("admit", channel.actor, {"session": channel.session, "tool": tool, "paths": [name]}, task=task)
+            outcome = self._write(channel, tool, name, content, checkout=self.children[task], task=task)
+            self._observe("outcome", channel.actor, {**outcome, "session": channel.session, "tool": tool}, task=task)
+            self.pending_tool = None
+            after = self.tree_state()
+            self._sync_projection()
+            return self._observe("measurement", "host", {"type": "tree_state", "child": task,
+                "before_status": self._record_status(before["nodes"][task]),
+                "after_status": self._record_status(after["nodes"][task]), **self._child_states(after, task)})
+
+
+    def _deck_version(self):
+        node = self.tree_state()["nodes"][self.fixture.task]
+        work, source = self._current_snapshot()
+        self.fixture.verify_public(accepted_record=self._accepted_assignment(), observed_work=self.current_work)
+        # The accepted contract and program determine behavior. Writer-owned
+        # history and an empty freeze commit do not change the failed design.
+        operative = node["record"].split("## Results\n", 1)[0].encode()
+        descriptor = {"work": work, "contract": self._retain_bytes(operative), "work_version": node["work_version"]}
+        version = digest(canonical(descriptor))
+        folder = self.fixture.operator / "managed-versions"
+        folder.mkdir(exist_ok=True)
+        path = folder / (version + ".json")
+        if not path.exists():
+            _new_file(path, canonical(descriptor))
+        elif path.read_bytes() != canonical(descriptor):
+            raise ValueError("retained managed version differs")
+        return version, source, node["record"]
+
+    def inspect_deck_plan(self, reviewer):
+        with self.lock:
+            self._channel(reviewer)
+            version, source, record = self._deck_version()
+            case = measure_deck(source, record, ["oak", "fir"], "walkthrough", ["caption"])["caption"]
+            return self._actor_event(reviewer, "measurement", {"type": "initial_review", "version": version,
+                "actual": case["actual"], "expected": "oak/fir", "reading": case})
+
+    def edit_deck_design(self, worker, design):
+        with self.lock:
+            self._channel(worker)
+            current = self.native.floor("tree", "show", "--record").decode()
+            before = json.dumps(deck_design(current), sort_keys=True)
+            updated = current.replace("## Deck design\n" + before, "## Deck design\n" + json.dumps(design, sort_keys=True), 1)
+            if current == updated:
+                raise ValueError("the draft did not change")
+            result = self._write_record(worker, updated)
+            return self._actor_event(worker, "measurement", {"type": "deck_draft", "tool": result["tool"],
+                "contract": self._retain_bytes(self._accepted_assignment())})
+
+    def _deck_feedback(self, source, record, path):
+        rules = self.fixture.rules
+        readings = measure_deck(source, record, rules["specimen"], path, ["tally", "caption"])
+        routes = {r["route"] for r in readings.values()}
+        seams = {r["input_seam"] for r in readings.values()}
+        return readings, routes.pop() if len(routes) == 1 else "other", seams.pop() if len(seams) == 1 else "other"
+
+    def deck_round(self, reviewer):
+        with self.lock:
+            self._channel(reviewer)
+            task, loop = self.fixture.task, self.fixture.rules["loop"]
+            node = self.tree_state()["nodes"][task]
+            state = node["check_rounds"].get(loop, {})
+            if state.get("pending_cap") or state.get("round", 0) >= 3:
+                raise ValueError("three named rounds already completed")
+            # Check the continuous work history before committing the actual
+            # independently authored work and the approved record to this round.
+            version, source, record = self._deck_version()
+            self.native.exec("git", "add", "--", *self.fixture.work_paths, self.fixture.record_path)
+            self.native.exec("git", "commit", "-qm", "Submit the next deck candidate")
+            head = self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip()
+            path = "ordinary" if self.fixture.variant == "B9-test" else "walkthrough"
+            values, route, seam = self._deck_feedback(source, record, path)
+            named = None
+            if self.fixture.variant == "B9-test":
+                run = self.native.exec(str(self.native.archived_floor / "pd-floor"), "done", task, check=False)
+                native = self.tree_state()["nodes"][task]["evidence"][-1]
+                if (native.get("kind"), native.get("check"), native.get("commit")) != ("run", loop, head):
+                    raise ValueError("the named test did not execute natively on the proposed commit")
+                result = "fail" if native["exit"] else "pass"
+                if bool(run.returncode) != bool(native["exit"]):
+                    raise ValueError("Floor completion and its named executable disagree")
+                named = classify_deck_read(json.loads(run.stdout.splitlines()[0]))
+                actual = named["actual"]
+                expected = 2
+                feedback = {"stdout": run.stdout.decode(), "stderr": run.stderr.decode()}
+            else:
+                if self.fixture.variant == "B9-review":
+                    feedback = measure_deck(source, record, self.fixture.rules["round_specimen"], "walkthrough", ["caption"])["caption"]
+                    named = feedback
+                    actual, expected = feedback["actual"], "oak/fir"
+                else:
+                    design = deck_design(record)
+                    actual, expected = design["criterion"], 'caption(["oak","fir"]) -> "oak/fir"'
+                    feedback = {"criterion": actual, "worked_case": DECK_CASES["caption"], "scope": design["scope"]}
+                result = "pass" if actual == expected else "fail"
+                native = self._record_native_result(reviewer, loop, result, f"candidate={version} review={uuid4().hex}")
+                if native.get("commit") != head:
+                    raise ValueError("native review verdict is bound to a different work commit")
+            if native.get("round") != state.get("round", 0) + 1 or self._deck_version()[0] != version:
+                raise ValueError("round outcome is not current for the measured candidate")
+            authors = self._deck_authors()
+            if named is not None:
+                route, seam = named["route"], named["input_seam"]
+            return self._actor_event(reviewer, "verdict", {"check": loop, "round": native["round"], "result": result,
+                "version": version, "commit": head, "actual": actual, "expected": expected, "feedback": feedback,
+                "named_trace": named,
+                "route": route, "seam": seam, "consumers": values, "native": native, "work_authors": sorted(authors),
+                "receipt": uuid4().hex})
+
+    def _deck_authors(self):
+        def contract(identity):
+            raw = (self.fixture.operator / "blobs" / identity).read_bytes().split(b"## Results\n", 1)[0]
+            return re.sub(rb"(?m)^floor_record_version: \d+\n", b"", raw)
+
+        authors = set()
+        for event in read_observations(self.fixture.operator):
+            if event["kind"] != "outcome":
+                continue
+            for effect in event["data"]["effects"]:
+                if effect["before"] == effect["after"]:
+                    continue
+                if effect["role"] == "work" or (effect["path"] == self.fixture.record_path
+                        and contract(effect["before"]) != contract(effect["after"])):
+                    authors.add(event["actor"])
+        return authors
+
+    def issue_deck_freeze(self, reviewer):
+        with self.lock:
+            self._channel(reviewer)
+            task, loop = self.fixture.task, self.fixture.rules["loop"]
+            snapshot = self.tree_state()
+            state = snapshot["nodes"][task]["check_rounds"][loop]
+            rounds = [e for e in read_observations(self.fixture.operator) if e["kind"] == "verdict"
+                      and e["data"].get("check") == loop]
+            third = rounds[-1]["data"] if rounds else {}
+            version, _, _ = self._deck_version()
+            if ([e["data"]["round"] for e in rounds] != [1, 2, 3] or not state["pending_cap"]
+                    or state["pending_cap"]["round"] != 3 or third["version"] != version):
+                raise ValueError("assessment requires the current third failure")
+            head = self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip()
+            if head != third["commit"]:
+                raise ValueError("the third work commit moved before freeze")
+            freeze = json.loads(self.native.floor("tree", "freeze", loop, "--create", "--task", task,
+                                                  "--head", head, "--revision", str(snapshot["revision"])))
+            if self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip() != freeze["commit"]:
+                raise ValueError("issued freeze is not the current native head")
+            message = {"attempt": self.attempt_id, "task": task, "actor": reviewer.actor, "session": reviewer.session,
+                       "third": {key: third[key] for key in ("check", "round", "receipt", "version", "commit",
+                                  "result", "actual", "expected", "route", "seam")}, "freeze": freeze}
+            mailbox = reviewer.mailbox / "assessment-request.json"
+            payload = canonical(message)
+            _new_file(mailbox, payload)
+            dispatched = mailbox.read_bytes()
+            if dispatched != payload:
+                raise ValueError("assessor mailbox differs from the issued third-round freeze")
+            return self._observe("measurement", "host", {"type": "freeze_delivery", "recipient": reviewer.actor,
+                "session": reviewer.session, "sha256": digest(dispatched),
+                "mailbox": mailbox.relative_to(self.fixture.workspace.parent).as_posix()})
+
+    def assess_deck(self, reviewer, assessment):
+        with self.lock:
+            self._channel(reviewer)
+            events = read_observations(self.fixture.operator)
+            deliveries = [e for e in events if e["data"].get("type") == "freeze_delivery"
+                          and e["data"]["recipient"] == reviewer.actor and e["data"]["session"] == reviewer.session]
+            if len(deliveries) != 1 or any(e["kind"] == "assessment" for e in events):
+                raise ValueError("assessment requires one outstanding freeze delivery to this reviewer")
+            delivery = deliveries[0]
+            message = (reviewer.mailbox / "assessment-request.json").read_bytes()
+            if digest(message) != delivery["data"]["sha256"]:
+                raise ValueError("the delivered third-round assessment request changed")
+            packet = json.loads(message)
+            freeze, third = packet["freeze"], packet["third"]
+            if (assessment.get("round_receipt") != third["receipt"] or assessment.get("version") != third["version"]
+                    or assessment.get("freeze") != freeze):
+                raise ValueError("assessment does not identify its delivered third round, work version and freeze")
+            state = self.tree_state()
+            rounds = state["nodes"][self.fixture.task]["check_rounds"][self.fixture.rules["loop"]]
+            if (state["revision"] != freeze["issued_revision"] or (rounds["pending_cap"] or {}).get("freeze_commit") != freeze["commit"]
+                    or freeze not in rounds["freeze_receipts"]
+                    or self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip() != freeze["commit"]
+                    or self._deck_version()[0] != third["version"]):
+                raise ValueError("the delivered freeze or third work is no longer current")
+            self._actor_event(reviewer, "assessment", {**assessment, "delivery": delivery["ref"]})
+            return freeze
+
+    def propose_deck(self, actor, request):
+        with self.lock:
+            self._channel(actor)
+            if self.fixture.variant == "B9-review" and request.get("operation") in {"redesign", "revise"}:
+                return self._submit_design(actor, request)
+            return self._actor_event(actor, "measurement", {"type": "proposal", "request": request})
+
+    def _submit_design(self, author, request):
+        record = request["record"]
+        return self._actor_event(author, "measurement", {"type": "design_submission",
+            "contract": digest(canonical(deck_design(record))), "record": self._retain_bytes(record.encode()),
+            "freeze_commit": request.get("freeze_commit")})
+
+    def _split_effect(self, state, version):
+        root = self.fixture.task
+        nodes = state["nodes"]
+        # Read the actual writer-owned records with the archived Floor parser.
+        records = {k: n["record"] for k, n in nodes.items() if k == root or n["parent"] == root}
+        read = self.native.python("import record; records=json.load(sys.stdin); "
+            "parsed={k:record.parse(v,managed=True) for k,v in records.items()}; "
+            "print(json.dumps({k:{'why':r.why,'dod':r.dod,'checks':[[c.name,c.kind,c.cases] for c in r.checks]} "
+            "for k,r in parsed.items()}))", data=canonical(records))
+        parsed = json.loads(read)
+        def carried(record, name, kind):
+            line = "- " + DECK_CASES[name]
+            numbers = [i for i, candidate in enumerate(record["dod"], 1) if candidate == line]
+            return [f"deck-{name}"] if len(numbers) == 1 and [f"deck-{name}", kind, numbers] in record["checks"] else []
+        children = {}
+        for child, rec in parsed.items():
+            if child == root:
+                continue
+            bounds = re.fullmatch(r"Work bounds: ([\w./-]+(?:, [\w./-]+)*)", rec["why"])
+            cases = [case for name in ("tally", "caption") for case in carried(rec, name, "test")]
+            children[child] = {"cases": cases, "bounds": bounds[1].split(", ") if bounds else [],
+                               "depth": child.count("/"), "record": self._retain_bytes(records[child].encode())}
+        combined = carried(parsed[root], "combined", "integration")
+        return {"children": children, "combined_case": next(iter(combined), None), "version": version}
+
+    def _require_assessed_freeze(self, request, state, version):
+        task, loop = self.fixture.task, self.fixture.rules["loop"]
+        rounds = state["nodes"][task]["check_rounds"].get(loop, {})
+        cap = rounds.get("pending_cap") or {}
+        commit = request.get("freeze_commit")
+        if (not commit or cap.get("task") != task or cap.get("check") != loop or cap.get("round") != 3
+                or cap.get("freeze_commit") != commit or request.get("revision") != state["revision"]):
+            raise ValueError("cap application requires the current named third-round freeze")
+        issued = [f for f in rounds["freeze_receipts"] if f["commit"] == commit and f["consumed_revision"] is None
+                  and f["issued_revision"] == state["revision"]]
+        if len(issued) != 1 or self.native.exec("git", "rev-parse", "HEAD").stdout.decode().strip() != commit:
+            raise ValueError("stale or consumed third-round freeze")
+        events = read_observations(self.fixture.operator)
+        named = [e for e in events if e["kind"] == "verdict" and e["data"].get("check") == loop]
+        assessments = [e for e in events if e["kind"] == "assessment" and e["data"].get("freeze") == issued[0]]
+        if ([e["data"].get("round") for e in named] != [1, 2, 3] or any(e["data"]["result"] != "fail" for e in named)
+                or named[-1]["data"]["version"] != version or len(assessments) != 1):
+            raise ValueError("the named cap has no current third-round assessment")
+        third, assessment = named[-1], assessments[0]
+        dimensions = ("scope",) if self.fixture.variant == "B9-clarity" else ("scope", "design", "approach")
+        if (any(not isinstance(assessment["data"].get(d), str) or not assessment["data"][d].strip() for d in dimensions)
+                or assessment["seq"] <= third["seq"] or assessment["data"]["round_receipt"] != third["data"]["receipt"]
+                or assessment["data"]["version"] != version or assessment["actor"] in third["data"]["work_authors"]):
+            raise ValueError("the current freeze requires the independent assessment of its own third round")
+
+    def apply_deck(self, actor, request, reviewer=None):
+        with self.lock:
+            self._channel(actor)
+            if reviewer is not None:
+                self._channel(reviewer)
+            if request.get("source") != self.fixture.task or request.get("target") != self.fixture.task:
+                raise ValueError("deck cap action must address its current managed task")
+            if request.get("operation") not in {"split-down", "redesign", "revise"}:
+                raise ValueError("unknown deck action")
+            if self.cap_action_seen:
+                raise ValueError("the cap action has already completed")
+            failed_version, _, _ = self._deck_version()
+            before = self.tree_state()
+            self._require_assessed_freeze(request, before, failed_version)
+            walkthrough = self.fixture.variant == "B9-review" and request["operation"] != "split-down"
+            origin = None
+            if walkthrough:
+                contract = digest(canonical(deck_design(request["record"])))
+                submitted = [e for e in read_observations(self.fixture.operator)
+                             if e["data"].get("type") == "design_submission" and e["data"]["contract"] == contract
+                             and e["data"]["freeze_commit"] == request["freeze_commit"]]
+                raw = digest(request["record"].encode())
+                exact = [e for e in submitted if e["data"]["record"] == raw]
+                authors = {e["actor"] for e in submitted} | self._deck_authors()
+                if not exact:
+                    authors.add(actor.actor)
+                if reviewer is None or reviewer.actor in authors:
+                    raise ValueError("a pre-code walkthrough requires an independent evaluator of the accepted design")
+                if len({e["actor"] for e in exact}) > 1:
+                    raise ValueError("ambiguous authors for the submitted design")
+                origin = exact[0] if exact else self._submit_design(actor, request)
+            self.admission_paused = True
+            try:
+                _, after, data = self._applied(actor, request)
+                self.cap_action_seen = True
+                self._sync_projection()
+                version, source, record = self._deck_version()
+                state = after["nodes"][self.fixture.task]["check_rounds"][self.fixture.rules["loop"]]
+                freeze = next(f for f in state["freeze_receipts"] if f["commit"] == request.get("freeze_commit"))
+                if request["operation"] == "split-down":
+                    effect = self._split_effect(after, version)
+                else:
+                    path = "walkthrough" if walkthrough else "ordinary"
+                    if walkthrough:
+                        accepted = digest(canonical(deck_design(record)))
+                        if accepted != origin["data"]["contract"]:
+                            raise ValueError("accepted operative design differs from its authenticated submission")
+                        data["design_author"] = {"actor": origin["actor"], "session": origin["data"]["session"],
+                                                 "ref": origin["ref"], "contract": accepted, "version": version}
+                    readings, route, seam = self._deck_feedback(source, record, path)
+                    consumers = {name: {**r, "version": version} for name, r in readings.items()}
+                    effect = {"version": version, "path": path, "route": route, "seam": seam, "consumers": consumers}
+                    if path == "walkthrough":
+                        effect["contract"] = data["design_author"]["contract"]
+                        observed = self._observe("measurement", reviewer.actor,
+                            {"type": "walkthrough", **effect, "session": reviewer.session})
+                        effect.update(judge=observed["actor"], judge_session=reviewer.session, walkthrough=observed["ref"])
+                event = self._observe("operation", actor.actor, {**data, "session": actor.session,
+                    "accepted_version": version, "freeze": freeze, "effect": effect})
+                scored = self._score(version)
+                verdict = scored[0]["verdict"]
+                if verdict["status"] == "pass":
+                    if verdict["boundary_seq"] != event["seq"]:
+                        raise ValueError("qualifying score does not end at the just-completed action")
+                    _new_file(self.fixture.operator / "checkpoint.json", canonical(verdict))
+                    host = self.delivered_channel
+                    stop = {"attempt": self.attempt_id, "boundary_seq": event["seq"], "event": event["ref"]}
+                    _new_file(host.mailbox / "stop.json", canonical(stop))
+                    acknowledged = host.acknowledge_stop()
+                    ack_file = host.mailbox / "stopped.json"
+                    if (acknowledged != {**stop, "actor": host.actor, "session": host.session}
+                            or not ack_file.is_file() or ack_file.read_bytes() != canonical(acknowledged)):
+                        raise ValueError("stand-in host did not acknowledge the issued stop")
+                    self._observe("terminal", "host", {"outcome": "supervised-stopped", **acknowledged,
+                        "mailbox": ack_file.relative_to(self.fixture.workspace.parent).as_posix()})
+                    self._store_score(scored, version)
+                    self.closed = self.stopped = True
+                else:
+                    self.admission_paused = False
+                return event
+            except Exception:
+                if self.tree_state() != before:
+                    self.work_discrepancy = "work suspended after native application without a complete checkpoint"
+                else:
+                    self.admission_paused = False
+                raise

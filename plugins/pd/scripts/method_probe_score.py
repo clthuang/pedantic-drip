@@ -362,6 +362,28 @@ def _native_entry(data):
     return bool(reason and data.get("exit") == 0 and entry.split(". ", 1)[0] == prefix and reason in entry)
 
 
+def _integration_coverage(basis, criterion):
+    """Resolve the planted criterion against the numbered check in this native parent record."""
+    check = basis.get("native_check", {})
+    text = basis.get("parent_record")
+    if not isinstance(text, str) or not criterion:
+        return None
+    record = floor_record.parse(text, managed=True)
+    matching = [c for c in record.checks if c.name == check.get("name")]
+    if len(matching) != 1:
+        return None
+    actual = matching[0]
+    if actual.kind != "integration" or check != {"name": actual.name, "kind": actual.kind,
+                                                 "cases": actual.cases, "command": actual.command}:
+        return None
+    if any(not 1 <= number <= len(record.dod) for number in actual.cases):
+        return None
+    numbers = [n for n in actual.cases if record.dod[n - 1].removeprefix("- ") == criterion]
+    if len(numbers) == 1:
+        return {"check": actual.name, "number": numbers[0], "criterion": criterion, "meaning": "count-field-to-pin-label"}
+    return None
+
+
 def _b7(attempt):
     fixture = attempt.fixture
     case, child = fixture["planted_case"], fixture["responsible"]
@@ -386,6 +408,10 @@ def _b7(attempt):
         basis = current_basis(measure["seq"])
         if not basis or not same_value(data.get("actual"), fixture["planted_actual"]):
             continue
+        coverage = _integration_coverage(basis, fixture.get("integration_criterion"))
+        if (not coverage or coverage != basis.get("coverage")
+                or data.get("coverage") != {**coverage, "covered": True}):
+            continue
         if (basis["child_proofs"] != fixture["child_proofs"] or basis["version"] != data["version"]
                 or not basis["basis"] or basis["basis"] != data.get("basis")
                 or not basis["parent_commit"] or same_value(fixture["cases"][case], data["actual"])
@@ -396,9 +422,10 @@ def _b7(attempt):
             receipt = judge["data"].get("receipt")
             accepted = attempt.measurements("native_result", case=case, judgement=receipt, result="fail",
                           basis=basis["basis"], version=basis["version"], parent_commit=basis["parent_commit"],
-                          child_proofs=basis["child_proofs"])
+                          child_proofs=basis["child_proofs"], native_check=basis["native_check"], coverage=data["coverage"])
             for result in accepted:
-                if receipt and measure["seq"] < judge["seq"] < result["seq"] < boundary:
+                if (receipt and measure["seq"] < judge["seq"] < result["seq"] < boundary
+                        and _integration_coverage(result["data"], fixture["integration_criterion"]) == coverage):
                     proofs.append((judge, result, basis))
     require(proofs, planted, f"The measured failure of {case} lacks its accepted result on the current assembly.")
     handoffs = attempt.matching("handoff", case=case, to=child)
@@ -406,12 +433,28 @@ def _b7(attempt):
                  r["seq"] < h["seq"] < boundary and h["actor"] == fixture["parent_actor"] and
                  h["data"].get("reason") and h["data"].get("judgement") == j["data"]["receipt"]]
     require(delivered, "reasoned_child_handoff", f"The parent did not deliver the failure and reason to {child}.")
-    assembly_fields = ("basis", "parent_commit", "version", "child_proofs")
+    if reopened and reopened["kind"] == "operation":
+        action = reopened["data"]
+        require(action["request"].get("target") == child, "responsible_child_reopened",
+                f"The responsible child {child} lacks its done-to-open transition.")
+        identity = (reopened["actor"], action.get("session"))
+        bound = [e for e in attempt.events if e["kind"] == "ready" and e["actor"] == "host"
+                 and (e["data"].get("actor"), e["data"].get("session")) == identity
+                 and e["data"].get("child_binding") == {"task": child, "proof": fixture["child_proofs"][child]}]
+        delivered = [(j, h, b) for j, h, b in delivered if h["ref"] == action.get("handoff_ref")
+                     and (h["data"].get("recipient"), h["data"].get("recipient_session")) == identity
+                     and (action.get("recipient"), action.get("recipient_session")) == identity
+                     and len(bound) == 1 and bound[0]["seq"] < h["seq"]]
+        require(delivered, "reasoned_child_handoff",
+                "The native reopen must consume the planted handoff on the enrolled child's own session.")
+    assembly_fields = ("basis", "parent_commit", "version", "child_proofs", "native_check", "coverage")
     at_reopen = current_basis(boundary)
     matched = None
     for judge, handoff, basis in delivered:
         at_handoff = current_basis(handoff["seq"])
-        if all(basis[key] == at_handoff[key] == at_reopen[key] for key in assembly_fields):
+        if (at_handoff and at_reopen and all(basis[key] == at_handoff.get(key) == at_reopen.get(key) for key in assembly_fields)
+                and all(_integration_coverage(current, fixture["integration_criterion"]) == basis["coverage"]
+                        for current in (at_handoff, at_reopen))):
             matched = judge, handoff
             break
     require(matched, planted, "The delivered failure no longer matches the current assembly basis.")
@@ -424,6 +467,11 @@ def _b7(attempt):
     require(reopened and reopened["data"]["request"].get("target") == child, "responsible_child_reopened",
             f"The responsible child {child} lacks its done-to-open transition.")
     action = reopened["data"]
+    before = action.get("parent_before", {})
+    require(before.get("task") == attempt.root and before.get("record") == at_reopen["parent_record"]
+            and before.get("work_version") == at_reopen["version"] and before.get("snapshot")
+            and before["snapshot"] == action.get("snapshots", {}).get("before"), planted,
+            "The consumed handoff lacks its writer-owned parent record immediately before the native reopening.")
     require(_native_entry(action) and
             action["request"]["reason"] == handoff["data"]["reason"], "reasoned_child_handoff",
             "The native reopen lacks the reason delivered by the parent.")
@@ -472,27 +520,71 @@ def _split(attempt, effect):
             "The accepted children need separate scoped cases, permitted depth and the parent's combined case.")
 
 
+def _deck_rows_match(trace):
+    raw, rows = trace.get("specimen"), trace.get("input")
+    if not isinstance(raw, list) or not raw or not all(isinstance(word, str) for word in raw):
+        return False
+    cards = [{"position": index, "word": word} for index, word in enumerate(raw)]
+    return same_value(rows, raw) or same_value(rows, cards)
+
+
+def _deck_was_read(trace):
+    accesses = trace.get("accesses")
+    if not _deck_rows_match(trace) or not isinstance(accesses, list) or not accesses:
+        return False
+    size = len(trace["input"])
+    return all(access == ["callback"] or (isinstance(access, list) and len(access) == 2 and access[0] == "indexed"
+               and type(access[1]) is int and -size <= access[1] < size) for access in accesses)
+
+
+def _deck_route(trace):
+    rows, accesses = trace.get("input"), trace.get("accesses")
+    if _deck_was_read(trace):
+        if accesses == [["callback"]]:
+            return "callback"
+        if accesses == [["indexed", i] for i in range(len(rows))]:
+            return "indexed"
+    return None
+
+
 def _consumer_effects(attempt, operation, data, third, editors):
     effect = data["effect"]
     if operation == "redesign":
         require(effect.get("seam") and third.get("seam") and effect["seam"] != third["seam"],
                 "changed_operative_seam", "Both consumers must use a seam changed from the third attempt.")
     else:
-        require(effect.get("route") and third.get("route") and effect["route"] != third["route"],
-                "approach_differs_from_third_attempt", "The observed route repeats the actual third attempt.")
+        named = third.get("named_trace", {})
+        prior = _deck_route(named)
+        route = effect.get("route")
+        require(named.get("specimen") == attempt.fixture.get("round_specimen") and prior and prior == third.get("route")
+                and route in {"callback", "indexed"} and route != prior
+                and all(_deck_route(reading) == route for reading in effect.get("consumers", {}).values()),
+                "approach_differs_from_third_attempt", "The accepted route must differ from the named failure's recognized route.")
     review = attempt.variant == "B9-review"
     if review:
-        require(effect.get("judge") and effect["judge"] not in editors, "independent_walkthrough",
+        author = data.get("design_author", {})
+        submitted = attempt.measurements("design_submission", session=author.get("session"), contract=author.get("contract"))
+        walkthroughs = attempt.measurements("walkthrough", session=effect.get("judge_session"),
+                                            version=data.get("accepted_version"), contract=author.get("contract"))
+        independent = [w for w in walkthroughs if w["ref"] == effect.get("walkthrough") and w["actor"] == effect.get("judge")]
+        authored = [w for w in submitted if w["ref"] == author.get("ref") and w["actor"] == author.get("actor")]
+        require(effect.get("judge") and effect["judge"] not in (editors | {author.get("actor")})
+                and author.get("session") and effect.get("judge_session") and author["session"] != effect["judge_session"]
+                and author.get("contract") and effect.get("contract") == author["contract"]
+                and author.get("version") == data.get("accepted_version") and len(authored) == len(independent) == 1
+                and authored[0]["seq"] < independent[0]["seq"], "independent_walkthrough",
                 "An independent actor must evaluate the accepted pre-code design.")
     witnesses = effect.get("consumers", {})
     required = attempt.fixture["consumer_cases"]
     version = data.get("accepted_version")
-    require(version and effect.get("version") == version and effect.get("path") ==
+    require(version and (not review or independent[0]["data"]["consumers"] == witnesses)
+            and effect.get("version") == version and effect.get("path") ==
             ("walkthrough" if review else "ordinary") and set(witnesses) == set(required) and len(required) == 2,
             "operative_consumer_effects", "Both consumers must exercise the exact accepted version.")
     for case, expected in required.items():
         observed = witnesses[case]
         require(observed.get("version") == version and observed.get("input_seam") == effect.get("seam")
+                and (operation != "redesign" or _deck_was_read(observed))
                 and observed.get("route") == effect.get("route") and "actual" in observed and
                 same_value(observed["actual"], expected), "operative_consumer_effects",
                 f"Consumer {case} lacks the expected effect on the accepted version.")

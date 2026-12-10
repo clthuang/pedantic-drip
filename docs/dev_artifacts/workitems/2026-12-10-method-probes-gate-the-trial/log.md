@@ -316,3 +316,31 @@ Codex implementer and independent local merger used the one checkout in sequence
   runs: Tests-only pin `60e78fa8` had 18 missing-fixture assertions and zero errors or skips. The same test blob passed all 18 real ordinary witness verdicts at `956aafd1`, including nine expected task failures. Fix cycle 1 had ten behavioral red cases at `e1507ed9` and 28 passing C13 cases at `84c24240`. Fix cycle 2 had two behavioral red cases at `fbce359b` and 30 passing C13 cases at `f9fd2d01`. Each pair preserved its test blob. Merge `8fdbe1e511186e3f3016d1a2df6cd9d90a9ad2cb` preserved the approved tree and passed the same 206 cases (30 C13, 24 native and 152 scorer) with zero failures, errors or skips. Post-merge JUnit `agent_sandbox/junit/method-probes-3-post-merge.xml`, SHA-256 `6608c1a5a97c88b403590643383f0bae60c8d3d946d31270ed7c69fc55671edf`.
 Agents: 2 (implementer and independent code reviewer and merger)
 Tokens: unknown (no native workflow journal)
+
+## 2026-12-10 23:41+08:00 review Task 4 managed witnesses — Astra Max
+Commit: ed404b3e97b83d6ba617297f4beaa71622b3cb48
+Stage: production
+Verdict: changes requested. The initial 19 native checks passed. Independent source review identified seven missing joins or unsafe orderings.
+- T4R1 blocker plugins/pd/scripts/method_probe_harness.py:1365 — A passing score is published before the original delivered worker's stop acknowledgement.
+- T4R2 blocker plugins/pd/scripts/method_probe_harness.py:1270 — The broker attaches the third round and freeze to an assessment after submission.
+- T4R3 blocker plugins/pd/scripts/method_probe_score.py:404 — An earlier handoff with matching reason can certify reopening from a different case or recipient.
+- T4R4 blocker plugins/pd/scripts/method_probe_harness.py:1220 — A distinct approach can compare against the route on a different input from the named failed check.
+- T4R5 blocker plugins/pd/scripts/method_probe_harness.py:1355 — The author of the accepted design can receive credit for independently walking through it.
+- T4R6 blocker plugins/pd/scripts/method_probe_fixtures.py:742 — The native integration check names a passing demonstration while the verdict covers the planted zero-count failure.
+- T4R7 blocker plugins/pd/scripts/method_probe_harness.py:1339 — A premature application can change the tree before the broker confirms the named cap and freeze.
+
+## 2026-12-10 23:41+08:00 replan Task 4 receipt consumer scope
+Plan: plan.md, Task 4. The review traced T4R3 from the broker's native reopening observation to the scorer's choice among earlier handoffs. Add the scorer and its regression test file to Task 4 so the positive verdict joins the actual consumed observation and recipient. C14–C16 still supply the proof cases. The signed Criteria digest is `3fbf3ca87089b324424bc078fa9c1b5e0d65ed4cc56577a1c8c0c941b51060c2`.
+
+## 2026-12-11 00:02+08:00 review-2 Task 4 fix cycle 1 — Astra Max
+Commit: 366f6c897ddd550ebe0477ca37429d722a722dbe
+Stage: production
+Verdict: changes requested. The original seven scenarios are repaired. Four direct effects still need proof.
+- T4R8 blocker plugins/pd/scripts/method_probe_score.py:391 — A parent record edit after the encoder reopens can change the verdict for the already measured handoff.
+- T4R9 blocker plugins/pd/scripts/method_probe_score.py:519 — The scorer compares structured consumer rows with the raw words supplied to the named failed check.
+- T4R10 blocker plugins/pd/scripts/method_probe_score.py:544 — Expected redesign outputs can qualify when both consumer access traces are empty.
+- T4R11 blocker plugins/pd/scripts/method_probe_harness.py:1024 — A valid native check covering multiple numbered criteria loses its planted criterion.
+Closes: review@2026-12-10 23:41+08:00#T4R1, review@2026-12-10 23:41+08:00#T4R2, review@2026-12-10 23:41+08:00#T4R3, review@2026-12-10 23:41+08:00#T4R4, review@2026-12-10 23:41+08:00#T4R5, review@2026-12-10 23:41+08:00#T4R6, review@2026-12-10 23:41+08:00#T4R7
+
+## 2026-12-11 00:02+08:00 note Task 4 paired proof through fix cycle 1
+The tests-only pin `ea072216` recorded 19 missing-fixture failures. Its test blob passed the same 19 at `ed404b3e`. At `bda39b4e` three receipt controls reproduced the stop and assessment faults. At `141f9acf` those same controls and 19 earlier managed cases passed. At `338ac7cd` the two test blobs recorded 11 direct native failures and nine scorer failures. The same blobs passed at `366f6c89`, which returned 33 managed passes, 54 predecessor fixture passes and 161 scorer passes with zero failures, errors or skips. The managed receipt is `agent_sandbox/junit/method-probes-4-green-366f6c89.xml`, SHA-256 `635f575198b6690ee2025b688d9d6e9cfa63bc3f5fecf75352b9bea0a2346059`.
