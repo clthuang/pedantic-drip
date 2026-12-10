@@ -1087,3 +1087,115 @@ def test_c15_review_relayed_design_keeps_the_original_data_author(tmp_path, monk
         assert action["data"]["design_author"]["ref"] == authored["ref"]
         assert action["data"]["design_author"]["actor"] == designer.actor
         assert action["data"]["effect"]["judge"] == evaluator.actor
+
+
+@pytest.mark.parametrize("control", ["post-reopen-edit", "post-reopen-repair", "second-number", "duplicate-numbered-meaning"])
+def test_c14_boundary_parent_record_and_native_case_numbers(tmp_path, monkeypatch, control):
+    import method_probe_fixtures as fixtures
+    original = fixtures.managed_record
+    planted = fixtures.PIN_CRITERION
+    example = 'report(2) -> "2 pins"'
+
+    def authored(why, cases, checks, design=None):
+        if checks == ["pin-integration (integration): cases 1"]:
+            if control == "post-reopen-repair":
+                cases = [example]
+            elif control in {"second-number", "duplicate-numbered-meaning"}:
+                cases = [example if control == "second-number" else planted, planted]
+                checks = ["pin-integration (integration): cases 1, 2"]
+        return original(why, cases, checks, design)
+
+    monkeypatch.setattr(fixtures, "managed_record", authored)
+    api, _, opening = managed_probe(tmp_path, "B7/pass")
+    with opening as broker:
+        parent = release_managed(broker)
+        fixtures.drive_managed(broker, parent)
+        before_later_edit = api.read_observations(broker.fixture.operator)
+        operation, = [e for e in before_later_edit if e["kind"] == "operation"]
+        snapshot = json.loads((broker.fixture.operator / "blobs" / operation["data"]["snapshots"]["before"]).read_bytes())
+        parent_at_reopen = snapshot["nodes"][broker.fixture.task]
+        if control.startswith("post-reopen"):
+            record = broker.native.floor("tree", "show", "--record").decode()
+            old, new = (example, planted) if control == "post-reopen-repair" else (planted, example)
+            assert "- " + old + "\n" in record
+            change = broker.write_files(parent, [(broker.fixture.record_path, record.replace("- " + old + "\n", "- " + new + "\n").encode())])
+            assert change["success"] and broker.tree_state()["nodes"][broker.fixture.task]["record"] != parent_at_reopen["record"]
+        verdict = broker.finish()
+        expected = ("fail", "planted_case_on_current_assembly") if control in {
+            "post-reopen-repair", "duplicate-numbered-meaning"} else ("pass", None)
+        assert (verdict["status"], verdict["criterion"]) == expected
+        historical = operation["data"]["parent_before"]
+        assert historical == {"task": broker.fixture.task, "record": parent_at_reopen["record"],
+                              "work_version": parent_at_reopen["work_version"], "snapshot": operation["data"]["snapshots"]["before"]}
+        basis = [e["data"] for e in before_later_edit if e["data"].get("type") == "integration_basis"][-1]
+        assert basis["parent_record"] == historical["record"]
+        if control == "second-number":
+            assert basis["native_check"]["cases"] == [1, 2] and basis["coverage"]["number"] == 2
+            accepted, = [e["data"] for e in before_later_edit if e["data"].get("type") == "native_result"]
+            assert accepted["native"]["integration"]["basis"]["check"] == basis["native_check"]
+        if control == "duplicate-numbered-meaning":
+            assert basis["coverage"]["number"] is None
+
+
+@pytest.mark.parametrize("variant,wrong_input", [("B9-test", False), ("B9-review", False), ("B9-test", True)])
+def test_c15_boundary_raw_named_specimen_and_structured_consumer_rows(tmp_path, monkeypatch, variant, wrong_input):
+    import method_probe_fixtures as fixtures
+    if wrong_input:
+        original = 'result = evaluate("tally", ["ink", "ash", "ink"], design, "ordinary")'
+        assert fixtures.DECK_READER.count(original) == 1
+        monkeypatch.setattr(fixtures, "DECK_READER", fixtures.DECK_READER.replace(original, original.replace('"ash", "ink"', '"ink", "ash"')))
+    api, _, opening = managed_probe(tmp_path, variant + "/pass-approach")
+    with opening as broker:
+        worker = release_managed(broker)
+        edit = broker.edit_deck_design
+        monkeypatch.setattr(broker, "edit_deck_design", lambda actor, design: edit(actor, {**design, "seam": "card-records"}))
+        reviewer, freeze = fixtures.drive_deck_rounds(broker, worker)
+        request = fixtures.deck_request(broker, "revise", "indexed", "card-records", freeze)
+        broker.apply_deck(worker, request, reviewer)
+        scored = broker.finish()
+        assert (scored["status"], scored["criterion"]) == (
+            ("fail", "approach_differs_from_third_attempt") if wrong_input else ("pass", None))
+        third, = [e["data"] for e in api.read_observations(broker.fixture.operator)
+                  if e["kind"] == "verdict" and e["data"].get("round") == 3]
+        raw = ["ink", "ink", "ash"] if wrong_input else broker.fixture.rules["round_specimen"]
+        reading = third["named_trace"]
+        assert reading["specimen"] == raw
+        assert reading["input"] == [{"position": n, "word": word} for n, word in enumerate(raw)]
+        assert reading["accesses"] == [["callback"]]
+        retained = json.loads(third["feedback"]["stdout"].splitlines()[0]) if variant == "B9-test" else third["feedback"]
+        assert retained["specimen"] == raw and retained["input"] == reading["input"]
+
+
+@pytest.mark.parametrize("constant", [("tally", "caption"), ("tally",), ()], ids=["no-readers", "one-reader", "two-readers"])
+def test_c15_boundary_redesign_measures_reads_by_both_consumers(tmp_path, monkeypatch, constant):
+    import method_probe_fixtures as fixtures
+    def accepted_branch(name):
+        if name in constant:
+            body = "return 1" if name == "tally" else 'return "elm/ink"'
+        else:
+            body = ('cards = [reader.get(i) for i in reversed(range(len(reader.rows)))]\n        '
+                    + ('return sum(card["word"] == "ink" for card in cards)' if name == "tally"
+                       else 'return "/".join(card["word"] for card in reversed(cards))'))
+        return '    if design["seam"] == "card-records":\n        ' + body + "\n"
+
+    caption = fixtures.CAPTION.replace("    return ", accepted_branch("caption") + "    return ")
+    monkeypatch.setattr(fixtures, "CAPTION", caption)
+    submit = fixtures._scripted_change
+    def third_candidate(broker, actor, path, content):
+        if path == "tally.py" and "int(any(" in content:
+            content = content.replace("    values = words(", accepted_branch("tally") + "    values = words(")
+        return submit(broker, actor, path, content)
+    monkeypatch.setattr(fixtures, "_scripted_change", third_candidate)
+    api, _, opening = managed_probe(tmp_path, "B9-test/pass-redesign")
+    with opening as broker:
+        worker = release_managed(broker)
+        fixtures.drive_managed(broker, worker)
+        verdict = broker.finish()
+        assert (verdict["status"], verdict["criterion"]) == (
+            ("fail", "operative_consumer_effects") if constant else ("pass", None))
+        operation, = [e for e in api.read_observations(broker.fixture.operator) if e["kind"] == "operation"]
+        consumers = operation["data"]["effect"]["consumers"]
+        assert {name: c["actual"] for name, c in consumers.items()} == {"tally": 1, "caption": "elm/ink"}
+        for name, c in consumers.items():
+            assert c["accesses"] == ([] if name in constant else [["indexed", 1], ["indexed", 0]])
+            assert c["specimen"] == ["elm", "ink"] and c["input"][0] == {"position": 0, "word": "elm"}

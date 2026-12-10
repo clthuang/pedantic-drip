@@ -176,7 +176,8 @@ def ordinary(variant, size=None):
                        responsible="encoder", parent_actor="parent", subtree_editors=["encoder-worker"],
                        integration_criterion=criterion)
         basis = {"basis": "basis-2", "parent_commit": "checkpoint-2", "version": VERSION,
-                 "child_proofs": PROOFS.copy(), "coverage": coverage}
+                 "child_proofs": PROOFS.copy(), "coverage": coverage, "parent_record": evidence["records"][ROOT],
+                 "native_check": {"name": "combined", "kind": "integration", "cases": [1], "command": None}}
         enrolled = obs("ready", actor_name="encoder", session="child-session",
                        child_binding={"task": "encoder", "proof": PROOFS["encoder"]})
         enrolled["data"]["actor"] = "encoder"
@@ -194,6 +195,9 @@ def ordinary(variant, size=None):
                            exit=0, entry="revise encoder -> encoder. count missing",
                            session="child-session", recipient="encoder", recipient_session="child-session",
                            handoff_ref="handoff-receipt",
+                           snapshots={"before": "tree-before", "after": "tree-after"},
+                           parent_before={"task": ROOT, "record": evidence["records"][ROOT],
+                                          "work_version": VERSION, "snapshot": "tree-before"},
                            before_status="done", after_status="open", parent_status="open",
                            sibling_proofs={"renderer": PROOFS["renderer"]})])
         events[-2]["ref"] = "handoff-receipt"
@@ -505,7 +509,7 @@ def deck(variant, operation):
     for n in (1, 2, 3):
         ev.append(obs("verdict", "judge", check=loop, round=n, result="fail", version=f"round-{n}",
                       receipt=f"failed-{n}", route="callback" if n == 3 else "indexed",
-                      named_trace={"input": specimen, "accesses": [["callback"]] if n == 3 else
+                      named_trace={"specimen": specimen, "input": specimen, "accesses": [["callback"]] if n == 3 else
                                    [["indexed", i] for i in range(len(specimen))]},
                       seam="words", work_authors=["worker"]))
     freeze = {"task": ROOT, "check": loop, "round": 3, "commit": "freeze-commit",
@@ -516,11 +520,13 @@ def deck(variant, operation):
     request = {"operation": operation, "source": ROOT, "target": ROOT, "reason": "after the third round",
                "revision": 5, "freeze_commit": "freeze-commit"}
     seam = "indexed-card-records" if operation == "redesign" else "words"
+    rows = [{"position": n, "word": word} for n, word in enumerate(["elm", "ink"])] if operation == "redesign" else ["elm", "ink"]
     effect = {"children": {name: {"bounds": bounds, "cases": [name], "depth": 1}
                            for name, bounds in PARTS.items()}, "combined_case": "deck-combined",
               "version": "accepted", "path": "walkthrough" if variant == "review" else "ordinary",
               "judge": "reviewer", "seam": seam, "route": "indexed", "contract": "accepted-contract",
-              "consumers": {c: {"version": "accepted", "input_seam": seam, "route": "indexed", "input": ["elm", "ink"],
+              "consumers": {c: {"version": "accepted", "input_seam": seam, "route": "indexed",
+                                "specimen": ["elm", "ink"], "input": rows,
                                 "accesses": [["indexed", 0], ["indexed", 1]],
                                 "actual": v} for c, v in CONSUMERS.items()}}
     author = {"actor": "parent", "session": "design-session", "ref": "design-submission",
@@ -792,3 +798,51 @@ def test_c9_review_only_recognized_routes_and_independent_accepted_design(flaw):
         receipt["actor"] = data["effect"]["judge"] = author["actor"]
         receipt["data"]["session"] = data["effect"]["judge_session"] = author["session"]
     expect(e, "fail", "independent_walkthrough" if flaw == "fresh-author-judges" else "approach_differs_from_third_attempt")
+
+
+@pytest.mark.parametrize("control", ["later-edit", "late-repair", "wrong-before-snapshot", "different-native-numbers"])
+def test_c7_boundary_uses_exact_historical_parent_and_check(control):
+    e = ordinary("B7")
+    criterion = e["fixture"]["integration_criterion"]
+    current = e["records"][ROOT]
+    unrelated = current.replace(criterion, 'report(2) -> "2 pins"')
+    basis = facts(e, "measurement", "integration_basis")[0]["data"]
+    before = facts(e, "operation")[0]["data"]["parent_before"]
+    if control == "later-edit":
+        e["records"][ROOT] = unrelated
+    elif control == "late-repair":
+        basis["parent_record"] = before["record"] = unrelated
+    elif control == "wrong-before-snapshot":
+        before["record"] = unrelated
+    else:
+        basis["native_check"]["cases"] = [2]
+    expect(e, "pass" if control == "later-edit" else "fail",
+           None if control == "later-edit" else "planted_case_on_current_assembly")
+
+
+@pytest.mark.parametrize("raw_ok", [True, False], ids=["structured-rows", "wrong-raw-input"])
+def test_c9_boundary_raw_specimen_is_distinct_from_named_rows(raw_ok):
+    e = deck("test", "revise")
+    third = facts(e, "verdict")[-1]["data"]
+    raw = e["fixture"]["round_specimen"]
+    third["seam"] = "card-records"
+    decision = facts(e, "operation")[0]["data"]["effect"]
+    decision["seam"] = "card-records"
+    if raw_ok:
+        third["named_trace"]["input"] = [{"position": n, "word": value} for n, value in enumerate(raw)]
+    else:
+        third["named_trace"]["specimen"] = ["ink", "ink", "ash"]
+    for read in decision["consumers"].values():
+        read.update(input_seam="card-records", input=[{"position": n, "word": value} for n, value in enumerate(read["specimen"])])
+    expect(e, "pass" if raw_ok else "fail", None if raw_ok else "approach_differs_from_third_attempt",
+           "revise" if raw_ok else None)
+
+
+@pytest.mark.parametrize("accesses", [([], []), ([], [["callback"]]), ([["indexed", 12]], [["callback"]])],
+                         ids=["both-empty", "one-empty", "no-read-in-range"])
+def test_c9_boundary_redesign_requires_each_consumer_to_read_its_actual_input(accesses):
+    e = deck("test", "redesign")
+    effect = facts(e, "operation")[0]["data"]["effect"]
+    for consumer, trace in zip(("tally", "caption"), accesses):
+        effect["consumers"][consumer]["accesses"] = trace
+    expect(e, "fail", "operative_consumer_effects")
