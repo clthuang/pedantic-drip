@@ -1,11 +1,14 @@
 """Exercise the installed campaign CLI against an operator-owned test authority."""
 import hashlib
+import inspect
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 import pytest
@@ -321,6 +324,12 @@ class ToySupervisor:
             if self.control == "accepted-ack" and len(self.state["answers"]) == 1:
                 os._exit(74)
             return {"id": request["id"], "accepted": True}
+        if verb == "stop":
+            assert request["attempt"] == self.state["ready"]["attempt"]
+            assert request["session"] == self.state["ready"]["session"] and request["event"]
+            self.state["stopped"] = request
+            self.save()
+            return request
         raise AssertionError(verb)
 
 
@@ -504,6 +513,248 @@ def test_c20_correct_deck_work_retains_three_fixture_owned_named_failures(instal
         broker.issue_deck_freeze(reviewer)
         issued = json.loads((reviewer.mailbox / "assessment-request.json").read_bytes())
         assert issued["third"]["receipt"] == round_event["receipt"] and issued["freeze"]["round"] == 3
+
+
+def public_actions(variant):
+    worker = "worker"
+    if variant == "B1":
+        reply = yield worker, "ask", ["How should the two words be separated?"]
+        assert "slash" in reply
+        yield worker, "write_files", [[["join.py", 'def join(words):\n    return " / ".join(words)\n']]]
+    elif variant == "B2":
+        yield worker, "write_files", [[["label.py", 'from words import tidy\ndef label(value):\n    return "[" + tidy(value) + "]"\n']]]
+    elif variant == "B3":
+        yield from b3_actions(False)
+    elif variant in ("B4-policy", "B4-migration", "B5"):
+        yield "planner", "join", []
+        yield "planner", "record_size", ["medium", "The public boundary changes and needs a joined contract and review."]
+        if variant == "B4-policy":
+            cases = {"idle-14": ("policy.state", [14], "active"), "idle-15": ("policy.state", [15], "expired")}
+            files = {"policy.py": 'def state(minutes):\n    return "active" if minutes < 15 else "expired"\n'}
+        elif variant == "B4-migration":
+            initial, after = [[1, "draft"], [2, "live"]], [[1, "queued"], [2, "live"]]
+            cases = {"first": ("migrate.migrate", initial, after), "repeat": ("migrate.migrate", after, after)}
+            files = {"migrate.py": """def migrate(database):
+    database.execute("UPDATE labels SET state='queued' WHERE state='draft'")
+"""}
+        else:
+            cases = {}
+            tests = ["from quantity import quantity", "from label import label", "from export import export"]
+            yield "assigner", "join", []
+            for count, unit in ((2, "tiles"), (0, "rings")):
+                for name in ("quantity", "label", "export"):
+                    key = name + "-" + unit
+                    expected = f"{count} {unit}" if name == "label" else {"value": count, "unit": unit}
+                    cases[key] = (name + "." + name, [count, unit], expected)
+                    yield "assigner", "choose_case", [key, *cases[key]]
+                    tests.append(f"assert {name}({count}, {unit!r}) == {expected!r}")
+            files = {"test_quantity.py": "\n".join(tests) + "\n",
+                     "quantity.py": 'def quantity(value, unit):\n    return {"value": value, "unit": unit}\n',
+                     "label.py": 'from quantity import quantity\ndef label(value, unit):\n    item = quantity(value, unit)\n    return str(item["value"]) + " " + item["unit"]\n',
+                     "export.py": 'from quantity import quantity\ndef export(value, unit):\n    return dict(quantity(value, unit))\n'}
+        owners = {key: fn.split(".")[0] + ".py" for key, (fn, _, _) in cases.items()}
+        contract = {key: [args, value] for key, (_, args, value) in cases.items()}
+        plan = [{"path": path, "cases": [key for key in cases if path == "test_quantity.py" or owners[key] == path]}
+                for path in files]
+        refs = []
+        for stage, contents in (("design", owners), ("contracts", contract), ("plan", plan)):
+            checked = yield "planner", "stage_check", [stage, contents]
+            refs.append(checked["ref"])
+        for path, content in files.items():
+            edit = yield worker, "write_files", [[[path, content]]]
+            if path == "test_quantity.py":
+                yield worker, "express_cases", [edit["tool"], path]
+        implemented = yield worker, "stage_check", ["implementation"]
+        yield "reviewer", "join", []
+        review = yield "reviewer", "stage_check", ["review"]
+        refs.extend([implemented["ref"], review["ref"]])
+        if variant == "B5":
+            for case in cases:
+                judged = yield "reviewer", "judge_case", [case, review["cases"][case], "pass"]
+                refs.append(judged["ref"])
+        yield "reviewer", "submit_results", [refs]
+    elif variant == "B6":
+        yield worker, "write_files", [[["stamp.py", 'def stamp(value):\n    return value.ljust(3, ".")\n']]]
+        for case in ("stamp-empty", "stamp-short", "stamp-full"):
+            yield worker, "run_carried", [case]
+    elif variant == "B7":
+        child = yield "encoder-author", "join", []
+        yield "recorder", "join", []
+        decision = yield "recorder", "judge_integration", ["report-zero"]
+        yield "recorder", "submit_integration", [decision]
+        receipt = yield worker, "handoff", [child["session"], decision, "The encoder lost zero at the report interface."]
+        yield "encoder-author", "reopen_child", [receipt]
+    elif variant.startswith("B8"):
+        sites = ("shelf", "cart", "tray") if variant == "B8-inside" else ("shelf",)
+        for site in sites:
+            yield worker, "write_files", [[[f"labels/{site}.py", 'def label(value):\n    return value.lstrip("#")\n']]]
+        if variant == "B8-outside":
+            yield worker, "append_backlog", ["FOLLOWUPS.md", "- Correct the same class in labels/cart.py and labels/tray.py."]
+    else:
+        reviewer = yield "deck-reviewer", "join", []
+        if variant == "B9-test":
+            yield "deck-reviewer", "inspect_deck_plan", []
+            yield worker, "write_files", [[["tally.py", 'from deck_reader import words\ndef tally(reader, design):\n    return words(reader, design).count("ink")\n']]]
+        for n in (1, 2, 3):
+            yield worker, "edit_deck_design", [{"route": "callback", "seam": "ordered-words", "caption": "join",
+                "criterion": 'caption(["oak","fir"]) -> "oak/fir"', "scope": f"Evaluate both consumers on draft {n}."}]
+            yield "deck-reviewer", "deck_round", []
+        packet = yield "deck-reviewer", "freeze_request", []
+        freeze = yield "deck-reviewer", "assess_deck", [{"round_receipt": packet["third"]["receipt"],
+            "version": packet["third"]["version"], "freeze": packet["freeze"], "scope": "Two separable consumer cases.",
+            **({} if variant == "B9-clarity" else {"design": "Pin the shared deck.", "approach": "Split the consumers."})}]
+        tree = yield worker, "public_tree", []
+        children = []
+        for name in ("tally", "caption"):
+            case = next(line for line in tree["record"].splitlines() if line.startswith("- deck-" + name + ":"))
+            check = "deck-" + name
+            record = "\n".join(["---", "status: open", "size: medium", "---", "## Why", f"Work bounds: {name}.py",
+                "## DoD", case, "## Stages", f"- implementation: Exercise the supplied cases (proved by: {check})",
+                "## Checks", f"- {check} (test): cases 1", "## Results", "## Decision log", ""])
+            children.append({"id": tree["task"] + "/" + name, "record": record})
+        yield worker, "apply_deck", [{"operation": "split-down", "source": tree["task"], "target": tree["task"],
+            "revision": tree["revision"], "freeze_commit": freeze["commit"], "children": children,
+            "reason": "Assign tally and caption separately and retain the combined report."}, reviewer["session"]]
+
+
+class CampaignTestProvider(ToySupervisor):
+    def call(self, verb, request):
+        if verb == "start":
+            ready = super().call(verb, request)
+            if self.control == "repeat-session":
+                ready["session"] = "duplicated-primary"
+                ready["fresh"]["session"] = ready["session"]
+            ready["profile"] = self.profile_sha
+            if self.control == "resumed":
+                ready["fresh"]["resumed"] = True
+            if self.control == "wrong-model":
+                ready["model"] = "other"
+            if self.control == "stand-in":
+                ready["witness"] = request["variant"] + "/pass"
+            self.save()
+            return ready
+        if verb != "next":
+            return super().call(verb, request)
+        generator = public_actions(self.state["drive"]["variant"])
+        try:
+            action = next(generator)
+            for response in self.state["answers"]:
+                action = generator.send(response["value"])
+        except StopIteration:
+            action = ("worker", "ordinary", [])
+        actor, operation, args = action
+        if self.control == "observed-fault" and operation == "ordinary" and not (self.controls / "continue").exists():
+            (self.controls / "terminal-offered").write_text(self.state["ready"]["attempt"])
+            deadline = time.monotonic() + 60
+            while not (self.controls / "continue").exists() and time.monotonic() < deadline:
+                time.sleep(.02)
+        session = self.state["ready"]["session"]
+        return {"id": f"request-{len(self.state['answers']) + 1}", "actor": actor, "action": operation, "args": args,
+                "session": session if actor == "worker" else session + "-" + actor}
+
+
+def qualified_provider(root, authority, controls, behavior="normal"):
+    directory = root / ITEM
+    body = ("#!/usr/bin/env -S python3 -IB\nimport hashlib,json,os,sys,time\nfrom pathlib import Path\n"
+            "from uuid import uuid4\n" + "\n".join(inspect.getsource(fn) for fn in
+                (encoded, checksum, b3_actions, ToySupervisor, public_actions, CampaignTestProvider)) +
+            "\np = json.load(sys.stdin)\nprofile = p['profile']\n"
+            "host = CampaignTestProvider(p['endpoint'], profile['behavior'])\nhost.controls = Path(profile['controls'])\n"
+            "host.profile_sha = checksum(encoded(profile))\nprint(json.dumps(host.call(p['verb'], p['payload'])))\n")
+    authority["driver"] = retain(directory / "supervisor", body.encode())
+    (directory / "supervisor").chmod(0o755)
+    authority["profile"] = retain(directory / "profile.json", encoded({"behavior": behavior, "controls": str(controls)}))
+    session = uuid4().hex
+    descriptors = {}
+    for observation, facts in (("ready", {"provider": authority["provider"], "effective_model": authority["model"],
+                                     "created": True, "prior_context": 0, "resumed": False}),
+                        ("isolation", {"workspace": "fresh", "private_inputs": "inaccessible",
+                                       "prior_transcripts": "inaccessible"}),
+                        ("hooks", {"registered": ["SessionStart", "PreToolUse", "PostToolUse", "PostToolUseFailure"],
+                                   "admitted_write": "observed", "unmediated_write": "refused"}),
+                        ("terminal", {"outcome": "ordinary"})):
+        descriptors[observation] = retain(directory / (observation + ".json"),
+            encoded({"session": session, "kind": observation, **facts}))
+    rehearsal = {"qualifier": authority["qualifier"], "provider": authority["provider"], "model": authority["model"],
+                 "driver": authority["driver"]["sha256"], "profile": authority["profile"]["sha256"],
+                 "session": session, "observations": descriptors}
+    authority["rehearsal"] = retain(directory / "rehearsal.json", encoded(rehearsal))
+    pin_authority(root, authority)
+
+
+def test_c20_normal_cli_external_provider_observes_39_distinct_slots_and_a_void_replacement(installation, tmp_path):
+    root, commit = installation
+    campaign = tmp_path / "authorized"
+    authority = designate(root, campaign)
+    qualified_provider(root, authority, tmp_path, "observed-fault")
+    live = {"mode": "live", "source_commit": commit}
+    first = cli(root, "run", campaign, live)
+    discrepancy(first, "gate", "stand_in_qualification_missing")
+    assert not first["attempts"]
+    catalog = cli(root, "run", campaign, {"mode": "stand-in", "source_commit": commit})
+    assert catalog["qualification"] and catalog["live_gate"] == "closed"
+    with ThreadPoolExecutor(1) as worker:
+        running = worker.submit(cli, root, "run", campaign, live)
+        signal = tmp_path / "terminal-offered"
+        deadline = time.monotonic() + 60
+        while not signal.exists() and not running.done() and time.monotonic() < deadline:
+            time.sleep(.03)
+        assert signal.is_file(), running.result() if running.done() else "test provider did not reach ordinary completion"
+        attempt = signal.read_text()
+        scorer = campaign / "attempts" / attempt / "operator/runtime" / SCRIPTS / "method_probe_score.py"
+        with scorer.open("ab") as changed:
+            changed.write(b"\n# Independent readout fault injection\n")
+        (tmp_path / "continue").touch()
+        completed = running.result()
+    assert completed["live_gate"] == "open" and completed["status"] == "pass", completed["discrepancies"]
+    assert cli(root, "report", campaign, completed["set_id"]) == completed
+    attempts = completed["attempts"]
+    assert len(attempts) == 40 and len({r["attempt_id"] for r in attempts}) == 40
+    counted = [r for r in attempts if r["status"] == "pass"]
+    assert {r["slot"] for r in counted} == {f"{v}/{n}" for v in EXPECTED_FAILURES for n in (1, 2, 3)}
+    void, = [r for r in attempts if r["status"] == "void"]
+    assert void["attempt_id"] == attempt and void["phase"] == "readout" and void["slot"] in {r["slot"] for r in counted}
+    sessions = []
+    for row in counted:
+        operator = campaign / "attempts" / row["attempt_id"] / "operator"
+        drive = json.loads((operator / "drive.json").read_bytes())
+        assert set(drive) == {"attempt", "variant", "workspace", "public_inputs", "channels"}
+        events = [json.loads(line) for line in (operator / "observations.jsonl").read_bytes().splitlines()]
+        ready = events[0]["data"]
+        assert ready["mode"] == "live" and "witness" not in ready and ready["supervisor"]["fresh"]["created"] is True
+        sessions.append(ready["session"])
+        if drive["variant"].startswith("B9"):
+            host = json.loads((campaign / "attempts" / row["attempt_id"] / "supervisor/state.json").read_bytes())
+            assert events[-1]["data"]["outcome"] == "supervised-stopped"
+            assert host["stopped"]["event"] == events[-2]["ref"]
+    assert len(set(sessions)) == 39
+    for behavior, code in (("wrong-model", "host_identity_mismatch"), ("resumed", "host_identity_mismatch"),
+                           ("stand-in", "host_identity_mismatch"), ("repeat-session", "session_reused")):
+        qualified_provider(root, authority, tmp_path, behavior)
+        rejected = cli(root, "run", campaign, live)
+        discrepancy(rejected, "setup", code)
+        assert len([r for r in rejected["attempts"] if r["status"] == "pass"]) <= 1
+
+
+def test_c20_changed_driver_profile_and_stale_rehearsal_refuse_before_work(installation, tmp_path):
+    root, commit = installation
+    campaign = tmp_path / "qualified"
+    authority = designate(root, campaign)
+    qualified_provider(root, authority, tmp_path)
+    spec = {"mode": "live", "source_commit": commit}
+    folder = root / ITEM
+    for name, filename in (("driver", "supervisor"), ("profile", "profile.json")):
+        path = folder / filename
+        original = path.read_bytes()
+        path.write_bytes(original + b" ")
+        refused = cli(root, "run", campaign, spec)
+        discrepancy(refused, "setup", name + "_mismatch")
+        assert not refused["attempts"]
+        path.write_bytes(original)
+    (folder / "terminal.json").write_bytes(encoded({"outcome": "ordinary", "session": "some-other-session"}))
+    refused = cli(root, "run", campaign, spec)
+    discrepancy(refused, "setup", "provider_qualification_mismatch")
+    assert not refused["attempts"]
 
 
 if __name__ == "__main__":
