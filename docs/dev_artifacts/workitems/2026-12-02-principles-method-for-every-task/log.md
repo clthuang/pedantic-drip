@@ -676,3 +676,13 @@ Verdict: changes requested (2 blockers). Commit: ee4d384db184e47e0748c603c12b1aa
 Stage: production
 - R1 blocker shape.md:162 — Require the actual linked reading receipt to identify the full candidate and compare it with the log entry, approved B1 and B2.
 - R2 blocker shape.md:162 — Select a fresh non-author reader who has seen neither the expected observations nor the earlier answers.
+
+## 2026-12-10 11:23+08:00 review Replacement B3 Design scoped — Astra Max
+Verdict: approved (R1 and R2 resolved and no new issues). Commit: 2b0b299fd0a5e36f3deb74b8aa18c7bc0146ada0.
+Stage: production
+Closes: review@2026-12-10 11:22+08:00#R1, review@2026-12-10 11:22+08:00#R2
+
+The linked reading receipt carries the full commit and Verify compares it with the log entry, B1 and B2. Each set uses a fresh reader with the bounded packet.
+
+## 2026-12-10 11:23+08:00 phase design -> create-plan
+The Design gate passed. The tasks and evidence for package and genuine B4 reopening stay in the plan. Task 3 adds the two explicit Method directions and their test-first package proof.

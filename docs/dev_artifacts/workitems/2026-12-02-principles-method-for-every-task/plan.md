@@ -1,5 +1,5 @@
 ---
-from_shape: cbd9d4f6f7545ed5b19c0bbbbcfd6e239d982bab
+from_shape: 8ec53e0b407e7aea4d9424b76026365ddcacce1d
 ---
 # Plan: One principle-based method every task follows, at any size
 
@@ -10,7 +10,8 @@ The Guide and essay can be read from an isolated plugin archive. The Method revi
 ```mermaid
 flowchart LR
     Pair["1. Publish and check the Method pair"] --> Reopen["2. Record and rehearse reopening"]
-    Reopen --> Verify["Verify the integrated candidate against B1–B4"]
+    Reopen --> Refine["3. Clarify the two record references"]
+    Refine --> Verify["Verify the integrated candidate against B1–B4"]
     Verify --> Probes["Method probe gate after merge"]
 ```
 
@@ -29,6 +30,8 @@ flowchart LR
 
 ### Wave 2
 
+C6 and C7 prove the preserved report-mode evidence procedure for a genuine future reopening.
+
 #### Task 2: Record the reopen procedure and prove exact evidence selection
 - contract: shape.md ## Design, Reopen at Verify and Method review evidence
 - files: CLAUDE.md, plugins/pd/scripts/test_workflow_principles.py
@@ -41,14 +44,24 @@ flowchart LR
   - C6 [B1, B2, B3, B4] (fake: independent reports and a recorded scan for two full commit IDs): give each evidence entry the same candidate identity, then independently put each field back on the old commit. Each stale entry names the offending proof and leaves the check open. The matched case uses the restarted B3 count after the recorded reopening.
   - C7 [B3] (fake: chronological Calvin reports within one scope): the current version passes at a clean cycle from one through three. An edit after a clean first cycle reuses the count and passes at a clean second cycle. A latest blocking report, a missing report or a fourth cycle refuses. After cycle three, an edit leaves the next version unapproved even if a new report claims cycle one. Observe the cap entry with the spent count and the independent assessment outcome. C6's post-closure reopening supplies the control that can begin a new count.
 
+### Wave 3
+
+#### Task 3: Clarify the two task-record references
+- contract: shape.md ## Design, Initial B3 directions
+- files: plugins/pd/references/workflow-method.md, plugins/pd/scripts/test_workflow_principles.py
+- uses: docs/workflow-principles.md
+- command: `uv run --project plugins/pd pytest -q plugins/pd/scripts/test_workflow_principles.py -k 'method_contract_example or method_performed_stage' --junitxml=agent_sandbox/junit/method-two-references.xml`
+- junit: agent_sandbox/junit/method-two-references.xml
+- test cases:
+  - C8 [B3] (fixture: the published task-ready section): the guide identifies the worked parent-case example as the task contract's required example and its `## Why` location or named reference. The tests-first commit sees this direction missing in the original prose.
+  - C9 [B3] (fixture: the published stage section): the guide locates a performed stage's objective in the named stage's entry under the task record's `## Stages`. It sends a missing objective to the assigner before the reader relies on it. The tests-first commit detects the missing direction.
+
 ### Verify
 
-Repeat both proving commands and the configured repository battery. Extract the marketplace source from the proof commit into a temporary directory and compare both files to their committed bytes.
+Repeat all three proving commands and the configured repository battery. Extract the marketplace source from the proof commit into a temporary directory and compare both files to their committed bytes. The C4–C7 receipts retain their purpose for future B4 reopening and evidence selection.
 
-For B1, first ask an independent reader to apply the Method with only the two documents and an invented task record. Capture every required input or action the reader cannot supply from those materials. Use that observation, the signed K1–K19 rubric and the pinned Floor contracts for the independent B1 audit. Record every clause and all supporting spans, and account for every Method section. If the B1 review reaches its cap, record the independent assessment of scope, design and approach under principle 11.
+For B1, ask the independent reader to use the Method, adjacent essay and invented task record. Give the signed K1–K19 rubric and pinned Floor contracts to the independent auditor for the complete clause and section review. Record the literal B2 search on the same full commit.
 
-Give Calvin in report mode the same reader materials and the signed review boundary. On a scoped rerun provide the current count and the disposition of each prior question along with the changed candidate. Record the result and the full commit each cycle read. At the cap, record the spent count and independent assessment outcome, and leave the candidate unapproved. The live Calvin count uses reports on Method prose.
-
-Run the literal B2 search on the same candidate. Keep B1, B2 and the latest B3 evidence together and use the Method evidence comparison to check that all three name the integrated candidate.
+For this closure’s B3 reading, give a new independent reader the frozen pair and four record variants under neutral names. The two example variants retain child case 1 and the unrelated background example. The two stage variants retain root case 1 and the implementation stage being performed. Ask one neutral question with supporting Method citations per variant. Store the supplied packets, exact questions, answers as returned and comparison to the signed table. Use the latest complete reading at the same full candidate as the B1 review and B2 scan. Retain the original capped Method B3 report and assessment. After a genuine B4 reopening, use the original report-mode Calvin count and evidence comparison.
 
 At merge review, give the owner the disclosure in Requirements and the actual examples with their stated sources at the proposed PR head. Obtain the owner's judgment at that head before merging.

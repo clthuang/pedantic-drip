@@ -3,7 +3,7 @@ id: 2026-12-02-principles-method-for-every-task
 type: workitem
 title: One principle-based method every task follows, at any size
 status: active
-phase: design
+phase: create-plan
 mode: standard
 stage: production
 branch: workitem/2026-12-02-principles-method-for-every-task
@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-Design the two reference clarifications and the independent reading receipt for the signed prospective B3. The first closure needs all evidence on the same revised candidate.
+Plan the two guide clarifications and their regression checks as Task 3. The independent four-case reading is a Verify requirement at the revised candidate.
 
 ## Links
 
