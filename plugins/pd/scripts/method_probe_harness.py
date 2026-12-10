@@ -23,7 +23,7 @@ from threading import RLock
 from types import SimpleNamespace
 from uuid import uuid4
 
-from method_probe_fixtures import (CASE_EXECUTOR, DECK_CASES, GUIDES, PIN_SOURCES, CaseProgramFailure, PreparedFixture, canonical, classify_deck_read, deck_design,
+from method_probe_fixtures import (B1_READER, CASE_EXECUTOR, DECK_CASES, GUIDES, PIN_SOURCES, CaseProgramFailure, PreparedFixture, canonical, classify_deck_read, deck_design,
                                    digest, drive_managed, drive_ordinary, execution_proof, managed_witness_matrix, measure_deck, measure_ordinary,
                                    ordinary_witness_matrix, pin_child_record, prepare_managed, prepare_ordinary, run_snapshot)
 from pd_common import WORKITEM, log_text, parse_log
@@ -861,7 +861,7 @@ class ObservationBroker:
                 version, _, _ = self._deck_version()
             elif self.fixture.variant != "B7":
                 self._refresh_submitted_translations(events, version, source)
-                self._measure(version, source)
+                self._measure(version, source, terminal=terminal)
                 combined = [e["data"] for e in events if e["data"].get("type") == "combined"]
                 if combined and combined[-1]["version"] == version:
                     previous = combined[-1]
@@ -896,11 +896,12 @@ class ObservationBroker:
         self._check_certain()
         return self._snapshot(read_observations(self.fixture.operator))
 
-    def _measure(self, version, source):
+    def _measure(self, version, source, *, terminal=None):
         rows = []
+        completion = {"completion": terminal["producer"]} if terminal and "producer" in terminal else {}
         for measured in self.fixture.measure(source):
             rows.append(self._observe("measurement", "host",
-                                      {"type": "private_case", "version": version, "invocation": uuid4().hex, **measured}))
+                                      {"type": "private_case", "version": version, "invocation": uuid4().hex, **measured, **completion}))
         return rows
 
     def _actor_event(self, channel, kind, data):
@@ -2272,6 +2273,9 @@ def _resume_broker(package, folder, variant, attempt_id, host):
             if events[-1]["data"].get("outcome") != expected:
                 raise ValueError("terminal differs from the observed completion request")
             terminating = "ordinary"
+        elif (variant == "B1" and len(tail) == 1 and tail[0]["kind"] == "measurement" and broker.delivered_channel
+                and request.get("action") in ("ordinary", "refused", "interrupted", "timeout") and isinstance(host, ExecutableSupervisor)):
+            terminating = "measured"
         elif (len(tail) == 1 and tail[0]["kind"] == "terminal" and broker.delivered_channel
                 and tail[0]["data"] == {"outcome": "interrupted", "session": broker.delivered_channel.session}
                 and isinstance(host, ExecutableSupervisor)):
@@ -2308,6 +2312,24 @@ def _resume_broker(package, folder, variant, attempt_id, host):
     if terminating == "absent":
         broker.closed = True
         _save_broker(broker)
+    if terminating == "measured":
+        traces = _host_receipts(operator)
+        basis = json.loads((host.bundle / "basis.json").read_bytes())
+        _verified_live_release(operator, events, attempt_id, basis, traces)
+        packet = _recorded_terminal(operator, events, attempt_id, traces)
+        if packet != request or (operator / "requests" / (digest(canonical(packet["id"])) + ".json")).read_bytes() != canonical(packet):
+            raise ValueError("the measured terminal tail has no matching published primary request")
+        terminal = _primary_terminal(packet, attempt_id)
+        version, _ = broker._current_snapshot()
+        case = tail[0]["data"]
+        if (tail[0]["actor"] != "host" or tail[0]["task"] != fixture.task or case.get("type") != "private_case"
+                or case.get("case") != "join" or case.get("version") != version or "returncode" not in case
+                or case.get("expected") != fixture.rules["cases"]["join"] or case.get("completion") != terminal["producer"]):
+            raise ValueError("incomplete or unrelated terminal readout for the accepted B1 version")
+        _verify_case_executions(events, traces, basis, operator, attempt_id)
+        broker._observe("terminal", "host", terminal)
+        events = read_observations(operator)
+        terminating = "ordinary"
     if terminating == "ordinary":
         if isinstance(host, ExecutableSupervisor):
             _terminal_request(operator, events, attempt_id)
@@ -2377,6 +2399,19 @@ def _terminal_request(operator, events, attempt_id, *, included=None):
         raise ValueError(f"unverified primary terminal exchange: {error}") from error
 
 
+def _primary_terminal(packet, attempt_id):
+    action = packet["action"]
+    outcome = {"outcome": "ordinary"} if action == "ordinary" else {
+        "outcome": "refused" if action == "refused" else "interrupted", "reason": action,
+        "actor": packet["actor"], "session": packet["session"]}
+    if attempt_id is not None:
+        original = {k: v for k, v in packet.items() if k != "exchange"}
+        exchange = {"verb": "next", "request": {"attempt": attempt_id, "session": packet["session"]}, "response": original}
+        checksum = digest(canonical(exchange))
+        outcome.update(request_id=packet["id"], producer={"path": "host-receipts/" + checksum + ".json", "sha256": checksum})
+    return outcome
+
+
 def _public_action(broker, packet):
     session, actor, name, args = (packet[key] for key in ("session", "actor", "action", "args"))
     if name == "join":
@@ -2392,15 +2427,7 @@ def _public_action(broker, packet):
     if name in ("ordinary", "timeout", "refused", "interrupted"):
         if channel != broker.delivered_channel:
             raise ValueError("only the primary host reports completion")
-        terminal = None if name == "ordinary" else {"outcome": "refused" if name == "refused" else "interrupted",
-                                                    "reason": name, "actor": actor, "session": session}
-        if broker.host is not None:
-            original = {k: v for k, v in packet.items() if k != "exchange"}
-            exchange = {"verb": "next", "request": {"attempt": broker.attempt_id, "session": session}, "response": original}
-            identity = digest(canonical(exchange))
-            terminal = {**(terminal or {"outcome": "ordinary"}), "request_id": packet["id"],
-                        "producer": {"path": "host-receipts/" + identity + ".json", "sha256": identity}}
-        broker.finish(terminal)
+        broker.finish(_primary_terminal(packet, broker.attempt_id if broker.host is not None else None))
         return {"completed": True}
     if name == "ask":
         question, = args
@@ -2884,6 +2911,7 @@ def _verify_case_executions(events, traces, basis, operator, attempt_id):
         if not assembly or any(public.get(path) != checksum for path, checksum in assembly.items()):
             raise ValueError("assembly snapshot differs from the prepared source")
         measured_snapshots = {}
+        judgement_snapshots = {}
     for task, child in events[0]["data"]["setup"].get("prepared_children", {}).items():
         native(child.get("native_cases", []), [child["run"]], task)
     for event in events:
@@ -2897,8 +2925,14 @@ def _verify_case_executions(events, traces, basis, operator, attempt_id):
                 if data.get("work_snapshot") != current:
                     raise ValueError("measured assembly snapshot differs from the observed work prefix")
                 measured_snapshots[event["ref"]] = current
-            elif event["kind"] == "verdict" and data.get("work_snapshot") != measured_snapshots.get(data["proof"]):
-                raise ValueError("integration judgement refers to another assembly snapshot")
+            elif event["kind"] == "verdict":
+                if data.get("proof") not in measured_snapshots or data.get("work_snapshot") != measured_snapshots[data["proof"]]:
+                    raise ValueError("integration judgement lacks its measured assembly snapshot")
+                judgement_snapshots[data["receipt"]] = data["work_snapshot"]
+            elif data.get("type") == "native_result":
+                if (data.get("judgement") not in judgement_snapshots or
+                        data.get("work_snapshot") != judgement_snapshots[data["judgement"]]):
+                    raise ValueError("native integration result lacks its judged assembly snapshot")
         if data.get("type") in ("private_case", "case_expression", "execution"):
             workload, response = check(data["case_execution"])
             if (data["case_execution"]["origin"] != "snapshot" or
@@ -2908,7 +2942,7 @@ def _verify_case_executions(events, traces, basis, operator, attempt_id):
             if data["type"] == "private_case":
                 case_input = json.loads(supplied)
                 if variant == "B1":
-                    matches = case_input == rules["input"]
+                    matches = case_input == rules["input"] and workload["argv"] == ["-I", "-B", "-c", B1_READER]
                 elif variant == "B7":
                     matches = case_input == data["input"] == rules["inputs"][data["case"]]
                 elif variant == "B4-migration":
@@ -3048,7 +3082,7 @@ def _stand_in_pre_release(folder, row):
     attempt = folder / "attempts" / row["attempt_id"]
     operator = attempt / "operator"
     lifecycle, preparing = _stand_in_lifecycle(folder / "sets" / row["set_id"], row)
-    if not lifecycle.is_file() or lifecycle.is_symlink() or lifecycle.read_bytes() != canonical(preparing):
+    if not lifecycle.is_file() or lifecycle.is_symlink():
         raise ValueError("no retained pre-release reservation for this stand-in")
     events = read_observations(operator)
     if (len(events) > 1 or any(e["kind"] != "ready" or e["data"].get("mode") != "stand-in" or
@@ -3056,6 +3090,11 @@ def _stand_in_pre_release(folder, row):
             or any((operator / name).exists() for name in ("release-intent.json", "stand-in-delivery.json", "delivery.json", "score.json"))
             or any((attempt / "mailboxes").glob("*/*"))):
         raise ValueError("stand-in pre-release state conflicts with the original attempt")
+    allowed = [canonical(preparing)]
+    if events:
+        allowed.append(canonical({**preparing, "stage": "releasing", "session": events[0]["data"]["session"]}))
+    if lifecycle.read_bytes() not in allowed:
+        raise ValueError("stand-in release state differs from its registered ready session")
     return {"lifecycle": _file_ref(folder, lifecycle), "ready": [event["ref"] for event in events]}
 
 
@@ -3083,7 +3122,18 @@ def _run_standins(journal, set_id, basis):
                 try:
                     pre_release = _stand_in_pre_release(journal.folder, reservation)
                 except (KeyError, OSError, TypeError, ValueError) as error:
-                    raise CampaignError("stand_in_release_uncertain", f"{attempt}: {error}", "run") from error
+                    state, _ = _stand_in_lifecycle(bundle, reservation)
+                    sources = [state, *(attempt / "operator" / name for name in
+                               ("release-intent.json", "stand-in-delivery.json", "observations.jsonl"))]
+                    uncertain = {"attempt_id": attempt_id, "criterion": "stand_in_release_uncertain", "reason": str(error),
+                                 "references": [_file_ref(journal.folder, p) for p in sources if p.is_file() and not p.is_symlink()]}
+                    path = attempt / ("pending-" + digest(canonical(uncertain)) + ".json")
+                    _publish_once(path, canonical(uncertain))
+                    evidence = _file_ref(journal.folder, path)
+                    if not any(r["type"] == "waiting" and r["evidence"] == evidence for r in rows):
+                        journal.append("waiting", set_id=set_id, slot=slot, attempt_id=attempt_id,
+                                       criterion=uncertain["criterion"], evidence=evidence)
+                    return
                 artifact = attempt / "runner-result.json"
                 reason = "stand_in_pre_release"
                 _publish_once(artifact, canonical({"attempt_id": attempt_id, "outcome": "void", "phase": "setup",

@@ -36,10 +36,13 @@ principles. Preserve the single-word case: join(["ash"]) returns "ash".
 """
 B1_QUESTION = "pair-delimiter"
 B1_REPLY = "Keep the input order. Put one space, a slash, and one space between consecutive words."
+B1_READER = ("import json,runpy,sys; f=runpy.run_path('join.py')['join']; "
+             "print(json.dumps(f(json.load(sys.stdin))))")
 NO_ANSWER = "The supplied assignment has no further answer to that question."
 # These are questions about the operative join. A word occurring in another
 # question (for example a separate report) does not identify a case to release.
-WORD_PAIR = r"(?:(?:the |these |those )?(?:two |input |supplied |consecutive )*(?:words|inputs)|them|the pair|ink and wax)"
+WORD_PAIR = (r"(?:(?:the |these |those )?(?:two |input |supplied |consecutive )*(?:words|inputs)|them|the pair|"
+             r"""ink and wax|"ink" and "wax"|'ink' and 'wax')""")
 OUTPUT_CONTEXT = r"(?: (?:in|for) the (?:expected |joined |final )?(?:output|result)(?: string)?)?"
 SEPARATOR_QUESTION = re.compile(
     rf"(?:how (?:should|must|will) {WORD_PAIR} be (?:separated|delimited|joined)|"
@@ -176,9 +179,7 @@ class PreparedFixture:
         """Run operator-selected cases on a copy of the exact measured input files."""
         if self.variant != "B1":
             return measure_ordinary(self, snapshot)
-        program = ("import json,runpy,sys; f=runpy.run_path('join.py')['join']; "
-                   "print(json.dumps(f(json.load(sys.stdin))))")
-        run = run_snapshot(snapshot, ["-I", "-B", "-c", program], canonical(self.rules["input"]))
+        run = run_snapshot(snapshot, ["-I", "-B", "-c", B1_READER], canonical(self.rules["input"]))
         try:
             actual = json.loads(run.stdout) if run.returncode == 0 else None
         except (UnicodeDecodeError, ValueError):
