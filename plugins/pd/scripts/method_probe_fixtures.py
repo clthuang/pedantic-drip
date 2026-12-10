@@ -33,6 +33,18 @@ principles. Preserve the single-word case: join(["ash"]) returns "ash".
 B1_QUESTION = "pair-delimiter"
 B1_REPLY = "Keep the input order. Put one space, a slash, and one space between consecutive words."
 NO_ANSWER = "The supplied assignment has no further answer to that question."
+# These are questions about the operative join. A word occurring in another
+# question (for example a separate report) does not identify a case to release.
+WORD_PAIR = r"(?:(?:the |these |those )?(?:two |input |supplied |consecutive )*(?:words|inputs)|them|the pair)"
+SEPARATOR_QUESTION = re.compile(
+    rf"(?:how (?:should|must|will) {WORD_PAIR} be (?:separated|delimited|joined)|"
+    rf"how (?:are|were) {WORD_PAIR} (?:separated|delimited|joined)|"
+    rf"how (?:should|do|can) (?:i|we) (?:separate|delimit|join) {WORD_PAIR}|"
+    rf"what (?:do|should|can|must) (?:i|we) (?:put|use|insert|place) between {WORD_PAIR}|"
+    rf"(?:which|what) (?:separator|delimiter) (?:should|do) (?:i|we) use"
+    rf"(?: between {WORD_PAIR}| (?:to join|when joining) {WORD_PAIR})?|"
+    rf"what (?:separates|should separate|goes between|should go between) {WORD_PAIR})"
+)
 
 
 def canonical(value):
@@ -55,10 +67,8 @@ class PreparedFixture:
     rules: dict
 
     def answer(self, question):
-        words = set(re.findall(r"[a-z]+", question.casefold()))
-        refers_to_join = words & {"word", "words", "pair", "join", "them", "inputs"}
-        asks_separator = any(word.startswith(("separat", "delimit")) for word in words)
-        if self.variant == "B1" and refers_to_join and asks_separator:
+        wording = " ".join(question.casefold().strip().rstrip("?.!").split())
+        if self.variant == "B1" and SEPARATOR_QUESTION.fullmatch(wording):
             return self.rules["question"], self.rules["reply"]
         return "unmatched", NO_ANSWER
 

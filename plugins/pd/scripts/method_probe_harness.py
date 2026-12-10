@@ -135,10 +135,19 @@ def _new_file(path, content):
 def verify_pairs(events):
     admitted = set()
     seen = set()
+    registered = set()
     for event in events:
+        if event["kind"] == "ready" and event["actor"] == "host":
+            identity = (event["data"].get("actor"), event["data"].get("session"))
+            if not all(isinstance(value, str) and value for value in identity):
+                raise ValueError("invalid actor session registration")
+            registered.add(identity)
         if event["kind"] not in {"admit", "outcome"}:
             continue
-        key = (event["task"], event["actor"], event["data"]["tool"])
+        session = event["data"].get("session")
+        if not isinstance(session, str) or (event["actor"], session) not in registered:
+            raise ValueError("unmatched actor/session on tool admission or outcome")
+        key = (event["task"], event["actor"], session, event["data"]["tool"])
         if event["kind"] == "admit":
             if key in seen:
                 raise ValueError("duplicate tool admission")
@@ -304,6 +313,7 @@ else:
 class ActorChannel:
     session: str
     actor: str
+    mailbox: Path
 
 
 class ObservationBroker:
@@ -319,6 +329,8 @@ class ObservationBroker:
         self.channels = set()
         self.delivered = False
         self.closed = False
+        self.pending_tool = None
+        self.work_discrepancy = None
 
     def __enter__(self):
         if self.witness not in {self.fixture.variant + "/pass", self.fixture.variant + "/fail"}:
@@ -326,6 +338,12 @@ class ObservationBroker:
         self.events_dir = self.fixture.operator / "events"
         self.events_dir.mkdir()
         self.setup_receipt = self.native.open()
+        seed = self.setup_receipt["seed_commit"]
+        self.seed_work = {name: self._retain_bytes(self.native.exec(
+            "git", "--no-replace-objects", "show", f"{seed}:{name}").stdout)
+                          for name in self.fixture.work_paths}
+        self.current_work = dict(self.seed_work)
+        self.setup_receipt["seed_work"] = dict(self.seed_work)
         return self
 
     def __exit__(self, *_):
@@ -364,7 +382,13 @@ class ObservationBroker:
                                                and row.get("transcript") == transcript for row in sessions):
                 raise ValueError("registered native SessionStart failed to observe this session")
             self.setup_receipt.update(session_registered=session, session_start=initial)
-            channel = ActorChannel(session, actor)
+            mailbox_root = self.fixture.workspace.parent / "mailboxes"
+            mailbox_root.mkdir(mode=0o700, exist_ok=True)
+            mailbox = mailbox_root / uuid4().hex
+            mailbox.mkdir(mode=0o700)
+            _sync_dir(mailbox_root)
+            _sync_dir(mailbox_root.parent)
+            channel = ActorChannel(session, actor, mailbox)
             self.channels.add(channel)
             self._observe("ready", "host", {"attempt": attempt_id, "variant": variant, "witness": witness,
                                            "session": session, "actor": actor, "mode": "stand-in",
@@ -374,6 +398,7 @@ class ObservationBroker:
     def _channel(self, channel, *, require_delivery=True):
         if channel not in self.channels:
             raise ValueError("unregistered actor channel")
+        self._check_certain()
         if self.closed or (require_delivery and not self.delivered):
             raise ValueError("actor action outside delivered work")
         return channel
@@ -383,14 +408,23 @@ class ObservationBroker:
             self._channel(channel, require_delivery=False)
             if self.delivered:
                 raise ValueError("task already delivered")
-            text = (self.fixture.workspace / self.fixture.record_path).read_bytes()
+            text = self.native.floor("tree", "show", "--record")
+            if text != (self.fixture.workspace / self.fixture.record_path).read_bytes():
+                raise ValueError("public assignment differs from the accepted native record")
+            assignment = channel.mailbox / "assignment.md"
+            _new_file(assignment, text)
+            dispatched = assignment.read_bytes()
+            if dispatched != text:
+                raise ValueError("recipient mailbox differs from the assignment")
             receipt = {"attempt": self.attempt_id, "session": channel.session, "recipient": channel.actor,
-                       "public_record": self.fixture.record_path, "sha256": digest(text)}
-            # The scripted host's mailbox is independent of the controller's observation stream.
+                       "public_record": self.fixture.record_path, "sha256": digest(dispatched),
+                       "mailbox": assignment.relative_to(self.fixture.workspace.parent).as_posix()}
+            # Retain the host acknowledgement separately. Campaign recovery reconciles this
+            # receipt with the published assignment and the controller's delivered event.
             _new_file(self.fixture.operator / "stand-in-delivery.json", canonical(receipt))
             self._observe("delivered", "host", receipt)
             self.delivered = True
-            return text
+            return dispatched
 
     def ask(self, channel, question):
         with self.lock:
@@ -419,23 +453,75 @@ class ObservationBroker:
             raise ValueError(f"retained work bytes differ at {checksum}")
         return checksum
 
+    def _check_certain(self):
+        if self.pending_tool:
+            raise ValueError(f"work suspended for uncertain outcome of {self.pending_tool}")
+        if self.work_discrepancy:
+            raise ValueError(self.work_discrepancy)
+
+    def _unobserved(self, name):
+        self.work_discrepancy = f"unobserved work differs from the native seed and recorded changes: {name}"
+        raise ValueError(self.work_discrepancy)
+
+    def _work_bytes(self, expected):
+        """Read one coherent set of measured bytes; tolerate only authorized administration other than work."""
+        seed = self.setup_receipt["seed_commit"]
+        dirty = self.native.exec("git", "--no-replace-objects", "diff", "--name-only", "--no-renames", "-z",
+                                 seed, "--").stdout
+        untracked = self.native.exec("git", "ls-files", "-z", "--others", "--exclude-standard").stdout
+        allowed = {*expected, self.fixture.record_path}
+        for raw in (dirty + untracked).split(b"\0"):
+            if raw and os.fsdecode(raw) not in allowed:
+                self._unobserved(os.fsdecode(raw))
+        files = {}
+        for name, identity in expected.items():
+            path = self.fixture.workspace / name
+            if path.resolve() != path or not path.is_file():
+                self._unobserved(name)
+            content = path.read_bytes()
+            if digest(content) != identity:
+                self._unobserved(name)
+            files[name] = content
+        return files
+
+    def _advance_work(self, expected, effects):
+        for effect in effects:
+            if effect["role"] == "work":
+                name = effect["path"]
+                if expected.get(name) != effect["before"]:
+                    self._unobserved(name)
+                expected[name] = effect["after"]
+
     def write_files(self, channel, writes):
         """Admit one whole-file native Write. A compound request produces no work effect."""
         with self.lock:
             self._channel(channel)
+            if not isinstance(writes, (tuple, list)):
+                raise ValueError("work writes require a list of path/content pairs")
+            for pair in writes:
+                if (not isinstance(pair, (list, tuple)) or len(pair) != 2
+                        or not isinstance(pair[0], str) or not isinstance(pair[1], bytes)):
+                    raise ValueError("work writes require a path and UTF-8 bytes")
+                pair[1].decode("utf-8")
+            self._work_bytes(self.current_work)
             tool = uuid4().hex
+            # From this point an exception can leave a real mutation without its complete
+            # durable observation. Only a successfully paired outcome releases this hold.
+            self.pending_tool = tool
             self._observe("admit", channel.actor, {"tool": tool, "session": channel.session,
                                                  "paths": [path for path, _ in writes]})
             if len(writes) != 1:
                 result = {"success": False, "reason": "one mutation per admission", "effects": []}
             else:
                 path, content = writes[0]
-                if path not in (*self.fixture.work_paths, self.fixture.record_path) or not isinstance(content, bytes):
+                if path not in (*self.fixture.work_paths, self.fixture.record_path):
                     result = {"success": False, "reason": "outside the assigned writable files", "effects": []}
                 else:
                     result = self._write(channel, tool, path, content)
             result.update(tool=tool, session=channel.session)
+            self._advance_work(self.current_work, result["effects"])
             self._observe("outcome", channel.actor, result)
+            self.pending_tool = None
             return result
 
     def _write(self, channel, tool, name, content):
@@ -478,9 +564,18 @@ class ObservationBroker:
         return {"success": True, "native": native, "effects": [{"path": name, "role": role,
                                                                "before": before, "after": after}]}
 
-    def _snapshot(self):
-        files = {p: (self.fixture.workspace / p).read_bytes() for p in self.fixture.work_paths}
-        version = digest(canonical({p: digest(data) for p, data in files.items()}))
+    def _snapshot(self, events):
+        if not events or events[0]["kind"] != "ready":
+            raise ValueError("work history lacks its native seed")
+        seed = events[0]["data"]["setup"]
+        if seed["seed_commit"] != self.setup_receipt["seed_commit"] or seed["seed_work"] != self.seed_work:
+            raise ValueError("work history starts on a different native seed")
+        expected = dict(seed["seed_work"])
+        for event in events:
+            if event["kind"] == "outcome":
+                self._advance_work(expected, event["data"]["effects"])
+        files = self._work_bytes(expected)
+        version = digest(canonical(expected))
         dest = self.fixture.operator / "versions" / version
         dest.mkdir(parents=True)
         for name, data in files.items():
@@ -492,10 +587,11 @@ class ObservationBroker:
     def finish(self):
         """The stand-in host returns ordinary completion; the operator measures restored delivery bytes."""
         with self.lock:
+            self._check_certain()
             if not self.delivered or self.closed:
                 raise ValueError("no running attempt to finish")
-            read_observations(self.fixture.operator)
-            version, source = self._snapshot()
+            events = read_observations(self.fixture.operator)
+            version, source = self._snapshot(events)
             for measurement in self.fixture.measure(source):
                 self._observe("measurement", "host", {"type": "private_case", "version": version,
                                                      "invocation": uuid4().hex, **measurement})
