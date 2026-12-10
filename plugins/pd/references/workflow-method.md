@@ -166,7 +166,7 @@ B for the supplied case, the parent sends that evidence to the child that owns r
 - combined-output (qa): cases 1, 2
 
 ## Results
-- combined-output: fail - expected duplicate row A, reported row B
+- combined-output: fail - Independent reviewer Inez ran the combined-output QA check on assembly report-assembly-v2 for case 1 (rows A, B, A). The report returned total 2 and one duplicate rejection for row B. The case expected a duplicate rejection for row A.
 ```
 
 ## Decide what a failure changes
