@@ -231,6 +231,20 @@ The fixture repairs, host work and diagnostic grader changes can be prepared ind
 
 Add the B1 controls to `test_method_probe_fixtures.py` and prove the four recorded requests fail on the pinned matcher while the existing positive and negative controls retain their outcomes. That is the smallest change that turns a demonstrated failure into a reusable requirement. [Pinned test path](../../../plugins/pd/scripts/test_method_probe_fixtures.py#L231)
 
+## Implementation design
+
+The repairs fit the current Verify scope. They exercise the signed criteria at the existing broker and campaign entry points. The evidence package continues to separate operator-side cases from actor-visible inputs. The selected model remains OpenAI GPT‑6.2 Sol at medium effort. [Signed criteria](../workitems/2026-12-10-method-probes-gate-the-trial/shape.md#expectations)
+
+| Boundary | Proposed change | Observable proof |
+| --- | --- | --- |
+| B1 question to parent | Recognize an explicit exact-output request for the case-sensitive public join call inside a request clause. Keep matching the existing compact separator questions. Call arguments must identify the assigned pair. The broker retains the original question and exact scripted reply. | The four recorded requests and a fresh paraphrase receive the reply. Wrong receiver, identifier, inputs, hypothetical, timing and incidental mentions return the defined no-answer reply. Replay an exchange, check one ordered pair, and verify the independent hidden outcome on the final bytes. |
+| B4/B5/B8 public examples | Give large work a named composition apart from the component case table. For B8 publish a separate example with an interior mark and bind it to a runnable public check. | Medium contracts keep their existing exact keys. Large proof uses the same current child assembly and measured components. The B8 example distinguishes global removal and retains the inside hold-out and outside bounds. |
+| B3/B6 review and delivery | Advertise the scoped write and independent reviewer routes in the provider profile. For B6 use the three original carried commands for its advertised proof and return the actual red or green result. | A separate reviewer binds B3 to the delivered version. B6 keeps case, version, command, actual and exit on the original three. Stale or substitute proof remains insufficient. |
+| Diagnostic records and telemetry | Keep required managed cases and supplemental readback distinct. Validate structured evidence before proposal grading. Retain correlated provider and tool events, including observed interruption state. | The representation-only cases can express the accepted meaning. Wrong scope, same-route revisions, contradictory evidence and stale freeze remain red. Fake streams distinguish a stopped session, a pending session and unknown delivery. |
+| Native live profile | Use the existing designated supervisor and restricted case executor protocol. The worker and separate reviewer use authenticated channels. Private readout, credentials and runtime state sit outside the toy workspace. | Exact driver and profile receipts, normal native work and review on a fresh session, both isolated executor origins, independent confinement observations and the full signed stand-in rehearsal. |
+
+**Sequence.** Pin the B1 regressions first. Verify that correction at the actual broker before changing other fixture bytes. Pair each remaining repair with a narrow failing case and its unchanged negative controls. Review the combined source and run the configured battery and exact-basis rehearsals before issuing live qualification evidence.
+
 ## Links
 
 - [Work item](../workitems/2026-12-10-method-probes-gate-the-trial/README.md)
