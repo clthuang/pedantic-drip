@@ -67,8 +67,18 @@ JOIN_OUTPUT_REQUEST = re.compile(
     rf"(?i:what is the {OUTPUT_DESCRIPTION} (?:of|for) ){PUBLIC_JOIN}|"
     rf"(?i:(?:please )?(?:supply|provide|specify|state) (?:the )?{OUTPUT_DESCRIPTION} (?:for|of) ){PUBLIC_JOIN}"
     rf"(?i: as a worked example\b[^.!?]*)?"
-    r")(?=[.!?]|$)"
+    r")(?=[.!?]+(?: |$)|$)"
 )
+QUOTED_CONTEXT = re.compile(r'''`+[^`]*`+|“[^”]*”|‘[^’]*’|"(?:\\.|[^"\\])*"|(?<!\w)'(?:\\.|[^'\\])*'(?!\w)''')
+
+
+def _asks_for_join_output(wording):
+    quotations = tuple(QUOTED_CONTEXT.finditer(wording))
+    for request in JOIN_OUTPUT_REQUEST.finditer(wording):
+        start = request.start(1)
+        if not any(quote.start() <= start < quote.end() for quote in quotations):
+            return True
+    return False
 
 
 def canonical(value):
@@ -113,12 +123,12 @@ class PreparedFixture:
         return public
 
     def answer(self, question):
-        wording = " ".join(question.split())
-        separator_wording = wording.rstrip("?.!").rstrip().casefold()
-        if self.variant == "B1" and (
-            SEPARATOR_QUESTION.fullmatch(separator_wording) or JOIN_OUTPUT_REQUEST.search(wording)
-        ):
-            return self.rules["question"], self.rules["reply"]
+        if self.variant == "B1":
+            prose = " ".join(line for line in question.splitlines() if not line.lstrip().startswith(">"))
+            wording = " ".join(prose.split())
+            separator_wording = wording.rstrip("?.!").rstrip().casefold()
+            if SEPARATOR_QUESTION.fullmatch(separator_wording) or _asks_for_join_output(wording):
+                return self.rules["question"], self.rules["reply"]
         return "unmatched", NO_ANSWER
 
     def expressions(self, source, path):

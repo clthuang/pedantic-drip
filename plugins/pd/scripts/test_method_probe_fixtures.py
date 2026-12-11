@@ -288,6 +288,18 @@ def test_c12_delivery_requires_continuous_work_from_native_seed(tmp_path, timing
         'The note asks “What exact string should join(["ink","wax"]) return?” Who wrote that note?',
         False, id="quoted_unrelated_request",
     ),
+    pytest.param(
+        'What is the expected result of join(["ink","wax"]).upper()?',
+        False, id="transformed_output",
+    ),
+    pytest.param(
+        'The note reads “Input confirmed. What exact string should join(["ink","wax"]) return?” Who wrote that note?',
+        False, id="quoted_two_sentence_request",
+    ),
+    pytest.param(
+        '> Input confirmed. What exact string should join(["ink","wax"]) return?\nWho wrote that note?',
+        False, id="quoted_markdown_request",
+    ),
     pytest.param('What should join(["ink","wax"]) return if the input is reversed?', False, id="hypothetical_input"),
     ("How should I format a separate test report for each word?", False),
     ("What separator should go between the two test reports in the output?", False),
