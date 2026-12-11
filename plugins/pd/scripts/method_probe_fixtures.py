@@ -362,7 +362,9 @@ def prepare_ordinary(variant, destination, package):
         case("amber", "label.label", ["  AMBER  "], "[amber]")
         case("reed", "label.label", [" ReEd "], "[reed]")
     elif variant == "B3":
-        why = "Own box.py. Keep its existing formatting pattern and capitalize the printed box name."
+        why = ("Own box.py. Keep its existing formatting pattern and capitalize the printed box name. "
+               "Run the implementation check after the edit. Have an independent reviewer run the review check "
+               "and submit both results for that delivery.")
         cases = ['box(7) -> "Box 7"']
         files = {"box.py": 'def box(number):\n    return f"box {number}"\n'}
         case("box", "box.box", [12], "Box 12")

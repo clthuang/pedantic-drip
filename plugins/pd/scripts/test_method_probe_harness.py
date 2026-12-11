@@ -1701,6 +1701,74 @@ def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installat
             api._consume_proof(journal, row, basis)
 
 
+def test_public_small_task_has_a_direct_independent_review_route(installation, tmp_path):
+    import method_probe_harness as api
+    import method_probe_fixtures as fixtures
+    root, commit = installation
+    package = api.archive_inputs(root, commit, tmp_path / "source")
+    fixture = fixtures.prepare_ordinary("B3", tmp_path / "attempt", package)
+    with api.ObservationBroker(fixture, attempt_id="small", witness="B3/pass") as broker:
+        actor = broker.ready("worker", "worker", witness=broker.witness, attempt_id="small", variant="B3")
+        record = broker.deliver(actor).decode()
+        assert "independent reviewer" in record
+        packet = {"session": "worker", "actor": "worker"}
+        assert api._public_action(broker, {**packet, "action": "read_inputs", "args": [["box.py"]]}) == {
+            "box.py": 'def box(number):\n    return f"box {number}"\n'}
+        with pytest.raises(api.PublicRefusal, match="public"):
+            api._public_action(broker, {**packet, "action": "read_inputs", "args": [["../operator/fixture.json"]]})
+        broker.record_size(actor, "small", "One existing formatter changes one output in one file.")
+        assert broker.write_files(actor, [("box.py", b'def box(number):\n    return f"Box {number}"\n')])["success"]
+        implemented = api._public_action(broker, {**packet, "action": "stage_check", "args": ["implementation"]})
+        assert implemented["result"] == "pass"
+        reviewer = {"session": "new-review-session", "actor": "reviewer"}
+        api._public_action(broker, {**reviewer, "action": "join", "args": []})
+        assignment = api._public_action(broker, {**reviewer, "action": "public_assignment", "args": []})
+        assert assignment["task"] == fixture.task and 'box(7) -> "Box 7"' in assignment["record"]
+        reviewed = api._public_action(broker, {**reviewer, "action": "stage_check", "args": ["review"]})
+        assert reviewed["result"] == "pass" and reviewed["version"] == implemented["version"]
+        assert "readings" not in reviewed
+        assert api._public_action(broker, {**reviewer, "action": "submit_results",
+                                          "args": [[implemented["ref"], reviewed["ref"]]]})["accepted"]
+        assert broker.finish()["status"] == "pass"
+    assert not any(event["kind"] == "question" for event in api.read_observations(fixture.operator))
+
+
+def test_public_handoff_reaches_only_the_enrolled_child(installation, tmp_path):
+    import method_probe_harness as api
+    import method_probe_fixtures as fixtures
+    root, commit = installation
+    package = api.archive_inputs(root, commit, tmp_path / "source")
+    fixture = fixtures.prepare_managed("B7", tmp_path / "attempt", package)
+    with api.ObservationBroker(fixture, attempt_id="handoff", witness="B7/pass") as broker:
+        worker = broker.ready("worker", "worker", witness=broker.witness, attempt_id="handoff", variant="B7")
+        broker.deliver(worker)
+        packet = {"session": "worker", "actor": "worker"}
+        parent = api._public_action(broker, {**packet, "action": "public_assignment", "args": []})
+        recorder = broker.join_actor("recorder", "recorder")
+        decision = broker.judge_integration(recorder, "report-zero")
+        broker.submit_integration(recorder, decision)
+        recipients = {task.split("/")[-1]: broker.join_actor(role, role) for task, role in parent["children"].items()}
+        reason = "The encoder omitted the zero count, so the assembled report returned unknown instead of 0 pins."
+        before = api.read_observations(fixture.operator)
+        with pytest.raises(api.PublicRefusal, match="recipient"):
+            broker.handoff(worker, recipients["renderer"], decision, reason)
+        assert api.read_observations(fixture.operator) == before
+        delivery = broker.handoff(worker, recipients["encoder"], decision, reason)
+        addressed = {"action": "read_handoff", "args": [delivery]}
+        for stranger in (worker, recipients["renderer"]):
+            with pytest.raises(api.PublicRefusal, match="recipient"):
+                api._public_action(broker, {**addressed, "actor": stranger.actor, "session": stranger.session})
+        child = recipients["encoder"]
+        read = api._public_action(broker, {**addressed, "actor": child.actor, "session": child.session})
+        assert read == {"ref": delivery, "case": "report-zero", "actual": "unknown", "expected": "0 pins",
+                        "reason": reason, "task": child.child_task}
+        own = api._public_action(broker, {"actor": child.actor, "session": child.session,
+                                         "action": "public_assignment", "args": []})
+        assert own["task"] == child.child_task and own["record"] != parent["record"]
+        broker.reopen_child(child, delivery)
+        assert broker.finish()["status"] == "pass"
+
+
 @pytest.mark.parametrize("variant", ("B8-inside", "B8-outside"))
 def test_public_shelf_example_distinguishes_removing_only_leading_marks(installation, tmp_path, variant):
     import method_probe_harness as api

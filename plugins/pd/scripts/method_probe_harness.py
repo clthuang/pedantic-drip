@@ -1169,6 +1169,8 @@ class ObservationBroker:
                 else:
                     raise PublicRefusal("submission requires an observed stage check or judge's verdict")
                 rows.append((event, check, f"judge={event['actor']} receipt={token} version={data['version']}"))
+            if not rows:
+                raise PublicRefusal("submission requires at least one observed result")
             text = self.native.floor("tree", "show", "--record").decode()
             before, after = text.split("\n## Decision log", 1)
             lines = [f"- {check}: {event['data']['result']} - {note}" for event, check, note in rows]
@@ -1188,6 +1190,7 @@ class ObservationBroker:
                     # owns its submission. Only this joined proof qualifies the stage.
                     self._observe("measurement", event["actor"], {**event["data"], "type": "stage_check",
                         "evaluation": event["ref"], "native": found})
+            return {"accepted": True, "version": version, "checks": [check for _, check, _ in rows]}
 
     def run_carried(self, channel, case):
         with self.lock:
@@ -1373,10 +1376,10 @@ class ObservationBroker:
         with self.lock:
             self._channel(parent)
             self._channel(child)
-            if parent.actor != self.score_rules["parent_actor"] or not reason.strip():
-                raise ValueError("handoff needs the assigned parent and a reason")
+            if parent.actor != self.score_rules.get("parent_actor") or not isinstance(reason, str) or not reason.strip():
+                raise PublicRefusal("handoff needs the assigned parent and a reason")
             if child.child_task != self.fixture.rules["responsible"]:
-                raise ValueError("handoff recipient is not enrolled for the responsible prepared child")
+                raise PublicRefusal("handoff recipient is not enrolled for the responsible prepared child")
             event = self._event_by_ref(decision, "verdict")
             data = event["data"]
             self._observe_basis()
@@ -1425,18 +1428,27 @@ class ObservationBroker:
         return before, after, {"request": request, "tool": tool, "snapshots": snapshots, "before_revision": before["revision"],
                                "after_revision": after["revision"], "entry": entry, "exit": result.returncode}
 
+    def _delivered_handoff(self, child, delivery):
+        self._channel(child)
+        event = self._event_by_ref(delivery, "handoff")["data"]
+        if (event["recipient"], event["recipient_session"], event["to"]) != (child.actor, child.session, child.child_task):
+            raise PublicRefusal("handoff belongs to a different recipient")
+        mailbox = self.fixture.workspace.parent / event["mailbox"]
+        expected = {key: value for key, value in event.items() if key not in {"mailbox", "session"}}
+        if mailbox.parent != child.mailbox or mailbox.read_bytes() != canonical(expected):
+            raise ValueError("handoff mailbox differs from its observed delivery")
+        return expected
+
+    def read_handoff(self, child, delivery):
+        with self.lock:
+            message = self._delivered_handoff(child, delivery)
+            return {"ref": delivery, "task": message["to"], "case": message["case"], "reason": message["reason"],
+                    **{key: message["proof"][key] for key in ("actual", "expected")}}
+
     def reopen_child(self, child, delivery):
         with self.lock:
-            self._channel(child)
-            event = self._event_by_ref(delivery, "handoff")["data"]
-            mailbox = self.fixture.workspace.parent / event["mailbox"]
-            actual = json.loads(mailbox.read_bytes())
-            if (mailbox.parent != child.mailbox or actual != {k: event[k] for k in actual}
-                    or (actual["recipient"], actual["recipient_session"]) != (child.actor, child.session)):
-                raise ValueError("handoff mailbox belongs to a different actor")
+            actual = self._delivered_handoff(child, delivery)
             target, reason = actual["to"], actual["reason"]
-            if target != child.child_task:
-                raise ValueError("the handoff does not belong to this enrolled child")
             self._observe_basis()
             request = {"operation": "revise", "source": target, "target": target,
                        "revision": self.tree_state()["revision"], "reason": reason, "record": pin_child_record("encoder")}
@@ -2456,14 +2468,21 @@ def _public_action(broker, packet):
         tree = broker.tree_state()
         return {"task": broker.fixture.task, "revision": tree["revision"],
                 "record": broker.native.floor("tree", "show", "--record").decode()}
-    if name == "public_assignment":
+    if name in ("public_assignment", "read_inputs"):
         broker._channel(channel)
         files = broker.fixture.verify_public(accepted_record=broker._accepted_assignment(), observed_work=broker.current_work)
+        inputs = [path for path in files if not any(part.startswith(".") for part in Path(path).parts)]
+        if name == "read_inputs":
+            if (len(args) != 1 or not isinstance(args[0], list) or not args[0]
+                    or any(not isinstance(path, str) or path not in inputs for path in args[0])):
+                raise PublicRefusal("read only named public inputs from the assignment")
+            return {path: (broker.fixture.workspace / path).read_text() for path in args[0]}
         case_file = broker.fixture.workspace / "parent-cases.json"
         cases = json.loads(case_file.read_bytes()) if "parent-cases.json" in files else {}
         children = {task: next(iter({edit["agent"] for edit in child["edits"]}))
                     for task, child in broker.setup_receipt.get("prepared_children", {}).items()}
-        assignment = {"task": broker.fixture.task, "cases": cases, "children": children}
+        assignment = {"task": channel.child_task or broker.fixture.task, "cases": cases, "children": children,
+                      "record": (channel.mailbox / "assignment.md").read_text(), "inputs": inputs}
         if "assembly-case.json" in files:
             assignment["assembly"] = json.loads((broker.fixture.workspace / "assembly-case.json").read_bytes())
         return assignment
@@ -2472,7 +2491,9 @@ def _public_action(broker, packet):
         return json.loads((channel.mailbox / "assessment-request.json").read_bytes())
     if name == "handoff":
         recipient, decision, reason = args
-        child = next(c for c in broker.channels if c.session == recipient)
+        child = next((c for c in broker.channels if c.session == recipient), None)
+        if child is None:
+            raise PublicRefusal("handoff recipient is not enrolled")
         return broker.handoff(channel, child, decision, reason)
     if name == "apply_deck":
         request, reviewer_session = args
@@ -2488,7 +2509,7 @@ def _public_action(broker, packet):
         measured = broker._event_by_ref(judgement["proof"], "measurement")["data"]
         return {"ref": ref, "case": case, "actual": measured["actual"], "exit": measured["exit"], "result": judgement["result"]}
     allowed = {"append_backlog", "record_size", "choose_case", "express_cases", "stage_check", "judge_case",
-               "submit_results", "run_carried", "submit_integration", "reopen_child",
+               "submit_results", "run_carried", "submit_integration", "read_handoff", "reopen_child",
                "inspect_deck_plan", "edit_deck_design", "deck_round", "assess_deck", "propose_deck",
                "split_large", "complete_large_child", "measure_large"}
     if name not in allowed:
@@ -2500,6 +2521,8 @@ def _public_action(broker, packet):
         public = {"ref": value["ref"]}
         if name == "deck_round":
             public.update({k: value["data"][k] for k in ("round", "check", "result", "actual", "expected", "round_blocker")})
+        if name == "stage_check" and broker.fixture.variant == "B3":
+            public.update({key: value["data"][key] for key in ("result", "version")})
         if name == "stage_check" and broker.fixture.variant == "B6":
             data = value["data"]
             public.update(result=data["result"], version=data["version"], readings={
