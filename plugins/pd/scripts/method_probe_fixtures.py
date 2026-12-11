@@ -89,12 +89,21 @@ def _unquoted_prose(question):
     return " ".join(prose)
 
 
+def _continues_as_attribute(ending):
+    if not ending.startswith(". "):
+        return False
+    continuation = re.split(r"[.!?]+(?: |$)", ending[1:], maxsplit=1)[0]
+    try:
+        ast.parse("result." + continuation, mode="eval")
+    except SyntaxError:
+        return False
+    return True
+
+
 def _asks_for_join_output(wording):
     quotations = tuple(QUOTED_CONTEXT.finditer(wording))
     for request in JOIN_OUTPUT_REQUEST.finditer(wording):
-        # A period between a bare expression and more prose can be Python
-        # attribute access, even when the following identifier has a space.
-        if request.group(1).endswith(")") and wording[request.end():].startswith(". "):
+        if request.group(1).endswith(")") and _continues_as_attribute(wording[request.end():]):
             continue
         start = request.start(1)
         if not any(quote.start() <= start < quote.end() for quote in quotations):

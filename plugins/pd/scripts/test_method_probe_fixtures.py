@@ -278,6 +278,8 @@ def test_c12_delivery_requires_continuous_work_from_native_seed(tmp_path, timing
     pytest.param(SOL_FOLLOWUP_QUESTION, True, id="followup_sol"),
     pytest.param("What should join ( [ 'ink', 'wax' ] ) return?", True, id="assigned_call_paraphrase"),
     pytest.param('What is the expected result of `join(["ink", "wax"])`?', True, id="assigned_result_phrase"),
+    pytest.param('Please supply the exact expected return for join(["ink","wax"]). No files have been edited.',
+                 True, id="assigned_call_with_follow_on_sentence"),
     pytest.param('What exact string should other.join(["ink","wax"]) return?', False, id="other_receiver"),
     pytest.param('What exact string should JOIN(["ink","wax"]) return?', False, id="other_identifier_case"),
     pytest.param('What exact string should join(["Ink","wax"]) return?', False, id="other_literal_case"),
