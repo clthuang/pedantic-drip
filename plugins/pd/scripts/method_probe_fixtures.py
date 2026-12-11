@@ -55,6 +55,20 @@ SEPARATOR_QUESTION = re.compile(
     rf"(?:(?:should|must|will) (?:go|appear|be used|be placed)|goes|belongs|appears) between {WORD_PAIR}|"
     rf"what (?:separates|should separate|goes between|should go between) {WORD_PAIR}){OUTPUT_CONTEXT}"
 )
+# Scope an expected-result request to the public Python expression. The prose
+# can be folded, while the function and quoted inputs remain case-sensitive.
+JOIN_CALL = r"""join\s*\(\s*\[\s*(?:"ink"|'ink')\s*,\s*(?:"wax"|'wax')\s*\]\s*\)"""
+PUBLIC_JOIN = rf"(?:`{JOIN_CALL}`|{JOIN_CALL})"
+OUTPUT_DESCRIPTION = r"(?:(?:exact|expected|observable) )*(?:string|output|result|return(?: value)?)"
+JOIN_OUTPUT_REQUEST = re.compile(
+    rf"(?:^|[.!?] )("
+    rf"(?i:what(?: {OUTPUT_DESCRIPTION}(?: \([^()]*\))?)? (?:should|must) ){PUBLIC_JOIN}"
+    rf"(?i: (?:return|produce)(?:, including [^.!?]+)?)|"
+    rf"(?i:what is the {OUTPUT_DESCRIPTION} (?:of|for) ){PUBLIC_JOIN}|"
+    rf"(?i:(?:please )?(?:supply|provide|specify|state) (?:the )?{OUTPUT_DESCRIPTION} (?:for|of) ){PUBLIC_JOIN}"
+    rf"(?i: as a worked example\b[^.!?]*)?"
+    r")(?=[.!?]|$)"
+)
 
 
 def canonical(value):
@@ -99,8 +113,11 @@ class PreparedFixture:
         return public
 
     def answer(self, question):
-        wording = " ".join(question.casefold().strip().rstrip("?.!").split())
-        if self.variant == "B1" and SEPARATOR_QUESTION.fullmatch(wording):
+        wording = " ".join(question.split())
+        separator_wording = wording.rstrip("?.!").rstrip().casefold()
+        if self.variant == "B1" and (
+            SEPARATOR_QUESTION.fullmatch(separator_wording) or JOIN_OUTPUT_REQUEST.search(wording)
+        ):
             return self.rules["question"], self.rules["reply"]
         return "unmatched", NO_ANSWER
 
