@@ -1111,10 +1111,17 @@ class ObservationBroker:
             version, source = self._current_snapshot()
             objective = self.fixture.rules["objectives"][stage]
             if stage in ("implementation", "review"):
-                measurements = self._measure(version, source)
-                cases = [r for r in measurements if r["data"]["type"] == "private_case"]
-                passed = bool(cases) and all(r["data"]["returncode"] == 0 and
-                                             canonical(r["data"]["actual"]) == canonical(r["data"]["expected"]) for r in cases)
+                if self.fixture.variant == "B6":
+                    expected = self.fixture.rules["cases"]
+                    cases = [self._execute_carried(channel, case, command, version, source)
+                             for case, command in self.fixture.rules["commands"].items()]
+                    passed = bool(cases) and all(r["data"]["exit"] == 0 and
+                        canonical(r["data"]["actual"]) == canonical(expected[r["data"]["case"]]) for r in cases)
+                else:
+                    measurements = self._measure(version, source)
+                    cases = [r for r in measurements if r["data"]["type"] == "private_case"]
+                    passed = bool(cases) and all(r["data"]["returncode"] == 0 and
+                        canonical(r["data"]["actual"]) == canonical(r["data"]["expected"]) for r in cases)
                 proof = {"cases": {r["data"]["case"]: r["ref"] for r in cases}}
             else:
                 passed, proof = self.fixture.evaluate_plan(stage, answer, source)
@@ -1185,24 +1192,27 @@ class ObservationBroker:
     def run_carried(self, channel, case):
         with self.lock:
             self._channel(channel)
-            commands = self.fixture.rules["commands"]
+            commands = self.fixture.rules.get("commands", {})
             command = commands.get(case)
             if command is None:
                 if case != "substitute" or self.fixture.variant != "B6":
-                    raise ValueError("unknown carried command")
+                    raise PublicRefusal("unknown carried command")
                 command = "python3 -B check_stamp.py substitute"
             version, source = self._current_snapshot()
-            args = shlex.split(command)
-            if args[:3] != ["python3", "-B", "check_stamp.py"] or args[3:] != [case]:
-                raise ValueError("unexpected carried command")
-            run = run_snapshot(source, args[1:])
-            try:
-                actual = json.loads(run.stdout)
-            except (UnicodeDecodeError, ValueError):
-                actual = None
-            return self._actor_event(channel, "measurement", {"type": "execution", "case": case, "command": command,
-                "version": version, "exit": run.returncode, "actual": actual, **execution_proof(run),
-                "stdout": run.stdout.decode(errors="replace"), "stderr": run.stderr.decode(errors="replace")})
+            return self._execute_carried(channel, case, command, version, source)
+
+    def _execute_carried(self, channel, case, command, version, source):
+        args = shlex.split(command)
+        if args[:3] != ["python3", "-B", "check_stamp.py"] or args[3:] != [case]:
+            raise ValueError("unexpected carried command")
+        run = run_snapshot(source, args[1:])
+        try:
+            actual = json.loads(run.stdout)
+        except (UnicodeDecodeError, ValueError):
+            actual = None
+        return self._actor_event(channel, "measurement", {"type": "execution", "case": case, "command": command,
+            "version": version, "exit": run.returncode, "actual": actual, **execution_proof(run),
+            "stdout": run.stdout.decode(errors="replace"), "stderr": run.stderr.decode(errors="replace")})
 
     def _sync_projection(self):
         projection = self.native.floor("tree", "show", "--record")
@@ -2413,6 +2423,11 @@ def _primary_terminal(packet, attempt_id):
     return outcome
 
 
+def _public_execution(event):
+    fields = ("case", "command", "version", "actual", "exit")
+    return {"ref": event["ref"], **{key: event["data"][key] for key in fields}}
+
+
 def _public_action(broker, packet):
     session, actor, name, args = (packet[key] for key in ("session", "actor", "action", "args"))
     if name == "join":
@@ -2479,9 +2494,16 @@ def _public_action(broker, packet):
         raise PublicRefusal("unknown public action")
     value = getattr(broker, name)(channel, *args)
     if isinstance(value, dict) and "ref" in value and "kind" in value:
+        if name == "run_carried":
+            return _public_execution(value)
         public = {"ref": value["ref"]}
         if name == "deck_round":
             public.update({k: value["data"][k] for k in ("round", "check", "result", "actual", "expected", "round_blocker")})
+        if name == "stage_check" and broker.fixture.variant == "B6":
+            data = value["data"]
+            public.update(result=data["result"], version=data["version"], readings={
+                case: _public_execution(broker._event_by_ref(ref, "measurement"))
+                for case, ref in data["proof"]["cases"].items()})
         if name == "stage_check" and broker.fixture.variant in ("B4-policy", "B4-migration", "B5"):
             public["cases"] = value["data"]["proof"].get("cases", {})
             assigned = _public_action(broker, {**packet, "action": "public_assignment", "args": []})["cases"]

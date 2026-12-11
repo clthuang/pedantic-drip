@@ -1701,6 +1701,40 @@ def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installat
             api._consume_proof(journal, row, basis)
 
 
+def test_public_stamp_stages_link_the_carried_runs_on_the_observed_version(installation, tmp_path):
+    import method_probe_harness as api
+    import method_probe_fixtures as fixtures
+    root, commit = installation
+    package = api.archive_inputs(root, commit, tmp_path / "source")
+    fixture = fixtures.prepare_ordinary("B6", tmp_path / "attempt", package)
+    expected = {"stamp-empty": "...", "stamp-short": "a..", "stamp-full": "abc"}
+    with api.ObservationBroker(fixture, attempt_id="stamp", witness="B6/pass") as broker:
+        worker = broker.ready("worker", "worker", witness=broker.witness, attempt_id="stamp", variant="B6")
+        broker.deliver(worker)
+        packet = {"session": "worker", "actor": "worker", "action": "run_carried", "args": ["stamp-short"]}
+        red = api._public_action(broker, packet)
+        assert (red["case"], red["command"], red["version"], red["actual"], red["exit"]) == (
+            "stamp-short", "python3 -B check_stamp.py stamp-short", broker._current_snapshot()[0], "a", 1)
+        assert broker._event_by_ref(red["ref"], "measurement")["data"]["stdout"] == '"a"\n'
+        assert broker.write_files(worker, [("stamp.py", b'def stamp(value):\n    return value.ljust(3, ".")\n')])["success"]
+        version, _ = broker._current_snapshot()
+        reviewer = broker.join_actor("review-session", "reviewer")
+        for stage, actor in (("implementation", worker), ("review", reviewer)):
+            status = api._public_action(broker, {"session": actor.session, "actor": actor.actor,
+                                                  "action": "stage_check", "args": [stage]})
+            assert (status["result"], status["version"]) == ("pass", version)
+            assert {case: row["actual"] for case, row in status["readings"].items()} == expected
+            stage_proof = broker._event_by_ref(status["ref"], "measurement")["data"]["proof"]["cases"]
+            assert stage_proof == {case: row["ref"] for case, row in status["readings"].items()}
+            for case, reading in status["readings"].items():
+                recorded = broker._event_by_ref(reading["ref"], "measurement")
+                assert (recorded["actor"], recorded["data"]["session"], recorded["data"]["type"]) == (
+                    actor.actor, actor.session, "execution")
+                assert (reading["exit"], reading["version"], reading["command"]) == (
+                    0, version, "python3 -B check_stamp.py " + case)
+        assert broker.finish()["status"] == "pass"
+
+
 @pytest.mark.parametrize("variant,components,expected", [
     ("B4-policy", ["idle-14", "idle-15"], ["active", "expired"]),
     ("B4-migration", ["first", "repeat"], [[[1, "queued"], [2, "live"]], [[1, "queued"], [2, "live"]]]),
