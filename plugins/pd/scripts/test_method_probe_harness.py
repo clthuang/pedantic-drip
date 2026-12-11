@@ -1830,6 +1830,32 @@ def test_public_stamp_failures_expose_distinct_bounded_diagnostics(installation,
         assert broker.finish()["criterion"] == "carried_case_on_delivered_version"
 
 
+@pytest.mark.parametrize("source,expected_actual,expected_stdout,expected_error", [
+    (b"def other(value):\n    return value\n", None, "",
+     "ImportError: cannot import name 'stamp' from 'stamp' (/work/stamp.py)"),
+    (b"def stamp(value):\n    return __file__\n", "/work/stamp.py", '"/work/stamp.py"\n', ""),
+    (b"def stamp(value):\n    print(__file__)\n    return value\n", None, '/work/stamp.py\n"a"\n', ""),
+])
+def test_public_carried_failure_hides_the_local_case_path(
+        installation, tmp_path, source, expected_actual, expected_stdout, expected_error):
+    import method_probe_harness as api
+    import method_probe_fixtures as fixtures
+    root, commit = installation
+    package = api.archive_inputs(root, commit, tmp_path / "source")
+    fixture = fixtures.prepare_ordinary("B6", tmp_path / "attempt", package)
+    with api.ObservationBroker(fixture, attempt_id="private-case-path", witness="B6/pass") as broker:
+        worker = broker.ready("worker", "worker", witness=broker.witness, attempt_id="private-case-path", variant="B6")
+        broker.deliver(worker)
+        assert broker.write_files(worker, [("stamp.py", source)])["success"]
+        packet = {"session": "worker", "actor": "worker", "action": "run_carried", "args": ["stamp-short"]}
+        public = api._public_action(broker, packet)
+        assert (public["exit"], public["actual"], public["stdout"], public["error"]) == (
+            1, expected_actual, expected_stdout, expected_error)
+        raw = broker._event_by_ref(public["ref"], "measurement")["data"]
+        assert "method-probe-case-" in raw["stdout"] + raw["stderr"]
+        assert "method-probe-case-" not in json.dumps(public)
+
+
 def test_public_stamp_stages_link_the_carried_runs_on_the_observed_version(installation, tmp_path):
     import method_probe_harness as api
     import method_probe_fixtures as fixtures

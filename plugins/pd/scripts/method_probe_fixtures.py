@@ -523,7 +523,9 @@ def run_snapshot(snapshot, argv, data=None, *, files=None):
         return executor(work, argv, data or b"")
     with tempfile.TemporaryDirectory(prefix="method-probe-case-") as copy:
         shutil.copytree(snapshot, copy, dirs_exist_ok=True)
-        return subprocess.run([sys.executable, *argv], cwd=copy, env={}, input=data, capture_output=True, timeout=30)
+        run = subprocess.run([sys.executable, *argv], cwd=copy, env={}, input=data, capture_output=True, timeout=30)
+        run.case_directories = tuple(dict.fromkeys((str(Path(copy).resolve()), copy)))
+        return run
 
 
 def _output(run):

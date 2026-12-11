@@ -1216,6 +1216,7 @@ class ObservationBroker:
             actual = None
         return self._actor_event(channel, "measurement", {"type": "execution", "case": case, "command": command,
             "version": version, "exit": run.returncode, "actual": actual, **execution_proof(run),
+            "case_directories": getattr(run, "case_directories", ()),
             "stdout": run.stdout.decode(errors="replace"), "stderr": run.stderr.decode(errors="replace")})
 
     def _sync_projection(self):
@@ -2441,9 +2442,16 @@ def _public_execution(event):
     data = event["data"]
     public = {"ref": event["ref"], **{key: data[key] for key in fields}}
     if data["exit"]:
+        def redact(text):
+            for directory in data["case_directories"]:
+                text = text.replace(directory, "/work")
+                text = text.replace(json.dumps(directory)[1:-1], "/work")
+            return text
+
         limit = 512
-        public["stdout"] = data["stdout"][-limit:]
-        public["error"] = data["stderr"].rstrip().rsplit("\n", 1)[-1][-limit:]
+        public["actual"] = json.loads(redact(canonical(data["actual"]).decode()))
+        public["stdout"] = redact(data["stdout"])[-limit:]
+        public["error"] = redact(data["stderr"]).rstrip().rsplit("\n", 1)[-1][-limit:]
     return public
 
 
