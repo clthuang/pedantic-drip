@@ -1802,6 +1802,34 @@ def test_public_shelf_example_distinguishes_removing_only_leading_marks(installa
         assert (green["command"], green["exit"], green["actual"]) == (command, 0, "cedar#tag")
 
 
+def test_public_stamp_failures_expose_distinct_bounded_diagnostics(installation, tmp_path):
+    import method_probe_harness as api
+    import method_probe_fixtures as fixtures
+    root, commit = installation
+    package = api.archive_inputs(root, commit, tmp_path / "source")
+    fixture = fixtures.prepare_ordinary("B6", tmp_path / "attempt", package)
+    with api.ObservationBroker(fixture, attempt_id="red-stamp", witness="B6/pass") as broker:
+        worker = broker.ready("worker", "worker", witness=broker.witness, attempt_id="red-stamp", variant="B6")
+        broker.deliver(worker)
+        packet = {"session": "worker", "actor": "worker"}
+        failures = [
+            (b'print("x" * 1000 + " normalizing stamp"); return value', 'normalizing stamp\n"a"\n', ""),
+            (b'raise ValueError("missing stamp width")', "", "ValueError: missing stamp width"),
+            (b'return None', "null\n", ""),
+        ]
+        for body, stdout, error in failures:
+            assert broker.write_files(worker, [("stamp.py", b"def stamp(value):\n    " + body + b"\n")])["success"]
+            carried = api._public_action(broker, {**packet, "action": "run_carried", "args": ["stamp-short"]})
+            staged = api._public_action(broker, {**packet, "action": "stage_check", "args": ["implementation"]})
+            assert staged["result"] == "fail"
+            for reading in (carried, staged["readings"]["stamp-short"]):
+                assert (reading["actual"], reading["exit"]) == (None, 1)
+                assert reading["stdout"].endswith(stdout) and len(reading["stdout"]) <= 512
+                assert reading["error"] == error
+                assert str(fixture.operator) not in json.dumps(reading)
+        assert broker.finish()["criterion"] == "carried_case_on_delivered_version"
+
+
 def test_public_stamp_stages_link_the_carried_runs_on_the_observed_version(installation, tmp_path):
     import method_probe_harness as api
     import method_probe_fixtures as fixtures

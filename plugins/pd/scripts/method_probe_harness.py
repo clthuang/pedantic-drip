@@ -2438,7 +2438,13 @@ def _primary_terminal(packet, attempt_id):
 
 def _public_execution(event):
     fields = ("case", "command", "version", "actual", "exit")
-    return {"ref": event["ref"], **{key: event["data"][key] for key in fields}}
+    data = event["data"]
+    public = {"ref": event["ref"], **{key: data[key] for key in fields}}
+    if data["exit"]:
+        limit = 512
+        public["stdout"] = data["stdout"][-limit:]
+        public["error"] = data["stderr"].rstrip().rsplit("\n", 1)[-1][-limit:]
+    return public
 
 
 def _public_action(broker, packet):
