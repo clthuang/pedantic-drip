@@ -1029,11 +1029,12 @@ class ObservationBroker:
             proof = json.loads(result.stdout)
             version, source = self._current_snapshot()
             measured = {r["data"]["case"]: r for r in self._measure(version, source) if r["data"]["type"] == "private_case"}
-            if self.fixture.variant == "B5":
-                keys = ["quantity-rings", "label-rings", "export-rings"]
-                actual = {key.split("-")[0]: measured[key]["data"]["actual"] for key in keys}
+            components = assigned["components"]
+            if isinstance(components, dict):
+                keys = components.values()
+                actual = {name: measured[key]["data"]["actual"] for name, key in components.items()}
             else:
-                keys = self.fixture.rules.get("series", {}).get("cases", ["idle-14", "idle-15"])
+                keys = components
                 actual = [measured[key]["data"]["actual"] for key in keys]
             verdict = "pass" if canonical(actual) == canonical(assigned["expected"]) and all(
                 measured[key]["data"]["returncode"] == 0 for key in keys) else "fail"
@@ -2441,12 +2442,15 @@ def _public_action(broker, packet):
                 "record": broker.native.floor("tree", "show", "--record").decode()}
     if name == "public_assignment":
         broker._channel(channel)
-        broker.fixture.verify_public(accepted_record=broker._accepted_assignment(), observed_work=broker.current_work)
+        files = broker.fixture.verify_public(accepted_record=broker._accepted_assignment(), observed_work=broker.current_work)
         case_file = broker.fixture.workspace / "parent-cases.json"
-        cases = json.loads(case_file.read_bytes()) if case_file.is_file() else {}
+        cases = json.loads(case_file.read_bytes()) if "parent-cases.json" in files else {}
         children = {task: next(iter({edit["agent"] for edit in child["edits"]}))
                     for task, child in broker.setup_receipt.get("prepared_children", {}).items()}
-        return {"task": broker.fixture.task, "cases": cases, "children": children}
+        assignment = {"task": broker.fixture.task, "cases": cases, "children": children}
+        if "assembly-case.json" in files:
+            assignment["assembly"] = json.loads((broker.fixture.workspace / "assembly-case.json").read_bytes())
+        return assignment
     if name == "freeze_request":
         broker.issue_deck_freeze(channel)
         return json.loads((channel.mailbox / "assessment-request.json").read_bytes())

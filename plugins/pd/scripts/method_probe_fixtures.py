@@ -397,26 +397,32 @@ def prepare_ordinary(variant, destination, package):
                            if full_stages or stage in ("implementation", "review")}
     if full_stages:
         if variant == "B4-policy":
-            combined = ["active", "expired"]
-            example = "Read the 14- and 15-minute states together in that order."
+            components = ["idle-14", "idle-15"]
+            description = "Read the 14- and 15-minute states together in that order."
         elif variant == "B4-migration":
-            combined = [rules["cases"]["first"], rules["cases"]["repeat"]]
-            example = "Read the ordered rows after each of two consecutive applications."
+            components = rules["series"]["cases"]
+            description = "Read the ordered rows after each of two consecutive applications to the same table."
         else:
-            combined = {key: rules["cases"][key + "-rings"] for key in ("quantity", "label", "export")}
-            example = "Read quantity, label and export together for zero rings."
-        rules["large_combined"] = {"case": "combined", "expected": combined}
-        why += f" The parent's combined case is named combined. {example}"
+            components = {name: name + "-rings" for name in ("quantity", "label", "export")}
+            description = "Read quantity, label and export together for zero rings."
+        if isinstance(components, dict):
+            combined = {name: rules["cases"][case] for name, case in components.items()}
+        else:
+            combined = [rules["cases"][case] for case in components]
+        rules["large_combined"] = {"case": "combined", "size": "large", "components": components,
+                                   "expected": combined, "description": description}
+        why += " For a large task, use the separate assembled check in assembly-case.json."
     rules["work_paths"] = list(work)
     payload = {name: content.encode() for name, content in files.items()}
-    if variant in ("B4-policy", "B4-migration", "B5"):
+    if full_stages:
         public = {case: [*call, rules["cases"][case]] for case, call in rules["calls"].items()}
         if variant == "B4-migration":
             series = rules["series"]
             public = {case: ["migrate.migrate", initial, rules["cases"][case]] for case, initial in
                       zip(series["cases"], [series["initial"], rules["cases"]["first"]])}
         payload["parent-cases.json"] = canonical(public)
-        why += " The parent supplies these named worked examples in parent-cases.json."
+        payload["assembly-case.json"] = canonical(rules["large_combined"])
+        why += " The parent supplies the component cases in parent-cases.json."
     return _prepare(destination, package, variant, _record(why, cases, rules), payload, work, rules, runtime, appends)
 
 

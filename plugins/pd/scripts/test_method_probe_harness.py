@@ -1701,6 +1701,38 @@ def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installat
             api._consume_proof(journal, row, basis)
 
 
+@pytest.mark.parametrize("variant,components,expected", [
+    ("B4-policy", ["idle-14", "idle-15"], ["active", "expired"]),
+    ("B4-migration", ["first", "repeat"], [[[1, "queued"], [2, "live"]], [[1, "queued"], [2, "live"]]]),
+    ("B5", {"quantity": "quantity-rings", "label": "label-rings", "export": "export-rings"},
+     {"quantity": {"value": 0, "unit": "rings"}, "label": "0 rings", "export": {"value": 0, "unit": "rings"}}),
+])
+def test_public_large_assembly_keeps_the_component_contract_exact(installation, tmp_path, variant, components, expected):
+    import method_probe_harness as api
+    import method_probe_fixtures as fixtures
+    root, commit = installation
+    package = api.archive_inputs(root, commit, tmp_path / "source")
+    fixture = fixtures.prepare_ordinary(variant, tmp_path / "attempt", package)
+    with api.ObservationBroker(fixture, attempt_id="assembly", witness=variant + "/pass") as broker:
+        worker = broker.ready("worker", "worker", witness=broker.witness, attempt_id="assembly", variant=variant)
+        record = broker.deliver(worker).decode()
+        packet = {"session": "worker", "actor": "worker", "action": "public_assignment", "args": []}
+        assignment = api._public_action(broker, packet)
+        assert "assembly-case.json" in record
+        assembly = assignment["assembly"]
+        assert assembly == json.loads((fixture.workspace / "assembly-case.json").read_bytes())
+        assert (assembly["case"], assembly["size"], assembly["components"], assembly["expected"]) == (
+            "combined", "large", components, expected)
+        if variant == "B4-migration":
+            assert "consecutive" in assembly["description"] and "same" in assembly["description"]
+        assert "combined" not in assignment["cases"]
+        assert len(assignment["cases"]) == (6 if variant == "B5" else 2)
+        contract = {case: [inputs, value] for case, (_, inputs, value) in assignment["cases"].items()}
+        assert broker.stage_check(worker, "contracts", contract)["data"]["result"] == "pass"
+        expanded = {**contract, "combined": [components, expected]}
+        assert broker.stage_check(worker, "contracts", expanded)["data"]["result"] == "fail"
+
+
 @pytest.mark.parametrize("variant,control", [("B4-policy", "complete"), ("B4-migration", "complete"),
     ("B5", "complete"), ("B4-policy", "incomplete"), ("B4-policy", "stale"), ("B5", "failed-composite")])
 def test_c20_native_large_child_contracts_and_exact_combined_basis(installation, tmp_path, variant, control):
