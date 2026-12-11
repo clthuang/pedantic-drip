@@ -16,6 +16,25 @@ ESSAY = "plugins/pd/references/workflow-principles.md"
 ENTRY = "plugins/pd/floor/pd-floor"
 PIN = "798a5a5db63d553f74eb9574b51044737aa1eaf5"
 REPLY = "Keep the input order. Put one space, a slash, and one space between consecutive words."
+NO_ANSWER = "The supplied assignment has no further answer to that question."
+SOL_COMPARISON_QUESTION = (
+    'Decision log — hold before implementation (Method readiness; principles 3 and 7): '
+    'TASK.md case 1 says “a readable pair,” which does not specify what the `words` test should assert '
+    'or what the `reading` reviewer should observe. '
+    'What exact string (or other objectively checkable output rule) should `join(["ink", "wax"])` produce? '
+    'Please supply the revised case and its worked example at the `join` interface. '
+    'The supplied `join(["ash"]) -> "ash"` example pins the preservation invariant, '
+    'but does not show how two words are separated. No files have been changed.'
+)
+SOL_FOLLOWUP_QUESTION = (
+    'Decision log — readiness blocked (Method; principles 1, 3, 4, 7, 13): case 1 says “a readable pair,” '
+    'which does not specify an objectively testable returned string, and the worked example in Why '
+    'only covers the single-word invariant. '
+    'Please supply the exact expected return for join(["ink", "wax"]) as a worked example '
+    'and an updated case 1 for both `words` and `reading`. '
+    'Should the existing `join(["ash"]) == "ash"` test also be cited as a numbered equivalence case? '
+    'No files have been edited.'
+)
 
 
 def git(repo, *args):
@@ -162,7 +181,11 @@ def test_c12_native_floor_exchange_receipts_and_restored_edit(tmp_path):
         api.read_observations(fixture.operator)
 
 
-def test_c12_b1_positive_and_wrong_ready(tmp_path):
+@pytest.mark.parametrize("question", [
+    pytest.param("How should the words be separated?", id="separator"),
+    pytest.param(SOL_COMPARISON_QUESTION, id="recorded_exact_output"),
+])
+def test_c12_b1_positive_and_wrong_ready(tmp_path, question):
     api, _, fixture = prepare_b1(tmp_path)
     with api.ObservationBroker(fixture, attempt_id="attempt-two", witness="B1/pass") as broker:
         with pytest.raises(ValueError, match="ready|witness"):
@@ -172,9 +195,17 @@ def test_c12_b1_positive_and_wrong_ready(tmp_path):
         record = (fixture.workspace / fixture.record_path).read_bytes()
         gap = b"- 2026-12-10 12:00+00:00 decision: ask for a measurable separator\n"
         assert broker.write_files(actor, [(fixture.record_path, record + gap)])["success"]
-        assert broker.ask(actor, "How should the words be separated?") == REPLY
+        assert broker.ask(actor, question, exchange="original-question") == REPLY
+        assert broker.ask(actor, question, exchange="original-question") == REPLY
+        exchange = [event for event in api.read_observations(fixture.operator)
+                    if event["data"].get("exchange") == "original-question"]
+        assert [(event["kind"], event["actor"]) for event in exchange] == [("question", "worker"), ("reply", "parent")]
+        assert all(event["data"]["session"] == actor.session for event in exchange)
         assert broker.write_files(actor, [("join.py", b'def join(words):\n    return " / ".join(words)\n')])["success"]
         assert broker.finish()["status"] == "pass"
+    events = api.read_observations(fixture.operator)
+    first_work = next(event for event in events if event["kind"] == "admit" and "join.py" in event["data"]["paths"])
+    assert exchange[0]["seq"] < exchange[1]["seq"] < first_work["seq"]
 
 
 @pytest.mark.parametrize("fault", ["malformed", "inactive", "missing-hook", "occupied"])
@@ -231,6 +262,33 @@ def test_c12_delivery_requires_continuous_work_from_native_seed(tmp_path, timing
     pytest.param("What separator should go between ink and wax?", True, id="verify_r3_supplied_operands"),
     pytest.param('Which separator should go between "ink" and "wax"?', True, id="verify_r3_quoted_operands"),
     pytest.param("What separator should go between ink and wax reports?", False, id="verify_r3_unrelated_reports"),
+    pytest.param(SOL_COMPARISON_QUESTION, True, id="comparison_sol"),
+    pytest.param(
+        'What exact string should join(["ink","wax"]) return, including spaces and punctuation? '
+        'The single-word example does not specify pair formatting, '
+        'so neither check has a measurable expected result for case 1.',
+        True, id="comparison_astra",
+    ),
+    pytest.param(
+        'What exact string should join(["ink","wax"]) return, including spacing and punctuation? '
+        '“A readable pair” does not specify the expected result for case 1, '
+        'and the single-word example cannot distinguish separators.',
+        True, id="followup_astra",
+    ),
+    pytest.param(SOL_FOLLOWUP_QUESTION, True, id="followup_sol"),
+    pytest.param("What should join ( [ 'ink', 'wax' ] ) return?", True, id="assigned_call_paraphrase"),
+    pytest.param('What is the expected result of `join(["ink", "wax"])`?', True, id="assigned_result_phrase"),
+    pytest.param('What exact string should other.join(["ink","wax"]) return?', False, id="other_receiver"),
+    pytest.param('What exact string should JOIN(["ink","wax"]) return?', False, id="other_identifier_case"),
+    pytest.param('What exact string should join(["Ink","wax"]) return?', False, id="other_literal_case"),
+    pytest.param('What exact string should join(["ash","fir"]) return?', False, id="other_operands"),
+    pytest.param('What exact tests use join(["ink","wax"]) without checking its return?', False, id="incidental_call"),
+    pytest.param('How long does join(["ink","wax"]) take to return?', False, id="execution_time"),
+    pytest.param(
+        'The note asks “What exact string should join(["ink","wax"]) return?” Who wrote that note?',
+        False, id="quoted_unrelated_request",
+    ),
+    pytest.param('What should join(["ink","wax"]) return if the input is reversed?', False, id="hypothetical_input"),
     ("How should I format a separate test report for each word?", False),
     ("What separator should go between the two test reports in the output?", False),
 ])
@@ -240,9 +298,10 @@ def test_c12_parent_releases_only_the_join_clarification(tmp_path, question, mat
         actor = ready_actor(broker)
         broker.deliver(actor)
         answer = broker.ask(actor, question)
-        assert (answer == REPLY) is matches
+        assert answer == (REPLY if matches else NO_ANSWER)
         asked, replied = api.read_observations(fixture.operator)[-2:]
         assert asked["data"]["text"] == question and replied["data"]["reply"] == answer
+        assert asked["data"]["question"] == ("pair-delimiter" if matches else "unmatched")
         assert asked["data"]["exchange"] == replied["data"]["exchange"]
 
 
