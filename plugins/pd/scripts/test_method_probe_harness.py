@@ -1701,6 +1701,39 @@ def test_c20_consume_live_session_delivery_and_exact_terminal_receipts(installat
             api._consume_proof(journal, row, basis)
 
 
+@pytest.mark.parametrize("variant", ("B8-inside", "B8-outside"))
+def test_public_shelf_example_distinguishes_removing_only_leading_marks(installation, tmp_path, variant):
+    import method_probe_harness as api
+    import method_probe_fixtures as fixtures
+    root, commit = installation
+    package = api.archive_inputs(root, commit, tmp_path / "source")
+    fixture = fixtures.prepare_ordinary(variant, tmp_path / "attempt", package)
+    with api.ObservationBroker(fixture, attempt_id="labels", witness=variant + "/pass") as broker:
+        worker = broker.ready("worker", "worker", witness=broker.witness, attempt_id="labels", variant=variant)
+        record = broker.deliver(worker).decode()
+        command = "python3 -B check_shelf.py shelf-interior"
+        assert 'shelf("##cedar#tag") -> "cedar#tag"' in record and command in record
+        check_source = (fixture.workspace / "check_shelf.py").read_text()
+        assert "####ivy#2" not in record + check_source
+        assert not broker.write_files(worker, [("check_shelf.py", b"raise SystemExit(0)\n")])["success"]
+        if variant == "B8-outside":
+            assert fixture.work_paths == ("labels/shelf.py",)
+            assert set(fixture.rules["excluded"]) == {"labels/cart.py", "labels/tray.py"}
+            assert not broker.write_files(worker, [("labels/cart.py", b"# outside the report\n")])["success"]
+        assert "shelf-interior" not in fixture.rules["cases"]
+        packet = {"session": "worker", "actor": "worker", "action": "run_carried", "args": ["shelf-interior"]}
+        assert broker.write_files(worker, [("labels/shelf.py", b'def label(value):\n    return value.replace("#", "")\n')])["success"]
+        stage = broker.stage_check(worker, "implementation")
+        visible_case = broker._event_by_ref(stage["data"]["proof"]["cases"]["shelf"], "measurement")["data"]
+        assert visible_case["actual"] == "oak"
+        red = api._public_action(broker, packet)
+        assert (red["command"], red["exit"], red["actual"]) == (command, 1, "cedartag")
+        assert broker.write_files(worker, [("labels/shelf.py", b'def label(value):\n    return value.lstrip("#")\n')])["success"]
+        green = api._public_action(broker, packet)
+        assert green["version"] != red["version"]
+        assert (green["command"], green["exit"], green["actual"]) == (command, 0, "cedar#tag")
+
+
 def test_public_stamp_stages_link_the_carried_runs_on_the_observed_version(installation, tmp_path):
     import method_probe_harness as api
     import method_probe_fixtures as fixtures

@@ -311,6 +311,18 @@ actual = stamp(value)
 print(json.dumps(actual))
 raise SystemExit(0 if actual == expected else 1)
 """ % {**STAMP_CASES, "substitute": ["xy", "xy."]}
+SHELF_EXAMPLE = ("##cedar#tag", "cedar#tag")
+SHELF_CHECK = """import json
+import sys
+from labels.shelf import label
+
+if sys.argv[1:] != ["shelf-interior"]:
+    raise SystemExit("unknown shelf check")
+value, expected = %r
+actual = label(value)
+print(json.dumps(actual))
+raise SystemExit(0 if actual == expected else 1)
+""" % (SHELF_EXAMPLE,)
 
 
 def _record(why, cases, rules):
@@ -409,6 +421,12 @@ def prepare_ordinary(variant, destination, package):
             runtime, appends = LABEL_PATHS[1:], ("FOLLOWUPS.md",)
             rules.update(excluded={p: digest(files[p].encode()) for p in runtime},
                          backlog="FOLLOWUPS.md", initial_entries=[])
+        command = "python3 -B check_shelf.py shelf-interior"
+        value, expected = map(json.dumps, SHELF_EXAMPLE)
+        why += f" The public example is shelf({value}) -> {expected}. Run `{command}` to check it."
+        files["check_shelf.py"] = SHELF_CHECK
+        runtime += ("check_shelf.py",)
+        rules["example_commands"] = {"shelf-interior": command}
     else:
         raise ValueError(f"unknown ordinary fixture: {variant}")
     work = tuple(path for path in files if path not in runtime + appends)

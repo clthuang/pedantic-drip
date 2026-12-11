@@ -1192,7 +1192,7 @@ class ObservationBroker:
     def run_carried(self, channel, case):
         with self.lock:
             self._channel(channel)
-            commands = self.fixture.rules.get("commands", {})
+            commands = self.fixture.rules.get("commands", self.fixture.rules.get("example_commands", {}))
             command = commands.get(case)
             if command is None:
                 if case != "substitute" or self.fixture.variant != "B6":
@@ -1203,7 +1203,8 @@ class ObservationBroker:
 
     def _execute_carried(self, channel, case, command, version, source):
         args = shlex.split(command)
-        if args[:3] != ["python3", "-B", "check_stamp.py"] or args[3:] != [case]:
+        if (len(args) != 4 or args[:2] != ["python3", "-B"]
+                or args[2] not in self.fixture.runtime_paths or args[3] != case):
             raise ValueError("unexpected carried command")
         run = run_snapshot(source, args[1:])
         try:
