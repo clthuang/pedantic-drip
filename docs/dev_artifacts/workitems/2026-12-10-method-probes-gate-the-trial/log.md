@@ -502,3 +502,10 @@ All six additional sessions finished. The revised B1 matcher answered Astra’s 
 Explicit workroom edit authority produced correct delivered code from both models on B2 and B3. Astra passed B2. Sol’s B2 turn emitted unexpected tool events. Both B3 models asked the parent to arrange independent review, so both missed the zero-parent-questions criterion. The diagnostic did not expose an interactive reviewer and the independent scorer still checked the delivered code. Retain these setup findings for the qualified actor profile.
 
 The reports are under `agent_sandbox/2026-12-11/method-model-comparison/`. `report.md` has SHA-256 `7f4ba6795f6b8dcf55477afbb919152ca353d3719849f7c5eeb00b3bab20845d`. `calibration-01/report.json` has SHA-256 `53626a011fca79fe33154543797b0a49afbe09abd4a880b3bee2d3ae9cfa8c6e`. `audit.json` confirmed 32 unique dispatched threads and matching prompts and public seed digests within every pair. Its SHA-256 is `32f89569151063518fd7badc4551f1aec7addec79e584af37996ebb5a5dc0658`. The original 13-pair results retain the model selection.
+
+## 2026-12-11 19:36+08:00 qa
+Commit: 876eb48bad3e8a3d48c62f34d413a698627f7278
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: B11–B12 still require independent real-session qualification, the canonical authority entry and 39 counted sessions. The formal campaign has zero credited runs. The scanner rulings in Q2 through Q5 remain open.
+
+The battery completed with 2,318 Python tests passing and every configured suite passing. The raw receipt is `agent_sandbox/2026-12-11/method-probe-repair-rehearsal/qa-876eb48b/test-all.log`, SHA-256 `e993d67a67c19e959f3279d7db11176452f29d72abf7b86812d42a91562064dd`. The repaired harness independently matched all 30 signed stand-ins on Python 3.14 and 3.15. The final portable supervisor passed all 13 synthetic variants and retained the linked actor and readout evidence with zero formal credit. [Repair evidence](../../rca/2026-12-11-method-model-comparison-failures.md)

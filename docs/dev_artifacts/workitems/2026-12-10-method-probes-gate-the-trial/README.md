@@ -14,7 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-The model comparison selected OpenAI `gpt-6.2-sol` at medium effort for formal qualification. The full repository battery passed on `6335e615`, and the normal CLI reproduced all 30 signed stand-in outcomes. Verify still requires the owner's ruling on four scanner matches, independently qualified actor and readout runtimes, and 39 qualifying fresh sessions on the registered basis.
+The repaired source at `876eb48b` passed the full repository battery with 2,318 Python tests. The normal CLI matched all 30 signed stand-ins on Python 3.14 and 3.15. The final portable supervisor passed all 13 synthetic variants using OpenAI `gpt-6.2-sol` at medium effort. Verify still requires the owner's four scanner rulings, independent qualification and canonical registration of the real-session profile, and 39 qualifying fresh sessions. [Repair evidence](../../rca/2026-12-11-method-model-comparison-failures.md)
 
 ## Links
 
