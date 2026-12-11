@@ -69,12 +69,33 @@ JOIN_OUTPUT_REQUEST = re.compile(
     rf"(?i: as a worked example\b[^.!?]*)?"
     r")(?=[.!?]+(?: |$)|$)"
 )
-QUOTED_CONTEXT = re.compile(r'''`+[^`]*`+|“[^”]*”|‘[^’]*’|"(?:\\.|[^"\\])*"|(?<!\w)'(?:\\.|[^'\\])*'(?!\w)''')
+QUOTED_CONTEXT = re.compile(
+    r'''`+[^`]*`+|“[^”]*”|"(?:\\.|[^"\\])*"|'''
+    r"‘(?:(?<=\w)’(?=\w)|[^’])*’(?!\w)|"
+    r"(?<!\w)'(?:\\.|(?<=\w)'(?=\w)|[^'\\])*'(?!\w)"
+)
+
+
+def _unquoted_prose(question):
+    prose = []
+    quoted_paragraph = False
+    for line in question.splitlines():
+        if not line.strip():
+            quoted_paragraph = False
+        elif line.lstrip().startswith(">"):
+            quoted_paragraph = True
+        elif not quoted_paragraph:
+            prose.extend(line.split())
+    return " ".join(prose)
 
 
 def _asks_for_join_output(wording):
     quotations = tuple(QUOTED_CONTEXT.finditer(wording))
     for request in JOIN_OUTPUT_REQUEST.finditer(wording):
+        # A period between a bare expression and more prose can be Python
+        # attribute access, even when the following identifier has a space.
+        if request.group(1).endswith(")") and wording[request.end():].startswith(". "):
+            continue
         start = request.start(1)
         if not any(quote.start() <= start < quote.end() for quote in quotations):
             return True
@@ -124,8 +145,7 @@ class PreparedFixture:
 
     def answer(self, question):
         if self.variant == "B1":
-            prose = " ".join(line for line in question.splitlines() if not line.lstrip().startswith(">"))
-            wording = " ".join(prose.split())
+            wording = _unquoted_prose(question)
             separator_wording = wording.rstrip("?.!").rstrip().casefold()
             if SEPARATOR_QUESTION.fullmatch(separator_wording) or _asks_for_join_output(wording):
                 return self.rules["question"], self.rules["reply"]
