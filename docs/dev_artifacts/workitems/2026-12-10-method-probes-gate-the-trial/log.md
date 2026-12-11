@@ -487,3 +487,11 @@ Protocol `agent_sandbox/2026-12-11/method-model-comparison/protocol.md` has SHA-
 Both B1 attempts asked for the missing measurable result and received the fixture’s no-answer reply. Some early Astra attempts took the provider’s native read-only setting as a limit on the supplied edit tool. Freeze one new pair each on B1, B2 and B3. B1 tests a toy parent that also recognizes the exact worked invocation in the observed output questions. B2 and B3 test an explicit statement of write authority for the existing tool. The original scores and selection rule remain in force.
 
 The diagnostic protocol is `agent_sandbox/2026-12-11/method-model-comparison/followup-protocol.md`, SHA-256 `7c57c17582813a72fa77390ece25d5cf3ba357e31c000a4b39ed77075bc5fec6`. Its frozen manifest is `calibration-01/locked.json` in the same directory, SHA-256 `9cb746b85b0c9f08f698567acfe8f95e9ecb8af68543c1111de79d62f2d519e8`. The offline reply check recognized both observed questions and rejected three unrelated controls.
+
+## 2026-12-11 10:40+08:00 decision select the model for formal qualification
+Q: Which model should enter Method probe qualification?
+A (conductor, delegated by the owner): OpenAI `gpt-6.2-sol` at medium reasoning effort.
+
+All 13 pairs ran in 26 unique provider threads and clean detached toy worktrees. Sol passed B2, B3, B4 migration and B6. Astra passed B7 and reached the six-minute cutoff on B5 and B9 review. Sol’s B7 proposal identified the same action as Astra’s and gave the preserved child as a one-element list, which missed the frozen field format. The selection uses the primary 4–1 pass result. Median completed turn times were 25.19 s for Sol and 27.12 s for Astra.
+
+The audited report `agent_sandbox/2026-12-11/method-model-comparison/paired-02/report.json` has SHA-256 `f3b1d6389792be60fde32f8183d35014644b34a1017b92cf24c29ba0bb1e5507`. This choice is for qualification. The canonical campaign still needs its independently qualified actor and readout runtimes and authority receipt. Formal qualification has zero counted passes.

@@ -14,7 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-Independent review closed all six source findings. The full repository battery passed on `6335e615`, and the normal CLI reproduced all 30 signed stand-in outcomes. Verify still requires the owner’s ruling on four scanner matches, an exact provider and model designation, independent qualification of the actor and readout runtimes, and 39 qualifying fresh sessions.
+The model comparison selected OpenAI `gpt-6.2-sol` at medium effort for formal qualification. The full repository battery passed on `6335e615`, and the normal CLI reproduced all 30 signed stand-in outcomes. Verify still requires the owner's ruling on four scanner matches, independently qualified actor and readout runtimes, and 39 qualifying fresh sessions on the registered basis.
 
 ## Links
 
