@@ -144,11 +144,29 @@ flowchart TD
 
 ## Reproduction
 
-From the project root, the two commands rerun the read-only receipt audit, controlled native toy paths, recorded managed decisions and synthetic telemetry frames. They require the locally retained original comparison artifacts and use disposable fixture directories.
+From the project root, create a detached worktree at the original comparison's harness commit. The replay checks that pin, reads the historical receipts at their original paths and writes fresh receipts inside the worktree.
 
 ```bash
-env -u GIT_CONFIG_COUNT /opt/homebrew/bin/python3 -I -B +  agent_sandbox/2026-12-11/rca-method-model-comparison-failures/experiments/replay.py
-env -u GIT_CONFIG_COUNT /opt/homebrew/bin/python3 -I -B +  agent_sandbox/2026-12-11/rca-method-model-comparison-failures/experiments/telemetry.py
+replay_worktree=$(mktemp -d agent_sandbox/2026-12-11/method-rca-replay.XXXXXX)
+env -u GIT_CONFIG_COUNT git worktree add --detach "$replay_worktree" 6335e615a54d2f20a24e4ce9c1d25ab6adba5bed
+study_dir=agent_sandbox/2026-12-11/method-model-comparison
+witness_dir=agent_sandbox/2026-12-10/2026-12-10-method-probes-gate-the-trial/campaign-rehearsal-6335e615
+mkdir -p "$replay_worktree/$study_dir" "$replay_worktree/$(dirname "$witness_dir")"
+cp "$study_dir/"*.py "$study_dir/protocol.md" "$replay_worktree/$study_dir/"
+cp -R "$witness_dir" "$replay_worktree/$witness_dir"
+replay_dir="$replay_worktree/agent_sandbox/2026-12-11/fresh-replay"
+mkdir -p "$replay_dir/logs" "$replay_dir/reproduction"
+cp -R agent_sandbox/2026-12-11/rca-method-model-comparison-failures/experiments "$replay_dir/"
+env -u GIT_CONFIG_COUNT /opt/homebrew/bin/python3 -I -B - "$replay_dir/experiments/replay.py" "$PWD/$study_dir" <<'PY'
+from pathlib import Path
+from runpy import run_path
+import sys
+
+replay = run_path(sys.argv[1])["main"]
+replay.__globals__["STUDY"] = Path(sys.argv[2]).resolve()
+replay()
+PY
+env -u GIT_CONFIG_COUNT /opt/homebrew/bin/python3 -I -B "$replay_dir/experiments/telemetry.py"
 ```
 
 The native replay used the actual pinned matcher, broker and B6 scorer on toy inputs. Managed counterfactuals and synthetic provider streams tested the comparison's reductions. All three investigative paths were cross-checked by a different investigator. The historical scores and task assignment receipts provide the source of record. [Reproduction script](../../../agent_sandbox/2026-12-11/rca-method-model-comparison-failures/experiments/replay.py) · [Native and managed replay receipt](../../../agent_sandbox/2026-12-11/rca-method-model-comparison-failures/logs/replay.json) · [Telemetry replay receipt](../../../agent_sandbox/2026-12-11/rca-method-model-comparison-failures/logs/telemetry-replay.json)
