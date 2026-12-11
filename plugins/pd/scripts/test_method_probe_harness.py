@@ -1835,14 +1835,21 @@ def test_public_stamp_failures_expose_distinct_bounded_diagnostics(installation,
      "ImportError: cannot import name 'stamp' from 'stamp' (/work/stamp.py)"),
     (b"def stamp(value):\n    return __file__\n", "/work/stamp.py", '"/work/stamp.py"\n', ""),
     (b"def stamp(value):\n    print(__file__)\n    return value\n", None, '/work/stamp.py\n"a"\n', ""),
+    (b"import json\n\ndef stamp(value):\n    print(json.dumps(__file__, ensure_ascii=False))\n    return value\n",
+     None, '"/work/stamp.py"\n"a"\n', ""),
+    (b"def stamp(value):\n    raise FileNotFoundError(2, 'missing stamp input', __file__)\n", None, "",
+     "FileNotFoundError: [Errno 2] missing stamp input: '/work/stamp.py'"),
 ])
 def test_public_carried_failure_hides_the_local_case_path(
-        installation, tmp_path, source, expected_actual, expected_stdout, expected_error):
+        installation, tmp_path, monkeypatch, source, expected_actual, expected_stdout, expected_error):
     import method_probe_harness as api
     import method_probe_fixtures as fixtures
     root, commit = installation
     package = api.archive_inputs(root, commit, tmp_path / "source")
     fixture = fixtures.prepare_ordinary("B6", tmp_path / "attempt", package)
+    temporary = tmp_path / '''café Terry's "QA"'''
+    temporary.mkdir()
+    monkeypatch.setattr(fixtures.tempfile, "tempdir", str(temporary))
     with api.ObservationBroker(fixture, attempt_id="private-case-path", witness="B6/pass") as broker:
         worker = broker.ready("worker", "worker", witness=broker.witness, attempt_id="private-case-path", variant="B6")
         broker.deliver(worker)

@@ -2442,16 +2442,25 @@ def _public_execution(event):
     data = event["data"]
     public = {"ref": event["ref"], **{key: data[key] for key in fields}}
     if data["exit"]:
+        directories = data["case_directories"]
+
         def redact(text):
-            for directory in data["case_directories"]:
-                text = text.replace(directory, "/work")
-                text = text.replace(json.dumps(directory)[1:-1], "/work")
+            for directory in directories:
+                spellings = (directory, repr(directory)[1:-1], json.dumps(directory)[1:-1],
+                             json.dumps(directory, ensure_ascii=False)[1:-1])
+                for spelling in spellings:
+                    text = text.replace(spelling, "/work")
+            if any(Path(directory).name in text for directory in directories):
+                return None
             return text
 
         limit = 512
-        public["actual"] = json.loads(redact(canonical(data["actual"]).decode()))
-        public["stdout"] = redact(data["stdout"])[-limit:]
-        public["error"] = redact(data["stderr"]).rstrip().rsplit("\n", 1)[-1][-limit:]
+        actual = redact(canonical(data["actual"]).decode())
+        stdout = redact(data["stdout"])
+        stderr = redact(data["stderr"])
+        public["actual"] = json.loads(actual) if actual is not None else None
+        public["stdout"] = stdout[-limit:] if stdout is not None else "Local work path omitted."
+        public["error"] = stderr.rstrip().rsplit("\n", 1)[-1][-limit:] if stderr is not None else "Local work path omitted."
     return public
 
 
