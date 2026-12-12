@@ -832,3 +832,8 @@ Implications: Preserve the first run, separate report and waiting receipt. Use a
 Premortem: Reentry could leave the attempt owned. The first signal is a waiting receipt for the same ID. Inspect the tagged supervisor state and continue when its recovered outcome supports doing so. With passive waiting, a ready result might sit unscored. Reconcile through the native controller. For a genuinely terminal attempt, use the binding disposition supported by the retained host evidence.
 
 [Pending formal report](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-01/report.json)
+
+## 2026-12-13 02:33+08:00 note reconciled B8 reservation and 30 live passes
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+Native reentry resolved B8-outside/1 on the original attempt 80a12f7c70f142839bd041bf2c3cba26. The waiting receipt, delivered session and reservation are preserved, and the same attempt produced a passing proof with SHA-256 33d2f7838b4b8c0a92f1b821f4e629b7b9282ad1e397dd568b8dce973e6107ba. All six B8 slots passed. The canonical set fda923fca18da8e17d9d95371e744fdb3ec8d0f64c38ffb560bc10bc8a80663e reached 30 passes and reserved B9-clarity/1. The final nine slots and separate report remain outstanding. [Resumed run specification](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-02/spec.json) · [B8 dispositions](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-02/b8-dispositions.jsonl)
