@@ -18,7 +18,7 @@ The formal campaign at `876eb48b` recorded five passes and a binding B2/3 failur
 
 The first revised formal set at `cbb27471` recorded 12 passes, including all three B2 helper-use runs. It closed on B4 policy when the worker chose small for a changed cutoff. The code and five stage checks passed. The Method handoff records the sizing failure. Another revised set requires 39 fresh passes, an agreeing separate report and a passing Verify gate. [Revised campaign report](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/report.json) · [Method handoff](../2026-12-02-principles-method-for-every-task/log.md)
 
-The signed Method review cap holds admission to the next formal set. The bounded sizing correction is committed at `a9e4356b`. The technical verification of that source continues while the proposed B3 criterion awaits owner sign-off. [Method evidence and owner decision](../2026-12-02-principles-method-for-every-task/README.md)
+The signed Method review cap holds admission to the next formal set. The bounded sizing correction at `a9e4356b` passed the full repository battery with 2,346 Python tests, all 30 expected stand-in outcomes and the policy and ordinary small-task controls. Verify stays open for the formal proof. [Exact QA transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/qa-08.log) · [Method evidence and owner decision](../2026-12-02-principles-method-for-every-task/README.md)
 
 ## Links
 

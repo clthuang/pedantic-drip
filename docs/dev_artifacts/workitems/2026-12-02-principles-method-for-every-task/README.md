@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-The signed B3 reopening reached its third report with one whole-task sizing question. The independent assessment permitted a single sentence revision, now on canonical Method source `a9e4356b`. The original B3 result remains capped. The owner can sign a prospective two-record proof on that exact source. [Cap assessment](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-cap-assessment.md) · [Exact draft criterion](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-boundary-replacement-draft.md)
+The signed B3 reopening reached its third report with one whole-task sizing question. The independent assessment permitted a single sentence revision, now on canonical Method source `a9e4356b`. B1, B2 and the full repository battery passed on that source. The original B3 result remains capped. The owner can sign a prospective two-record proof on that exact source. [Cap assessment](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-cap-assessment.md) · [Exact draft criterion](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-boundary-replacement-draft.md)
 
 ## Links
 

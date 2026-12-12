@@ -6,7 +6,7 @@ Run this goal in the active Pedantic-drip worktree at `/Users/terry/projects/ped
 
 The first revised formal set on `cbb27471` recorded 12 passes and a binding B4-policy/1 sizing failure. On `1fa58f9a`, three independent policy diagnostics chose medium and the ordinary small-task control passed. The signed Method B3 reopening reached its third report with an open whole-task sizing question. The independent assessor allowed one sentence revision, now on `a9e4356b`. Preserve that cap and both failed formal sets. [Formal report](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/report.json) · [Independent cap assessment](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-cap-assessment.md)
 
-On the corrected pin, complete the independent technical checks and reconcile the running repository battery. Formal admission depends on the owner's ruling on the exact prospective criterion and its same-source evidence. Read the latest [handover](README.md) and [work-item log](log.md) for current test receipts and progress. [Exact owner criterion draft](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-boundary-replacement-draft.md)
+On the corrected pin, the configured battery passed with 2,346 Python tests, the 30 stand-ins matched and the policy and ordinary small-task controls passed. Formal admission depends on the owner's ruling on the exact prospective criterion and its same-source evidence. Read the latest [handover](README.md) and [work-item log](log.md) for current test receipts and progress. [Exact owner criterion draft](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-boundary-replacement-draft.md)
 
 ## Starting evidence
 

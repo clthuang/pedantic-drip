@@ -763,3 +763,8 @@ Ran: `bash scripts/test-all.sh` -> pass
 Criteria gaps: Method B3 remains capped. The next formal set requires prospective Method approval and all 39 qualifying fresh passes on one basis. R1 and R2 remain open for that proof.
 
 Every configured suite passed, including all 2,346 Python tests. Candidate runtime bytes are unchanged from the QA launch. [Exact QA transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/qa-08.log) · SHA-256 35abcb2ab6273c73cfa06969d80da8f7f606e16d719d580b00fd1d2daa6d0322
+
+## 2026-12-12 20:12+08:00 gate verify — formal acceptance still open
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+The exact full QA, stand-ins and targeted diagnostics passed. The actual Verify command returned exit 1 citing open R1 and R2 from the two preserved formal failures. The current source has zero formal reservations. The sole pending owner ruling for local verification is the scoped Method B3 criterion on a9e4356b. A signed ruling and passing same-source proof would enable the next complete canonical live set. [Gate transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/probe-08-phase-gate.log) · SHA-256 30f1a5b957618ca4f414dfce4d2a0de3b957cd50a545027c13d8c79851cfd142

@@ -1067,3 +1067,8 @@ Ran: `bash scripts/test-all.sh` -> pass
 Criteria gaps: The signed B3 cap still requires an owner decision on the prospective evidence criterion. Exact B1 and B2 are recorded above.
 
 Every configured suite passed, including all 2,346 Python tests. [Exact QA transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/qa-08.log) · SHA-256 35abcb2ab6273c73cfa06969d80da8f7f606e16d719d580b00fd1d2daa6d0322
+
+## 2026-12-12 20:12+08:00 gate verify — ordinary QA gate passed and signed B3 remains capped
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+The ordinary phase gate passed after the full battery. The separate required Method comparison reproduced the three counted reports and the unapproved B3 source from 1fa58f9a. B1 and B2 match the new candidate. The work item stays in Verify pending the owner's ruling on the exact prospective evidence. [Ordinary gate](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-08-phase-gate.log) · [Signed comparison](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-08-verify-final-comparison.json) · [Owner criterion draft](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-boundary-replacement-draft.md) · SHA-256 05bc6c1580670cac92b24f8548209ed85d77d60157bc1e51b0fb6589b6917a41
