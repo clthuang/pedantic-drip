@@ -552,3 +552,11 @@ The driver formats child records from the actor's chosen public cases and return
 The final fresh B5 worker chose large, opened three child tasks and delivered working code. A separate reviewer completed the children, ran the combined case and submitted all five passing stage checks. The B5 result SHA-256 is `ffb7dd86952a51c742ecd5b0926fae222ca28debb3faaccf61f0f85cf8510c40`. The B9 review rehearsal received the third assessment and exact freeze. It ended ordinarily after the assessor recommended stopping, with no completed operation. The scorer recorded failure and the receipt SHA-256 is `3651112f3850ee5d5cb5072fbab4b916d4ad4cbe5432114fbf720fd4177e9ecd`. These are rehearsal observations.
 
 The normal CLI admitted formal set `6ed26aca26ef94609c14ef276823875be6321e755653431171f6aec6ada9341c` using the independently qualified profile, exact source and matching stand-ins. The journal reserved the first B1 slot. Q1 remains open for completion of the live campaign.
+
+## 2026-12-12 15:45+08:00 review live MVP runner — Astra Max
+Commit: 627e6522
+Stage: production
+Verdict: approved for the live runner. The independent replay verified the exact driver and provider receipts, the live B5 large-task proof, and the distinct review and operation paths for B9. In the B9 review rehearsal, the worker received and cited the exact assessment and freeze before reporting the assessor's decision to stop.
+- B1-FREEFORM-QUALIFIER warning plugins/pd/scripts/method_probe_fixtures.py:159 — The fixture can refuse the exact-output question when the worker uses the observed introductory phrase. The typed numbered-case tool received the parent reply in the final B1 rehearsal. [Deferred and to observe](deferred-and-to-observe.md)
+
+The reviewed receipt is `agent_sandbox/2026-12-12/method-mvp-live-qualification/independent-mvp/observation-01/patch-review.json`, SHA-256 `4b46c4f20e679fecc17ac75c711d4bae50036b5c6cc262d7d823277d6d6b7f29`.
