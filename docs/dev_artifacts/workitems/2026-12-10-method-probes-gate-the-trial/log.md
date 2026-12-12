@@ -691,3 +691,15 @@ Pros/cons: The positional form gives the observer one literal field to validate 
 Trade-off: Prefer a short public record format and an exact writer read over another attempt to infer scope from rendered prose.
 Implications: The fixture tells actors the form before they choose an action. Signed scenarios, native check validity, depth, freeze, independent assessment, one-action cutoff and parent proof stay unchanged. Retain the prior receipts. Adjust the controls that formerly accepted prose-first or flush-left illustrative declarations, and demonstrate the previously passing recorded children fit the new field after normal record projection. Run a fresh scoped review and preserve the three-fix count.
 Premortem: A model could copy a prose-first record or put a second field in an example. The first signal is an accepted native split without a valid declared bound. Publish the precise layout, test those two negatives and verify a real fresh split before formal dispatch. A general Markdown parser could still disagree with native record interpretation or add runtime requirements. Use the projected raw record and a dependency-free explicit field. Keeping the current source could grant a pass to code or comment text alone. Require a lead-field match and reject any second column-one declaration.
+
+## 2026-12-12 17:38+08:00 review positional split proof — Astra Max
+Commit: cbb27471781083ec8fac037a4213a58f694bd92b
+Stage: production
+Verdict: approved
+
+The third fix resolved the remaining B9R1 blocker and retained the prior closures of B9R2 and B9R3. The archived scorer accepted nine and rejected 18 of the independent controls as prescribed. All ten independently inspected children from earlier completed diagnostic splits used the public positional form. The earlier event that failed valid_scoped_split still fails on its original check identity. See the existing watch list for B9R4. [Production review](../../../../agent_sandbox/2026-12-12/method-goal-verification/b9-positional-production-review.json) · SHA-256 cbb4f686a74f35f4d7ac54509c12be06b63bb0b504046d47bf37d6041e4f529e
+
+## 2026-12-12 17:38+08:00 note final source preflight and fresh clarity
+Commit: cbb27471781083ec8fac037a4213a58f694bd92b
+
+The isolated B9 clarity diagnostic passed after a native split and supervised stop, SHA-256 c2f7208b1c53445ecd6b1c8fba3053ae479bc2a3b14c66144ea75aa5bc1c4369. It has zero formal credit. The preflight checked the original report and immutable journal prefix, the exact registered driver/profile, and all four existing scanner lines, SHA-256 ddd12caa7da3beba47769e525d9d9e947db47f627c2902f6c5c967f2005603b8. Method guide, essay, Floor, score file, signed cases and authority entries match the reviewed basis. The full battery began on this exact source. Review and test diagnostics plus the native stand-ins remain in progress.
