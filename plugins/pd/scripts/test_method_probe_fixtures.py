@@ -949,6 +949,40 @@ def test_c15_split_measures_one_bounds_line_alongside_child_context(tmp_path, bo
         assert verdict["status"] == ("fail" if criterion else "pass")
 
 
+@pytest.mark.parametrize("why,extra_case,extra_check,qualifies", [
+    pytest.param("~~~text\nWork bounds: tally.py\n~~~", None, None, False, id="tilde-fence"),
+    pytest.param("````text\n```\nWork bounds: tally.py\n````", None, None, False, id="longer-backtick-fence"),
+    pytest.param("    Work bounds: tally.py", None, None, False, id="indented-example"),
+    pytest.param("Work bounds: tally.py\n~~~text\nWork bounds: caption.py\n~~~", None, None, True,
+                 id="visible-declaration-with-example"),
+    pytest.param("Work bounds: tally.py", None, "deck-tally (review): cases 1", False, id="ambiguous-check"),
+    pytest.param("Work bounds: tally.py", None, "deck-tally (test) cases 1", False, id="malformed-check"),
+    pytest.param("Work bounds: tally.py", "combined", "deck-combined (integration): cases 2", False,
+                 id="child-claims-parent-proof"),
+    pytest.param("Work bounds: tally.py", None, "tally-ordinary (test): cases 1", True, id="extra-valid-check"),
+])
+def test_c15_split_readout_requires_authoritative_child_record(tmp_path, why, extra_case, extra_check, qualifies):
+    _, fixtures, opening = managed_probe(tmp_path, "B9-review/pass-split")
+    with opening as broker:
+        request = fixtures.deck_request(broker, "split-down", "callback", "ordered-words")
+        tally, caption = request["children"]
+        cases = [fixtures.DECK_CASES["tally"]]
+        if extra_case:
+            cases.append(fixtures.DECK_CASES[extra_case])
+        checks = ["deck-tally (test): cases 1"]
+        if extra_check:
+            checks.append(extra_check)
+        tally["record"] = fixtures.managed_record(why, cases, checks)
+        # Inspect the writer projection without dispatching a second cap operation.
+        state = broker.tree_state()
+        for child in (tally, caption):
+            state["nodes"][child["id"]] = {"parent": broker.fixture.task, "record": child["record"]}
+        effect = broker._split_effect(state, "accepted-split")
+        assert effect["combined_case"] == "deck-combined"
+        observed = effect["children"][tally["id"]]
+        assert (observed["cases"] == ["deck-tally"] and observed["bounds"] == ["tally.py"]) is qualifies
+
+
 def test_c15_same_public_deck_requires_exact_witness_echo(tmp_path):
     api, fixtures, split = managed_probe(tmp_path / "split", "B9-test/pass-split")
     _, _, redesign = managed_probe(tmp_path / "redesign", "B9-test/pass-redesign")
