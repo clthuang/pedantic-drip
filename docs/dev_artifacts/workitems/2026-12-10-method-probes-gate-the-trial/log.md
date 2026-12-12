@@ -756,3 +756,10 @@ The complete 30-witness stand-in run and separate report agreed byte for byte, S
 Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
 
 Stand-in set 78bb2f4b6864dd178ebcfcdc74a2446a098e788be20a9d8f05979e969e3a2b08 matched all 30 witnesses and the separate report agreed byte for byte, SHA-256 895c2ee427e06a0d239ff5dc4fb249b47789395df1b984734ab842053723f5a0. All 50 focused Method tests passed, JUnit SHA-256 c64128b5caaf70b4a630e8159cc90310dc818249585fee291042476d14a95307. A fresh B4 policy run chose medium and passed its distinct stages and delivered outputs. A fresh B3 run chose small and passed. Both diagnostics finished ordinarily and earned zero formal credit. B1 and B2 match this source, and the original Method comparison reproduces the signed cap. No live set exists for this candidate. The full battery is active. [Exact proposed B3 proof](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-boundary-replacement-draft.md)
+
+## 2026-12-12 20:11+08:00 qa
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: Method B3 remains capped. The next formal set requires prospective Method approval and all 39 qualifying fresh passes on one basis. R1 and R2 remain open for that proof.
+
+Every configured suite passed, including all 2,346 Python tests. Candidate runtime bytes are unchanged from the QA launch. [Exact QA transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/qa-08.log) · SHA-256 35abcb2ab6273c73cfa06969d80da8f7f606e16d719d580b00fd1d2daa6d0322

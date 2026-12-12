@@ -1060,3 +1060,10 @@ Stage: production
 Verdict: approved
 
 All 19 clauses and seven sections passed independent review. The approved whole-assignment sentence preserves the large precedence, other policy work at medium, eligible ordinary small repairs and the stated depth minimums. The signed B3 cap remains the gate for Method. [Production receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-08-b1.json) · SHA-256 aa6441919b8cc52d03931711ef3cdc538f5bd2975f84ea63de8948cf9fca437a
+
+## 2026-12-12 20:11+08:00 qa
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: The signed B3 cap still requires an owner decision on the prospective evidence criterion. Exact B1 and B2 are recorded above.
+
+Every configured suite passed, including all 2,346 Python tests. [Exact QA transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/qa-08.log) · SHA-256 35abcb2ab6273c73cfa06969d80da8f7f606e16d719d580b00fd1d2daa6d0322
