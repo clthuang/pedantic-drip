@@ -1046,3 +1046,17 @@ Pros/cons: Applying the sentence resolves the concrete conflict in the prose and
 Trade-off: Resolve one textual boundary within local authority and keep the prospective acceptance decision explicit and separate.
 Implications: Recheck the changed candidate without another Calvin cycle. Keep both binding campaign records, all three Calvin reports and the signed criteria. Prepare the owner's exact prospective evidence wording. The formal campaign remains gated on the approved criterion and subsequent proof.
 Premortem: The revision could change ordinary small work or guardrails outside the one sentence. Check exact bytes against the assessor's hash and use the same small-task control. Holding would leave a known conflict that an executor could misread in the next attempt. Preserve the concrete blocker and keep the gate closed. Splitting the wording could obscure which record owns the size decision. Keep the classification in the one existing table and scope the fresh reading to the whole assignment.
+
+## 2026-12-12 18:17+08:00 note Method B2
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+File: plugins/pd/references/workflow-method.md
+Matches: 0
+
+The archived guide SHA-256 d3bd6d6cf7ab25d785c03114b0cd987b8757865f2d937264594c303db81e2820 matches the independent cap operation. [Exact scan](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-08-literal-scan.txt)
+
+## 2026-12-12 18:17+08:00 review Method B1 — Astra Max
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+Stage: production
+Verdict: approved
+
+All 19 clauses and seven sections passed independent review. The approved whole-assignment sentence preserves the large precedence, other policy work at medium, eligible ordinary small repairs and the stated depth minimums. The signed B3 cap remains the gate for Method. [Production receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-08-b1.json) · SHA-256 aa6441919b8cc52d03931711ef3cdc538f5bd2975f84ea63de8948cf9fca437a
