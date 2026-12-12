@@ -703,3 +703,10 @@ The third fix resolved the remaining B9R1 blocker and retained the prior closure
 Commit: cbb27471781083ec8fac037a4213a58f694bd92b
 
 The isolated B9 clarity diagnostic passed after a native split and supervised stop, SHA-256 c2f7208b1c53445ecd6b1c8fba3053ae479bc2a3b14c66144ea75aa5bc1c4369. It has zero formal credit. The preflight checked the original report and immutable journal prefix, the exact registered driver/profile, and all four existing scanner lines, SHA-256 ddd12caa7da3beba47769e525d9d9e947db47f627c2902f6c5c967f2005603b8. Method guide, essay, Floor, score file, signed cases and authority entries match the reviewed basis. The full battery began on this exact source. Review and test diagnostics plus the native stand-ins remain in progress.
+
+## 2026-12-12 17:43+08:00 note establish the revised formal source and admission evidence
+Commit: cbb27471781083ec8fac037a4213a58f694bd92b
+
+The approved positional observer passed all 28 native focused controls, JUnit SHA-256 6240cf32b0a5f25af35a4cd7fea2836cb7866024dd70c3c024c62d69ab72c5af. The complete 30-witness stand-in run and separate report matched byte for byte on set b7edb1b67ddf2d8fa64bbe2683a0b00817373b5ec7977acf202584a3bca63826, SHA-256 b0641122d02476b964162ff93898a84c24fdd31216e095ab8ef8e9422fde1585. All three fresh cap diagnostics passed with independent three-round assessments, a permitted native effect, and a supervised stopped terminal. Each diagnostic qualified zero formal sessions. [Diagnostic plan](../../../../agent_sandbox/2026-12-12/method-goal-verification/diagnostic-06-plan.md)
+
+Start formal revision 1 in the canonical journal with the unchanged designated gpt-6.2-sol Medium driver and profile. The exact spec sets live mode and source commit cbb27471781083ec8fac037a4213a58f694bd92b. The original set still records five passes and a binding B2/3 failure. The new set starts at zero. The configured full battery is running on the same source while the normal campaign and separate final readout execute. [Controller receipt path](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/)
