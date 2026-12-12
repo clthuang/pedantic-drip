@@ -2,10 +2,11 @@
 id: 2026-12-02-principles-method-for-every-task
 type: workitem
 title: One principle-based method every task follows, at any size
-status: done
-phase: finish
+status: active
+phase: verify
 mode: standard
 stage: production
+branch: workitem/2026-12-02-principles-method-for-every-task
 ---
 # One principle-based method every task follows, at any size
 
@@ -13,7 +14,7 @@ stage: production
 
 ## Now
 
-Done.
+The Workflow Method guide now covers compatible reuse on the ordinary path and evidence owed after a permitted cap operation. Reverify the changed guide on its canonical branch. [Probe RCA](../../rca/2026-12-12-method-formal-probe-shortfall.md)
 
 ## Links
 
