@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-The signed B3 reopening reached its third report with one whole-task sizing question. The independent assessment permitted a single sentence revision, now on canonical Method source `a9e4356b`. B1, B2 and the full repository battery passed on that source. The owner approved a scoped prospective B3 proof on that source. The fresh reader passed both sizing records. The original three-report cap remains recorded alongside the scoped proof. Local Verify awaits the formal 39-slot campaign. [Cap assessment](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-cap-assessment.md) · [Reader proof](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-reader-result.json)
+The signed B3 reopening reached its third report with one whole-task sizing question. The independent assessment permitted a single sentence revision, now on canonical Method source `a9e4356b`. B1, B2 and the full repository battery passed on that source. The owner approved a scoped prospective B3 proof on that source. The fresh reader passed both sizing records. The original three-report cap remains recorded alongside the scoped proof. The formal campaign passed the helper-use and policy sizing slots and closed on a B9 review timeout after the independent assessment. The binding handoff is under root cause analysis. [Formal report](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-03/report.json) [Cap assessment](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-cap-assessment.md) · [Reader proof](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-reader-result.json)
 
 ## Links
 

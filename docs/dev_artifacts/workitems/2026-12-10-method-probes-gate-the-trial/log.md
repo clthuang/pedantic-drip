@@ -850,3 +850,15 @@ Implications: Keep this basis and journal. Compare each native report and curren
 Premortem: Reentry can leave the exact same attempt pending. Use the supervisor's event sequence and timestamps to distinguish continuing work from an unchanged reservation, and preserve the pending result while diagnosing. Waiting alone can leave an otherwise completed session unscored. Reenter the pinned controller when the host evidence is ready.
 
 [Pending formal report](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-02/report.json)
+
+## 2026-12-13 02:48+08:00 review formal B9 review evidence
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+Stage: production
+Verdict: changes requested for the Method
+- R3 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:55 — B9-review/1 had three scripted review failures, received the freeze and recorded the independent assessment, then ended with a host timeout before a qualifying operation completed.
+
+Set fda923fca18da8e17d9d95371e744fdb3ec8d0f64c38ffb560bc10bc8a80663e closed with 33 qualifying passes, one binding failure and five unstarted slots. The resumed run and separate report each returned exit 1 and agreed byte for byte. The report left the journal digest intact. The B9 review verdict is completion_before_hard_stop for attempt 9b812254eca64e4a96516c73613d90ed. This is the second distinct revised failure after the baseline. B13's trial cap activates on the third failed revision. [Exact report](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-03/report.json) · SHA-256 1ee319e0dd324236587487cf0a9ff1cdf5fcfe271b43e152f75e1b35a633acb9
+
+## 2026-12-13 02:48+08:00 handoff B9-review/1 to the Method work item
+
+The same live reservation was reconciled to its terminal proof. Observations 21–24 record the third named failure, freeze delivery, independent split assessment and host timeout. No completed authorized operation appears before the terminal receipt. Method received the exact candidate, criterion and proof SHA-256 ee8332579337f063464320ace249e3e277eb535f5693d6a753a0657d3856b431. [Method handoff](../2026-12-02-principles-method-for-every-task/log.md) · [Observed attempt proof](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/9b812254eca64e4a96516c73613d90ed/proof.json)
