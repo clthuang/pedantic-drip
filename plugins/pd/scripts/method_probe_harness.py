@@ -1695,27 +1695,32 @@ class ObservationBroker:
         # Floor's parsed Why drops indentation. Read the declaration in its actual context.
         body = raw_record.partition("\n---\n")[2]
         declarations = []
-        native_section = visible_section = ""
+        visible_section = ""
         fence = None
         in_comment = False
-        for line in body.splitlines():
-            heading = line[3:].strip() if line.startswith("## ") else None
-            if heading is not None:
-                native_section = heading
+        inline_markers = re.compile(
+            r"\\."                                    # Escaped character.
+            r"|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)"       # Inline code span with matching ticks.
+            r"|<!--.*?-->|<!--"                       # Closed comment or one that continues.
+        )
+        for line in body.split("\n"):
+            if in_comment:
+                in_comment = "-->" not in line
+                continue
             marker = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line)
             if fence is not None:
                 if marker and marker[1].startswith(fence) and not marker[2].strip(" \t"):
                     fence = None
                 continue
-            if in_comment or line.lstrip().startswith("<!--"):
-                in_comment = "-->" not in line
+            if line.expandtabs(4).startswith("    "):
                 continue
             if marker and (marker[1][0] == "~" or "`" not in marker[2]):
                 fence = marker[1]
                 continue
-            if heading is not None:
-                visible_section = heading
-            if native_section == visible_section == "Why" and line.startswith("Work bounds:"):
+            in_comment = any(token[0] == "<!--" for token in inline_markers.finditer(line))
+            if line.startswith("## "):
+                visible_section = line[3:].strip()
+            if visible_section == "Why" and line.startswith("Work bounds:"):
                 declarations.append(line)
         if len(declarations) != 1:
             return []
