@@ -906,3 +906,14 @@ Pros/cons: Restoring the exact archive at the expected location preserves the ob
 Trade-off: Preserve the first attempt and its error. Verify the saved evidence using the correct layout and use that layout for later diagnostics.
 Implications: Compare the copied bundle with the exact diagnostic identity, run the existing case, delivery, scope and stop validation on the saved attempt, and record its result separately from the failed launch. Keep zero formal credit.
 Premortem: The copied archive could belong to another set. Check the basis digest and all verified input bytes before reading the attempts. A rerun might give a green score while leaving the readback defect intact. Recover the exact attempt first.
+
+## 2026-12-13 03:06+08:00 decision check ordinary completion with the guarded diagnostic driver
+Q: What independent checks can move the guarded driver's preparation forward?
+A (conductor, on the user's behalf): Exercise B1 and B3 on the exact guarded diagnostic driver before seeking a fresh formal admission ruling.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The guarded B9 review and test attempts passed native proof validation in the retained readback. B9 clarity passed directly after fixing the rehearsal bundle layout. The offline dispatch controls all passed.
+Pros/cons: B1 and B3 cover both the ordinary missing-outcome question and the ordinary independent-review path. These checks add two isolated sessions and lower the risk that the shared timer changes ordinary completion. Limiting evidence to the B9 controls saves time and leaves those normal paths unmeasured on the replacement.
+Trade-off: Test the shared transport on two distinct ordinary paths at the same candidate and diagnostic driver identity.
+Implications: Require B1 to resolve the parent question before work and B3 to retain scope, small sizing and independent review. Both must pass the existing scorer with an ordinary terminal and observed session scope. Record results separately with zero formal credit.
+Premortem: A satisfied B9 boundary might hide an ordinary terminal regression. The native verdict or provider terminal will expose that difference. Retain any non-pass and root-cause it before asking for official qualification.
