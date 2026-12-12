@@ -578,3 +578,15 @@ Stage: production
 Verdict: changes requested for the Method. The registered runner admitted and scored fresh sessions. The campaign recorded the exact binding failure and stopped before later slots.
 - R1 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:41 — B2/3 produced both expected values with zero measured calls to the existing helper. Five of the 39 required sessions passed before the gate closed.
 Closes: qa@2026-12-11 05:11+08:00#Q1
+
+## 2026-12-12 16:49+08:00 decision first revised Method candidate
+Q: What should the first revised candidate change after the binding B2 failure?
+A (conductor, on the user's behalf): Clarify compatible reuse and the assessment of missing proof in the existing Method instructions. Run targeted diagnostics before the full formal set.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Pros/cons: A reuse-only edit isolates the proven B2 issue and leaves the observed B9 assessment risk for a later cohort. Two bounded Method clarifications address both findings in one candidate and require separate case-level evidence. A runner or scorer change could improve a proven transport or measurement defect, but B2 output and call counts replayed exactly and the latest B9 worker received the accepted assessment and freeze.
+Trade-off: Use one candidate for both evidence-backed gaps and measure each change against a separate case, giving up a single-variable whole-campaign comparison.
+Implications: Reopen Method and reprove the changed guide on the canonical branch. Keep the essay, signed cases, runner, scorer, designated model and prior journal history. Run fresh B2 and B9 review diagnostics and verify the stand-ins before formal admission.
+Premortem: The combined edit could encourage reuse of incompatible code or action without authority. Detect either reading in independent review and withdraw the clause before formal dispatch. A reuse-only edit could pass B2 and reach the same B9 stop after more live runs, so retain the B9 assessment as a targeted check. A runner or scoring workaround could mask the original helper failure or cue a cap operation, so replay the original call counts and keep the role inputs and scoring rules intact.
+
+[RCA and falsification evidence](../../rca/2026-12-12-method-formal-probe-shortfall.md)
