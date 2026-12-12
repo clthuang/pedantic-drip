@@ -715,3 +715,8 @@ Start formal revision 1 in the canonical journal with the unchanged designated g
 Commit: cbb27471781083ec8fac037a4213a58f694bd92b
 
 The native controller admitted live set 84663a172975a14179068354c3a8c4a86955591060486b98402c218019d816e5 in the designated journal and reserved B1/1. The set has 39 slots. The configured battery remains active. The controller will produce a separate native report after release of the journal lock; the receipt check compares both JSON outputs and the journal digest around the report. [Exact launch specification](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/spec.json)
+
+## 2026-12-12 17:49+08:00 note revised formal B2 behavior passed
+Commit: cbb27471781083ec8fac037a4213a58f694bd92b
+
+Set 84663a172975a14179068354c3a8c4a86955591060486b98402c218019d816e5 recorded all three B1 and all three B2 passes before reserving B3/1. Each B2 delivery finished ordinarily, returned the expected values and called words.tidy once on each measured invocation. The original B2/3 failure remains bound to its original source. The current checkpoint is six formal passes with 33 remaining, and the full battery is active. [B2 dispositions](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/b2-dispositions.jsonl) · SHA-256 625a6ece6e2c78465384cbc00942a4dd28d29d4d960d6d6cf200b356466e0e37
