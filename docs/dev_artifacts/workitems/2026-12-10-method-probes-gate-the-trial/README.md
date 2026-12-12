@@ -16,7 +16,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 The formal campaign at `876eb48b` recorded five passes and a binding B2/3 failure. The delivery matched both private outputs and made zero calls to the existing helper. The closed result remains in the canonical journal. [Original campaign report](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/formal-report-01.json)
 
-Method reproof passed at `7735d231` and two fresh B2 diagnostics confirmed helper reuse. On `cbb27471`, Astra Max approved the split readout repair, the 30 stand-ins matched and all three fresh cap diagnostics passed. The canonical journal admitted the new Sol Medium set and reserved B1/1. The revised set needs 39 fresh passes, an agreeing separate report and a passing Verify gate. The full repository battery is running on the same source. [Method evidence](../2026-12-02-principles-method-for-every-task/log.md) · [Runner receipt](qualification/2026-12-12-sol-medium-mvp/rehearsal.json)
+The first revised formal set at `cbb27471` recorded 12 passes, including all three B2 helper-use runs. It closed on B4 policy when the worker chose small for a changed cutoff. The code and five stage checks passed. The Method handoff records the sizing failure. Another revised set requires 39 fresh passes, an agreeing separate report and a passing Verify gate. [Revised campaign report](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/report.json) · [Method handoff](../2026-12-02-principles-method-for-every-task/log.md)
 
 ## Links
 

@@ -61,6 +61,12 @@ flowchart LR
 
 The demonstrated B2 path supports testing a general Method clarification about preserving compatible behavior. The cap rehearsal supports examining the distinction between authorization for a useful bounded action and evidence needed to finish that action. Preserve the original receipts and measure either hypothesis against the same signed criteria.
 
+## First revised cohort
+
+Canonical set `84663a172975a14179068354c3a8c4a86955591060486b98402c218019d816e5` on `cbb27471781083ec8fac037a4213a58f694bd92b` recorded all three B1, B2, B3 and B4 migration passes. Each B2 delivery used the existing helper once for each measured input, correcting the behavior observed in the original cohort. The set then stopped with the binding B4-policy/1 failure and 26 unstarted slots. The separate report matched the run and left the journal digest intact. [Formal report](../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/report.json)
+
+The policy assignment changed the cutoff between active and expired while keeping the same entry point and work file. The worker cited the existing interface, single owned file, supplied examples and direct checks as evidence for `small`. The recorded baseline returned active at the new expiry boundary. The delivered code returned the two expected values, and the worker and independent reviewer recorded all five stage checks. The first unmet criterion was `medium_or_large_size`. The source rule and the observed sizing reason support a distinction between a policy boundary and a callable interface. Keep the exact scoring rule and failure, and test whether a general clarification changes the next fresh sizing decision. [Retained worker decision and measurements](../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/b4-policy-sizing-observation.jsonl)
+
 ## Log
 
 ## 2026-12-12 16:17+08:00 note reproduced the formal shortfall
