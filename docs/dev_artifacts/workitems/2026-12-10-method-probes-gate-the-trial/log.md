@@ -796,3 +796,19 @@ Implications: Run the native campaign and a separate read-only report. Keep the 
 Premortem: The formal set could encounter a runner mismatch or a genuine work failure. Runner identity and preflight failures surface before acceptance, while a binding miss identifies the criterion, slot and observable result. Check the exact assets and record the native disposition, and diagnose the named result from the retained evidence. Extra targeted trials could produce more narrow passes while leaving all formal slots empty. Keep them diagnostic and use the canonical gate for acceptance.
 
 [Scoped reader proof](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-reader-result.json) · SHA-256 4c981a354bc228c166de56bb522221a2d1bc3b05815d3a2afeb585e88bbb5bb1
+
+## 2026-12-13 01:54+08:00 note revised formal set admitted and B2 measurements passed
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+Canonical live set fda923fca18da8e17d9d95371e744fdb3ec8d0f64c38ffb560bc10bc8a80663e admitted all 39 slots on the registered Sol Medium profile after the Method Verify check passed. The first six slots, B1 and B2, passed. The three B2 deliveries returned [amber] and [reed] and measured one words.tidy call through label.label for each case and delivery. The original B2/3 receipt remains binding to its source. The controller reserved B3/1 next. [Launch specification](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-01/spec.json) · [B2 dispositions](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-01/b2-dispositions.jsonl)
+
+## 2026-12-13 01:54+08:00 decision bind final readback to the exact admitted campaign
+Q: How should the final live report be checked before closing the Verify blockers?
+A (conductor, on the user's behalf): Use the native run and report, then compare the exact admitted source, live set, qualification attempts and full prelaunch journal prefix. Recheck the measured B2 and B4 policy evidence used to close the two review items.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: Astra Max independently verified the registered basis, the 30 same-source stand-ins and both earlier failure proof hashes. The old final reader derives the requested source and set from the supplied output and verifies only the first 201 historical rows. This launch started after 601 rows.
+Pros/cons: The native report recomputes qualification from retained observations. The explicit comparisons add a small local readback and catch a stale successful dossier or changed historical bytes. The existing generic reader alone is shorter and leaves the target set and the intervening journal prefix unchecked.
+Trade-off: Keep the signed scorer and controller authoritative and check the final evidence against the recorded launch.
+Implications: Adopt the exact admitted source and set ID, require the verified 39 fresh passes and native agreeing report, and check the 243,440-byte prelaunch prefix and both original proof hashes. Use the current cohort observations for R1 and R2 and run the trial work item's Verify gate.
+Premortem: A wrong dossier or changed journal would surface in the identifiers or retained digest. Preserve the receipts and verify against the actual canonical launch. The shorter readback could accept a successful report for another set. Check the expected source and set explicitly and keep the Verify blockers open on any unexplained mismatch.
