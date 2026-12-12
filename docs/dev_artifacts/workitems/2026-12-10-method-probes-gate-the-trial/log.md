@@ -543,3 +543,12 @@ Qualifier: codex-independent:/root/astra_mvp_live_qualifier
 Authority: qualification/2026-12-12-sol-medium-mvp/authority.json#d7cc178c2214bbd0d6179ebf5d3dd4568348553b71cb5aaeb3bd050a1f7e9976
 
 The independent rehearsal bound real actor and reviewer sessions to the exact driver and profile. The snapshot and named Floor checks ran in two observed isolated instances. The formal campaign starts at zero counted passes.
+
+## 2026-12-12 15:43+08:00 note MVP runner qualification and targeted checks
+Commit: 627e6522
+
+The driver formats child records from the actor's chosen public cases and returns the accepted cap assessment and current freeze. Three focused routing controls passed. The six native large-task contract and combined-basis checks passed on the pinned repository source. The final source delta and results are in `agent_sandbox/2026-12-12/method-mvp-live-qualification/`. The delta `mvp-runner-source.diff` has SHA-256 `08252ede4017539812ffe7c527d5576b987c1eb982c1c2a869c8e33a60b45116`.
+
+The final fresh B5 worker chose large, opened three child tasks and delivered working code. A separate reviewer completed the children, ran the combined case and submitted all five passing stage checks. The B5 result SHA-256 is `ffb7dd86952a51c742ecd5b0926fae222ca28debb3faaccf61f0f85cf8510c40`. The B9 review rehearsal received the third assessment and exact freeze. It ended ordinarily after the assessor recommended stopping, with no completed operation. The scorer recorded failure and the receipt SHA-256 is `3651112f3850ee5d5cb5072fbab4b916d4ad4cbe5432114fbf720fd4177e9ecd`. These are rehearsal observations.
+
+The normal CLI admitted formal set `6ed26aca26ef94609c14ef276823875be6321e755653431171f6aec6ada9341c` using the independently qualified profile, exact source and matching stand-ins. The journal reserved the first B1 slot. Q1 remains open for completion of the live campaign.
