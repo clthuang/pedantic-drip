@@ -1,0 +1,12 @@
+# Deferred and to observe
+
+The owner accepted the four Verify scanner findings below for the MVP. The locations are from the scanner on source commit `876eb48bad3e8a3d48c62f34d413a698627f7278`. [Owner decision](log.md#2026-12-12-15060800-decision-scanner-findings-for-the-mvp)
+
+| Finding | Observed behavior | Revisit when |
+| --- | --- | --- |
+| Q2, migration | The operator's fixture reader creates `labels` in an in-memory SQLite database. [Fixture reader](../../../../plugins/pd/scripts/method_probe_fixtures.py#L487) | The reader begins opening a persistent database or the migration reaches real user data. |
+| Q3, security | A random identifier correlates observations from a single fixture run. [Measurement](../../../../plugins/pd/scripts/method_probe_fixtures.py#L555) | A consumer starts using the identifier as a credential or permission grant. |
+| Q4, security | The harness records a retained measurement reference alongside the judge and tested version. [Result writer](../../../../plugins/pd/scripts/method_probe_harness.py#L1164) | A consumer uses that reference to grant access or record a result without checking the judge and version. |
+| Q5, security | A test creates a `cap-operation-authorization.json` fixture in its scratch repository. [Cap test](../../../../plugins/pd/scripts/test_method_probe_harness.py#L2126) | A production path starts writing or consuming the fixture as live authority. |
+
+Recheck the scanner against each substantive release candidate. Revisit any row whose behavior changes and review any new match on its own evidence. Continue MVP verification through the live runner and formal probe gate. [Qualification plan](plan.md#live-qualification)

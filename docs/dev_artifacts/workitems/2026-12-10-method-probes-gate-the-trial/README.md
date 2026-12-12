@@ -14,7 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-The repaired source at `876eb48b` passed the full repository battery with 2,318 Python tests. The normal CLI matched all 30 signed stand-ins on Python 3.14 and 3.15. The final portable supervisor passed all 13 synthetic variants using OpenAI `gpt-6.2-sol` at medium effort. Verify still requires the owner's four scanner rulings, independent qualification and canonical registration of the real-session profile, and 39 qualifying fresh sessions. [Repair evidence](../../rca/2026-12-11-method-model-comparison-failures.md)
+The repaired source at `876eb48b` passed the full repository battery with 2,318 Python tests. The normal CLI matched all 30 signed stand-ins on Python 3.14 and 3.15. The final portable supervisor passed all 13 synthetic variants using OpenAI `gpt-6.2-sol` at medium effort. The owner accepted the four existing scanner findings for the MVP. Verify still requires independent qualification and canonical registration of the real-session profile and 39 qualifying fresh sessions. [Repair evidence](../../rca/2026-12-11-method-model-comparison-failures.md) · [Deferred and to observe](deferred-and-to-observe.md)
 
 ## Links
 

@@ -509,3 +509,12 @@ Ran: `bash scripts/test-all.sh` -> pass
 Criteria gaps: B11–B12 still require independent real-session qualification, the canonical authority entry and 39 counted sessions. The formal campaign has zero credited runs. The scanner rulings in Q2 through Q5 remain open.
 
 The battery completed with 2,318 Python tests passing and every configured suite passing. The raw receipt is `agent_sandbox/2026-12-11/method-probe-repair-rehearsal/qa-876eb48b/test-all.log`, SHA-256 `e993d67a67c19e959f3279d7db11176452f29d72abf7b86812d42a91562064dd`. The repaired harness independently matched all 30 signed stand-ins on Python 3.14 and 3.15. The final portable supervisor passed all 13 synthetic variants and retained the linked actor and readout evidence with zero formal credit. [Repair evidence](../../rca/2026-12-11-method-model-comparison-failures.md)
+
+## 2026-12-12 15:06+08:00 decision scanner findings for the MVP
+Q: How should Verify record the four existing scanner findings?
+A (user, verbatim): "Assume I pass them but keep a deferred and to observe doc. Focus on finish the mvp build and iterate to polish later."
+Risk: none (migration) — Q2 creates the fixture schema in a fresh in-memory SQLite database at `876eb48bad3e8a3d48c62f34d413a698627f7278`.
+Risk: none (security) — Q3 tags a fixture run with a correlation ID, Q4 records the retained measurement receipt in a work record, and Q5 names an authorization artifact created by a test at the same source pin. The owner accepted these three scanner hits.
+Closes: qa@2026-12-11 05:11+08:00#Q2, qa@2026-12-11 05:11+08:00#Q3, qa@2026-12-11 05:11+08:00#Q4, qa@2026-12-11 05:11+08:00#Q5
+
+See [Deferred and to observe](deferred-and-to-observe.md) for the four source locations and conditions to revisit them.
