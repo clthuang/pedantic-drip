@@ -992,3 +992,8 @@ Risk: none (migration) — The owner's accepted probe finding at method_probe_fi
 Risk: none (security) — The owner accepted the fixture correlation ID at method_probe_fixtures.py:555, the proof reference at method_probe_harness.py:1164 and the fixture authorization artifact name at test_method_probe_harness.py:2126.
 
 [Original owner decision](../2026-12-10-method-probes-gate-the-trial/log.md#2026-12-12-15060800-decision-scanner-findings-for-the-mvp) · [Watch list](../2026-12-10-method-probes-gate-the-trial/deferred-and-to-observe.md)
+
+## 2026-12-12 17:59+08:00 handoff formal B4-policy/1 failure
+Commit: cbb27471781083ec8fac037a4213a58f694bd92b
+
+The first revised probe cohort reached 12 passes, including all three B2 helper-use slots, then scored a valid failure on B4-policy/1. The active Method guide bytes are those reviewed at 7735d231414cee2ff5f5c3380e0231f67d04f9b9. The worker treated the policy cutoff as a change inside an unchanged callable interface and chose small. The observed stage checks and delivered behavior passed. The signed probe reads a changed policy boundary as medium or large. The existing Method reopening remains active in Verify, with two counted scoped Calvin reports. Candidate changes continue that count. [Formal handoff and proof](../2026-12-10-method-probes-gate-the-trial/log.md)

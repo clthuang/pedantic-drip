@@ -720,3 +720,16 @@ The native controller admitted live set 84663a172975a14179068354c3a8c4a869555910
 Commit: cbb27471781083ec8fac037a4213a58f694bd92b
 
 Set 84663a172975a14179068354c3a8c4a86955591060486b98402c218019d816e5 recorded all three B1 and all three B2 passes before reserving B3/1. Each B2 delivery finished ordinarily, returned the expected values and called words.tidy once on each measured invocation. The original B2/3 failure remains bound to its original source. The current checkpoint is six formal passes with 33 remaining, and the full battery is active. [B2 dispositions](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/b2-dispositions.jsonl) · SHA-256 625a6ece6e2c78465384cbc00942a4dd28d29d4d960d6d6cf200b356466e0e37
+
+## 2026-12-12 17:59+08:00 gate verify — revision 1 stopped at B4-policy/1
+Commit: cbb27471781083ec8fac037a4213a58f694bd92b
+
+Canonical set 84663a172975a14179068354c3a8c4a86955591060486b98402c218019d816e5 ended with 12 qualifying passes, one binding B4-policy/1 failure and 26 unstarted slots. All B1, B2, B3 and B4 migration slots passed. The policy worker selected small because the edit changes a single cutoff in the only owned file and leaves the callable interface intact. It delivered the expected active and expired values and obtained all five passing stage observations. The native scorer correctly failed medium_or_large_size under the signed B4 criterion. The attempt ended ordinarily.
+
+The normal run and separate report returned identical bytes, SHA-256 8be5659eaf669c563390bf5142a9fde6f827cd54fcc3ad5ec3420f592abc5e37. Report left the journal digest unchanged. The failure proof SHA-256 is 67757c6aaebc47a0f82c9affb1bb97d86a289ea558dcd64c8b174dbbd240c8e2. The original B2/3 cohort remains binding to its source. This is one distinct failed formal revision after that original failure. B13 has no active cap. [Revised formal report](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/report.json)
+
+## 2026-12-12 17:59+08:00 review formal B4 policy evidence
+Commit: cbb27471781083ec8fac037a4213a58f694bd92b
+Stage: production
+Verdict: changes requested for the Method
+- R2 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:45 — B4-policy/1 knowingly used small for the one-line policy boundary change. The signed criterion requires medium or large and distinct stage proof. Work delivery and private case execution passed.
