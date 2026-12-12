@@ -917,3 +917,10 @@ Pros/cons: B1 and B3 cover both the ordinary missing-outcome question and the or
 Trade-off: Test the shared transport on two distinct ordinary paths at the same candidate and diagnostic driver identity.
 Implications: Require B1 to resolve the parent question before work and B3 to retain scope, small sizing and independent review. Both must pass the existing scorer with an ordinary terminal and observed session scope. Record results separately with zero formal credit.
 Premortem: A satisfied B9 boundary might hide an ordinary terminal regression. The native verdict or provider terminal will expose that difference. Retain any non-pass and root-cause it before asking for official qualification.
+
+## 2026-12-13 03:09+08:00 note guarded driver diagnostic proof and remaining admission decision
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+Both fresh exact-driver diagnostic controls passed. The guarded archive with SHA-256 2fd0fbea04ef253f64ffd2eb60e3ef1261c5892c0279db36be58b83599a24d68 passed 10 offline timing cases and five fresh live diagnostics. Review, test and clarity each completed one valid split and observed the authenticated stop. B1 and B3 finished ordinarily. The initial diagnostic review and test readbacks failed on a bundle path from the launcher. Restoring the verified bundle at the expected location let the retained readback validate both original sessions. All seven diagnostic passes carry zero formal credit and the canonical journal digest agrees before and after.
+
+The exact same-guide, same-model timeout remains binding under B12. The guarded candidate is prepared for independent qualification if admitted under a new authorized basis. The proposed single-set ruling preserves all three failed cohorts and requires all 39 fresh passes and the same Verify conditions. [Consolidated proof](../../../../agent_sandbox/2026-12-12/method-goal-verification/b9-deadline-rca/diagnostic-summary.json) · SHA-256 61af019d6f5220406def2a8bc658906a34a6f6184aab50e96d9634c5c6c88ff8 · [Proposed ruling](../../../../agent_sandbox/2026-12-12/method-goal-verification/b9-deadline-rca/prospective-b12-draft.md)
