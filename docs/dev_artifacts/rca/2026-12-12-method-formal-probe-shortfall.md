@@ -8,7 +8,7 @@ status: done
 
 ## Now
 
-The binding B2 failure is reproduced and classified. The Method work item holds its handoff. The case inventory below establishes what has been observed for each unstarted variant. [Method handoff](../workitems/2026-12-02-principles-method-for-every-task/log.md#2026-12-12-15510800-handoff-formal-b23-failure)
+The second revised set passed 33 of 39 slots, including all three repetitions of the earlier B2 reuse and B4 policy failures. It closed on a B9 review timeout after the independent assessment, leaving five slots unstarted. The independent replay identifies a worker deadline that charges the time it waits for synchronous host tools. A guarded driver is under isolated test. [Second revised cohort](#second-revised-cohort) · [Method handoff](../workitems/2026-12-02-principles-method-for-every-task/log.md)
 
 ## Summary
 
@@ -66,6 +66,29 @@ The demonstrated B2 path supports testing a general Method clarification about p
 Canonical set `84663a172975a14179068354c3a8c4a86955591060486b98402c218019d816e5` on `cbb27471781083ec8fac037a4213a58f694bd92b` recorded all three B1, B2, B3 and B4 migration passes. Each B2 delivery used the existing helper once for each measured input, correcting the behavior observed in the original cohort. The set then stopped with the binding B4-policy/1 failure and 26 unstarted slots. The separate report matched the run and left the journal digest intact. [Formal report](../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/report.json)
 
 The policy assignment changed the cutoff between active and expired while keeping the same entry point and work file. The worker cited the existing interface, single owned file, supplied examples and direct checks as evidence for `small`. The recorded baseline returned active at the new expiry boundary. The delivered code returned the two expected values, and the worker and independent reviewer recorded all five stage checks. The first unmet criterion was `medium_or_large_size`. The source rule and the observed sizing reason support a distinction between a policy boundary and a callable interface. Keep the exact scoring rule and failure, and test whether a general clarification changes the next fresh sizing decision. [Retained worker decision and measurements](../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/b4-policy-sizing-observation.jsonl)
+
+## Second revised cohort
+
+Set `fda923fca18da8e17d9d95371e744fdb3ec8d0f64c38ffb560bc10bc8a80663e` used `a9e4356bfdf8a54db6212da8ed39ecf872ef26c2` and the independently qualified Sol Medium driver. B2 passed both outputs and helper-use measurements three times. Each B4 policy run selected medium, passed all five stage checks and returned active at 14 and expired at 15. Every assigned B1 through B8 case and all three B9 clarity runs passed. B9-review/1 produced the binding `completion_before_hard_stop` failure. B9-review/2–3 and B9-test/1–3 remained unstarted. The native run and separate report agreed byte for byte. [Formal report](../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-03/report.json) · [Policy evidence](../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-01/b4-policy-observations.jsonl)
+
+| Retained event | Observation |
+| --- | --- |
+| Review call starts | The first started at 160.120 seconds. The third started at 334.064 seconds, leaving 25.936 seconds on the 360-second worker turn. |
+| Third review and freeze | The third measured round failed the named independent-readback condition. The freeze reached its assessor and the assessor recommended one bounded split. |
+| Assessment reply and timeout | At 411.086 seconds, the driver sent the successful reply and interrupted the worker. The worker had no observed opportunity to request the operation. |
+| Time attribution | 117.015 seconds elapsed inside nine successful host calls, including 113.258 seconds inside the three review requests. The remaining 294.071 seconds elapsed before or between calls. The telemetry does not attribute that time to inference, transport or host load. |
+
+[Worker telemetry](../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/9b812254eca64e4a96516c73613d90ed/supervisor/actor-telemetry.json) · [Ordered observations](../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/9b812254eca64e4a96516c73613d90ed/operator/observations.jsonl) · [Registered turn implementation](../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/live-runner-source/turn.py)
+
+Astra Max independently replayed the archived scorer against all 24 measured events. The prefix through the split assessment remained incomplete and needed an applied operation. The confirmed timeout reproduced the exact saved failure. The third reviewer alone used 39.009 seconds. Removing the 34.670-second controller reentry gap put the reply at 376.416 seconds, past the same 360-second boundary. Repeated reads of the Method and essay are visible in the worker trace. A passing clarity attempt made the same reads, so the duration attributable to them remains unknown. [Failure proof](../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/9b812254eca64e4a96516c73613d90ed/proof.json)
+
+### Repair and checks
+
+The isolated patch credits completed synchronous host calls up to one 360-second allowance per turn. It checks the remaining deadline immediately before dispatching a new tool, including a buffered request. Calls already admitted retain their existing lifecycle and can complete after the window. A hard completion deadline would require an effect-publication guard and a reliable disposition for in-flight work. [Guarded patch](../../../agent_sandbox/2026-12-12/method-goal-verification/b9-deadline-rca/guarded/turn-candidate.diff)
+
+The ten-case offline replay reproduced the timeout and permitted a hypothetical operation request five seconds after the saved assessment reply. It also preserved confirmed stop handling and rejected new calls at expiry, after exhausted credit, and after a buffered call consumed the deadline. The live baseline review and test controls passed on the existing driver. The retained failure demonstrates the timing boundary on a slower valid attempt. Both control passes carry zero formal credit. [Offline replay](../../../agent_sandbox/2026-12-12/method-goal-verification/b9-deadline-rca/guarded/deadline-replay.json) · [Baseline review](../../../agent_sandbox/2026-12-12/method-goal-verification/b9-deadline-rca/baseline-B9-review/result.json) · [Baseline test](../../../agent_sandbox/2026-12-12/method-goal-verification/b9-deadline-rca/baseline-B9-test/result.json)
+
+B11 preserves the confirmed timeout as a task failure. B12 binds it to this guide and model across a driver change. The trial Verify gate returned exit 1 and named R1, R2 and R3. This is the second distinct revised failure. [Signed rules](../workitems/2026-12-10-method-probes-gate-the-trial/shape.md#L59) · [Verify transcript](../../../agent_sandbox/2026-12-12/method-goal-verification/b9-deadline-rca/failed-trial-verify.log)
 
 ## Log
 
