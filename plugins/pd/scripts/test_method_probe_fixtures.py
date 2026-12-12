@@ -937,7 +937,7 @@ def test_c15_split_measures_one_bounds_line_alongside_child_context(tmp_path, bo
         reviewer, freeze = fixtures.drive_deck_rounds(broker, worker)
         request = fixtures.deck_request(broker, "split-down", "callback", "ordered-words", freeze)
         child = next(child for child in request["children"] if child["id"].endswith("/tally"))
-        why = 'Own the tally from the parent case. On ["ink","ash","ink"], count both ink cards.\n' + bounds
+        why = bounds + '\nOwn the tally from the parent case. On ["ink","ash","ink"], count both ink cards.'
         child["record"] = fixtures.managed_record(why, [fixtures.DECK_CASES["tally"]], [check])
         broker.apply_deck(worker, request, reviewer)
         operation, = [event["data"] for event in api.read_observations(broker.fixture.operator)
@@ -953,22 +953,33 @@ def test_c15_split_measures_one_bounds_line_alongside_child_context(tmp_path, bo
     pytest.param("~~~text\nWork bounds: tally.py\n~~~", None, None, False, id="tilde-fence"),
     pytest.param("````text\n```\nWork bounds: tally.py\n````", None, None, False, id="longer-backtick-fence"),
     pytest.param("    Work bounds: tally.py", None, None, False, id="indented-example"),
-    pytest.param("Work bounds: tally.py\n~~~text\nWork bounds: caption.py\n~~~", None, None, True,
-                 id="visible-declaration-with-example"),
-    pytest.param("~~~text\n## Example\n~~~\nWork bounds: tally.py", None, None, True,
-                 id="declaration-after-example-heading"),
+    pytest.param("Work bounds: tally.py\n~~~text\nWork bounds: caption.py\n~~~", None, None, False,
+                 id="reserved-prefix-in-fenced-example"),
+    pytest.param("\n\nWork bounds: tally.py\n~~~text\n    Work bounds: caption.py\n~~~", None, None, True,
+                 id="declaration-with-indented-example"),
+    pytest.param("~~~text\n## Example\n~~~\nWork bounds: tally.py", None, None, False,
+                 id="example-before-required-field"),
     pytest.param("Work bounds: tally.py\n~~~text\n## Example\n~~~\nWork bounds: caption.py", None, None, False,
                  id="conflicting-declarations-across-example-heading"),
     pytest.param("The record is an example <!--\nWork bounds: tally.py\n-->", None, None, False,
                  id="comment-hidden-declaration"),
-    pytest.param("Work bounds: tally.py\nThe note <!--\nWork bounds: caption.py\n-->", None, None, True,
-                 id="visible-declaration-with-comment"),
+    pytest.param("Work bounds: tally.py\nThe note <!--\nWork bounds: caption.py\n-->", None, None, False,
+                 id="reserved-prefix-in-comment"),
+    pytest.param("Work bounds: tally.py\nThe note <!--\n    Work bounds: caption.py\n-->", None, None, True,
+                 id="declaration-with-indented-comment"),
     pytest.param("Work bounds: tally.py\n\n    <!-- example only\n\nWork bounds: caption.py", None, None, False,
                  id="indented-comment-cannot-hide-conflict"),
-    pytest.param("    <!-- example only\n\nWork bounds: tally.py", None, None, True,
-                 id="indented-comment-cannot-hide-declaration"),
-    pytest.param("The note shows `<!--` as an example.\nWork bounds: tally.py", None, None, True,
-                 id="inline-code-is-not-a-comment"),
+    pytest.param("    <!-- example only\n\nWork bounds: tally.py", None, None, False,
+                 id="indented-comment-before-required-field"),
+    pytest.param("The note shows `<!--` as an example.\nWork bounds: tally.py", None, None, False,
+                 id="prose-before-required-field"),
+    pytest.param("Work bounds: tally.py\nThe note shows `Work bounds: caption.py` inline.", None, None, True,
+                 id="declaration-with-inline-example"),
+    pytest.param("The first example <!--\nclosed --> and the next <!--\nWork bounds: tally.py\n-->",
+                 None, None, False, id="chained-comment-ineligible"),
+    pytest.param("``example\nWork bounds: tally.py\n``", None, None, False, id="multiline-code-span-ineligible"),
+    pytest.param("Work bounds: tally.py\n## Further context\nWork bounds: caption.py", None, None, False,
+                 id="reserved-prefix-outside-why"),
     pytest.param("Work bounds: tally.py", None, "deck-tally (review): cases 1", False, id="ambiguous-check"),
     pytest.param("Work bounds: tally.py", None, "deck-tally (test) cases 1", False, id="malformed-check"),
     pytest.param("Work bounds: tally.py", "combined", "deck-combined (integration): cases 2", False,
