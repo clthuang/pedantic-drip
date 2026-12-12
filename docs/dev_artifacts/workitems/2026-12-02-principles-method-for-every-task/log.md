@@ -955,3 +955,18 @@ Ledger: agent_sandbox/2026-12-12/method-goal-verification/method-01-calvin.md#ef
 Blockers: 4
 
 Questions 1–2 ask where to look for an implementation outside the current call path and how to handle reuse that requires an out-of-bounds edit. Questions 3–4 ask what progress an operation must show and what remains open when a run cannot collect later proof. The next scoped report carries these four questions forward.
+
+## 2026-12-12 17:03+0800 note Method B2
+Commit: 7735d231414cee2ff5f5c3380e0231f67d04f9b9
+File: plugins/pd/references/workflow-method.md
+Matches: 0
+
+The archived guide has SHA-256 7b5bfc2b174a0f94d5d0efd5d4e8273aad4147bf71fca3ffb26145de2b8c6637. [Scan receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-02-literal-scan.txt)
+
+## 2026-12-12 17:03+0800 review Method B3 — Calvin Astra Max
+Commit: 7735d231414cee2ff5f5c3380e0231f67d04f9b9
+Cycle: 2
+Ledger: agent_sandbox/2026-12-12/method-goal-verification/method-02-calvin.md#68d604efcddeccd4aadcb5b9e35ea3af3311411a0bbcfc5509efa3f0cdcf1d43
+Blockers: 0
+
+The scoped report closed the four questions from cycle 1 and found no new blocker. This is the first clean report on the candidate.
