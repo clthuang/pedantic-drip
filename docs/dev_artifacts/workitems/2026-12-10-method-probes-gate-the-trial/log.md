@@ -783,3 +783,16 @@ Premortem: A stale blob, extra file or cue could compromise the reading. The fir
 ## 2026-12-12 20:16+08:00 note prospective B3 packet verified
 
 The staged packet contains the Method and essay from a9e4356bfdf8a54db6212da8ed39ecf872ef26c2, two verbatim task records under neutral filenames, and the exact neutral question. The retained stand-in package and the pinned Git blobs agree byte for byte. Readback verified all five inputs and the exact file list. The provenance receipt SHA-256 is 214dac4e9c1b9e694a42d52bf78b01506e706f61da3a6957294619aacd40498f. Owner sign-off is still pending for criterion 05bc6c1580670cac92b24f8548209ed85d77d60157bc1e51b0fb6589b6917a41. Dispatch awaits that decision. The trial Verify rerun still reports both preserved formal blockers. [Packet receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-reader-packet-preflight.json)
+
+## 2026-12-13 01:47+08:00 decision admit the corrected source to a full fresh formal set
+Q: How should verification proceed after the scoped Method proof passed?
+A (conductor, on the user's behalf): Start a full fresh canonical set on a9e4356bfdf8a54db6212da8ed39ecf872ef26c2 using the designated GPT-6.2 Sol Medium profile.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The owner-approved B3 reader passed two of two. Same-source B1 and B2, the configured battery, 30 stand-ins and the B3 and B4-policy controls passed. The canonical journal retains the original B2/3 failure and first revised B4-policy/1 failure.
+Pros/cons: A full fresh set exercises the ordinary paths and can satisfy B12. It uses up to 39 fresh actor sessions and their required reviewers, and a valid miss closes the set. More isolated diagnostics could examine individual risks with a smaller initial run and contribute zero formal credit. The two repaired boundaries and prior B9 controls already have targeted evidence.
+Trade-off: Spend the next execution on the signed acceptance criterion with its exact source and profile. Use targeted diagnosis when the campaign identifies a concrete discrepancy.
+Implications: Run the native campaign and a separate read-only report. Keep the prior failures and cap receipts. Accept only the exact candidate's 39 qualifying fresh passes with an agreeing report and passing Verify gate.
+Premortem: The formal set could encounter a runner mismatch or a genuine work failure. Runner identity and preflight failures surface before acceptance, while a binding miss identifies the criterion, slot and observable result. Check the exact assets and record the native disposition, and diagnose the named result from the retained evidence. Extra targeted trials could produce more narrow passes while leaving all formal slots empty. Keep them diagnostic and use the canonical gate for acceptance.
+
+[Scoped reader proof](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-reader-result.json) · SHA-256 4c981a354bc228c166de56bb522221a2d1bc3b05815d3a2afeb585e88bbb5bb1

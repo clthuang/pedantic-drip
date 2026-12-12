@@ -1081,3 +1081,8 @@ Stage: Verify
 answers: capped@2026-12-12 18:12+08:00
 
 The owner approved the exact prospective criterion with SHA-256 05bc6c1580670cac92b24f8548209ed85d77d60157bc1e51b0fb6589b6917a41 for a9e4356bfdf8a54db6212da8ed39ecf872ef26c2. This ruling authorizes one fresh independent reader on the two nominated records. The original B3 cap, all three reports, the signed trial rules and the previous binding failures remain on the record. Formal admission requires both supported answers and matching B1 and B2 evidence. [Exact criterion](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-boundary-replacement-draft.md) · [Verified inputs](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-reader-packet-preflight.json)
+
+## 2026-12-13 01:47+08:00 note owner-approved prospective Method B3 proof
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+One fresh Astra Max reader passed both observations under the exact criterion approved in e81e0e0e. Record A is medium because the eligibility rule changes within one assigned responsibility. Record B is large because eligibility and label layout are independently verifiable responsibilities within the parent's whole assignment. Method lines 59–64 support both decisions. The receipt preserves the exact supplied inputs and question, the reader's verbatim answer and citations, and the conductor's comparison. Same-candidate B1 passed and B2 had zero matches. The original three-report capped comparison remains on the record alongside this scoped proof. [Reader receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-reader-result.json) · SHA-256 4c981a354bc228c166de56bb522221a2d1bc3b05815d3a2afeb585e88bbb5bb1
