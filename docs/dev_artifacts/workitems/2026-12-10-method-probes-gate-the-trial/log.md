@@ -531,3 +531,15 @@ The normal CLI recorded all 30 signed stand-ins in the new campaign journal. The
 The independent host check passed on the first archive. Its B9 prompt suggested a split, and the B4/B5 adapter supplied the size. The neutral rehearsal retained three diagnostic failures. B1 reached ordinary completion after the fixture refused the prefixed clarification. B5 chose large and lacked the native child and combined paths. B9 test finished after two rounds without a completed cap operation. A separate review found that reusing the third assessor's session for an unseen redesign could falsely attribute the walkthrough. [Independent findings](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/independent-live/observation-01/patch-review-with-smokes.json)
 
 The revised runner keeps a typed parent question, forwards the actor's size choice and exposes the native child and combined checks. Cap tools take actor-authored effects and the current assessed freeze. For B9 review, a fresh independent participant must approve the exact redesign or revision before applying it. The 11 focused routing controls passed. The final source diff has SHA-256 `91b091e9dcce2d4de98b943817bc870bb2a61921abeee47d63391e03e8583dc1` and the control receipt has SHA-256 `85a85a7ec9de5187f543f75f46b3abb85744c8a59cc494dc6430503069de46f5`. Both are in `agent_sandbox/2026-12-12/method-mvp-live-qualification/`. The signed cases, archived Floor and native scoring code are pinned to the same source.
+
+## 2026-12-12 15:41+08:00 decision Method probe campaign authority
+Q: Which qualified host and journal will the formal Method probes use?
+A (conductor): Use the independently qualified OpenAI GPT‑6.2 Sol Medium profile and the journal containing the matching 30 stand-ins.
+Campaign: /Users/terry/projects/pedantic-drip/agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign
+Journal: b8e128c38ecf440c9152a97cf1b990b4
+Provider: openai
+Model: gpt-6.2-sol
+Qualifier: codex-independent:/root/astra_mvp_live_qualifier
+Authority: qualification/2026-12-12-sol-medium-mvp/authority.json#d7cc178c2214bbd0d6179ebf5d3dd4568348553b71cb5aaeb3bd050a1f7e9976
+
+The independent rehearsal bound real actor and reviewer sessions to the exact driver and profile. The snapshot and named Floor checks ran in two observed isolated instances. The formal campaign starts at zero counted passes.
