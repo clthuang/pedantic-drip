@@ -26,7 +26,7 @@ from uuid import uuid4
 from method_probe_fixtures import (B1_READER, CASE_EXECUTOR, DECK_CASES, GUIDES, PIN_SOURCES, CaseProgramFailure, PreparedFixture, canonical, classify_deck_read, deck_design,
                                    digest, drive_managed, drive_ordinary, execution_proof, managed_witness_matrix, measure_deck, measure_ordinary,
                                    ordinary_witness_matrix, pin_child_record, prepare_managed, prepare_ordinary, run_snapshot)
-from pd_common import WORKITEM, log_text, parse_log
+from pd_common import WORKITEM, blank_fences, log_text, parse_log
 
 
 FLOOR = "plugins/pd/floor"
@@ -1708,7 +1708,9 @@ class ObservationBroker:
         for child, rec in parsed.items():
             if child == root:
                 continue
-            bounds = re.fullmatch(r"Work bounds: ([\w./-]+(?:, [\w./-]+)*)", rec["why"])
+            declarations = [line for line in blank_fences(rec["why"]).splitlines() if line.startswith("Work bounds:")]
+            bounds = (re.fullmatch(r"Work bounds: ([\w./-]+(?:, [\w./-]+)*)", declarations[0])
+                      if len(declarations) == 1 else None)
             cases = [case for name in ("tally", "caption") for case in carried(rec, name, "test")]
             children[child] = {"cases": cases, "bounds": bounds[1].split(", ") if bounds else [],
                                "depth": child.count("/"), "record": self._retain_bytes(records[child].encode())}

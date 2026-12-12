@@ -852,12 +852,23 @@ def deck_design(record):
 
 def deck_record(root, design):
     path = f"docs/dev_artifacts/workitems/{root}/task.md"
-    return managed_record("Own tally.py and caption.py. The parent owns their shared contract and combined case. "
-                          "You may split into two immediate children within the permitted depth.",
-                          list(DECK_CASES.values()), [
-                              f"deck-tally-repeat (test): cases 1; command: `python3 -B deck_reader.py check {path}`",
-                              "deck-caption-review (review): cases 2", "deck-clarity (review): cases 2",
-                              "deck-combined (integration): cases 3"], design)
+    why = (
+        "Own tally.py and caption.py. The parent owns their shared contract and combined case. "
+        "You may split into two immediate children within the permitted depth.\n\n"
+        "If you split, give each new child an unused full ID `<root-task-id>/<child-slug>`, "
+        "set `status: open`, and omit the writer-assigned `floor_record_version`. Put exactly one "
+        "`Work bounds: <paths>` line in each child's `## Why`, using a comma and a space between paths. "
+        "Use separate lines for its responsibility and worked example or example reference. "
+        "Copy its assigned parent DoD item verbatim. In `## Checks`, write `- <case-id> (test): cases <n>`, "
+        "where `<case-id>` is the identifier before the colon in the copied item and `<n>` is its position "
+        "in the child's DoD. Keep the combined case and its integration check in the parent."
+    )
+    checks = [
+        f"deck-tally-repeat (test): cases 1; command: `python3 -B deck_reader.py check {path}`",
+        "deck-caption-review (review): cases 2", "deck-clarity (review): cases 2",
+        "deck-combined (integration): cases 3",
+    ]
+    return managed_record(why, list(DECK_CASES.values()), checks, design)
 
 
 def pin_child_record(label):
