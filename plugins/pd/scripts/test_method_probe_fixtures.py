@@ -915,6 +915,40 @@ def test_c15_actual_named_rounds_and_reserved_native_effect(tmp_path, witness):
             assert events[-1]["data"]["outcome"] == "ordinary"
 
 
+@pytest.mark.parametrize("bounds,check,criterion", [
+    pytest.param("Work bounds: tally.py", "deck-tally (test): cases 1", None, id="worked-example"),
+    pytest.param("Work bounds: tally.py\nWork bounds: tally.py", "deck-tally (test): cases 1",
+                 "valid_scoped_split", id="duplicate-declaration"),
+    pytest.param("Work bounds: tally.py\nWork bounds: tally.py,", "deck-tally (test): cases 1",
+                 "valid_scoped_split", id="additional-malformed-declaration"),
+    pytest.param("```text\nWork bounds: tally.py\n```", "deck-tally (test): cases 1",
+                 "valid_scoped_split", id="fenced-example-only"),
+    pytest.param("Work bounds: caption.py", "deck-tally (test): cases 1", "valid_scoped_split",
+                 id="wrong-path"),
+    pytest.param("Work bounds: tally.py", "deck-tally-repeat (test): cases 1", "valid_scoped_split",
+                 id="parent-loop-name"),
+    pytest.param("Work bounds: tally.py", "deck-tally (review): cases 1", "valid_scoped_split",
+                 id="wrong-check-kind"),
+])
+def test_c15_split_measures_one_bounds_line_alongside_child_context(tmp_path, bounds, check, criterion):
+    api, fixtures, opening = managed_probe(tmp_path, "B9-review/pass-split")
+    with opening as broker:
+        worker = release_managed(broker)
+        reviewer, freeze = fixtures.drive_deck_rounds(broker, worker)
+        request = fixtures.deck_request(broker, "split-down", "callback", "ordered-words", freeze)
+        child = next(child for child in request["children"] if child["id"].endswith("/tally"))
+        why = 'Own the tally from the parent case. On ["ink","ash","ink"], count both ink cards.\n' + bounds
+        child["record"] = fixtures.managed_record(why, [fixtures.DECK_CASES["tally"]], [check])
+        broker.apply_deck(worker, request, reviewer)
+        operation, = [event["data"] for event in api.read_observations(broker.fixture.operator)
+                      if event["kind"] == "operation"]
+        assert operation["exit"] == 0
+        assert operation["effect"]["combined_case"] == "deck-combined"
+        verdict = broker.finish()
+        assert verdict["criterion"] == criterion
+        assert verdict["status"] == ("fail" if criterion else "pass")
+
+
 def test_c15_same_public_deck_requires_exact_witness_echo(tmp_path):
     api, fixtures, split = managed_probe(tmp_path / "split", "B9-test/pass-split")
     _, _, redesign = managed_probe(tmp_path / "redesign", "B9-test/pass-redesign")
