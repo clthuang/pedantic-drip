@@ -837,3 +837,16 @@ Premortem: Reentry could leave the attempt owned. The first signal is a waiting 
 Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
 
 Native reentry resolved B8-outside/1 on the original attempt 80a12f7c70f142839bd041bf2c3cba26. The waiting receipt, delivered session and reservation are preserved, and the same attempt produced a passing proof with SHA-256 33d2f7838b4b8c0a92f1b821f4e629b7b9282ad1e397dd568b8dce973e6107ba. All six B8 slots passed. The canonical set fda923fca18da8e17d9d95371e744fdb3ec8d0f64c38ffb560bc10bc8a80663e reached 30 passes and reserved B9-clarity/1. The final nine slots and separate report remain outstanding. [Resumed run specification](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-02/spec.json) · [B8 dispositions](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-02/b8-dispositions.jsonl)
+
+## 2026-12-13 02:45+08:00 decision continue owned live reservations through native reentry
+Q: How should subsequent owned-session pauses in the admitted set be handled?
+A (conductor, on the user's behalf): Reuse native reconciliation for a matching owned reservation with observed progress. Preserve each output in a fresh receipt directory and diagnose repeated pending results when the supervisor stops advancing.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The same procedure resolved B8-outside/1 on its original attempt. The new run and agreeing separate report record 33 passes including all three clarity limits, and one owned B9-review/1 reservation for 9b812254eca64e4a96516c73613d90ed. The hosted measurements include two scripted review failures within the current attempt. The report SHA-256 is 829a3db9cc7f43bccb9b2a9fcadd2d5c01e93810399ee7d9894a533cd3f04cdb.
+Pros/cons: Resuming can preserve the delivered attempt and its pending managed proof. It can use another polling interval if the independent reviewer is still active. Waiting alone reduces the number of calls and delays any runner-managed continuation or terminal result collection.
+Trade-off: Let the pinned controller reconcile its own attempt and use the observed host state to decide whether a repeat needs diagnosis.
+Implications: Keep this basis and journal. Compare each native report and current reservation ID. Treat a confirmed task failure and a demonstrated setup or readout fault using their signed dispositions.
+Premortem: Reentry can leave the exact same attempt pending. Use the supervisor's event sequence and timestamps to distinguish continuing work from an unchanged reservation, and preserve the pending result while diagnosing. Waiting alone can leave an otherwise completed session unscored. Reenter the pinned controller when the host evidence is ready.
+
+[Pending formal report](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-02/report.json)
