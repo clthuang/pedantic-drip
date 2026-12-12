@@ -884,3 +884,14 @@ Pros/cons: Charging blocked dispatch to a bounded host allowance preserves the w
 Trade-off: Account for time spent in synchronous host dispatch with a finite allowance and preserve the existing interrupt and proof boundaries.
 Implications: The replay must reproduce the interrupted baseline, allow the proposed operation request on the adjusted timeline and still interrupt on worker or host allowance exhaustion. Verify the normal successful-operation stop and its acknowledgement. The changed driver is a diagnostic candidate with zero formal credit.
 Premortem: Unbounded wait credit could allow indefinite work. Use a cumulative allowance and measure near-limit and over-limit behavior. A broad timeout increase could hide excessive worker processing. Keep the worker exhaustion control. Immediate reconciliation alone could still expire after the assessment. Replay removing the observed gap. A guide change could mask timing variance. Compare driver behavior on the fixed trace and in fresh isolated cases.
+
+## 2026-12-13 02:58+08:00 decision enforce the clock at every new dispatch
+Q: Which deadline check should precede live diagnostics of the timing change?
+A (conductor, on the user's behalf): Check the current deadline immediately before dispatch, including calls buffered before turn acknowledgement. Keep the existing native acknowledgement and stop behavior for calls already admitted.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: Astra Max reproduced expiry leaks in the initial diagnostic patch when a call is queued exactly at the deadline or an earlier buffered call has consumed the window. The 360-second host allowance caps credited time. A synchronous host call can still return after the admission window.
+Pros/cons: Checking at dispatch closes the queued-call edge cases and preserves the existing handling of a delivered action. Cancelling in-flight calls would need separate evidence of whether each operation applied and could leave its result unclear. Keeping only the receipt-loop check leaves a queued call able to run after the budget expired.
+Trade-off: Correct the dispatch boundary in the diagnostic driver and measure the remaining limits of synchronous work.
+Implications: Add exact-deadline and buffered-call controls to the eight existing offline cases. Record live operation time and the authenticated terminal in the separate rehearsal. Keep the registered archive and canonical journal.
+Premortem: A queued call could miss the guard during early replay, so exercise two pre-acknowledgement calls and force the first past expiry. Cancelling during mutation could leave a partially observed result. Preserve existing admitted-call lifecycle and trace actual elapsed time. A late result from an already admitted call needs explicit timing review before any production qualification.
