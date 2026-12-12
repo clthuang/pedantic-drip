@@ -768,3 +768,18 @@ Every configured suite passed, including all 2,346 Python tests. Candidate runti
 Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
 
 The exact full QA, stand-ins and targeted diagnostics passed. The actual Verify command returned exit 1 citing open R1 and R2 from the two preserved formal failures. The current source has zero formal reservations. The sole pending owner ruling for local verification is the scoped Method B3 criterion on a9e4356b. A signed ruling and passing same-source proof would enable the next complete canonical live set. [Gate transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/probe-08-phase-gate.log) · SHA-256 30f1a5b957618ca4f414dfce4d2a0de3b957cd50a545027c13d8c79851cfd142
+
+## 2026-12-12 20:15+08:00 decision prepare the prospective B3 reader packet
+Q: When should the two pinned records and reader inputs be assembled?
+A (conductor, on the user's behalf): Stage the exact inputs locally now and hold dispatch for the owner's sign-off.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The signed three-report cap remains in force. The pending draft pins a9e4356bfdf8a54db6212da8ed39ecf872ef26c2 and requires a fresh independent reader, the installed Method and essay, two exact task records and a neutral question. Both prior formal failures remain binding.
+Pros/cons: Local staging validates source identity and input separation before admission, at the cost of a small ignored preparation receipt. Waiting to assemble the same packet after approval saves temporary artifacts and moves those checks onto the approval-to-dispatch path.
+Trade-off: Prepare the reproducible input files now while preserving the owner's decision over whether they can be used.
+Implications: Deliver the pack only after exact sign-off. Preserve the signed criterion, capped comparison, prior failures and live journal.
+Premortem: A stale blob, extra file or cue could compromise the reading. The first signal is a digest mismatch, unexpected packet entry or altered task body. Verify the installed Method and essay against the pinned Git objects, check the directory's exact file list and preserve each record verbatim. If assembly waits until approval, a missing retained package or mislabeled input could delay dispatch. Recheck the nominated sources and splits before contacting the reader.
+
+## 2026-12-12 20:16+08:00 note prospective B3 packet verified
+
+The staged packet contains the Method and essay from a9e4356bfdf8a54db6212da8ed39ecf872ef26c2, two verbatim task records under neutral filenames, and the exact neutral question. The retained stand-in package and the pinned Git blobs agree byte for byte. Readback verified all five inputs and the exact file list. The provenance receipt SHA-256 is 214dac4e9c1b9e694a42d52bf78b01506e706f61da3a6957294619aacd40498f. Owner sign-off is still pending for criterion 05bc6c1580670cac92b24f8548209ed85d77d60157bc1e51b0fb6589b6917a41. Dispatch awaits that decision. The trial Verify rerun still reports both preserved formal blockers. [Packet receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-reader-packet-preflight.json)
