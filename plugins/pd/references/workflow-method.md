@@ -99,10 +99,11 @@ supply or revise the case before proceeding.
 | `implementation` | Change only the behavior and boundaries needed to satisfy the assigned contract and cases within the file bounds. | For changed behavior, run the parent-derived test on the earlier version and observe the intended failure. Keep that exact test for the after run. Compare changed files with the given bounds. |
 | `review` | Decide independently whether the exact delivered work meets its criteria and works with its consumers. | Run the assigned checks on that version and record observed outcomes and any missing proof. |
 
-For a code change, trace the assigned case through the affected code and its readable dependencies.
-Use a compatible existing implementation for any part of the contract it already meets. Make the
-remaining change within the permitted files. Check that the assigned case reaches that implementation
-on the ordinary path as part of the implementation and review checks.
+For a code change, look for the assigned behavior in affected files, other readable files in their
+directories, and relevant readable dependencies. Reuse an existing implementation for the part of
+the assigned contract it meets when all edits needed to use it fit the permitted files. Implement
+what remains within those files. In the implementation and review checks, trace the assigned case
+through the reused implementation on the ordinary path.
 
 Before code, a check can be an independent comparison of a case with the design, contract, or plan.
 Save the exact failing test before implementation and run it again after the change. Where the work
@@ -245,10 +246,12 @@ At a clarity cap the assessor examines scope and proposes one permitted breakdow
 responsibilities can separate. At a pre-code review or post-code review or QA cap the assessor
 examines scope, design, and approach.
 
-Before recommending a stop because proof is missing, distinguish evidence needed to justify a
-proposed operation from evidence due from the resulting work. Consider a permitted operation if
-it makes independently checkable progress on the frozen case and preserves the remaining proof
-obligation and its owner.
+Before recommending a stop because proof is missing, distinguish evidence needed to justify the
+operation from proof due from the resulting work. Assess all in-scope responsibilities. If they
+can have separate cases and owners, consider a split that gives each its own case and keeps the
+shared case with its current owner. Recommend an operation only if its effect can be checked
+independently against the frozen task contract. Name the owner of each remaining proof and keep
+the affected result open. Record any proof the run's limits prevent collecting.
 
 Keep the cap record with the task's `## Decision log`. Record the assessment, its outcome, deferred
 work, follow-up, decisions, and assumptions. For the proposed operation, use the invariants in the
