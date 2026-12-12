@@ -60,8 +60,8 @@ size. Record the reason for setting or changing `size` in a `decision` entry.
 | `large` | The work has separable responsibilities or requires judging a broad combined outcome. Plan the boundaries and the parent's proof before dispatching children. |
 
 A policy boundary includes the rule that decides which inputs qualify for an action or receive a
-lifecycle status. When the task revises those conditions, use `medium` if one responsibility owns
-the decision and its cases can be judged together, even at one existing entry point. A local
+lifecycle status. When a task revises those conditions, use `large` if the whole task meets the
+table’s `large` criteria. Otherwise use `medium`, even for a change at one existing entry point. A local
 correction to meet an unchanged rule, or a change in how the same outcome is displayed, can meet
 the `small` criteria when the minimums below allow it.
 
