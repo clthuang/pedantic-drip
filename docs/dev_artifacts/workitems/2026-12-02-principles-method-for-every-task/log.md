@@ -1012,3 +1012,10 @@ Ledger: agent_sandbox/2026-12-12/method-goal-verification/method-07-calvin.md#f1
 Blockers: 1
 
 Question 5 asks for the whole-task size when a single responsibility owns the policy change and another separable responsibility remains in the same assignment. The new paragraph permits medium on its face while the size table calls the separable work large. The four prior dispositions remain resolved. This is the third report of the same reopening. The current exact Method version needs the independent cap assessment.
+
+## 2026-12-12 18:10+08:00 review Method B1 — Astra Max
+Commit: 1fa58f9a39715d761093a242c176a10ea225ed63
+Stage: production
+Verdict: approved
+
+The independent review mapped all 19 clauses and seven sections to this exact source. The guide-only size change preserves separate stage-depth requirements, the literal scan and Floor form examples. [Production receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-b1.json) · SHA-256 0c4707e23a116f120ec819ab1ff02a7c9f7d7bdb8f2860f2caf8abbce9b5ae13
