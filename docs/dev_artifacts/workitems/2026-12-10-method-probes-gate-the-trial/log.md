@@ -518,3 +518,10 @@ Risk: none (security) — Q3 tags a fixture run with a correlation ID, Q4 record
 Closes: qa@2026-12-11 05:11+08:00#Q2, qa@2026-12-11 05:11+08:00#Q3, qa@2026-12-11 05:11+08:00#Q4, qa@2026-12-11 05:11+08:00#Q5
 
 See [Deferred and to observe](deferred-and-to-observe.md) for the four source locations and conditions to revisit them.
+
+## 2026-12-12 15:14+08:00 note live runner rehearsals and campaign baseline
+Commit: 876eb48bad3e8a3d48c62f34d413a698627f7278
+
+Two fresh Sol Medium sessions passed the signed B1 clarification and B3 independent-review fixtures on portable bundle `a2bcb130229a61418229f080ed41252b4b035558237db610432804358a411915`. Both reached ordinary completion. B1 acknowledged 20 broker actions. B3 acknowledged 16 and retained a distinct reviewer session on the delivered version. The receipts are `B1-rehearsal/result.json` (SHA-256 `cdef5264555dffe3f2e013d318a5dbf9ddc11edbdc1526948e7c6892b27cefab`) and `B3-rehearsal/result.json` (SHA-256 `d980d79a834399be1637b2e2d2e5d896f156fe415488a4e0c33612411debc97c`).
+
+The normal CLI recorded all 30 signed stand-ins in the new campaign journal. The separate report reproduced the run report byte-for-byte, including 17 expected passes and 13 expected failures. The set ID is `94192e9a5320b802abcb59b7fb634e2e774466cb9e281b1a7a24c196d31c8ffc`. The report `stand-in-report.json` has SHA-256 `3c23221e7e22bac42e7991df499da8a225ef3a34934a634b8fdfde80b0df9009`. All receipts are under `agent_sandbox/2026-12-12/method-mvp-live-qualification/`. Formal campaign count remains zero at this point.
