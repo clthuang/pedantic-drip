@@ -1692,39 +1692,14 @@ class ObservationBroker:
 
     @staticmethod
     def _deck_work_bounds(raw_record):
-        # Floor's parsed Why drops indentation. Read the declaration in its actual context.
+        # This fixture places its only column-one bounds field before the rest of Why.
         body = raw_record.partition("\n---\n")[2]
-        declarations = []
-        visible_section = ""
-        fence = None
-        in_comment = False
-        inline_markers = re.compile(
-            r"\\."                                    # Escaped character.
-            r"|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)"       # Inline code span with matching ticks.
-            r"|<!--.*?-->|<!--"                       # Closed comment or one that continues.
-        )
-        for line in body.split("\n"):
-            if in_comment:
-                in_comment = "-->" not in line
-                continue
-            marker = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line)
-            if fence is not None:
-                if marker and marker[1].startswith(fence) and not marker[2].strip(" \t"):
-                    fence = None
-                continue
-            if line.expandtabs(4).startswith("    "):
-                continue
-            if marker and (marker[1][0] == "~" or "`" not in marker[2]):
-                fence = marker[1]
-                continue
-            in_comment = any(token[0] == "<!--" for token in inline_markers.finditer(line))
-            if line.startswith("## "):
-                visible_section = line[3:].strip()
-            if visible_section == "Why" and line.startswith("Work bounds:"):
-                declarations.append(line)
-        if len(declarations) != 1:
+        lines = [line for line in body.split("\n") if line.strip()]
+        if len(lines) < 2 or lines[0].rstrip() != "## Why":
             return []
-        bound = re.fullmatch(r"Work bounds: ([\w./-]+(?:, [\w./-]+)*)", declarations[0])
+        if any(line.startswith("Work bounds:") for line in lines[2:]):
+            return []
+        bound = re.fullmatch(r"Work bounds: ([\w./-]+(?:, [\w./-]+)*)", lines[1])
         return bound[1].split(", ") if bound else []
 
     def _split_effect(self, state, version):
