@@ -26,7 +26,7 @@ from uuid import uuid4
 from method_probe_fixtures import (B1_READER, CASE_EXECUTOR, DECK_CASES, GUIDES, PIN_SOURCES, CaseProgramFailure, PreparedFixture, canonical, classify_deck_read, deck_design,
                                    digest, drive_managed, drive_ordinary, execution_proof, managed_witness_matrix, measure_deck, measure_ordinary,
                                    ordinary_witness_matrix, pin_child_record, prepare_managed, prepare_ordinary, run_snapshot)
-from pd_common import WORKITEM, blank_fences, log_text, parse_log
+from pd_common import WORKITEM, log_text, parse_log
 
 
 FLOOR = "plugins/pd/floor"
@@ -1690,17 +1690,61 @@ class ObservationBroker:
             "contract": digest(canonical(deck_design(record))), "record": self._retain_bytes(record.encode()),
             "freeze_commit": request.get("freeze_commit")})
 
+    @staticmethod
+    def _deck_work_bounds(raw_record):
+        # Floor's parsed Why drops indentation. Read the declaration in its actual context.
+        body = raw_record.partition("\n---\n")[2]
+        declarations = []
+        native_section = visible_section = ""
+        fence = None
+        in_comment = False
+        for line in body.splitlines():
+            heading = line[3:].strip() if line.startswith("## ") else None
+            if heading is not None:
+                native_section = heading
+            marker = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line)
+            if fence is not None:
+                if marker and marker[1].startswith(fence) and not marker[2].strip(" \t"):
+                    fence = None
+                continue
+            if in_comment or line.lstrip().startswith("<!--"):
+                in_comment = "-->" not in line
+                continue
+            if marker and (marker[1][0] == "~" or "`" not in marker[2]):
+                fence = marker[1]
+                continue
+            if heading is not None:
+                visible_section = heading
+            if native_section == visible_section == "Why" and line.startswith("Work bounds:"):
+                declarations.append(line)
+        if len(declarations) != 1:
+            return []
+        bound = re.fullmatch(r"Work bounds: ([\w./-]+(?:, [\w./-]+)*)", declarations[0])
+        return bound[1].split(", ") if bound else []
+
     def _split_effect(self, state, version):
         root = self.fixture.task
         nodes = state["nodes"]
         # Read the actual writer-owned records with the archived Floor parser.
         records = {k: n["record"] for k, n in nodes.items() if k == root or n["parent"] == root}
-        read = self.native.python("import record; records=json.load(sys.stdin); "
-            "parsed={k:record.parse(v,managed=True) for k,v in records.items()}; "
-            "print(json.dumps({k:{'why':r.why,'dod':r.dod,'checks':[[c.name,c.kind,c.cases] for c in r.checks]} "
-            "for k,r in parsed.items()}))", data=canonical(records))
+        read = self.native.python(
+            "import facts, record, tree\n"
+            "def evidence(text):\n"
+            "    rec = record.parse(text, managed=True)\n"
+            "    valid_checks = not record.check_problems(rec)\n"
+            "    try:\n"
+            "        tree._require_unique_check_names(rec)\n"
+            "    except facts.Unreadable:\n"
+            "        valid_checks = False\n"
+            "    return {'dod': rec.dod, 'checks': [[c.name, c.kind, c.cases] for c in rec.checks], "
+            "'valid_checks': valid_checks}\n"
+            "print(json.dumps({key: evidence(value) for key, value in json.load(sys.stdin).items()}))\n",
+            data=canonical(records),
+        )
         parsed = json.loads(read)
         def carried(record, name, kind):
+            if not record["valid_checks"]:
+                return []
             line = "- " + DECK_CASES[name]
             numbers = [i for i, candidate in enumerate(record["dod"], 1) if candidate == line]
             return [f"deck-{name}"] if len(numbers) == 1 and [f"deck-{name}", kind, numbers] in record["checks"] else []
@@ -1708,11 +1752,13 @@ class ObservationBroker:
         for child, rec in parsed.items():
             if child == root:
                 continue
-            declarations = [line for line in blank_fences(rec["why"]).splitlines() if line.startswith("Work bounds:")]
-            bounds = (re.fullmatch(r"Work bounds: ([\w./-]+(?:, [\w./-]+)*)", declarations[0])
-                      if len(declarations) == 1 else None)
             cases = [case for name in ("tally", "caption") for case in carried(rec, name, "test")]
-            children[child] = {"cases": cases, "bounds": bounds[1].split(", ") if bounds else [],
+            if "- " + DECK_CASES["combined"] in rec["dod"] or any(
+                name == "deck-combined" and kind == "integration" for name, kind, _ in rec["checks"]
+            ):
+                cases = []
+            bounds = self._deck_work_bounds(records[child])
+            children[child] = {"cases": cases, "bounds": bounds,
                                "depth": child.count("/"), "record": self._retain_bytes(records[child].encode())}
         combined = carried(parsed[root], "combined", "integration")
         return {"children": children, "combined_case": next(iter(combined), None), "version": version}
