@@ -895,3 +895,14 @@ Pros/cons: Checking at dispatch closes the queued-call edge cases and preserves 
 Trade-off: Correct the dispatch boundary in the diagnostic driver and measure the remaining limits of synchronous work.
 Implications: Add exact-deadline and buffered-call controls to the eight existing offline cases. Record live operation time and the authenticated terminal in the separate rehearsal. Keep the registered archive and canonical journal.
 Premortem: A queued call could miss the guard during early replay, so exercise two pre-acknowledgement calls and force the first past expiry. Cancelling during mutation could leave a partially observed result. Preserve existing admitted-call lifecycle and trace actual elapsed time. A late result from an already admitted call needs explicit timing review before any production qualification.
+
+## 2026-12-13 03:04+08:00 decision recover the diagnostic readback from its retained attempt
+Q: How should the isolated B9 review readback recover from the missing bundle path?
+A (conductor, on the user's behalf): Stage the exact diagnostic archive beside each variant's attempt directory and revalidate the retained evidence using the existing rehearsal checks.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The diagnostic launcher shared a bundle one directory above the location the rehearsal validator reads. The native score recorded a split effect at observation 26 and the producer recorded a confirmed stop. The enclosing diagnostic failed at FileNotFoundError during verification of case-execution receipts.
+Pros/cons: Restoring the exact archive at the expected location preserves the observed run and makes its proof checkable. It adds a small copy of the pinned bundle. A new session would add cost and could hide the original readback defect.
+Trade-off: Preserve the first attempt and its error. Verify the saved evidence using the correct layout and use that layout for later diagnostics.
+Implications: Compare the copied bundle with the exact diagnostic identity, run the existing case, delivery, scope and stop validation on the saved attempt, and record its result separately from the failed launch. Keep zero formal credit.
+Premortem: The copied archive could belong to another set. Check the basis digest and all verified input bytes before reading the attempts. A rerun might give a green score while leaving the readback defect intact. Recover the exact attempt first.
