@@ -1072,3 +1072,12 @@ Every configured suite passed, including all 2,346 Python tests. [Exact QA trans
 Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
 
 The ordinary phase gate passed after the full battery. The separate required Method comparison reproduced the three counted reports and the unapproved B3 source from 1fa58f9a. B1 and B2 match the new candidate. The work item stays in Verify pending the owner's ruling on the exact prospective evidence. [Ordinary gate](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-08-phase-gate.log) · [Signed comparison](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-08-verify-final-comparison.json) · [Owner criterion draft](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-boundary-replacement-draft.md) · SHA-256 05bc6c1580670cac92b24f8548209ed85d77d60157bc1e51b0fb6589b6917a41
+
+## 2026-12-13 01:42+08:00 decision approve the scoped two-record B3 criterion
+Q: Approve exact criterion 05bc6c158067 for a9e4356b, or retain the signed cap?
+A (user, verbatim): "Approve! Keep going at the remaining non passed items"
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+answers: capped@2026-12-12 18:12+08:00
+
+The owner approved the exact prospective criterion with SHA-256 05bc6c1580670cac92b24f8548209ed85d77d60157bc1e51b0fb6589b6917a41 for a9e4356bfdf8a54db6212da8ed39ecf872ef26c2. This ruling authorizes one fresh independent reader on the two nominated records. The original B3 cap, all three reports, the signed trial rules and the previous binding failures remain on the record. Formal admission requires both supported answers and matching B1 and B2 evidence. [Exact criterion](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-boundary-replacement-draft.md) · [Verified inputs](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-reader-packet-preflight.json)
