@@ -653,3 +653,19 @@ Implications: Limit code changes to the probe observer and focused tests. Leave 
 Premortem: The raw reader could treat an example as scope or hide a genuine declaration. Detect it with both fence types, longer fences, indentation, duplicate declarations and a visible declaration beside an example. A leading-line convention could reject ordinary Why prose before the field. Keep the existing prose-first positive. Ignoring the reviewer could credit invalid or duplicated checks and a child that claims parent proof. Independently check the recorded tuple, its native uniqueness and the parent-only combined case. Keep the normal composed split proof as the positive control.
 
 [Independent production review](../../../../agent_sandbox/2026-12-12/method-goal-verification/b9-split-production-review.json) · SHA-256 a4a7f476ee1c1ff281d6fd402a795045ecccdbfc517048999de57a6f2402f2c1.
+
+## 2026-12-12 17:23+08:00 note split proof controls passed
+Commit: 38d0142ed8e07d8b8477d20b56f7ba4d953faa8f
+
+Astra Max's three blocker classes reproduced on the previous observer. Seven counterfactual cases failed as predicted and the ordinary extra-check control passed. The same eight checks passed after the repair. The pre-fix and post-fix JUnit SHA-256 digests are 894321d582387ac87d9d1d71db3be78e4f1ef24361090699d39e480c454183d5 and fedf1a62e37eadb2789a84ee97adf10727657d484e942c8d2e51e8da586d455e. The corrected observer reads raw Why with fence context, calls the archived Floor check validators and tests parent-only proof ownership. It retains the exact cases and score rules. [Fence rules](https://spec.commonmark.org/0.31.2/#fenced-code-blocks)
+
+## 2026-12-12 17:23+08:00 decision isolate the next clarity diagnostic
+Q: How should the next clarity diagnostic test the observed interruption?
+A (conductor, on the user's behalf): Run one fresh clarity diagnostic with no other live provider diagnostic from this verification in progress. Use the same runner, profile and pass checks. Keep the interrupted result and run fresh review and test diagnostics afterward.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: B9 clarity on 93a3d3208768c2c29f548c7a47c715d9dbf8b447 reached one named failed check and ended at the host deadline. Its verdict was completion_before_hard_stop, zero formal credit. The two concurrent B9 diagnostics completed through accepted splits. The clarity result SHA-256 is bd3579bb1ca6913e9dccbdf1729490964fb498ae450e6dc48a5ad1bd31d46916.
+Pros/cons: An isolated run removes this verification's provider concurrency from the next observation at the cost of elapsed time. A concurrent run is faster and retains the same diagnostic uncertainty about overlapping sessions. Raising the deadline changes the registered execution profile and would require separate qualification without evidence that the deadline itself is faulty.
+Trade-off: Use one unchanged-profile observation with less provider contention and preserve the limit and original result.
+Implications: Local QA and scripted stand-ins may run in parallel. A recovered diagnostic would show the route can complete. A second timeout needs evidence before assigning a cause or changing authority.
+Premortem: The isolated run could time out for the same reason. Check which named stage and host acknowledgements it actually reached. A concurrent rerun could repeat the interruption without distinguishing scheduling from behavior. Preserve that evidence and keep controlled settings. A larger deadline could hide a stalled role and consume lengthy live slots. Keep the qualified deadline and investigate the exact boundary first.
