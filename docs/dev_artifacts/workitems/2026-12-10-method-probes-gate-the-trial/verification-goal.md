@@ -1,0 +1,30 @@
+# Finish Method probe verification
+
+Run this goal in the active Pedantic-drip worktree at `/Users/terry/projects/pedantic-drip`. Finish local MVP verification. The completion proof is a normal `pd-method-probes run` and a separate `report` that agree on **39 qualifying fresh passes**, three per signed variant on one pinned basis, and a passing `phase-gate.sh verify`. Record the exact commits and receipts in the work-item log. Keep the worktree clean and committed.
+
+## Starting evidence
+
+Read the repository's `AGENTS.md` and `CLAUDE.md`, this work item's [criteria](shape.md), [plan](plan.md), [log](log.md) and [watch list](deferred-and-to-observe.md), and the [RCA](../../rca/2026-12-12-method-formal-probe-shortfall.md). Reconcile those with the live checkout and canonical journal before acting.
+
+The last verified cohort recorded five passes, one binding B2/3 failure and 33 unstarted slots. B2/3 produced the expected values with zero calls to the existing helper after receiving its source. Preserve the original failure and its receipt. Carry the prior attempts as history when opening the full fresh set for a revised candidate. The four scanner rulings cover the exact findings already recorded.
+
+## Work through the checkpoints
+
+1. Reproduce the failed check and audit the unstarted variants against their retained evidence. Freeze the cases, metrics and pass conditions before each diagnostic. Use isolated toy fixtures inside the active worktree. Keep diagnostic outcomes out of the formal tally.
+2. Fix proven causes with the smallest general change. For B2, check the expected output and actual use of compatible existing behavior on the ordinary entry path. For the B9 rehearsal finding, investigate which proof an authorized cap operation needs on entry and which proof remains due afterward. Preserve independent assessment, useful bounded options and justified stops. Address other variants when there is evidence of a gap.
+3. Follow the Method reopening and same-commit reproof procedure in `CLAUDE.md` when applicable. Use Astra Max for independent review, QA and a premortem. Run focused checks, the required repository battery, the matching 30-witness stand-in proof and any applicable runtime requalification. Preserve the signed criteria and scoring semantics.
+4. Use the designated GPT-6.2 Sol Medium profile for the formal campaign. Resume the canonical journal after interruptions. Keep each valid failure binding and return it to Method with the exact candidate and evidence. Classify a void only when setup or readout evidence demonstrates it. Follow the signed B13 cap and independent assessment process if successive revised candidates fail. Reverify the separate final report and the phase gate.
+
+Commit small verified changes frequently. Keep a short checkpoint log with the candidate, command, receipts, current count and remaining dependency. Send brief milestone updates. Put polish in the existing watch list.
+
+## Decision authority and log
+
+I delegate reversible, in-scope implementation choices, sequencing, diagnostic experiments, recoveries and local commits. Decide using your best judgment and continue through routine choices. Use the current worktree and preserve user changes.
+
+Append a decision entry in the existing repository format for each decision you make on my behalf. Log the choice before acting and append the measured outcome afterward. Use the repository's `A (conductor, on the user's behalf)` answer label. Include the session, stage, evidence, options, pros and cons for each, trade-off, and concrete implications. In the premortem, consider the chosen option and each viable counterfactual individually. State how each could fail, the earliest observable signal, and the mitigation or recovery.
+
+## Final report and owner decisions
+
+Reserve changes to signed criteria, publishing or merging to main, destructive actions, and decisions the project explicitly reserves for the owner. Collect those decisions and finish every independent step you can perform. Leave the goal incomplete while required verification remains.
+
+Report the verified candidate, formal and diagnostic counts, exact tests and receipts, local commits and any remaining blocker. Put **Owner decisions** last. For each required decision, give the exact question, its implications, options with pros and cons, the recommendation, and a short premortem for the alternatives. Include the pending work that the ruling would unlock.

@@ -24,3 +24,4 @@ The formal campaign recorded five passes and stopped at B2/3. The delivered code
 - [roadmap](../../plans/2026-12-02-principle-driven-problem-solving-every.md)
 - [Criteria](shape.md)
 - [Implementation plan](plan.md)
+- [Autonomous verification brief](verification-goal.md)
