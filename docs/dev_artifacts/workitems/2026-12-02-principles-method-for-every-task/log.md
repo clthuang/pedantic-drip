@@ -1019,3 +1019,30 @@ Stage: production
 Verdict: approved
 
 The independent review mapped all 19 clauses and seven sections to this exact source. The guide-only size change preserves separate stage-depth requirements, the literal scan and Floor form examples. [Production receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-b1.json) · SHA-256 0c4707e23a116f120ec819ab1ff02a7c9f7d7bdb8f2860f2caf8abbce9b5ae13
+
+## 2026-12-12 18:12+08:00 capped Method B3
+Deferred:
+- The original B3 criterion remains unapproved after its third report. The owner reserves adoption of prospective replacement evidence for this reopening.
+Follow-ups:
+- Reverify the permitted sizing edit within the work-item bounds and retain the same-commit evidence.
+- Prepare the independent assessor's two-record criterion for exact owner sign-off.
+Decisions:
+- Apply exactly one reversible wording edit to give the whole assignment's large rule precedence in the policy-sizing sentence.
+Assumptions:
+- The signed rules apply to the current active B4 reopening from c7d9cb3b57e88f6576697a650051f019f9fe50fd.
+Cycles: 3
+Assessor: Astra Max (astra_method_cycle_three_cap)
+Outcome: The cap remains unapproved. The allowed local operation is the exact one-sentence revision on the frozen Method guide, with B1, B2 and behavioral preflight on its resulting pin. The owner decides whether a separately scoped prospective B3 proof may qualify this reopening.
+
+[Independent cap assessment](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-cap-assessment.md) · SHA-256 bbff289d6c76e76260a1dd9e21260a8c7b390f0e17ced45a7833a3872e4b774e
+
+## 2026-12-12 18:12+08:00 decision apply the permitted whole-task sizing revision
+Q: Which work can proceed at the signed Method cap under the delegated local authority?
+A (conductor, on the user's behalf): Apply the assessor's exact reversible sentence revision. Record the cap outcome and collect independent checks that remain authorized. Keep the signed B3 evidence requirement under the owner's authority.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: The independent assessment found one scoped operation with file authority, observable effect and preserved proof owners. The assessor's in-memory revised guide hash is d3bd6d6cf7ab25d785c03114b0cd987b8757865f2d937264594c303db81e2820.
+Pros/cons: Applying the sentence resolves the concrete conflict in the prose and permits technical preflight. It leaves the signed cap and approval question open. Holding the exact sentence would preserve its ambiguity and leave the same cap in place. Splitting the wording into two directions would give each an owner but retain competing rules for the same parent size decision.
+Trade-off: Resolve one textual boundary within local authority and keep the prospective acceptance decision explicit and separate.
+Implications: Recheck the changed candidate without another Calvin cycle. Keep both binding campaign records, all three Calvin reports and the signed criteria. Prepare the owner's exact prospective evidence wording. The formal campaign remains gated on the approved criterion and subsequent proof.
+Premortem: The revision could change ordinary small work or guardrails outside the one sentence. Check exact bytes against the assessor's hash and use the same small-task control. Holding would leave a known conflict that an executor could misread in the next attempt. Preserve the concrete blocker and keep the gate closed. Splitting the wording could obscure which record owns the size decision. Keep the classification in the one existing table and scope the fresh reading to the whole assignment.
