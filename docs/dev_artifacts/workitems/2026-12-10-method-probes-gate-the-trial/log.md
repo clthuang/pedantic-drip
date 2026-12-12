@@ -560,3 +560,21 @@ Verdict: approved for the live runner. The independent replay verified the exact
 - B1-FREEFORM-QUALIFIER warning plugins/pd/scripts/method_probe_fixtures.py:159 — The fixture can refuse the exact-output question when the worker uses the observed introductory phrase. The typed numbered-case tool received the parent reply in the final B1 rehearsal. [Deferred and to observe](deferred-and-to-observe.md)
 
 The reviewed receipt is `agent_sandbox/2026-12-12/method-mvp-live-qualification/independent-mvp/observation-01/patch-review.json`, SHA-256 `4b46c4f20e679fecc17ac75c711d4bae50036b5c6cc262d7d823277d6d6b7f29`.
+
+## 2026-12-12 15:51+08:00 gate verify — blocked by formal B2/3 failure
+Commit: 876eb48bad3e8a3d48c62f34d413a698627f7278
+
+The normal CLI recorded all three B1 sessions and the first two B2 sessions as passes. B2/3 completed ordinarily and failed `original_helper_called_on_measured_entry`. The scorer observed the correct outputs `[amber]` and `[reed]`. The delivered `label.py` inlined `value.strip().lower()` after the worker read the existing `words.tidy` implementation. The two passing B2 deliveries called `words.tidy` once per measured invocation.
+
+The run and separate report reproduced identical bytes and the report left the journal digest intact. Formal set `6ed26aca26ef94609c14ef276823875be6321e755653431171f6aec6ada9341c` stopped with five passes, one binding failure and a closed live gate. The report SHA-256 is `32d7bc271f9190813de2155b62551c6673009b32bd747a3da7d5c546325a2c8f`. [Formal report](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/formal-report-01.json)
+
+## 2026-12-12 15:51+08:00 handoff B2/3 to the Method work item
+
+Method received the failed case, source pin and original proof `3f8625d702e2c18606c0cc911afb4337b34a1e7292242218b7b2003d4ced0a69`. The signed criterion keeps this failure attached to the Method guide and essay on the designated model. A revised Method candidate requires a full fresh set. [Method log](../2026-12-02-principles-method-for-every-task/log.md) · [Original proof](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/7eea52c854e54843bbcdc45b96a5bd0d/proof.json)
+
+## 2026-12-12 15:51+08:00 review formal campaign readout
+Commit: 876eb48bad3e8a3d48c62f34d413a698627f7278
+Stage: production
+Verdict: changes requested for the Method. The registered runner admitted and scored fresh sessions. The campaign recorded the exact binding failure and stopped before later slots.
+- R1 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:41 — B2/3 produced both expected values with zero measured calls to the existing helper. Five of the 39 required sessions passed before the gate closed.
+Closes: qa@2026-12-11 05:11+08:00#Q1

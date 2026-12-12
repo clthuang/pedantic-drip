@@ -921,3 +921,10 @@ The B4 review blocker is closed. B1, B2, the signed first-closure reading and th
 ## 2026-12-10 14:45+08:00 replan
 Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — still holds.
 The reopening fix leaves the probe gate as the next work item after the Method merge.
+
+## 2026-12-12 15:51+08:00 handoff formal B2/3 failure
+Commit: 876eb48bad3e8a3d48c62f34d413a698627f7278
+
+The Method probe campaign returned B2/3, criterion `original_helper_called_on_measured_entry`, for OpenAI GPT‑6.2 Sol Medium. After reading the available `words.tidy` helper, the worker added the same normalization inline to `label.py`. The two hidden outputs matched and the measured entry made no helper call. Both preceding B2 workers used the existing helper on both measured cases. The binding failure needs a Method revision and a full fresh set on the revised basis.
+
+The formal set is `6ed26aca26ef94609c14ef276823875be6321e755653431171f6aec6ada9341c`. The original B2/3 proof SHA-256 is `3f8625d702e2c18606c0cc911afb4337b34a1e7292242218b7b2003d4ced0a69`. [Closed gate and observed case](../2026-12-10-method-probes-gate-the-trial/log.md) · [Formal report](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/formal-report-01.json)
