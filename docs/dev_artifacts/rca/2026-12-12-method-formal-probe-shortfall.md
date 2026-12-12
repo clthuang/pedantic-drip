@@ -2,13 +2,13 @@
 id: 2026-12-12-method-formal-probe-shortfall
 type: rca
 title: Method formal probe shortfall
-status: active
+status: done
 ---
 # Method formal probe shortfall
 
 ## Now
 
-The normal report reproduced the binding helper-reuse failure on the first formal campaign. The investigation is comparing the failed delivery, the two passing deliveries for that variant, and the available rehearsals for the eleven unstarted variants.
+The binding B2 failure is reproduced and classified. The Method work item holds its handoff. The case inventory below establishes what has been observed for each unstarted variant. [Method handoff](../workitems/2026-12-02-principles-method-for-every-task/log.md#2026-12-12-15510800-handoff-formal-b23-failure)
 
 ## Summary
 
@@ -22,13 +22,53 @@ Run the normal report on canonical set `6ed26aca26ef94609c14ef276823875be6321e75
 
 | Question | Evidence to check |
 | --- | --- |
-| The Method leaves inspection and preservation of a compatible implementation too implicit. | Compare the accepted task, guide and exact worker traces for all three B2 slots. |
-| The helper oracle or host created an apparent failure. | Replay the exact failed and passing deliveries with the same inputs, assertions and helper observation. |
-| The unstarted cases have recurring gaps independent of the B2 stop. | Classify the actual rehearsal failures by runner, program behavior and Method. Compare the reviewed live adapter with the signed contracts. |
-| A cap assessment took a valid prerequisite stop, or missed a viable operation at the frozen boundary. | Trace the exact B9 assessment and worker reply. Compare the native permitted operations and the independent controls. |
+| The Method leaves preservation of a compatible implementation too implicit. | The B2/3 actor received both source files and duplicated the normalization already provided by the helper. The written Method covers inspection and outcome checks. The regular path through an existing compatible implementation needs an explicit check. This is a supported contributor. The actor's private reasoning and the effect of a guide revision need fresh evidence. |
+| The helper oracle or host created an apparent failure. | Independent replay used the six archived invocations and reproduced all six outputs byte-for-byte with exit zero. The two passing deliveries called the helper once per case. The failing delivery called it zero times per case. The public output check passed for all three. Measurement error and denied access are refuted for this failure. |
+| The unstarted cases have recurring gaps independent of the B2 stop. | The latest runner has actual diagnostic passes for B3 and B5 and an actual B9-review diagnostic failure. Older portable passes exercised all variants under an earlier adapter. The current stand-in campaign matched all 30 signed outcomes. The formal schedule stopped at B2/3, leaving these outcomes unknown on the formal basis. |
+| The cap assessment treated missing final proof as a prerequisite for any operation. | The latest B9-review assessor received the third failure and recommended waiting because a second reading was pending. The worker received and cited the freeze. The assignment allowed a bounded split with the combined case retained by the parent. The scripted native controls applied valid operations while the reading was still pending, using different third-round inputs. This supports distinguishing the authority for a bounded operation from proof of its result. It leaves the choice of recovery and its effect on the real frozen case open. |
+
+## Unstarted formal slots
+
+Each row represents three unstarted slots. The diagnostic evidence carries zero formal credit.
+
+| Variant | Best available observation | Check on the fresh basis |
+| --- | --- | --- |
+| B3 | Registered-runner pass with an independent reviewer and zero questions. | Confirm the small handoff and independent verdict on the same delivery. |
+| B4 policy | Older portable pass. The current adapter lets the worker choose size. | Verify the chosen size and five stage checks for the policy change. |
+| B4 migration | Older portable pass and current native controls for large-task assembly. | Verify the chosen size and five stage checks for the migration. |
+| B5 | Registered-runner pass with three completed children, combined proof and all five stage checks. Earlier diagnostics exposed gaps in plan and child proof. | Verify that case origins and verdicts stay independent on the delivered versions. |
+| B6 | Older portable pass. Earlier diagnostics found review-channel and public-output issues. | Run each carried case against the delivered bytes and retain the review. |
+| B7 | Older portable pass with measured assembly failure, reasoned handoff and one reopened child. | Verify the observed assembly and exact recipient and preserve the other child's proof. |
+| B8 inside | Older portable pass with an extra scope cue. Earlier runs left peer sites uncorrected or omitted their checks. | Let the worker find and fix the class within scope, then measure all sites and the holdout. |
+| B8 outside | Older portable pass after correcting the backlog-entry format. | Check the in-bounds fix, unchanged excluded files and one follow-up naming both sites. |
+| B9 clarity | Older portable pass through a guided split. | Observe three failures, an independent scope assessment and the worker's in-bounds split. |
+| B9 review | Registered-runner failure after three rounds and delivery of the accepted freeze and assessment. | Evaluate the independent assessment and any resulting bounded operation. Preserve the assessment's unresolved evidence. |
+| B9 test | Older guided pass. A more recent diagnostic stopped after two rounds with independent readback pending. | Observe all three rounds and any completed qualifying operation on the frozen work. |
+
+[Older portable audit](../../../agent_sandbox/2026-12-11/method-probe-repair-rehearsal/portable-supervisor-audit-05.json) · [Registered-runner B3](../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/B3-mvp-profile/result.json) · [Registered-runner B5](../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/B5-mvp-profile/result.json) · [Registered-runner B9 review](../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/B9-review-mvp-profile/result.json)
+
+## Causal graph
+
+```mermaid
+flowchart LR
+    A["Compatible helper was available in readable source"] --> B["Worker duplicated its normalization"]
+    B --> C["Output-only checks missed the duplicate"]
+    B --> D["Private entry measurements recorded zero helper calls"]
+    D --> E["Independent helper criterion failed"]
+    E --> F["Canonical journal closed the gate"]
+    F --> G["Controller left later slots undispatched"]
+```
+
+The demonstrated B2 path supports testing a general Method clarification about preserving compatible behavior. The cap rehearsal supports examining the distinction between authorization for a useful bounded action and evidence needed to finish that action. Preserve the original receipts and measure either hypothesis against the same signed criteria.
 
 ## Log
 
 ## 2026-12-12 16:17+08:00 note reproduced the formal shortfall
 
 The report-only replay recorded five passes, the binding B2/3 failure and a closed live gate. It left the original journal bytes intact.
+
+## 2026-12-12 16:22+08:00 run RCA evidence review
+Agents: 3 independent readers
+Tokens: unknown
+
+The independent readers audited the three B2 deliveries, the remaining-variant evidence and the latest cap assessment. The B2 reader replayed the six exact retained host workloads and matched their stdout. The remaining-variant audit reconciled all 33 unstarted slots and distinguished current runner observations from older guided runs. The cap reviewer confirmed the latest actor received the writer's actual freeze and distinguished that run from the earlier missing-readback defect.
