@@ -997,3 +997,18 @@ Risk: none (security) — The owner accepted the fixture correlation ID at metho
 Commit: cbb27471781083ec8fac037a4213a58f694bd92b
 
 The first revised probe cohort reached 12 passes, including all three B2 helper-use slots, then scored a valid failure on B4-policy/1. The active Method guide bytes are those reviewed at 7735d231414cee2ff5f5c3380e0231f67d04f9b9. The worker treated the policy cutoff as a change inside an unchanged callable interface and chose small. The observed stage checks and delivered behavior passed. The signed probe reads a changed policy boundary as medium or large. The existing Method reopening remains active in Verify, with two counted scoped Calvin reports. Candidate changes continue that count. [Formal handoff and proof](../2026-12-10-method-probes-gate-the-trial/log.md)
+
+## 2026-12-12 18:06+08:00 note Method B2
+Commit: 1fa58f9a39715d761093a242c176a10ea225ed63
+File: plugins/pd/references/workflow-method.md
+Matches: 0
+
+The archived guide SHA-256 is b71d8072162d11bb0a2f793f0547fafd7770b8656c7c4a3fd6e29440e431e649. [Scan receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-literal-scan.txt)
+
+## 2026-12-12 18:06+08:00 review Method B3 — Calvin Astra Max
+Commit: 1fa58f9a39715d761093a242c176a10ea225ed63
+Cycle: 3
+Ledger: agent_sandbox/2026-12-12/method-goal-verification/method-07-calvin.md#f1a244aa6bf562683b344e27e7df7381eeb336763f1a080d233f90dd2a191875
+Blockers: 1
+
+Question 5 asks for the whole-task size when a single responsibility owns the policy change and another separable responsibility remains in the same assignment. The new paragraph permits medium on its face while the size table calls the separable work large. The four prior dispositions remain resolved. This is the third report of the same reopening. The current exact Method version needs the independent cap assessment.
