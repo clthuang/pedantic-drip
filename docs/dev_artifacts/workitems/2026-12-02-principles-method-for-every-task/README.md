@@ -14,7 +14,7 @@ branch: workitem/2026-12-02-principles-method-for-every-task
 
 ## Now
 
-The Workflow Method guide now covers compatible reuse on the ordinary path and evidence owed after a permitted cap operation. Reverify the changed guide on its canonical branch. [Probe RCA](../../rca/2026-12-12-method-formal-probe-shortfall.md)
+The Workflow Method guide covers compatible reuse, evidence owed after a permitted cap operation and the size of an intentional policy boundary change. The latest formal run passed all three helper-use slots and stopped when a worker sized a policy revision as small. Reverify the changed guide on its canonical branch. [Probe RCA](../../rca/2026-12-12-method-formal-probe-shortfall.md)
 
 ## Links
 

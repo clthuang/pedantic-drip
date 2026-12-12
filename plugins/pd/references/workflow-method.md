@@ -59,6 +59,12 @@ size. Record the reason for setting or changing `size` in a `decision` entry.
 | `medium` | One responsibility needs a new or changed boundary, a sequence of changes, or proof across several files. Its contract and cases can still be judged together. |
 | `large` | The work has separable responsibilities or requires judging a broad combined outcome. Plan the boundaries and the parent's proof before dispatching children. |
 
+A policy boundary includes the rule that decides which inputs qualify for an action or receive a
+lifecycle status. When the task revises those conditions, use `medium` if one responsibility owns
+the decision and its cases can be judged together, even at one existing entry point. A local
+correction to meet an unchanged rule, or a change in how the same outcome is displayed, can meet
+the `small` criteria when the minimums below allow it.
+
 Use all five stages for security work, schema or data migrations, changes across many files,
 unfamiliar domains, or criteria that cannot be stated as observable outcomes. Use the named files
 and their consumers to trace how far changes and combined proof must reach. Judge familiarity by
