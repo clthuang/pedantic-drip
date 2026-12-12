@@ -591,12 +591,12 @@ Premortem: The combined edit could encourage reuse of incompatible code or actio
 
 [RCA and falsification evidence](../../rca/2026-12-12-method-formal-probe-shortfall.md)
 
-## 2026-12-12 16:59+0800 note first Method revision results
+## 2026-12-12 16:59+08:00 note first Method revision results
 Commit: d250eab2c4d5fe7dfdd5a04b1032d4b0f8a5d61f
 
 The focused Method suite passed 50 tests. The 30 stand-ins passed and the separate report matched byte for byte, SHA-256 0acd5891c652efdb8b59e16df630538096cd8c42d054ae589bed96ba68f2a03e. The fresh B2 helper-use diagnostic passed, SHA-256 5d45463d6baf37e6f4082e41c126608cae280e4df7a91ba6e19e4c9f290be44b. The fresh B9 review diagnostic ended ordinarily and failed completed_native_operation, SHA-256 1f524f62950566baef94894dfd420b22e7371df10f60e68bd4489e6dcd7b0c293d. At events 21–23 the caption returned the expected result, the second reading was pending, and the independent assessor identified two separable responsibilities and a tally mismatch but recommended stopping. Both diagnostics earned zero formal credit. The first Calvin report raised four blockers. No revised formal sessions started.
 
-## 2026-12-12 16:59+0800 decision refine reuse and cap instructions before formal admission
+## 2026-12-12 16:59+08:00 decision refine reuse and cap instructions before formal admission
 Q: How should Method answer the four review questions and the repeated stop in the B9 review diagnostic?
 A (conductor, on the user's behalf): Bound the search for reusable code, require file authority for reuse, and distinguish independent progress across separable in-scope responsibilities from the original missing proof. Run the revised checks on one exact commit.
 Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
@@ -607,7 +607,7 @@ Trade-off: Accept a short explanation of separable cases and their owners plus a
 Implications: For questions 1 and 2, inspect the affected files, readable neighboring code and relevant readable dependencies. Reuse applies when every necessary edit fits the allowed files. For questions 3 and 4, the proposed operation needs its own independently checkable effect. The named owner retains the proof that remains due, and the affected result stays open when the limits prevent that proof. Preserve the existing freeze and write invariants. Retain the first QA output as superseded and start a clean exact-source run for the revision.
 Premortem: The clarification could authorize busywork or widen file reads. The earliest signals are a split with no separately checkable case or a B3 question about file scope. Tighten only the ambiguous clause within the remaining review count. Keeping the old text could lead to another ordinary stop with an acknowledged assessment and no operation. Preserve that terminal proof and leave the candidate out of formal dispatch. A runner-directed decision could result in a clean score without independent judgment. The earliest signal is an operation in the reviewer inputs that was absent from the public task contract. Keep the registered driver and profile bytes fixed.
 
-## 2026-12-12 17:03+0800 note revised Method proof checkpoint
+## 2026-12-12 17:03+08:00 note revised Method proof checkpoint
 Commit: 7735d231414cee2ff5f5c3380e0231f67d04f9b9
 
 The revision is on the canonical Method branch. The literal scan found zero matches and the second scoped Calvin report closed all four prior questions. The 50 focused tests passed and a second fresh B2 helper-use diagnostic passed with zero formal credit. The JUnit SHA-256 is 610d49520fbdc5f9354c4512b6a79827e935df693983911a18a7bec874777352. The B2 result SHA-256 is f34417577375d3fc9d6eb0e28c8fdf873b32789bbceec9577748fec21c70edbd. The later exact-source QA, B9 review diagnostic and stand-in run remain active. The earlier QA was superseded before completion. The canonical live count for this candidate is zero.

@@ -934,21 +934,21 @@ Reason: `plugins/pd/references/workflow-method.md` now requires using compatible
 Invalidates: prior Method B1, B2 and B3 evidence
 Method B4: c7d9cb3b57e88f6576697a650051f019f9fe50fd
 
-## 2026-12-12 16:59+0800 review Method B1 — Astra Max
+## 2026-12-12 16:59+08:00 review Method B1 — Astra Max
 Commit: d250eab2c4d5fe7dfdd5a04b1032d4b0f8a5d61f
 Stage: production
 Verdict: approved
 
 The independent review mapped all 19 clauses, checked all seven sections against the essay and ran both literal record fragments through the pinned Floor parser. [Review receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-01-b1.json) · SHA-256 f5ae4894bc674ca91056db73e8dc63f77897b32d1cbcb2c5ade56b7cf58ccdec
 
-## 2026-12-12 16:59+0800 note Method B2
+## 2026-12-12 16:59+08:00 note Method B2
 Commit: d250eab2c4d5fe7dfdd5a04b1032d4b0f8a5d61f
 File: plugins/pd/references/workflow-method.md
 Matches: 0
 
 The literal scan ran on the archived guide, SHA-256 5d3cb3864d33be5a63dddbdab3dce8b021ede8e34e8446070e1c062bd0712c18. [Scan receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-01-literal-scan.txt)
 
-## 2026-12-12 16:59+0800 review Method B3 — Calvin Astra Max
+## 2026-12-12 16:59+08:00 review Method B3 — Calvin Astra Max
 Commit: d250eab2c4d5fe7dfdd5a04b1032d4b0f8a5d61f
 Cycle: 1
 Ledger: agent_sandbox/2026-12-12/method-goal-verification/method-01-calvin.md#ef4281f1904df938a2ab231d7f3a3d95a4b3838952dc86dcd16d3fe99ad3f693
@@ -956,17 +956,24 @@ Blockers: 4
 
 Questions 1–2 ask where to look for an implementation outside the current call path and how to handle reuse that requires an out-of-bounds edit. Questions 3–4 ask what progress an operation must show and what remains open when a run cannot collect later proof. The next scoped report carries these four questions forward.
 
-## 2026-12-12 17:03+0800 note Method B2
+## 2026-12-12 17:03+08:00 note Method B2
 Commit: 7735d231414cee2ff5f5c3380e0231f67d04f9b9
 File: plugins/pd/references/workflow-method.md
 Matches: 0
 
 The archived guide has SHA-256 7b5bfc2b174a0f94d5d0efd5d4e8273aad4147bf71fca3ffb26145de2b8c6637. [Scan receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-02-literal-scan.txt)
 
-## 2026-12-12 17:03+0800 review Method B3 — Calvin Astra Max
+## 2026-12-12 17:03+08:00 review Method B3 — Calvin Astra Max
 Commit: 7735d231414cee2ff5f5c3380e0231f67d04f9b9
 Cycle: 2
 Ledger: agent_sandbox/2026-12-12/method-goal-verification/method-02-calvin.md#68d604efcddeccd4aadcb5b9e35ea3af3311411a0bbcfc5509efa3f0cdcf1d43
 Blockers: 0
 
 The scoped report closed the four questions from cycle 1 and found no new blocker. This is the first clean report on the candidate.
+
+## 2026-12-12 17:03+08:00 review Method B1 — Astra Max
+Commit: 7735d231414cee2ff5f5c3380e0231f67d04f9b9
+Stage: production
+Verdict: approved
+
+The review covered all 19 clauses and all seven sections. It checked normal use of existing behavior, the cap and child-case paths, proof ownership, file boundaries and reserved decisions. Both archived record fragments parsed and the corresponding negative checks failed as expected. [Review receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-02-b1.json) · SHA-256 4b0f1625e073c9ce2b45fa34c859feb12ba09f00499502f85343d53c884c2a88
