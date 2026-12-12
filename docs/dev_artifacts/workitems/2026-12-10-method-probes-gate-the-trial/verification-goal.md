@@ -2,11 +2,17 @@
 
 Run this goal in the active Pedantic-drip worktree at `/Users/terry/projects/pedantic-drip`. Finish local MVP verification. The completion proof is a normal `pd-method-probes run` and a separate `report` that agree on **39 qualifying fresh passes**, three per signed variant on one pinned basis, and a passing `phase-gate.sh verify`. Record the exact commits and receipts in the work-item log. Keep the worktree clean and committed.
 
+## Resume checkpoint
+
+The first revised formal set on `cbb27471` recorded 12 passes and a binding B4-policy/1 sizing failure. On `1fa58f9a`, three independent policy diagnostics chose medium and the ordinary small-task control passed. The signed Method B3 reopening reached its third report with an open whole-task sizing question. The independent assessor allowed one sentence revision, now on `a9e4356b`. Preserve that cap and both failed formal sets. [Formal report](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/report.json) · [Independent cap assessment](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-cap-assessment.md)
+
+On the corrected pin, complete the independent technical checks and reconcile the running repository battery. Formal admission depends on the owner's ruling on the exact prospective criterion and its same-source evidence. Read the latest [handover](README.md) and [work-item log](log.md) for current test receipts and progress. [Exact owner criterion draft](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-boundary-replacement-draft.md)
+
 ## Starting evidence
 
 Read the repository's `AGENTS.md` and `CLAUDE.md`, this work item's [criteria](shape.md), [plan](plan.md), [log](log.md) and [watch list](deferred-and-to-observe.md), and the [RCA](../../rca/2026-12-12-method-formal-probe-shortfall.md). Reconcile those with the live checkout and canonical journal before acting.
 
-The last verified cohort recorded five passes, one binding B2/3 failure and 33 unstarted slots. B2/3 produced the expected values with zero calls to the existing helper after receiving its source. Preserve the original failure and its receipt. Carry the prior attempts as history when opening the full fresh set for a revised candidate. The four scanner rulings cover the exact findings already recorded.
+The original cohort recorded five passes, one binding B2/3 failure and 33 unstarted slots. B2/3 produced the expected values with zero calls to the existing helper after receiving its source. Preserve the original failure and its receipt. Carry prior attempts as history when opening a full fresh set for an admitted revised candidate. The four scanner rulings cover the exact findings already recorded.
 
 ## Work through the checkpoints
 
