@@ -977,3 +977,18 @@ Stage: production
 Verdict: approved
 
 The review covered all 19 clauses and all seven sections. It checked normal use of existing behavior, the cap and child-case paths, proof ownership, file boundaries and reserved decisions. Both archived record fragments parsed and the corresponding negative checks failed as expected. [Review receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-02-b1.json) · SHA-256 4b0f1625e073c9ce2b45fa34c859feb12ba09f00499502f85343d53c884c2a88
+
+## 2026-12-12 17:14+08:00 decision retain existing scanner rulings for the integrated verification
+Q: Which prior scanner rulings apply while verifying the integrated Method and probe source?
+A (conductor, on the user's behalf): Record the original four owner rulings on the byte-identical findings present in this verification. Keep the reviewed scope and the watch-list conditions.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: The exact scanner tuple and line content comparison from 876eb48bad3e8a3d48c62f34d413a698627f7278 to 93a3d3208768c2c29f548c7a47c715d9dbf8b447 matched all four sites. Receipt SHA-256 eae368de5e4d50f9857fd5b2014e91ac0b305c38c7858b6dc85207d52bb7371c.
+Pros/cons: Carrying the existing ruling keeps Verify traceable to the authorized sites and requires an exact comparison whenever integrated source moves. Seeking a fresh ruling would repeat a decided question and would only add information if the findings or their risk changed.
+Trade-off: Reuse the owner's specific ruling with exact evidence and keep the existing observation triggers.
+Implications: The Method log refers to the four exact source sites listed below. New findings need their own ruling.
+Premortem: Referencing an earlier ruling could hide a changed finding. A new path, line, classification or line digest stops this reuse. Requesting the same ruling again could interrupt progress without changing the evidence. Compare the pinned scan first.
+Risk: none (migration) — The owner's accepted probe finding at method_probe_fixtures.py:488 creates a new in-memory fixture database.
+Risk: none (security) — The owner accepted the fixture correlation ID at method_probe_fixtures.py:555, the proof reference at method_probe_harness.py:1164 and the fixture authorization artifact name at test_method_probe_harness.py:2126.
+
+[Original owner decision](../2026-12-10-method-probes-gate-the-trial/log.md#2026-12-12-15060800-decision-scanner-findings-for-the-mvp) · [Watch list](../2026-12-10-method-probes-gate-the-trial/deferred-and-to-observe.md)
