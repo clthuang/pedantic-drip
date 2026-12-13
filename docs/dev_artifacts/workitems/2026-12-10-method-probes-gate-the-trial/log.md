@@ -1275,3 +1275,23 @@ Ran: `bash scripts/test-all.sh` -> pass
 Criteria gaps: The authorized successor still requires 39 fresh live passes and an agreeing separate report. The holistic review follows formal Verify.
 
 The full battery passed with 2,357 Python tests on the exact B3 admission controller. The Method guide, essay and Floor match a9e4356b. The B5 fixture and scorer match be09abce. [Full QA](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/qa.log) · SHA-256 3104427ce49e602aba48a26fe626abc3c283ae52ac1d8454a5a1d4821353a2a1
+
+## 2026-12-14 00:30+08:00 decision Method probe campaign authority
+Q: Which sealed successor can begin the owner-approved formal cohort?
+A (conductor, on the user's behalf): Register the verified successor on the repaired fixture and controller, exact approved guide and essay, and independently qualified guarded Sol Medium driver.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The owner adopted the ruling. The complete final-runtime battery and 30 stand-ins passed. The preflight verified the three original admissions and failure proofs, the repaired basis and its required stand-in, and the existing provider qualification.
+Pros/cons: A full new cohort tests the assignment readback, the assembly adapter and the guarded timing behavior together. It costs 39 fresh sessions. More stand-in checks would use less time and leave the live outcomes untested.
+Trade-off: Preserve the historical results and use the one signed allowance on its exact basis.
+Implications: Verify all five retained reports immediately after registration, then use the native runner for the sole authorized live set. Resume only the original reservation after an observed interruption.
+Premortem: Any drift in a file, profile, stand-in or basis changes the expected identity. Confirm the sealed pins before dispatch. A slow managed review may leave an owned reservation. Check for advancement and resume the same identity. A valid new failure closes the set and retains its evidence.
+Campaign: /Users/terry/projects/pedantic-drip/agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign
+Journal: b8e128c38ecf440c9152a97cf1b990b4
+Provider: openai
+Model: gpt-6.2-sol
+Qualifier: codex-independent:/root/astra_guarded_driver_qualification
+Authority: qualification/2026-12-13-sol-medium-b3-successor/authority.json#93f05beeef31c3a7ba702224f30527b1bb4be72756da96f807125254b07916ec
+Prospective admission: 3c6378cb9b8f62d2f42fc7516e6ee5690dab1d747f7a6e738c241700f98cd405#9e3ab38605e6f790c97f31c825d28d49f5a7b26fbcf566d38cbabb15aa604099
+
+[Sealed authority](qualification/2026-12-13-sol-medium-b3-successor/authority.json) · [Exact-runtime stand-ins](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/stand-in-report.json)
