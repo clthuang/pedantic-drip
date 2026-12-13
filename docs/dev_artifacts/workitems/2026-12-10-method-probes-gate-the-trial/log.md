@@ -1268,3 +1268,10 @@ The plan review checked the actual signed wording, the three canonical admission
 Commit: 3816b11841610f3030c3ac10690dd36be43f9505
 
 The three focused tests passed in 2,045.66 seconds. The installed CLI test refused a stale readback under its own measured basis, a coherently substituted document, a B3 digest presented as a legacy receipt, an alternate controller and registration, and a damaged historical proof. It admitted a fresh failure and reproduced its native run and report bytes without appending more rows. The 30 exact-runtime witnesses matched their expected outcomes. Their separate report matched the run and preserved the journal digest. The registration preview validated the three historical proofs and the exact provider qualification with zero live reservations. All five historical reports reproduced their retained bytes before registration. The full battery remains in progress. [Focused JUnit](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/focused-final.xml) · [Stand-ins](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/stand-in-summary.json) · [Read-only approval preview](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/approval-preview.json)
+
+## 2026-12-14 00:30+08:00 qa
+Commit: 3816b11841610f3030c3ac10690dd36be43f9505
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: The authorized successor still requires 39 fresh live passes and an agreeing separate report. The holistic review follows formal Verify.
+
+The full battery passed with 2,357 Python tests on the exact B3 admission controller. The Method guide, essay and Floor match a9e4356b. The B5 fixture and scorer match be09abce. [Full QA](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/qa.log) · SHA-256 3104427ce49e602aba48a26fe626abc3c283ae52ac1d8454a5a1d4821353a2a1
