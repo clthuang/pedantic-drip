@@ -1111,3 +1111,10 @@ Ran: `bash scripts/test-all.sh` -> pass
 Criteria gaps: The formal trial needs a newly authorized basis and a passing full live set.
 
 The installed Method guide and essay match the approved a9e4356b archive. All 2,356 Python tests and the configured repository suites passed with the repaired probe adapter and fixture. [Full QA transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/qa.log) · SHA-256 8749fde2b88941ad462c3b4d42bcfb4d0b132e0addfe2dad95f2d34243a6738c
+
+## 2026-12-13 18:22+08:00 qa
+Commit: 2eacacc130de8647eebc9a6bc90225082b1a4e01
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: The trial's new live Verify proof and the post-Verify holistic review remain due.
+
+The full battery passed with 2,356 Python tests on the paired-successor controller. The guide and essay still match the approved a9e4356b source and the two original failure reports replayed on the final runtime. [Full QA](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-successor/qa.log) · SHA-256 7998630dd5693b9838fd8d9f8638808a6f9f143dd6c24c105c9ad1fe055791a8
