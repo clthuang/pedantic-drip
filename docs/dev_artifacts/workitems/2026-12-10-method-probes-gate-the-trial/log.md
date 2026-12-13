@@ -1027,3 +1027,7 @@ The installed Method gate passed after recording the new full QA receipt. The in
 ## 2026-12-13 12:09+08:00 note owner requests a post-Verify workflow sanity check
 
 The owner requests an Astra Pro review after full testing and validation to assess whether the project tackles actual agentic workflow bottlenecks and pain points. Dispatch the independent Astra review at the highest available reasoning effort after the local Verify result. Include the roadmap's real-task comparison, all prior formal results, the completed run and measured operating costs. Record the evidence and the next practical trial.
+
+## 2026-12-13 12:24+08:00 note guarded cohort passed helper use and policy sizing
+
+Set 51ab4910e5e0d5664291826d4ceedf3725ce8c3ae878630bfc80c813681f36b8 recorded 15 qualifying live passes and reserved B5/1. Each B2 delivery called words.tidy once for each of the two checked cases through label.label. Each B4 policy run selected medium, passed the five named stage checks, and delivered active at 14 and expired at 15. Both original failure paths passed all three fresh repetitions on the guarded basis. [B2 dispositions](../../../../agent_sandbox/2026-12-12/method-goal-verification/b12-admission/formal-01/b2-dispositions.jsonl) · [B4 policy measurements](../../../../agent_sandbox/2026-12-12/method-goal-verification/b12-admission/formal-01/b4-policy-observations.jsonl)
