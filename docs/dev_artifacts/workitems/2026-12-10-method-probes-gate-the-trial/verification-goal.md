@@ -1,6 +1,6 @@
 # Finish Method probe verification
 
-Run this goal in the active Pedantic-drip worktree at `/Users/terry/projects/pedantic-drip`. Finish local MVP verification. The completion proof is a normal `pd-method-probes run` and a separate `report` that agree on **39 qualifying fresh passes**, three per signed variant on one pinned basis, and a passing `phase-gate.sh verify`. Record the exact commits and receipts in the work-item log. Keep the worktree clean and committed.
+Run this goal in the active Pedantic-drip worktree at `/Users/terry/projects/pedantic-drip`. Finish local MVP verification and the requested holistic Astra Max review. The completion proof is a normal `pd-method-probes run` and a separate `report` that agree on **39 qualifying fresh passes**, three per signed variant on one pinned basis, a passing `phase-gate.sh verify`, and the recorded independent review. Record the exact commits and receipts in the work-item log. Keep the worktree clean and committed.
 
 ## Resume checkpoint
 
@@ -10,7 +10,7 @@ On the corrected pin, the owner approved the scoped two-record Method proof and 
 
 Ten offline timing cases and five fresh guarded-driver diagnostics passed. The owner approved an exact prospective one-set ruling. Independent driver qualification, exact-source stand-ins and repository verification passed before dispatch. The prospective set closed with 17 passes, the binding B5/3 assembly proof failure and 21 unstarted slots. [Approved ruling](shape.md#prospective-b12-ruling-for-the-b9-review-timeout) · [Guarded report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b12-admission/formal-01/report.json)
 
-Resolve the named-check mismatch locally and retain proof that both recent binding reports replay byte for byte. Further formal reservations require a newly authorized basis. The holistic Astra sanity review follows the passing formal Verify gate. Read the [handover](README.md), [work-item log](log.md) and [B5 root cause](../../rca/2026-12-12-method-formal-probe-shortfall.md#guarded-cohort) before resuming.
+The named-check repair at `be09abce` passed the full repository battery and all 30 isolated stand-ins. Both recent binding reports replay byte for byte. Further formal reservations require a newly authorized basis. The holistic Astra Max review follows the passing formal Verify gate. Use the [copy-ready goal](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/resume-goal-prompt.txt) and the [exact prospective ruling](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/prospective-b5-ruling.md) when the owner approves it. Read the [handover](README.md), [work-item log](log.md) and [B5 root cause](../../rca/2026-12-12-method-formal-probe-shortfall.md#guarded-cohort) before resuming.
 
 ## Starting evidence
 
@@ -29,7 +29,7 @@ Commit small verified changes frequently. Keep a short checkpoint log with the c
 
 ## Workflow sanity review after Verify
 
-After the full repository battery and formal Verify gate pass, dispatch an independent Astra review at the highest available reasoning effort. Ask it to assess repeated owner questions, unnecessary ceremony, case and proof handoffs, and recovery from failures. Give it the formal receipts, measured verification costs, the real-item baseline and the roadmap's clean-room comparison. Require a recommendation for the smallest real-work trial, with predeclared measures for acceptance quality, owner questions, review rounds, tokens and elapsed time. Ask for a premortem and state which conclusions still need the held-out comparison. [Roadmap trial](../../plans/2026-12-02-principle-driven-problem-solving-every.md) · [Real-item baseline](../2026-12-02-yolo-baseline-on-a-real-item/retro.md)
+After the full repository battery and formal Verify gate pass, dispatch an independent `gpt-6.2-astra` review at max reasoning. Ask it to assess repeated owner questions, unnecessary ceremony, case and proof handoffs, and recovery from failures. Give it the formal receipts, measured verification costs, the real-item baseline and the roadmap's clean-room comparison. Require a recommendation for the smallest real-work trial, with predeclared measures for acceptance quality, owner questions, review rounds, tokens and elapsed time. Ask for a premortem and state which conclusions still need the held-out comparison. [Roadmap trial](../../plans/2026-12-02-principle-driven-problem-solving-every.md) · [Real-item baseline](../2026-12-02-yolo-baseline-on-a-real-item/retro.md)
 
 ## Decision authority and log
 

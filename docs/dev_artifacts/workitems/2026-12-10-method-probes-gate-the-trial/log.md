@@ -1089,3 +1089,23 @@ Stage: production
 Verdict: blocked
 
 - R4 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:47 — B5/3 delivered a valid component result with no independent combined proof for its declared large task. The live verdict is binding on the guarded set. [Exact proof](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/a0b7baaa9af543129fb24add8e6bec02/proof.json)
+
+## 2026-12-13 15:18+08:00 qa
+Commit: be09abce4dd584020bf1002a070453182a821e2c
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: The corrected runtime passed local verification. The trial needs authorization for a successor basis and all 39 fresh live passes.
+
+Every configured suite passed, including 2,356 Python tests in 8,293.16 seconds. The runtime and test file digests match the tested commit. The signed B5 failure remains in the canonical journal. [Full QA transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/qa.log) · SHA-256 8749fde2b88941ad462c3b4d42bcfb4d0b132e0addfe2dad95f2d34243a6738c
+
+## 2026-12-13 15:18+08:00 note repaired runtime stand-ins and historical reports agree
+
+The isolated native run and report returned exit 0 and matched byte for byte on all 30 witnesses. Both journals kept their before and after digests, and the attested stand-in set 3bdc2dfbbfb972aeaf486ccdb19799b95f33a78d717a9ded0cdab2825e2bbe49 carries zero live credit. The summary wrapper initially read live credit from the receipt pointer. A direct read of the referenced qualification verified its digest and zero count. All four report-only replays on the final runtime matched their immediate pre-repair outputs. The recent guarded B5 and original B9 reports also match their archives byte for byte. [Stand-in report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/stand-in-report.json) · [Historical readback](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/final-report-replay/report-replay-summary.json)
+
+## 2026-12-13 15:18+08:00 note owner restart prompt prepared
+
+The proposed owner ruling with SHA-256 77eb7ff4b0046d4fff00a4e71e6be7433a899d7fadc4c72f883c4d0a71a29869 covers one successor set and the two exact same-guide historical failures. The owner requested a copy-ready goal that reaches the recorded Astra Max holistic review after Verify. The draft remains available for the owner to adopt. [Proposed ruling](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/prospective-b5-ruling.md) · [Copy-ready goal](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/resume-goal-prompt.txt)
+
+## 2026-12-13 15:19+08:00 gate verify — Method passes and the trial remains gated
+Commit: be09abce4dd584020bf1002a070453182a821e2c
+
+The Method work-item gate returned exit 0. The probe trial gate returned exit 1 with R1 through R4 still open. The 17-pass guarded set and its binding B5/3 proof remain the latest live outcome. A new approved 39-pass basis is the dependency for the trial gate and the holistic Astra Max review. [Method Verify](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/final-method-verify.log) · [Trial Verify](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/final-trial-verify.log)

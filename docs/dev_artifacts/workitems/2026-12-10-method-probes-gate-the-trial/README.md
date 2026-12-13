@@ -14,6 +14,8 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
+The B5 assembly adapter repair at `be09abce` passed all repository suites, including 2,356 Python tests, and all 30 stand-in witnesses. The guarded live set remains closed at 17 passes with one binding failure and 21 unstarted slots. The next formal set needs the owner's adoption of the proposed ruling. [QA transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/qa.log) · [Proposed ruling](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/prospective-b5-ruling.md) · [Copy-ready goal through Astra Max review](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/resume-goal-prompt.txt)
+
 The formal campaign at `876eb48b` recorded five passes and a binding B2/3 failure. The delivery matched both private outputs and made zero calls to the existing helper. The closed result remains in the canonical journal. [Original campaign report](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/formal-report-01.json)
 
 The first revised formal set at `cbb27471` recorded 12 passes, including all three B2 helper-use runs. It closed on B4 policy when the worker chose small for a changed cutoff. The code and five stage checks passed. The Method handoff records the sizing failure. Another revised set requires 39 fresh passes, an agreeing separate report and a passing Verify gate. [Revised campaign report](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/report.json) · [Method handoff](../2026-12-02-principles-method-for-every-task/log.md)
