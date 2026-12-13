@@ -92,6 +92,28 @@ The guarded archive passed fresh B9 review, test and clarity sessions. Each comp
 
 B11 preserves the confirmed timeout as a task failure. B12 binds it to this guide and model across a driver change. The trial Verify gate returned exit 1 and named R1, R2 and R3. This is the second distinct revised failure. [Signed rules](../workitems/2026-12-10-method-probes-gate-the-trial/shape.md#L59) · [Verify transcript](../../../agent_sandbox/2026-12-12/method-goal-verification/b9-deadline-rca/failed-trial-verify.log)
 
+## Guarded cohort
+
+Set `51ab4910e5e0d5664291826d4ceedf3725ce8c3ae878630bfc80c813681f36b8` closed on B5/3 after 17 passes, with 21 slots unstarted. The run and separate report both exited 1 with identical bytes. The B5 and earlier B9 reports replayed byte for byte. The first two historical replays retained the original failures and attempt rows and reported the current driver qualification difference. The journal digest and its pre-admission prefix matched. The one-set admission is consumed. The guide and essay match the second revised cohort, so B13 still records two distinct failed revisions. [Formal report](../../../agent_sandbox/2026-12-12/method-goal-verification/b12-admission/formal-01/report.json) · [Native replays](../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/report-replay-summary.json) · [Signed ruling](../workitems/2026-12-10-method-probes-gate-the-trial/shape.md#prospective-b12-ruling-for-the-b9-review-timeout)
+
+| Retained event | Observation |
+| --- | --- |
+| 13 and 40 | The worker chose large and recorded `combined (assembly-case.json)` as DoD case 7. Its accepted `integration` check referred to case 7. A separate `combined-output` check was QA. |
+| 64, 67 and 70 | Floor accepted proof for the quantity, label and export children on the same measured assembly. |
+| 71 | The reviewer invoked the runner's assembly check. The broker looked up a Floor basis for `combined`. Floor refused that check name. |
+| 88–92 and 99–104 | The five stage checks passed. The six private component readings matched their expected values. |
+| 105 | The worker completed ordinarily. The scorer found zero combined measurements for the assigned case on the delivered version and returned `large_combined_proof`. |
+
+[Accepted task record](../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/a0b7baaa9af543129fb24add8e6bec02/actor/docs/dev_artifacts/workitems/2026-12-10-probe-b5/task.md#L15) · [Observed refusal](../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/a0b7baaa9af543129fb24add8e6bec02/operator/observations.jsonl#L71)
+
+### Cause and correction
+
+The fixture published `combined` as the case ID. The broker used that value as the name of the accepted Floor integration check. Floor keys its basis by check name. The scorer already supports separate case and check identifiers. Astra Max reproduced the full archived scorer verdict for all three guarded B5 attempts and verified every referenced file. An in-memory control passed with distinct case and check names on the current version and failed when the combined measurement's version was stale. The five passing live controls all chose large, used `combined` as their check name and obtained native combined proof. [Floor basis lookup](../../../plugins/pd/floor/tree.py#L937) · [Scorer](../../../plugins/pd/scripts/method_probe_score.py#L257)
+
+The worker reached the 30-call limit after the reviewer completed and its following record write was denied. The five passing controls also reached the limit. The denied write shows reduced recovery room. Its contents are unknown. [Worker telemetry](../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/a0b7baaa9af543129fb24add8e6bec02/supervisor/actor-telemetry.json) · [Watch list](../workitems/2026-12-10-method-probes-gate-the-trial/deferred-and-to-observe.md#runner-follow-up)
+
+An isolated native B5 regression reproduced the Floor refusal with the differently named check. The proposed correction follows an alternate check when the accepted parent record explicitly links it to the fixture case and its expected JSON outcome. The fixture case reference names the trusted measurement inputs. The writer accepts the independent result under the actual integration check and current child proofs. [Reproduced failure](../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/named-check-red.log) · [Implementation decision](../workitems/2026-12-10-method-probes-gate-the-trial/log.md#2026-12-13-12400800-decision-bind-the-assigned-assembly-case-to-the-accepted-integration-check)
+
 ## Log
 
 ## 2026-12-12 16:17+08:00 note reproduced the formal shortfall
