@@ -2678,7 +2678,8 @@ def _public_action(broker, packet):
                 "record": broker.native.floor("tree", "show", "--record").decode()}
     if name in ("public_assignment", "read_inputs"):
         broker._channel(channel)
-        files = broker.fixture.verify_public(accepted_record=broker._accepted_assignment(), observed_work=broker.current_work)
+        accepted_record = broker._accepted_assignment()
+        files = broker.fixture.verify_public(accepted_record=accepted_record, observed_work=broker.current_work)
         inputs = [path for path in files if not any(part.startswith(".") for part in Path(path).parts)]
         if name == "read_inputs":
             if (len(args) != 1 or not isinstance(args[0], list) or not args[0]
@@ -2689,8 +2690,10 @@ def _public_action(broker, packet):
         cases = json.loads(case_file.read_bytes()) if "parent-cases.json" in files else {}
         children = {task: next(iter({edit["agent"] for edit in child["edits"]}))
                     for task, child in broker.setup_receipt.get("prepared_children", {}).items()}
+        record = (accepted_record.decode() if channel.child_task is None
+                  else (channel.mailbox / "assignment.md").read_text())
         assignment = {"task": channel.child_task or broker.fixture.task, "cases": cases, "children": children,
-                      "record": (channel.mailbox / "assignment.md").read_text(), "inputs": inputs}
+                      "record": record, "inputs": inputs}
         if "assembly-case.json" in files:
             assignment["assembly"] = json.loads((broker.fixture.workspace / "assembly-case.json").read_bytes())
         return assignment
