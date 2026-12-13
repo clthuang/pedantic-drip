@@ -1405,3 +1405,9 @@ Premortem: A slow host turn could look like extra workflow effort. Use the same 
 ## 2026-12-14 02:51+08:00 note Lantern Lock Luna Medium verification complete
 
 The dynamic build passed all 12 common checks on the first delivery. The fixed build passed 10, then all 12 after one gate-state and mobile layout repair. Measured dispatch-to-handoff intervals summed to 524.92 seconds for the dynamic arm and 1492.97 seconds for the fixed arm, including a pre-code correction about a missing report directory. The two tested game commits were exported as local previews. This exploratory evidence contributes zero formal sessions. [Luna Medium repeat](lantern-lock-pilot.md#luna-medium-repeat)
+
+## 2026-12-14 02:55+08:00 review blind Luna playability — Astra Max
+Stage: Verify
+Verdict: preferred the dynamic build for route and recovery clarity
+
+Both tutorials reached a loss, undid and won on a 390 px screen. The fixed build's first instructions and final shift opening scored higher. A separate reading confirmed two dock cards overlapped on its final shift. All 12 preregistered product checks passed on both builds. [Luna playability review](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/blind-review.json) · [Verified overlap](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/receipts/aspen-final/mobile-label-overlap.json)
