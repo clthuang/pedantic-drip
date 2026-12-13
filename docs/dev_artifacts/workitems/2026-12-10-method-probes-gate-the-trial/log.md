@@ -1325,3 +1325,23 @@ Premortem: A live worker could still judge the policy large and deliver without 
 ## 2026-12-14 01:00+08:00 gate verify — Method passes and the trial remains gated
 
 The Method work-item gate exited 0. The trial gate exited 1 with R1 through R6 open. The latest formal result is 12 of 39 with a binding B4-policy/1 failure. The independent holistic review awaits the passing formal gate. [Method Verify](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/b4-policy-sizing-rca/method-verify.log) · [Trial Verify](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/b4-policy-sizing-rca/trial-verify.log)
+
+## 2026-12-14 01:09+08:00 decision approve the exact prospective B12 ruling for the conditional assembly input
+Q: Do you approve the exact fixture clarification and one fresh live round?
+A (user, verbatim): "Approved and processed"
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Ruling: eaffc161f473f4bbe922073ab1711ebde228fb60e4daaa5e4917a446ed340af5
+Proposal: agent_sandbox/2026-12-12/method-goal-verification/b3-successor/b4-policy-sizing-rca/prospective-b4-policy-ruling.md
+Source: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+Failures: [{"evidence":{"path":"attempts/9b812254eca64e4a96516c73613d90ed/proof.json","sha256":"ee8332579337f063464320ace249e3e277eb535f5693d6a753a0657d3856b431"},"set_id":"fda923fca18da8e17d9d95371e744fdb3ec8d0f64c38ffb560bc10bc8a80663e"},{"evidence":{"path":"attempts/a0b7baaa9af543129fb24add8e6bec02/proof.json","sha256":"d6f6e96bd469a263994393c09a0cd8bd27e5876f091cea3724efadbbdeb32b6e"},"set_id":"51ab4910e5e0d5664291826d4ceedf3725ce8c3ae878630bfc80c813681f36b8"},{"evidence":{"path":"attempts/a3653dec6db945c5a5d900a872cb61a1/proof.json","sha256":"4b369773cc94fb246c9c63bbedf00bb8049eaef15f7e0ad069e72e653e7df6fe"},"set_id":"dab00637c98df4ab058e3d2c529b3e5693283d5e27a000ed3fd97c31caa1daa6"},{"evidence":{"path":"attempts/b73113e9cccb492f9a95f0d48468fc16/proof.json","sha256":"1f2fd63df59119827a10a907529fccba976c74cf22ded8b81b880aab80ec16c7"},"set_id":"9e3ab38605e6f790c97f31c825d28d49f5a7b26fbcf566d38cbabb15aa604099"}]
+Repair: be09abce4dd584020bf1002a070453182a821e2c
+Readback repair: 93522e3edd97cdb356fe6e1b85f547d1fe917973
+Fixture: 993da6d33641863f131bb556689660370fd5f25e5ed91e0ef81f93f934d08fb1
+Score: a606cafe525f4347079b5f4c2612786b7d18e63a344b20d27618a1e8d90bb4ed
+Provider: openai
+Model: gpt-6.2-sol
+Driver: 2fd0fbea04ef253f64ffd2eb60e3ef1261c5892c0279db36be58b83599a24d68
+Profile: 806e1db20b2e83036e189c5366a7bc0c69bf9476d908a9db65f74ec050f1fdec
+
+The reply adopts the exact four proposed paragraphs and one fresh cohort. The older B3 registration remains the current historical designation until final-runtime QA, stand-ins and the successor preflight pass. [Adopted copy](qualification/owner-rulings/eaffc161f473f4bbe922073ab1711ebde228fb60e4daaa5e4917a446ed340af5.md) · [Signed criteria](shape.md#prospective-b12-ruling-for-the-conditional-assembly-input)
