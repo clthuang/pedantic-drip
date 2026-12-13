@@ -1216,3 +1216,8 @@ Implications: The draft requires owner adoption before further live admission. T
 Premortem: Registering before the admission code is frozen would pin the wrong runtime. Recompute the final basis and rerun its QA and stand-ins before registration. A broad exclusion could erase a new failure. Limit it to the three exact proofs and test a fresh failure separately. Keeping the gate closed could stall a verified path. Preserve the prompt and exact evidence for a later ruling. Changing the guide for a broker defect could introduce a new behavioral change. Keep the Method archive pinned.
 
 [Draft ruling](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/prospective-b3-readback-ruling.md) · SHA-256 3c6378cb9b8f62d2f42fc7516e6ee5690dab1d747f7a6e738c241700f98cd405 · [Copy-ready goal](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/resume-goal-prompt.txt)
+
+## 2026-12-13 21:20+08:00 gate verify — local Method passes and trial remains gated
+Commit: 824997f6
+
+The Method work-item gate returned exit 0. The trial work-item gate returned exit 1 and reported exactly the five formal blockers R1 through R5. The canonical journal matches the closed B5 successor, with nine reservations and nine terminal verdicts on that set. Adopting the draft is the remaining owner decision before implementation of the new admission. [Method gate](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/method-verify.log) · [Trial gate](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/trial-verify.log)
