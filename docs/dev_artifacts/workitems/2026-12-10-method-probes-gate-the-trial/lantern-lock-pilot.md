@@ -68,3 +68,26 @@ The blind reviewer reached a wrong-dock loss, undid, queued the correct lock and
 
 - [Play Astra High dynamic](http://127.0.0.1:52774/)
 - [Play Astra High fixed](http://127.0.0.1:52775/)
+
+## Luna Medium repeat
+
+Two more clean worktrees started at the original seed. The brief, starting role prompts and 12 independent checks matched the earlier rounds. The Codex CLI rejected GPT-6.2 Luna for this account before either worker edited files. Both arms then used GPT-6 Luna at Medium through the collaboration runner, including the fixed arm's plan reviews and repair. The timed intervals run from dispatch to observed handoff for each stage. They include any waiting within a stage and exclude the failed CLI setup, gaps between stages and the common reviews of delivered games. Luna token totals are unavailable. [Runner adaptation](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/runner-adaptation.md) · [Luna metrics](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/metrics.json)
+
+| Measure | Dynamic Method | Fixed standard cycle |
+| --- | ---: | ---: |
+| First delivery, independent checks | 12/12 | 10/12 |
+| Final delivery, independent checks | 12/12 | 12/12 |
+| Time through first delivery, summed by stage | 8m 45s | 15m 31s |
+| Time through final delivery, summed by stage | 8m 45s | 24m 53s |
+| Targeted product repairs | 0 | 1 |
+| Pre-code reviews | 0 | 2 |
+| Parent requests | 0 | 0 |
+| First commit | 889ca01 | d08b089 |
+| Final commit | 889ca01 | 1eddb45 |
+
+The dynamic arm took 65% less measured time through the final delivery. It chose medium scope, kept all five stages in one record, and proceeded to implementation without a pre-code review. The fixed arm's first pre-code review caught a missing JUnit output directory in its Plan. The planner corrected the command setup and a second review cleared it. [Dynamic task record](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/hemlock/.study/record.md) · [Pre-code failure](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/receipts/aspen-collab-precode-review/finished.json) · [Scoped clearance](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/receipts/aspen-collab-precode-review-scoped/finished.json)
+
+The fixed arm's first delivery kept the old gate route on a rejected turn even though it counted the attempted flip. The engine checks caught it on a wrong-dock loss. Separate replay reproduced it on movement and departure collisions. The mobile browser also measured a 399 px document at a 390 px viewport. The fixed arm's local suite passed all 13 tests before the repair. The scoped repair kept the attempted gate route, preserved Undo's full rollback, and allowed the mobile grid to fit its viewport. The frozen 12 checks passed on the repaired commit. [First engine readout](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/receipts/aspen-first/engine.log) · [First browser readout](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/receipts/aspen-first/browser.log) · [Collision replay after repair](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/receipts/aspen-final/rejected-route-reproduction.json) · [Final browser readout](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/receipts/aspen-final/browser.log)
+
+- [Play Luna Medium dynamic](http://127.0.0.1:56223/)
+- [Play Luna Medium fixed](http://127.0.0.1:56224/)

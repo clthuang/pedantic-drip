@@ -1393,3 +1393,15 @@ The dynamic and fixed arms each passed 10 of 12 independent checks at first deli
 ## 2026-12-14 02:25+08:00 note Lantern Lock Astra High repeat complete
 
 The repeat used two fresh worktrees from the original seed and the same frozen protocol. Both GPT-6.2 Astra High arms passed all 12 common checks on first delivery. The dynamic arm used 390.46 active seconds and 757,240 reported tokens. The fixed arm used 745.69 active seconds and 1,570,567 reported tokens with its independent pre-code review. Neither needed a repair or parent request. The blind reviewer preferred the fixed build's recovery prompts and the dynamic build's late-shift opening. The owner requested a Luna pair next. [Astra High repeat](lantern-lock-pilot.md#astra-high-repeat)
+
+## 2026-12-14 02:25+08:00 decision use the supported Luna runner for the paired repeat
+Q: Which runtime can run both arms after the requested Luna profile is unavailable?
+A (conductor, on the user's behalf): Use GPT-6 Luna at Medium through collaboration for both arms and retain the original CLI readiness results.
+Stage: Verify
+Evidence: The owner asked “After this try Luna.” Both CLI attempts rejected GPT-6.2 Luna before model work. The collaboration host rejected that exact profile and offered GPT-6 Luna.
+Pros/cons: The supported profile gives a fresh Luna pair with the same brief, checks and equal reasoning settings. The host's observed handoff time includes scheduling and supplies no comparable token totals. Waiting for the exact CLI profile would preserve the original instrumentation and delay the Luna result.
+Premortem: A slow host turn could look like extra workflow effort. Use the same host for both arms, publish stage receipts and avoid comparing Luna timing directly to the CLI rounds. [Runner adaptation](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/runner-adaptation.md)
+
+## 2026-12-14 02:51+08:00 note Lantern Lock Luna Medium verification complete
+
+The dynamic build passed all 12 common checks on the first delivery. The fixed build passed 10, then all 12 after one gate-state and mobile layout repair. Measured dispatch-to-handoff intervals summed to 524.92 seconds for the dynamic arm and 1492.97 seconds for the fixed arm, including a pre-code correction about a missing report directory. The two tested game commits were exported as local previews. This exploratory evidence contributes zero formal sessions. [Luna Medium repeat](lantern-lock-pilot.md#luna-medium-repeat)
