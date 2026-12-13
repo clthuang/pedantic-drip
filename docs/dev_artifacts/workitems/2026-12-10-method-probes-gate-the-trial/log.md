@@ -1154,3 +1154,23 @@ All configured suites passed, including 2,356 Python tests in 9,378.62 seconds. 
 ## 2026-12-13 18:22+08:00 note successor stand-ins and sealed basis preflight
 
 All 30 expected stand-in outcomes matched on the final runtime and exact source. An edit interrupted the shell capture after the original native result. A native reentry and the separate report agreed byte for byte with that result and left the journal intact. Stand-in set 51535fc93c8eaf6ef9a2e623defed7f4df21758f2063cdd0fa337071f675b658 has zero live credit. The four archived report replays match their pre-repair outputs. Preflight derived successor set dab00637c98df4ab058e3d2c529b3e5693283d5e27a000ed3fd97c31caa1daa6 on the approved source and the qualified guarded Sol Medium driver and verified both original admissions and proofs. The trial has zero successor reservations at preflight. [Stand-in report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-successor/stand-in-report.json) · [Sealed preflight](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-successor/sealed-preflight.json)
+
+## 2026-12-13 18:23+08:00 decision Method probe campaign authority
+Q: Which sealed successor can begin the owner-approved formal cohort?
+A (conductor, on the user's behalf): Register the verified successor on the repaired fixture, exact approved guide and essay, and independently qualified guarded Sol Medium driver.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The owner adopted the ruling. The complete final-runtime battery and 30 stand-ins passed. The preflight verified the two original admissions and failure proofs, the repaired basis and its required stand-in, and the existing provider qualification.
+Pros/cons: A full new cohort tests the adapter repair and the retained timing repair in one measured set. It costs 39 fresh sessions. More stand-in checks would use less time and leave the live outcomes untested.
+Trade-off: Preserve the historical results and use the one signed allowance on its exact basis.
+Implications: Verify both original binding reports immediately after registration, then use the native runner for the sole authorized live set. Resume only the original reservation after an observed interruption.
+Premortem: Any drift in a file, profile, stand-in or basis changes the expected identity. Confirm the sealed pins before dispatch. A slow managed review may leave an owned reservation. Check for advancement and resume the same identity. A valid new failure closes the set and retains its evidence.
+Campaign: /Users/terry/projects/pedantic-drip/agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign
+Journal: b8e128c38ecf440c9152a97cf1b990b4
+Provider: openai
+Model: gpt-6.2-sol
+Qualifier: codex-independent:/root/astra_guarded_driver_qualification
+Authority: qualification/2026-12-13-sol-medium-b5-successor/authority.json#2fcd4a9ce4eb95018baccc389a2760c51c96c1dd9b2f4f0bce0393484cfeaf65
+Prospective admission: 77eb7ff4b0046d4fff00a4e71e6be7433a899d7fadc4c72f883c4d0a71a29869#dab00637c98df4ab058e3d2c529b3e5693283d5e27a000ed3fd97c31caa1daa6
+
+[Sealed authority](qualification/2026-12-13-sol-medium-b5-successor/authority.json) · [Exact-runtime stand-ins](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-successor/stand-in-report.json)
