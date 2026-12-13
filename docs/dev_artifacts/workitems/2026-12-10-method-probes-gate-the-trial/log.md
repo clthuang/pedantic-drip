@@ -937,3 +937,11 @@ Implications: Request an exact owner decision on draft 55924ddc8e0292f1a31aec879
 Premortem: The exception could let a different basis or an additional retry through. Test other driver and set identities, fresh task failure and the old report by its exact set ID. Retaining current B12 may move the work to a less reliable model or an unrelated guide edit. Require evidence of fresh suitability or a concrete Method cause before nominating a changed basis.
 
 [Exact draft](../../../../agent_sandbox/2026-12-12/method-goal-verification/b9-deadline-rca/prospective-b12-draft.md)
+
+## 2026-12-13 09:14+08:00 decision approve the exact prospective B12 ruling
+Q: Approve the exact one-set B12 amendment for the identified B9 review timeout?
+A (user, verbatim): "Approve and continue to fix the rest"
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+
+The owner approved draft SHA-256 55924ddc8e0292f1a31aec879e41f9249d06ccda05346ec1448e42002513c71e. The four paragraphs under Proposed exact ruling are adopted verbatim in the signed criteria. They bind admission and readout to one new set with the same exact guide, Sol Medium model, and guarded driver. Runtime qualification, negative admission checks, 30 exact-source stand-ins, the repository battery, 39 fresh passes and the trial Verify gate remain due. The original timeout and earlier failures remain binding to their original bases. [Exact approved draft](../../../../agent_sandbox/2026-12-12/method-goal-verification/b9-deadline-rca/prospective-b12-draft.md) · [Adopted ruling](shape.md#prospective-b12-ruling-for-the-b9-review-timeout)
