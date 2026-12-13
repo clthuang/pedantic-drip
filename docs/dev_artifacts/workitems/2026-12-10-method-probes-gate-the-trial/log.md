@@ -1226,3 +1226,23 @@ The Method work-item gate returned exit 0. The trial work-item gate returned exi
 Commit: 9e7b99bf97a72fb25e8dfff67a3093e52b5c0b08
 
 The installed archive builder derived basis `8ee34d467f2721d6418c4d3abc06522f3fe3c301f7ffa6273c364953c55395f8` for the repaired controller and the current source and driver. Only the harness manifest differs from the closed `dab00637c98d` basis. A read-only snapshot exercised the installed admission check with journal append and live dispatch trapped. It returned `prospective_admission_mismatch` before either path and left all 855 canonical journal rows intact. The preview identifies the current repair. Any future admission code determines its own final basis. [Check](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/verify-current-admission-boundary.py) · [Receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/current-admission-boundary.json) · SHA-256 51fc63d24291b5ca852f74e8d957e531201bca34d7e97adb4c617082497e521a
+
+## 2026-12-13 21:35+08:00 decision approve the exact prospective B12 ruling after the B3 readback repair
+Q: Adopt the exact one-set ruling following the B3 assignment readback repair?
+A (user, verbatim): "I approve the exact B3 readback ruling for one fresh cohort. Implement the admission change, complete Verify with 39 fresh live passes, then run the holistic Astra Max review."
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Ruling: 3c6378cb9b8f62d2f42fc7516e6ee5690dab1d747f7a6e738c241700f98cd405
+Proposal: agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/prospective-b3-readback-ruling.md
+Source: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+Failures: [{"evidence":{"path":"attempts/9b812254eca64e4a96516c73613d90ed/proof.json","sha256":"ee8332579337f063464320ace249e3e277eb535f5693d6a753a0657d3856b431"},"set_id":"fda923fca18da8e17d9d95371e744fdb3ec8d0f64c38ffb560bc10bc8a80663e"},{"evidence":{"path":"attempts/a0b7baaa9af543129fb24add8e6bec02/proof.json","sha256":"d6f6e96bd469a263994393c09a0cd8bd27e5876f091cea3724efadbbdeb32b6e"},"set_id":"51ab4910e5e0d5664291826d4ceedf3725ce8c3ae878630bfc80c813681f36b8"},{"evidence":{"path":"attempts/a3653dec6db945c5a5d900a872cb61a1/proof.json","sha256":"4b369773cc94fb246c9c63bbedf00bb8049eaef15f7e0ad069e72e653e7df6fe"},"set_id":"dab00637c98df4ab058e3d2c529b3e5693283d5e27a000ed3fd97c31caa1daa6"}]
+Repair: be09abce4dd584020bf1002a070453182a821e2c
+Readback repair: 93522e3edd97cdb356fe6e1b85f547d1fe917973
+Fixture: ca6cd62ea295688d723eb9917209f3fa4e58c41b86a0e46a6576a03f5d9a8674
+Score: a606cafe525f4347079b5f4c2612786b7d18e63a344b20d27618a1e8d90bb4ed
+Provider: openai
+Model: gpt-6.2-sol
+Driver: 2fd0fbea04ef253f64ffd2eb60e3ef1261c5892c0279db36be58b83599a24d68
+Profile: 806e1db20b2e83036e189c5366a7bc0c69bf9476d908a9db65f74ec050f1fdec
+
+The approved paragraphs are adopted verbatim. The existing B5 registration remains historical. The standalone owner ruling fixes one successor on the approved source and both repairs. The exact final runtime and its stand-ins must be verified before registration. [Adopted copy](qualification/owner-rulings/3c6378cb9b8f62d2f42fc7516e6ee5690dab1d747f7a6e738c241700f98cd405.md) · [Signed criteria](shape.md#prospective-b12-ruling-after-the-b3-assignment-readback-repair)
