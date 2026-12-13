@@ -986,3 +986,9 @@ The focused fixture returned an owned disposition before creating the attempt di
 ## 2026-12-13 09:52+08:00 note prospective history and alternate basis preflight
 
 The prepared authority retained the original failure and selected its exemption only for 51ab4910e5e0d5664291826d4ceedf3725ce8c3ae878630bfc80c813681f36b8. In-memory variants changing the source, driver, profile, fixture, scorer or harness received no exemption. The same readback checked the actual archived failures, the pinned full stand-in qualification and the canonical journal digest. The revised full battery is running at 024cb08c. [Admission preflight](../../../../agent_sandbox/2026-12-12/method-goal-verification/b12-admission/admission-preflight.json) · SHA-256 07941a09f986d76fcdf6ea5074f0bb9839627c4f6f9d29910e5207b730b5a4d1
+
+## 2026-12-13 10:03+08:00 note focused admission and resume regression passed
+Commit: 024cb08c
+
+The installed-CLI regression passed. It retained the original report bytes and exit status through driver and runtime changes, declined scope, changed scorer and fixtures, target substitution before admission, a damaged archived witness, the simulated interruption, same-reservation resume, a new binding failure, and a later B13 cap. The original approved scope still yields one prepared basis and zero qualifying live reservations. The full battery remains active. [Focused transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/b12-admission/focused-r4.log)
+Focused JUnit SHA-256: d6e3a71fc59e1378c22d498a703ad80172723939f661541f96dc81cad0b164aa
