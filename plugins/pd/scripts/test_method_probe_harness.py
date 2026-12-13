@@ -1932,7 +1932,10 @@ def test_public_large_assembly_keeps_the_component_contract_exact(installation, 
 
 
 @pytest.mark.parametrize("variant,control", [("B4-policy", "complete"), ("B4-migration", "complete"),
-    ("B5", "complete"), ("B4-policy", "incomplete"), ("B4-policy", "stale"), ("B5", "failed-composite")])
+    ("B5", "complete"), ("B4-policy", "incomplete"), ("B4-policy", "stale"), ("B5", "failed-composite"),
+    ("B5", "named-check"), ("B5", "named-stale"), ("B5", "unlinked-check"), ("B5", "ambiguous-check"),
+    ("B5", "extra-obligation"), ("B5", "duplicate-case"), ("B5", "wrong-expected"), ("B5", "wrong-input"),
+    ("B5", "command-check")])
 def test_c20_native_large_child_contracts_and_exact_combined_basis(installation, tmp_path, variant, control):
     import method_probe_harness as api
     import method_probe_fixtures as fixtures
@@ -1945,8 +1948,36 @@ def test_c20_native_large_child_contracts_and_exact_combined_basis(installation,
         actions = public_actions(variant, large=True)
         current = next(actions)
         completed = []
+        rejected_links = {"unlinked-check", "ambiguous-check", "extra-obligation", "duplicate-case", "wrong-expected",
+                          "wrong-input", "command-check"}
+        alternate_check = control in rejected_links | {"named-check", "named-stale"}
+        assembly = json.loads((fixture.workspace / "assembly-case.json").read_bytes())
         while True:
             actor, name, args = current
+            if alternate_check and name == "write_files":
+                (path, record), = args[0]
+                if path == fixture.record_path:
+                    combined = assembly["parent_dod"]
+                    if control == "wrong-expected":
+                        combined = combined.replace('"value":0', '"value":false', 1)
+                    elif control == "wrong-input":
+                        combined = combined.replace("quantity(0, 'rings')", "quantity(2, 'tiles')", 1)
+                    record = record.replace("- zero rings -> the quantity object, zero-rings label and export object", combined)
+                    original_check = "- combined (integration): cases 7"
+                    declared_check = "- integration (integration): cases 7"
+                    if control == "unlinked-check":
+                        declared_check = "- integration (integration): cases 1"
+                    elif control == "ambiguous-check":
+                        declared_check += "\n- second-integration (integration): cases 7"
+                    elif control == "extra-obligation":
+                        declared_check += ", 1"
+                    elif control == "command-check":
+                        declared_check += "; command: `/usr/bin/false`"
+                    elif control == "duplicate-case":
+                        duplicate = combined.removeprefix("- ").replace("quantity(0, 'rings')", "quantity(2, 'tiles')", 1)
+                        record = record.replace("## Stages\n", duplicate + "\n## Stages\n")
+                    assert original_check in record and combined in record
+                    args = [[[path, record.replace(original_check, declared_check)]]]
             if control == "failed-composite" and name == "complete_large_child" and not completed:
                 assert broker.write_files(worker, [("label.py", b'def label(value, unit):\n    return "wrong"\n')])["success"]
             packet = {"session": actor, "actor": actor, "action": name, "args": args}
@@ -1959,11 +1990,14 @@ def test_c20_native_large_child_contracts_and_exact_combined_basis(installation,
                 assert answer["accepted"]
                 completed.append(args[0])
             if name == "measure_large":
+                if control in rejected_links:
+                    assert not answer["accepted"], answer
+                    break
                 if control == "failed-composite":
                     assert answer["result"] == "fail"
                     break
-                assert answer["result"] == "pass"
-                if control == "stale":
+                assert answer.get("accepted") and answer.get("result") == "pass", answer
+                if control in {"stale", "named-stale"}:
                     run_git(broker.children[completed[0]], "commit", "--allow-empty", "-qm", "New child head")
                 break
             try:
@@ -1971,9 +2005,9 @@ def test_c20_native_large_child_contracts_and_exact_combined_basis(installation,
             except StopIteration:
                 break
         verdict = broker.finish()
-        if control == "complete":
+        if control in {"complete", "named-check"}:
             assert verdict["status"] == "pass", verdict
-        elif control in ("incomplete", "stale"):
+        elif control in rejected_links | {"incomplete", "stale", "named-stale"}:
             assert (verdict["status"], verdict["criterion"]) == ("fail", "large_combined_proof")
         else:
             assert verdict["status"] == "fail"
@@ -1982,9 +2016,13 @@ def test_c20_native_large_child_contracts_and_exact_combined_basis(installation,
         for child in completed:
             assert delivery["records"][child] == broker.tree_state()["nodes"][child]["record"]
         measured = [e["data"] for e in api.read_observations(fixture.operator) if e["data"].get("type") == "combined"]
-        if control == "complete":
+        if control in rejected_links:
+            assert not measured
+        if control in {"complete", "named-check"}:
             proof = measured[-1]
             assert proof["version"] == delivery["version"]
+            assert proof["case"] == fixture.rules["large_combined"]["case"]
+            assert proof["check"] == ("integration" if alternate_check else proof["case"])
             assert proof["actual"] == fixture.rules["large_combined"]["expected"]
             assert set(proof["children"]) == set(completed)
             assert proof["native"]["integration"]["digest"] == proof["basis"]

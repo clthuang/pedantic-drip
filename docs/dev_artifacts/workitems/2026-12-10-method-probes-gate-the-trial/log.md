@@ -1074,3 +1074,18 @@ Pros/cons: The fixture can publish one exact parent DoD line, so the accepted re
 Trade-off: Copy the prepared case only for the alternate path, retaining native named checks and the existing reviewer entry point.
 Implications: Test the confirmed bullet form and the exact archived B5 action, changed input with the same output, a different output, a declared command, and duplicate or unrelated links. Recheck the older exact-name route and separate historical reports with the resulting adapter and fixture.
 Premortem: Copying from the wrong fixture would test a different action or outcome. Compare the public row with the pinned private row and invoke the trusted measurement on the accepted child assembly. Allowing a command-backed check would skip its named execution obligation. Require a commandless alternate and include a refusal control. A caller parameter would expose similar wrong-case risks. Keep the test runner's named accepted record as its authority.
+
+## 2026-12-13 12:56+08:00 note tighten duplicate case detection
+
+The exact public case row matched the archived B5/3 declaration. Astra Max confirmed that the private component cases and outcomes still match the archived B4 policy, B4 migration and B5 fixtures. The next matrix passed 16 focused checks. A narrower independent control found that Floor accepts a conflicting duplicate DoD row without a bullet, and the lookup ignored that declaration. The native duplicate control reproduced a passing combined result on that ambiguous record. Count the case label throughout the accepted DoD, and continue requiring a single exact row. [Sixteen-case run](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/named-check-green-r2.log) · [Duplicate-case regression](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/duplicate-case-red.log)
+
+## 2026-12-13 12:57+08:00 note independent repair review and focused controls passed
+
+Astra Max approved the final duplicate-marker correction. The native controls passed for the distinct check name, the unbulleted duplicate with conflicting input, and the Boolean substitution for numeric zero. The first pass binds the private case and that accepted check to the same current assembly. The latter two controls produce no combined measurement. The focused JUnit SHA-256 is 2419e3d4f351108d4307ede59ee7968e4204f750fd1481dd638928be7a845bc4. [Final focused transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/duplicate-case-green.log)
+
+## 2026-12-13 12:57+08:00 review guarded B5/3 formal result
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+Stage: production
+Verdict: blocked
+
+- R4 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:47 — B5/3 delivered a valid component result with no independent combined proof for its declared large task. The live verdict is binding on the guarded set. [Exact proof](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/a0b7baaa9af543129fb24add8e6bec02/proof.json)

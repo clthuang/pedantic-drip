@@ -27,6 +27,10 @@ The original cohort recorded five passes, one binding B2/3 failure and 33 unstar
 
 Commit small verified changes frequently. Keep a short checkpoint log with the candidate, command, receipts, current count and remaining dependency. Send brief milestone updates. Put polish in the existing watch list.
 
+## Workflow sanity review after Verify
+
+After the full repository battery and formal Verify gate pass, dispatch an independent Astra review at the highest available reasoning effort. Ask it to assess repeated owner questions, unnecessary ceremony, case and proof handoffs, and recovery from failures. Give it the formal receipts, measured verification costs, the real-item baseline and the roadmap's clean-room comparison. Require a recommendation for the smallest real-work trial, with predeclared measures for acceptance quality, owner questions, review rounds, tokens and elapsed time. Ask for a premortem and state which conclusions still need the held-out comparison. [Roadmap trial](../../plans/2026-12-02-principle-driven-problem-solving-every.md) · [Real-item baseline](../2026-12-02-yolo-baseline-on-a-real-item/retro.md)
+
 ## Decision authority and log
 
 I delegate reversible, in-scope implementation choices, sequencing, diagnostic experiments, recoveries and local commits. Decide using your best judgment and continue through routine choices. Use the current worktree and preserve user changes.

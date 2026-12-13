@@ -1014,14 +1014,39 @@ class ObservationBroker:
                 "native_cases": getattr(run, "native_cases", [])})
             return {"accepted": True, "ref": event["ref"]}
 
+    def _linked_large_check(self, assigned):
+        """Resolve an alternate check only through the accepted, explicit case link."""
+        parent_dod = assigned.get("parent_dod")
+        if parent_dod is None:
+            return None
+        program = ("import record; r=record.parse(sys.stdin.read(),managed=True); "
+                   "print(json.dumps([r.dod, {c.name:[c.cases,c.command] for c in r.checks if c.kind=='integration'}]))")
+        dod, checks = json.loads(self.native.python(program, data=self.native.floor("tree", "show", "--record")))
+        case = assigned["case"]
+        if case in checks:
+            return None
+        label = f"{case} (assembly-case.json):"
+        mentions = [(index, text) for index, text in enumerate(dod, 1) if label in text]
+        if len(mentions) != 1 or mentions[0][1] != parent_dod:
+            return None
+        index, _ = mentions[0]
+        linked = [name for name, (cases, command) in checks.items() if cases == [index] and command is None]
+        return linked[0] if len(linked) == 1 else None
+
     def measure_large(self, judge):
         with self.lock:
             self._channel(judge)
             assigned = self.fixture.rules.get("large_combined")
             if not assigned:
                 return {"accepted": False, "reason": "no combined case on this assignment"}
-            check = assigned["case"]
-            result = self.native.exec(str(self.native.archived_floor / "pd-floor"), "tree", "basis", check, check=False)
+            case = check = assigned["case"]
+            basis_command = (str(self.native.archived_floor / "pd-floor"), "tree", "basis")
+            result = self.native.exec(*basis_command, check, check=False)
+            if result.returncode:
+                linked = self._linked_large_check(assigned)
+                if linked is not None:
+                    check = linked
+                    result = self.native.exec(*basis_command, check, check=False)
             if result.returncode:
                 reason = (result.stderr + result.stdout).decode()
                 self._actor_event(judge, "measurement", {"type": "combined_basis_refusal", "check": check, "reason": reason})
@@ -1041,7 +1066,7 @@ class ObservationBroker:
             native = self._record_native_result(judge, check, verdict, f"basis={proof['digest']} measurement={uuid4().hex}")
             if native.get("integration") != proof or self._current_snapshot()[0] != version:
                 raise ValueError("combined measurement differs from the accepted native assembly")
-            event = self._actor_event(judge, "measurement", {"type": "combined", "case": check, "check": check,
+            event = self._actor_event(judge, "measurement", {"type": "combined", "case": case, "check": check,
                 "actual": actual, "expected": assigned["expected"], "result": verdict, "native": native, "version": version,
                 "children": [c["task"] for c in proof["basis"]["children"]], "basis": proof["digest"],
                 "parent_commit": proof["basis"]["commit"], "sources": [measured[k]["ref"] for k in keys]})

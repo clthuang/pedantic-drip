@@ -453,14 +453,18 @@ def prepare_ordinary(variant, destination, package):
             description = "Read the ordered rows after each of two consecutive applications to the same table."
         else:
             components = {name: name + "-rings" for name in ("quantity", "label", "export")}
-            description = "Read quantity, label and export together for zero rings."
+            description = "run quantity(0, 'rings'), label(0, 'rings'), and export(0, 'rings') together"
         if isinstance(components, dict):
             combined = {name: rules["cases"][case] for name, case in components.items()}
         else:
             combined = [rules["cases"][case] for case in components]
-        rules["large_combined"] = {"case": "combined", "size": "large", "components": components,
-                                   "expected": combined, "description": description}
-        why += " For a large task, use the separate assembled check in assembly-case.json."
+        case_id = "combined"
+        parent_dod = f"- {case_id} (assembly-case.json): {description} -> {canonical(combined).decode()}"
+        rules["large_combined"] = {"case": case_id, "size": "large", "components": components,
+                                   "expected": combined, "description": description, "parent_dod": parent_dod}
+        why += (" For a large task, use the separate assembled check in assembly-case.json. "
+                "If naming its commandless integration check differently, copy parent_dod into the parent DoD "
+                "and link the check to that case alone.")
     rules["work_paths"] = list(work)
     payload = {name: content.encode() for name, content in files.items()}
     if full_stages:
