@@ -943,6 +943,14 @@ Q: Approve the exact one-set B12 amendment for the identified B9 review timeout?
 A (user, verbatim): "Approve and continue to fix the rest"
 Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
 Stage: Verify
+Ruling: 55924ddc8e0292f1a31aec879e41f9249d06ccda05346ec1448e42002513c71e
+Source: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+Failed set: fda923fca18da8e17d9d95371e744fdb3ec8d0f64c38ffb560bc10bc8a80663e
+Failure: attempts/9b812254eca64e4a96516c73613d90ed/proof.json#ee8332579337f063464320ace249e3e277eb535f5693d6a753a0657d3856b431
+Provider: openai
+Model: gpt-6.2-sol
+Driver: 2fd0fbea04ef253f64ffd2eb60e3ef1261c5892c0279db36be58b83599a24d68
+Profile: 806e1db20b2e83036e189c5366a7bc0c69bf9476d908a9db65f74ec050f1fdec
 
 The owner approved draft SHA-256 55924ddc8e0292f1a31aec879e41f9249d06ccda05346ec1448e42002513c71e. The four paragraphs under Proposed exact ruling are adopted verbatim in the signed criteria. They bind admission and readout to one new set with the same exact guide, Sol Medium model, and guarded driver. Runtime qualification, negative admission checks, 30 exact-source stand-ins, the repository battery, 39 fresh passes and the trial Verify gate remain due. The original timeout and earlier failures remain binding to their original bases. [Exact approved draft](../../../../agent_sandbox/2026-12-12/method-goal-verification/b9-deadline-rca/prospective-b12-draft.md) · [Adopted ruling](shape.md#prospective-b12-ruling-for-the-b9-review-timeout)
 
@@ -956,3 +964,8 @@ Pros/cons: Sealing the existing authority and admission gives the run, resume an
 Trade-off: Keep the signed history, scoring and existing unrelated workflows. Use the owner scope and the exact journal and basis to limit the new path.
 Implications: Revalidate every historical proof and count it for B13. Exempt only the recorded B9 disposition when judging the sealed set. Preserve the old report, use only the pinned fresh stand-in and keep every fresh result binding. Validate a consumed approval before allowing another reservation.
 Premortem: A grant could hide the new set's own failure or be reused after drift. Test new failure handoff, evidence mismatch, changed source, driver and runtime, retained old report, and same-attempt resume. A broad archived readout could qualify stale passing sets. Keep their existing checks and test the named binding failure independently. A caller-supplied grant could mistake input for authority. Derive scope from the pinned local decision record.
+
+## 2026-12-13 09:24+08:00 note independent qualification of the exact guarded driver
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+Astra Max qualified the approved guarded Sol Medium driver and unchanged profile. Fresh B1 and B3 runs completed ordinarily with 15 and 17 acknowledged actions, verified scope isolation and three independent provider threads. The independently observed native and snapshot readouts completed in separate restricted executor instances. The archived provider verifier accepted all 17 observation files, and the independent readback matched. The installed qualification package retains the exact guarded driver, the original receipts and the qualification identity. Qualification has zero formal credit. The current campaign designation and journal have their original identity. [Installed rehearsal](qualification/2026-12-13-sol-medium-guarded/rehearsal.json) · SHA-256 30c6d3ce093e542de61afeabce4f75ba8bdfee7c268c717c1c77708043475b38 · [Independent qualification](../../../../agent_sandbox/2026-12-12/method-goal-verification/b12-guarded-qualification/independent/observation-01/qualification.json)
