@@ -2204,10 +2204,12 @@ def test_prospective_admission_preserves_history_and_surfaces_a_fresh_failure(in
     reservations = []
 
     def pending_once(bundle, operation, payload, **kwargs):
+        result = archived_call(bundle, operation, payload, **kwargs)
         if operation == "supervised":
+            assert result["outcome"] == "scored"
             reservations.append(payload["attempt_id"])
             return {"attempt_id": payload["attempt_id"], "outcome": "pending", "phase": "run", "criterion": "owned_session"}
-        return archived_call(bundle, operation, payload, **kwargs)
+        return result
 
     monkeypatch.setattr(api, "_archived_call", pending_once)
     pending = api.campaign_command(root, "run", store, json.dumps(spec))
