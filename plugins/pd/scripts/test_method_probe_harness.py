@@ -103,6 +103,8 @@ def pin_authority(root, authority):
     fields = {"Campaign": authority["campaign"], "Journal": authority["journal_id"],
               "Provider": authority["provider"], "Model": authority["model"], "Qualifier": authority["qualifier"],
               "Authority": record["path"] + "#" + record["sha256"]}
+    if ruling := authority.get("prospective_admission"):
+        fields["Prospective admission"] = ruling["approval"] + "#" + ruling["set_id"]
     with (folder / "log.md").open("a") as log:
         log.write(header + "".join(f"{key}: {value}\n" for key, value in fields.items()) + "\n")
 
@@ -953,9 +955,9 @@ TEST_PROVIDER_PROGRAM = ("#!/usr/bin/env -S python3 -IB\nimport base64,hashlib,j
             "host.profile_sha = checksum(encoded(profile))\nprint(json.dumps(host.call(p['verb'], p['payload'])))\n")
 
 
-def qualified_provider(root, authority, controls, behavior="normal"):
+def qualified_provider(root, authority, controls, behavior="normal", *, driver=TEST_PROVIDER_PROGRAM):
     directory = root / ITEM
-    authority["driver"] = retain(directory / "supervisor", TEST_PROVIDER_PROGRAM.encode())
+    authority["driver"] = retain(directory / "supervisor", driver.encode())
     (directory / "supervisor").chmod(0o755)
     executor = checksum(b"benign-test-python-case-executor")
     authority["test_only"] = True
@@ -2065,6 +2067,195 @@ def revise_method(root, number):
     run_git(root, "add", "--", "plugins/pd/references/workflow-method.md")
     run_git(root, "-c", "user.name=Method", "-c", "user.email=method@example.invalid", "commit", "-qm", f"Revision {number}")
     return run_git(root, "rev-parse", "HEAD").decode()
+
+
+def test_prospective_admission_preserves_history_and_surfaces_a_fresh_failure(installation, tmp_path, monkeypatch):
+    import method_probe_harness as api
+
+    root, commit = installation
+    store = tmp_path / "campaign"
+    ledger = store / "journal.jsonl"
+
+    def unchanged_report(expected):
+        before = ledger.read_bytes()
+        report = subprocess.run([str(root / SCRIPTS / "pd-method-probes"), "report", "--campaign", str(store),
+                                 "--set", expected["set_id"]], cwd=root, capture_output=True, timeout=1200)
+        native_bytes = (json.dumps(expected, sort_keys=True, ensure_ascii=False) + "\n").encode()
+        assert (report.returncode, report.stdout) == (1, native_bytes), report.stderr
+        assert ledger.read_bytes() == before
+
+    authority = designate(root, store)
+    qualified_provider(root, authority, tmp_path, "failed-method")
+    assert cli(root, "run", store, {"mode": "stand-in", "source_commit": commit})["qualification"]
+    for revision in range(3):
+        if revision:
+            commit = revise_method(root, revision)
+        spec = {"mode": "live", "source_commit": commit}
+        original = cli(root, "run", store, spec)
+        assert original["status"] == "fail" and original["cap"] is None
+    handoff = original["method_handoff"]
+    original_id = original["set_id"]
+    unchanged_report(original)
+
+    harness = root / SCRIPTS / "method_probe_harness.py"
+    qualified_provider(root, authority, tmp_path, "failed-method", driver=TEST_PROVIDER_PROGRAM + "\n# Corrected driver\n")
+    harness.write_bytes(harness.read_bytes() + b"\n# Measured admission revision.\n")
+    denied = cli(root, "run", store, spec)
+    discrepancy(denied, "gate", "binding_task_failure")
+    assert not denied["attempts"] and denied["method_handoff"] == handoff
+    target = denied["set_id"]
+    assert target != original_id
+
+    run_git(root, "-c", "user.name=Method", "-c", "user.email=method@example.invalid",
+            "commit", "--allow-empty", "-qm", "A different source pin with identical guides")
+    unrelated = run_git(root, "rev-parse", "HEAD").decode()
+    wrong_stand_in = cli(root, "run", store, {"mode": "stand-in", "source_commit": unrelated})["qualification"]
+    grant = {
+        "approval": checksum(b"Owner's exact ruling"), "source_commit": commit, "failed_set": original_id,
+        "failure": handoff["evidence"], "set_id": target, "stand_in": wrong_stand_in,
+    }
+    fields = {"Ruling": grant["approval"], "Source": commit, "Failed set": original_id,
+              "Failure": grant["failure"]["path"] + "#" + grant["failure"]["sha256"],
+              "Provider": authority["provider"], "Model": authority["model"], "Driver": authority["driver"]["sha256"],
+              "Profile": authority["profile"]["sha256"]}
+    log = root / ITEM / "log.md"
+    with log.open("a") as saved:
+        saved.write("## 2026-12-11 09:01+08:00 decision approve the exact prospective B12 ruling\n"
+                    'A (user, verbatim): "Approve and continue to fix the rest"\n'
+                    + "".join(f"{key}: {value}\n" for key, value in fields.items()) + "\n")
+    unregistered_log = log.read_text()
+    authority["prospective_admission"] = {**grant, "set_id": "invalid"}
+    pin_authority(root, authority)
+    discrepancy(cli(root, "run", store, spec), "setup", "authority_mismatch")
+    authority["prospective_admission"] = grant
+    pin_authority(root, authority)
+    wrong_source = cli(root, "run", store, {**spec, "source_commit": unrelated})
+    discrepancy(wrong_source, "gate", "binding_task_failure")
+    assert wrong_source["method_handoff"] == handoff and not wrong_source["attempts"]
+    wrong_qualification = cli(root, "run", store, spec)
+    discrepancy(wrong_qualification, "gate", "stand_in_qualification_missing")
+    assert not wrong_qualification["attempts"]
+    grant["stand_in"] = cli(root, "run", store, {**spec, "mode": "stand-in"})["qualification"]
+    pin_authority(root, authority)
+
+    owner_log = log.read_text()
+    try:
+        log.write_text(owner_log.replace("Approve and continue to fix the rest", "I decline this ruling"))
+        discrepancy(cli(root, "run", store, spec), "setup", "authority_mismatch")
+    finally:
+        log.write_text(owner_log)
+    for component in ("method_probe_score.py", "method_probe_fixtures.py"):
+        changed = root / SCRIPTS / component
+        original_component = changed.read_bytes()
+        try:
+            changed.write_bytes(original_component + b"\n# Different measured component.\n")
+            alternate = cli(root, "run", store, spec)
+            assert alternate["set_id"] != target and not alternate["attempts"]
+            grant["set_id"] = alternate["set_id"]
+            log.write_text(unregistered_log)
+            pin_authority(root, authority)
+            refused = cli(root, "run", store, spec)
+            discrepancy(refused, "gate", "prospective_admission_mismatch")
+            assert not refused["attempts"]
+        finally:
+            changed.write_bytes(original_component)
+            grant["set_id"] = target
+            log.write_text(owner_log)
+            pin_authority(root, authority)
+
+    old_harness = harness.read_bytes()
+    try:
+        harness.write_bytes(old_harness + b"\n# A distinct installed runtime.\n")
+        alternate = cli(root, "run", store, spec)
+        assert alternate["set_id"] != target and not alternate["attempts"]
+        assert not any(row["type"] == "admission" and row["set_id"] == target
+                       for row in map(json.loads, ledger.read_bytes().splitlines()))
+        grant["set_id"] = alternate["set_id"]
+        pin_authority(root, authority)
+        discrepancy(cli(root, "run", store, spec), "setup", "authority_mismatch")
+    finally:
+        harness.write_bytes(old_harness)
+        grant["set_id"] = target
+        pin_authority(root, authority)
+
+    prior_bytes = ledger.read_bytes()
+    unchanged_report(original)
+    original_admission = json.loads((store / "sets" / original_id / "admission.json").read_bytes())
+    original_stand_in = referenced(store, original_admission["stand_in"])
+    witness = store / original_stand_in["attempts"][0]["path"]
+    original_witness = witness.read_bytes()
+    try:
+        witness.write_bytes(original_witness + b"\n")
+        discrepancy(cli(root, "report", store, original_id), "readout", "attempt_evidence_mismatch")
+    finally:
+        witness.write_bytes(original_witness)
+    proof = store / handoff["evidence"]["path"]
+    original_proof = proof.read_bytes()
+    try:
+        proof.write_bytes(original_proof + b"\n")
+        invalid_history = cli(root, "run", store, spec)
+        discrepancy(invalid_history, "gate", "failure_evidence_mismatch")
+        assert not invalid_history["attempts"]
+    finally:
+        proof.write_bytes(original_proof)
+    assert ledger.read_bytes() == prior_bytes
+
+    archived_call = api._archived_call
+    reservations = []
+
+    def pending_once(bundle, operation, payload, **kwargs):
+        if operation == "supervised":
+            reservations.append(payload["attempt_id"])
+            return {"attempt_id": payload["attempt_id"], "outcome": "pending", "phase": "run", "criterion": "owned_session"}
+        return archived_call(bundle, operation, payload, **kwargs)
+
+    monkeypatch.setattr(api, "_archived_call", pending_once)
+    pending = api.campaign_command(root, "run", store, json.dumps(spec))
+    discrepancy(pending, "run", "owned_session")
+    assert len(reservations) == 1 and pending["attempts"][0]["attempt_id"] == reservations[0]
+    with api.open_campaign(store, authority) as journal:
+        target_basis = next(row["basis"] for row in journal.rows if row["type"] == "set" and row["set_id"] == target)
+        reserved = next(row for row in journal.rows if row["type"] == "reservation" and row["set_id"] == target)
+        admission = next(row for row in journal.rows if row["type"] == "admission" and row["set_id"] == target)
+        journal.rows = [{**row, "seq": admission["seq"]} if row is reserved else row for row in journal.rows]
+        with pytest.raises(api.CampaignError, match="prospective_admission_mismatch"):
+            api._prospective_failure(journal, authority, target_basis, target)
+    fresh = cli(root, "run", store, spec)
+    assert fresh["status"] == "fail" and fresh["set_id"] == target and fresh["cap"] is None
+    assert fresh["method_handoff"]["attempt_id"] == reservations[0]
+    assert fresh["method_handoff"]["evidence"] != handoff["evidence"]
+    current = ledger.read_bytes()
+    events = [json.loads(line) for line in current.splitlines()]
+    activity = [row for row in events if row.get("set_id") == target]
+    assert [row["type"] for row in activity] == ["set", "admission", "reservation", "waiting", "disposition"]
+    unchanged_report(fresh)
+    assert cli(root, "run", store, spec) == fresh
+    unchanged_report(original)
+    assert ledger.read_bytes() == current
+
+    harness.write_bytes(harness.read_bytes() + b"\n# A distinct installed runtime.\n")
+    other = cli(root, "run", store, spec)
+    discrepancy(other, "gate", "binding_task_failure")
+    assert other["set_id"] != target and not other["attempts"] and other["method_handoff"] == handoff
+    grant["set_id"] = other["set_id"]
+    pin_authority(root, authority)
+    repeated = cli(root, "run", store, spec)
+    discrepancy(repeated, "setup", "authority_mismatch")
+    assert not repeated["attempts"] and not repeated["method_handoff"]
+    authority.pop("prospective_admission")
+    pin_authority(root, authority)
+    unchanged_report(fresh)
+
+    # A fresh failure on a genuinely different guide still spends the next B13 revision.
+    harness.write_bytes(old_harness)
+    prefix = ledger.read_bytes()
+    next_commit = revise_method(root, 3)
+    distinct = cli(root, "run", store, {"mode": "live", "source_commit": next_commit})
+    assert distinct["status"] == "fail" and distinct["cap"]["failed_revisions"] == 3
+    assert distinct["cap"]["trigger"] == distinct["method_handoff"]["evidence"]
+    assert ledger.read_bytes().startswith(prefix)
+    unchanged_report(original)
+    unchanged_report(fresh)
 
 
 def test_c22_consumed_trigger_only_reuses_the_pinned_candidate_and_same_assessment(installation, tmp_path):

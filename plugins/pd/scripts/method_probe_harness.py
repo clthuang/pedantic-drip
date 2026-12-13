@@ -1892,22 +1892,56 @@ def _receipt_bytes(folder, ref):
     return data
 
 
+def _decision_fields(entry, labels):
+    fields = {}
+    for line in entry["body"]:
+        key, sep, value = line.partition(": ")
+        if sep and key in labels:
+            if key in fields or not value.strip():
+                raise ValueError("ambiguous designation")
+            fields[key] = value
+    return fields
+
+
+def _verify_prospective_owner_decision(entries, designation, authority):
+    ruling = authority["prospective_admission"]
+    if (set(ruling) != {"approval", "source_commit", "failed_set", "failure", "set_id", "stand_in"}
+            or ruling["failed_set"] == ruling["set_id"]
+            or not re.fullmatch("[a-f0-9]{40}", ruling["source_commit"])
+            or not all(re.fullmatch("[a-f0-9]{64}", ruling[key]) for key in ("approval", "failed_set", "set_id"))):
+        raise ValueError("invalid prospective admission identity")
+    for name in ("failure", "stand_in"):
+        ref = ruling[name]
+        if (set(ref) != {"path", "sha256"} or not isinstance(ref["path"], str) or not ref["path"]
+                or not re.fullmatch("[a-f0-9]{64}", ref["sha256"])):
+            raise ValueError(f"invalid prospective admission {name} reference")
+    expected = {
+        "Ruling": ruling["approval"], "Source": ruling["source_commit"], "Failed set": ruling["failed_set"],
+        "Failure": ruling["failure"]["path"] + "#" + ruling["failure"]["sha256"],
+        "Provider": authority["provider"], "Model": authority["model"],
+        "Driver": authority["driver"]["sha256"], "Profile": authority["profile"]["sha256"],
+    }
+    owners = [entry for entry in entries if entry["kind"] == "decision"
+              and entry["rest"] == "approve the exact prospective B12 ruling" and entry["line"] < designation["line"]
+              and _decision_fields(entry, expected).get("Ruling") == ruling["approval"]]
+    answer = 'A (user, verbatim): "Approve and continue to fix the rest"'
+    if (len(owners) != 1 or _decision_fields(owners[0], expected) != expected
+            or [line for line in owners[0]["body"] if line.startswith("A (user, verbatim): ")] != [answer]):
+        raise ValueError("prospective admission differs from the prior owner ruling")
+
+
 def campaign_authority(repo):
     folder = repo / CAMPAIGN_ITEM
     log = folder / "log.md"
-    decisions = [entry for entry in parse_log(*log_text(WORKITEM, folder / "README.md"))
+    entries = parse_log(*log_text(WORKITEM, folder / "README.md"))
+    decisions = [entry for entry in entries
                  if entry["kind"] == "decision" and entry["rest"] == "Method probe campaign authority"]
     if not decisions:
         return None
     entry = decisions[-1]
-    fields = {}
     try:
-        for line in entry["body"]:
-            key, sep, value = line.partition(": ")
-            if sep and key in {"Authority", "Journal", "Campaign", "Provider", "Model", "Qualifier"}:
-                if key in fields or not value.strip():
-                    raise ValueError("ambiguous designation")
-                fields[key] = value
+        labels = {"Authority", "Journal", "Campaign", "Provider", "Model", "Qualifier", "Prospective admission"}
+        fields = _decision_fields(entry, labels)
         name, identity = fields["Authority"].rsplit("#", 1)
         reference = {"path": name, "sha256": identity}
         raw = _receipt_bytes(folder, reference)
@@ -1918,6 +1952,18 @@ def campaign_authority(repo):
                 raise ValueError(f"decision disagrees on {label}")
         if str(Path(authority["campaign"]).resolve()) != authority["campaign"]:
             raise ValueError("campaign path is not canonical")
+        if "prospective_admission" in authority:
+            _verify_prospective_owner_decision(entries, entry, authority)
+            ruling = authority["prospective_admission"]
+            prefix = ruling["approval"] + "#"
+            target = prefix + ruling["set_id"]
+            declared = (_decision_fields(decision, {"Prospective admission"}).get("Prospective admission", "")
+                        for decision in decisions)
+            first = next((pin for pin in declared if re.fullmatch(prefix + "[a-f0-9]{64}", pin)), None)
+            if fields.get("Prospective admission") != target or first != target:
+                raise ValueError("the owner ruling has a different registered prospective set")
+        elif "Prospective admission" in fields:
+            raise ValueError("the prospective designation lacks its ruling")
         return {**authority, "decision_source": {"reference": reference, "raw": raw.decode()}}
     except (KeyError, OSError, TypeError, ValueError) as error:
         raise CampaignError("authority_mismatch", f"{log}:{entry['line']}: {error}") from error
@@ -3347,13 +3393,16 @@ def _verify_provider(repo, authority, basis):
         raise CampaignError("provider_qualification_mismatch", f"{folder}: {error}") from error
 
 
-def _qualified_standins(journal, basis):
-    issued = {r["set_id"] for r in journal.rows if r["type"] == "qualification"}
+def _qualified_standins(journal, basis, *, pinned=None, match_source=True):
+    issued = {r["set_id"]: r["evidence"] for r in journal.rows if r["type"] == "qualification"}
     for row in reversed(journal.rows):
         candidate = row.get("basis", {})
         if (row["type"] == "set" and row["set_id"] in issued and candidate.get("mode") == "stand-in"
                 and all(candidate.get(key) == basis[key] for key in ("floor", "fixture", "catalog", "harness", "score"))
                 and len(candidate["slots"]) == 30):
+            if pinned is not None and (issued[row["set_id"]] != pinned or (match_source and any(
+                    candidate[key] != basis[key] for key in ("source_commit", "guides")))):
+                continue
             report = _empty_report()
             report.update(set_id=row["set_id"], mode="stand-in")
             _campaign_readout(journal, report, candidate)
@@ -3397,7 +3446,66 @@ def _handoff(basis, row):
             "attempt_id": row["attempt_id"], "evidence": row["evidence"]}
 
 
-def _failed_history(journal, current):
+def _prospective_failure(journal, authority, basis, set_id):
+    ruling = authority.get("prospective_admission")
+    if ruling is None or set_id not in (ruling["set_id"], ruling["failed_set"]):
+        return None
+    try:
+        original, = [row for row in journal.rows if row["type"] == "set" and row["set_id"] == ruling["failed_set"]]
+        failed_basis = original["basis"]
+        if (digest(canonical(failed_basis)) != ruling["failed_set"] or failed_basis["mode"] != "live"
+                or failed_basis["source_commit"] != ruling["source_commit"]
+                or failed_basis["source_commit"] != basis["source_commit"]
+                or any(failed_basis[key] != basis[key] for key in
+                       ("provider", "model", "purpose", "guides", "floor", "fixture", "catalog", "score", "slots"))
+                or any(failed_basis[key] != authority[key] for key in ("provider", "model"))
+                or failed_basis["driver"] == authority["driver"]["sha256"]):
+            raise ValueError("original failure and prospective basis differ from the approved scope")
+        failed, = [row for row in journal.rows if row["type"] == "disposition" and row["set_id"] == ruling["failed_set"]
+                   and row["status"] == "fail" and row["evidence"] == ruling["failure"]]
+        if set_id == ruling["set_id"]:
+            if any(basis[key] != authority[key]["sha256"] for key in ("driver", "profile")):
+                raise ValueError("prospective driver or profile differs")
+            admission = None
+            for row in journal.rows:
+                if row["type"] != "admission":
+                    continue
+                saved = json.loads(_receipt_bytes(journal.folder, row["evidence"]))
+                previous = json.loads(saved["provider"]["decision"]["raw"]).get("prospective_admission")
+                if row["set_id"] == set_id:
+                    if (admission is not None or previous != ruling or saved["stand_in"] != ruling["stand_in"]
+                            or saved["set_id"] != set_id or row["seq"] <= failed["seq"]):
+                        raise ValueError("prospective admission differs from its original ruling or stand-in")
+                    admission = _admission(journal, set_id)
+                elif previous and previous["set_id"] == row["set_id"] and previous["approval"] == ruling["approval"]:
+                    raise ValueError("the owner ruling already admitted another set")
+            if any(row["type"] == "reservation" and row["set_id"] == set_id
+                   and (admission is None or row["seq"] <= admission["seq"]) for row in journal.rows):
+                raise ValueError("prospective reservation lacks an earlier admission")
+        return failed
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        raise CampaignError("prospective_admission_mismatch", f"{journal.folder}: {error}", "gate") from error
+
+
+def _retained_prospective_failure(journal, basis, set_id):
+    own = next((row for row in journal.rows if row["type"] == "disposition"
+                and row["set_id"] == set_id and row["status"] == "fail"), None)
+    if own is None:
+        return None
+    for row in journal.rows:
+        if row["type"] != "admission":
+            continue
+        saved = json.loads(_receipt_bytes(journal.folder, row["evidence"]))
+        authority = json.loads(saved["provider"]["decision"]["raw"])
+        ruling = authority.get("prospective_admission")
+        if ruling and ruling["set_id"] == row["set_id"] and set_id in (ruling["failed_set"], ruling["set_id"]):
+            _admission(journal, row["set_id"])
+            original = _prospective_failure(journal, authority, basis, set_id)
+            return original if set_id == ruling["failed_set"] else own
+    return None
+
+
+def _failed_history(journal, current, *, exempt_failure=None, through=None):
     sets = {row["set_id"]: row["basis"] for row in journal.rows if row["type"] == "set"}
     distinct = {}
     matching = None
@@ -3425,12 +3533,12 @@ def _failed_history(journal, current):
             raise
         except (OSError, KeyError, TypeError, ValueError) as error:
             raise CampaignError("failure_evidence_mismatch", f"{row['evidence']['path']}: {error}", "gate") from error
-        if row["status"] != "fail":
+        if row["status"] != "fail" or (through is not None and row["seq"] > through):
             continue
         failure = _handoff(basis, row)
         content = digest(canonical(basis["guides"]))
         distinct.setdefault(content, (basis, failure))
-        if (matching is None and current["guides"] == basis["guides"] and
+        if (row != exempt_failure and matching is None and current["guides"] == basis["guides"] and
                 (current["provider"], current["model"]) == (basis["provider"], basis["model"])):
             matching = failure
     cap = None
@@ -3439,7 +3547,8 @@ def _failed_history(journal, current):
         trigger_basis, trigger = next(reversed(distinct.values()))
         cap = {"trigger": trigger["evidence"], "failed_revisions": len(distinct) - 1, "disposition": None}
         for receipt in reversed(journal.rows):
-            if receipt["type"] == "cap_disposition" and receipt["trigger"] == cap["trigger"]:
+            if (receipt["type"] == "cap_disposition" and receipt["trigger"] == cap["trigger"]
+                    and (through is None or receipt["seq"] <= through)):
                 cap["disposition"] = json.loads(_receipt_bytes(journal.folder, receipt["evidence"]))["assessment"]
                 break
     return matching, cap, trigger_basis
@@ -3759,7 +3868,18 @@ def campaign_command(repo, command, folder, argument):
                     result.update(set_id=None, mode=None)
                     raise CampaignError("authority_missing", repo / CAMPAIGN_ITEM / "log.md")
                 _report_attempts(journal, result)
-                matching, result["cap"], previous = _failed_history(journal, basis)
+                original_failure = _prospective_failure(journal, authority, basis, set_id)
+                ruling = authority.get("prospective_admission")
+                prospective = original_failure is not None and set_id == ruling["set_id"]
+                historical_failure = None
+                if not spec:
+                    historical_failure = (original_failure if original_failure is not None and not prospective
+                                          else _retained_prospective_failure(journal, basis, set_id))
+                exemption = original_failure if prospective else None
+                matching, result["cap"], previous = _failed_history(
+                    journal, basis, exempt_failure=exemption, through=historical_failure["seq"] if historical_failure else None)
+                if historical_failure:
+                    matching = _handoff(basis, historical_failure)
                 if matching:
                     result.update(status="fail", method_handoff=matching)
                     _report_attempts(journal, result)
@@ -3768,6 +3888,13 @@ def campaign_command(repo, command, folder, argument):
                 ineligible = _history_discrepancies(journal, basis)
                 if ineligible:
                     result["discrepancies"].extend(ineligible)
+                    return result
+                if historical_failure:
+                    admission = _admission(journal, set_id)
+                    saved = json.loads(_receipt_bytes(journal.folder, admission["evidence"]))
+                    registered = json.loads(saved["provider"]["decision"]["raw"]).get("prospective_admission")
+                    _qualified_standins(journal, basis, pinned=saved["stand_in"],
+                                        match_source=registered is not None and registered["set_id"] == set_id)
                     return result
                 if not authority.get("rehearsal"):
                     raise CampaignError("provider_qualification_missing", repo / CAMPAIGN_ITEM / "log.md")
@@ -3779,7 +3906,7 @@ def campaign_command(repo, command, folder, argument):
                     if any(digest((repo / ref["path"]).read_bytes()) != ref["sha256"]
                            for refs in modules.values() for ref in refs):
                         raise CampaignError("runtime_changed", bundle / "modules.json", "gate")
-                stand_in = _qualified_standins(journal, basis)
+                stand_in = _qualified_standins(journal, basis, pinned=ruling["stand_in"] if prospective else None)
                 if matching:
                     return result
                 if result["cap"]:
@@ -3788,7 +3915,7 @@ def campaign_command(repo, command, folder, argument):
                 if command == "run":
                     _admission(journal, set_id, provider=provider, stand_in=stand_in)
                     _run_live(journal, set_id, basis)
-                    _, result["cap"], _ = _failed_history(journal, basis)
+                    _, result["cap"], _ = _failed_history(journal, basis, exempt_failure=exemption)
             if command == "run" and basis["mode"] == "stand-in":
                 _run_standins(journal, set_id, basis)
             _campaign_readout(journal, result, basis, issue=command == "run")
