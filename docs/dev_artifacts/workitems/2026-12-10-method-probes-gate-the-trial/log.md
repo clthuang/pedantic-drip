@@ -1109,3 +1109,22 @@ The proposed owner ruling with SHA-256 77eb7ff4b0046d4fff00a4e71e6be7433a899d7fa
 Commit: be09abce4dd584020bf1002a070453182a821e2c
 
 The Method work-item gate returned exit 0. The probe trial gate returned exit 1 with R1 through R4 still open. The 17-pass guarded set and its binding B5/3 proof remain the latest live outcome. A new approved 39-pass basis is the dependency for the trial gate and the holistic Astra Max review. [Method Verify](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/final-method-verify.log) · [Trial Verify](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/final-trial-verify.log)
+
+## 2026-12-13 15:29+08:00 decision approve the exact prospective B12 ruling after the B5 repair
+Q: Adopt the exact one-set ruling following the B5 assembly repair?
+A (user, verbatim): "I approve and adopt the four paragraphs under “Proposed exact ruling” in agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/prospective-b5-ruling.md, SHA-256 77eb7ff4b0046d4fff00a4e71e6be7433a899d7fadc4c72f883c4d0a71a29869. That approval covers the scoped B12 admission change and one fresh successor cohort."
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Ruling: 77eb7ff4b0046d4fff00a4e71e6be7433a899d7fadc4c72f883c4d0a71a29869
+Proposal: agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/prospective-b5-ruling.md
+Source: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+Failures: [{"evidence":{"path":"attempts/9b812254eca64e4a96516c73613d90ed/proof.json","sha256":"ee8332579337f063464320ace249e3e277eb535f5693d6a753a0657d3856b431"},"set_id":"fda923fca18da8e17d9d95371e744fdb3ec8d0f64c38ffb560bc10bc8a80663e"},{"evidence":{"path":"attempts/a0b7baaa9af543129fb24add8e6bec02/proof.json","sha256":"d6f6e96bd469a263994393c09a0cd8bd27e5876f091cea3724efadbbdeb32b6e"},"set_id":"51ab4910e5e0d5664291826d4ceedf3725ce8c3ae878630bfc80c813681f36b8"}]
+Repair: be09abce4dd584020bf1002a070453182a821e2c
+Fixture: ca6cd62ea295688d723eb9917209f3fa4e58c41b86a0e46a6576a03f5d9a8674
+Score: a606cafe525f4347079b5f4c2612786b7d18e63a344b20d27618a1e8d90bb4ed
+Provider: openai
+Model: gpt-6.2-sol
+Driver: 2fd0fbea04ef253f64ffd2eb60e3ef1261c5892c0279db36be58b83599a24d68
+Profile: 806e1db20b2e83036e189c5366a7bc0c69bf9476d908a9db65f74ec050f1fdec
+
+The active goal records the owner's adoption. The four paragraphs are adopted verbatim. Both named binding dispositions and the earlier two cohorts remain in place. The existing guarded authority is consumed. Register the successor only after proving the amended admission on the repaired fixture and scorer. [Exact approved draft](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/prospective-b5-ruling.md) · [Adopted ruling](shape.md#prospective-b12-ruling-after-the-b5-assembly-repair)
