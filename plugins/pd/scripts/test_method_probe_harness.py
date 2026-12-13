@@ -1742,14 +1742,14 @@ def test_public_small_task_has_a_direct_independent_review_route(installation, t
         assert api._public_action(broker, {**reviewer, "action": "submit_results",
                                           "args": [[implemented["ref"], reviewed["ref"]]]})["accepted"]
         native_record = broker.native.floor("tree", "show", "--record").decode()
-        results = [line for line in native_record.splitlines() if line.startswith(("- check-implementation: ",
-                                                                                 "- check-review: "))]
+        check_prefixes = ("- check-implementation: ", "- check-review: ")
+        results = [line for line in native_record.splitlines() if line.startswith(check_prefixes)]
         assert len(results) == 2
         assert all(": pass - " in line and f"version={implemented['version']}" in line for line in results)
         for participant in (packet, reviewer):
             assert api._public_action(broker, {**participant, **read_assignment})["record"] == native_record
             assert api._public_action(broker, {**participant, "action": "read_inputs",
-                                              "args": [["task.md"]]})["task.md"] == native_record
+                                              "args": [[fixture.record_path]]}) == {fixture.record_path: native_record}
         assert all(path.read_bytes() == original for path, original in mailboxes.items())
         assert broker.finish()["status"] == "pass"
     assert not any(event["kind"] == "question" for event in api.read_observations(fixture.operator))
