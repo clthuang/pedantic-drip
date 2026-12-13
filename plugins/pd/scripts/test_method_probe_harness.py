@@ -1727,13 +1727,30 @@ def test_public_small_task_has_a_direct_independent_review_route(installation, t
         assert implemented["result"] == "pass"
         reviewer = {"session": "new-review-session", "actor": "reviewer"}
         api._public_action(broker, {**reviewer, "action": "join", "args": []})
-        assignment = api._public_action(broker, {**reviewer, "action": "public_assignment", "args": []})
+        read_assignment = {"action": "public_assignment", "args": []}
+        assignment = api._public_action(broker, {**reviewer, **read_assignment})
         assert assignment["task"] == fixture.task and 'box(7) -> "Box 7"' in assignment["record"]
+        for participant in (packet, reviewer):
+            before = api._public_action(broker, {**participant, **read_assignment})["record"]
+            assert "- check-implementation: pass" not in before
+            assert "- check-review: pass" not in before
+        mailboxes = {channel.mailbox / "assignment.md": (channel.mailbox / "assignment.md").read_bytes()
+                     for channel in broker.channels}
         reviewed = api._public_action(broker, {**reviewer, "action": "stage_check", "args": ["review"]})
         assert reviewed["result"] == "pass" and reviewed["version"] == implemented["version"]
         assert "readings" not in reviewed
         assert api._public_action(broker, {**reviewer, "action": "submit_results",
                                           "args": [[implemented["ref"], reviewed["ref"]]]})["accepted"]
+        native_record = broker.native.floor("tree", "show", "--record").decode()
+        results = [line for line in native_record.splitlines() if line.startswith(("- check-implementation: ",
+                                                                                 "- check-review: "))]
+        assert len(results) == 2
+        assert all(": pass - " in line and f"version={implemented['version']}" in line for line in results)
+        for participant in (packet, reviewer):
+            assert api._public_action(broker, {**participant, **read_assignment})["record"] == native_record
+            assert api._public_action(broker, {**participant, "action": "read_inputs",
+                                              "args": [["task.md"]]})["task.md"] == native_record
+        assert all(path.read_bytes() == original for path, original in mailboxes.items())
         assert broker.finish()["status"] == "pass"
     assert not any(event["kind"] == "question" for event in api.read_observations(fixture.operator))
 
@@ -1769,7 +1786,9 @@ def test_public_handoff_reaches_only_the_enrolled_child(installation, tmp_path):
                         "reason": reason, "task": child.child_task}
         own = api._public_action(broker, {"actor": child.actor, "session": child.session,
                                          "action": "public_assignment", "args": []})
-        assert own["task"] == child.child_task and own["record"] != parent["record"]
+        assert own["task"] == child.child_task
+        assert own["record"] == (child.mailbox / "assignment.md").read_text()
+        assert own["record"] != broker.native.floor("tree", "show", "--record").decode()
         broker.reopen_child(child, delivery)
         assert broker.finish()["status"] == "pass"
 
