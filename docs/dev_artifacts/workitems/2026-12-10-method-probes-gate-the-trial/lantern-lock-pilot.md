@@ -46,3 +46,25 @@ This is a useful first paired test of workflow effort on a greenfield feature wi
 - [Play the fixed-cycle build](http://127.0.0.1:62262/)
 
 The previews serve exports of the exact tested commits. Each worktree can also run with `python3 -m http.server 8000 --bind 127.0.0.1` from its root.
+
+## Astra High repeat
+
+Two fresh worktrees started at the original 428b073a seed in a new Git object store. The prompt packets, game brief and 12 independent checks had the same bytes as the first round. The two builders and the fixed arm's pre-code reviewer used GPT-6.2 Astra at High. The fresh blind playability judge used Astra at Max, the same reviewer tier as the first round. [Frozen repeat protocol](../../../../agent_sandbox/2026-12-14/lantern-lock-astra-high/protocol.md)
+
+| Measure | Dynamic Method | Fixed standard cycle |
+| --- | ---: | ---: |
+| First and final independent checks | 12/12 | 12/12 |
+| Targeted repairs | 0 | 0 |
+| Parent requests | 0 | 0 |
+| Active runner time | 6m 30s | 12m 26s |
+| Elapsed through delivery handoff | 6m 30s | 13m 30s |
+| Reported input and output tokens | 757,240 | 1,570,567 |
+| Independent pre-code review calls | 0 | 1 |
+| Tested commit | a94189e | 7580064 |
+
+The dynamic arm used 48% less active runner time and 52% fewer reported tokens in this pair. Both arms handled the rejected-turn rule on their first delivery. The Sol Medium arms fixed it during repair. Across those rounds the model and reasoning setting changed together. The recorded active time includes the fixed arm's pre-code gate. The shared checks and blind playability assessment are outside each worker total. [Astra metrics](../../../../agent_sandbox/2026-12-14/lantern-lock-astra-high/metrics.json) · [Dynamic engine checks](../../../../agent_sandbox/2026-12-14/lantern-lock-astra-high/receipts/birch-first/engine.log) · [Fixed engine checks](../../../../agent_sandbox/2026-12-14/lantern-lock-astra-high/receipts/alder-first/engine.log)
+
+The blind reviewer reached a wrong-dock loss, undid, queued the correct lock and won in three turns in both builds at 390 px. It preferred the fixed build's prompts that named the skiff, required dock and lock. It found the dynamic build's last shift more interesting to plan from its opening. [Astra playability review](../../../../agent_sandbox/2026-12-14/lantern-lock-astra-high/blind-review.json)
+
+- [Play Astra High dynamic](http://127.0.0.1:52774/)
+- [Play Astra High fixed](http://127.0.0.1:52775/)

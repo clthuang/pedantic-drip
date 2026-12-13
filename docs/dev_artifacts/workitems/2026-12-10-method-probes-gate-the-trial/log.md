@@ -1389,3 +1389,7 @@ Implications: Give the two arms the same base, model and game acceptance. Use th
 ## 2026-12-14 02:02+08:00 note Lantern Lock comparison complete
 
 The dynamic and fixed arms each passed 10 of 12 independent checks at first delivery and all 12 after one targeted repair. Both had the same rejected-turn interpretation and zero parent requests. The dynamic arm used 379.54 seconds and 915,957 reported tokens. The fixed arm used 723.54 seconds and 2,040,286 reported tokens, including its independent pre-code review. The blind reviewer preferred the fixed build by a small margin and found the dynamic build clearer after a wrong turn. Both playable builds and the preregistered receipts are linked in the report. [Lantern Lock result](lantern-lock-pilot.md)
+
+## 2026-12-14 02:25+08:00 note Lantern Lock Astra High repeat complete
+
+The repeat used two fresh worktrees from the original seed and the same frozen protocol. Both GPT-6.2 Astra High arms passed all 12 common checks on first delivery. The dynamic arm used 390.46 active seconds and 757,240 reported tokens. The fixed arm used 745.69 active seconds and 1,570,567 reported tokens with its independent pre-code review. Neither needed a repair or parent request. The blind reviewer preferred the fixed build's recovery prompts and the dynamic build's late-shift opening. The owner requested a Luna pair next. [Astra High repeat](lantern-lock-pilot.md#astra-high-repeat)
