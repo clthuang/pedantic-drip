@@ -1378,3 +1378,14 @@ Pros/cons: A paired comparison can expose owner burden, depth and recovery effec
 Trade-off: Preserve the existing certificate and use the owner's choice to decide which evidence comes next.
 Implications: The already-started isolated admission test was stopped after it became stale against the corrected reservation assertion. The staged code has source review and focused evidence. The final battery and fresh cohort were never started. The exploratory pair, if approved, earns zero formal live credit.
 Premortem: Another formal adapter failure may absorb effort without learning about owner burden. Stop on the signed result and retain the evidence. An easy or contaminated pilot may manufacture a win. Freeze hidden checks and compare comparable work on isolated copies with blind acceptance and explicit owner-preparation time.
+
+## 2026-12-14 02:02+08:00 decision compare the two workflows on Lantern Lock
+Q: Which exploratory comparison should run first?
+A (user, verbatim): "Research and come up with a moderately complex and fun web game project and then test it out on two clean worktrees for the dynamic problem solving approach and the old fixed cycle approach. Is this an appropriate test?"
+Stage: Verify
+Evidence: The earlier holistic assessment recommended a paired real-task comparison before additional formal spending. The owner's choice supplies a fresh, playable greenfield feature and the old fixed cycle as control.
+Implications: Give the two arms the same base, model and game acceptance. Use the unchanged signed proof bar for the separate formal campaign. [Pilot protocol](../../../../agent_sandbox/2026-12-14/lantern-lock-pilot/protocol.md)
+
+## 2026-12-14 02:02+08:00 note Lantern Lock comparison complete
+
+The dynamic and fixed arms each passed 10 of 12 independent checks at first delivery and all 12 after one targeted repair. Both had the same rejected-turn interpretation and zero parent requests. The dynamic arm used 379.54 seconds and 915,957 reported tokens. The fixed arm used 723.54 seconds and 2,040,286 reported tokens, including its independent pre-code review. The blind reviewer preferred the fixed build by a small margin and found the dynamic build clearer after a wrong turn. Both playable builds and the preregistered receipts are linked in the report. [Lantern Lock result](lantern-lock-pilot.md)
