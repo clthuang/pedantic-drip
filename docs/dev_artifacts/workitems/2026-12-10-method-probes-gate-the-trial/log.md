@@ -1128,3 +1128,18 @@ Driver: 2fd0fbea04ef253f64ffd2eb60e3ef1261c5892c0279db36be58b83599a24d68
 Profile: 806e1db20b2e83036e189c5366a7bc0c69bf9476d908a9db65f74ec050f1fdec
 
 The active goal records the owner's adoption. The four paragraphs are adopted verbatim. Both named binding dispositions and the earlier two cohorts remain in place. The existing guarded authority is consumed. Register the successor only after proving the amended admission on the repaired fixture and scorer. [Exact approved draft](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/prospective-b5-ruling.md) · [Adopted ruling](shape.md#prospective-b12-ruling-after-the-b5-assembly-repair)
+
+## 2026-12-13 15:31+08:00 decision use the original campaign authority for the paired historical proofs
+Q: How should the controller enforce the adopted successor ruling?
+A (conductor, on the user's behalf): Add a distinct two-proof receipt shape to the existing authority. Pin the fixture and scorer from the repair commit. Verify each historical result under its own saved basis and stand-in qualification, and exempt those dispositions only on the exact registered successor.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: Astra Max reviewed the plan against the installed controller and original admission receipts. B9 failed at journal sequence 672. B5 failed at 772 under the first prospective admission. Each has its own native report and cutoff.
+Pros/cons: A second shape in the existing receipt preserves the singular authority and journal records. It requires historical rendering to resolve the requested set's own disposition and original admission. A parallel journal would ease schema changes and would split the proof of identity and history. A broad exception for the same guide could admit a different basis.
+Trade-off: Reuse the controller, durable admissions and verified receipts with explicit refusal for all other live bases.
+Implications: Check the first designation's verified receipt and owner decision, replay both named archives before and after designation, and qualify the repaired runtime with the full battery and 30 witnesses. B13 counts before exemption. A live failure on the successor remains binding.
+Premortem: A changed guide with no matching historical failure could reach the provider. Refuse every different live set before reservation and exercise that case. Choosing the newer proof when reporting an earlier cohort would change its handoff or cap. Compare both exits and bytes and revalidate their original witnesses. A false first designation could weaken the one-set pin. Verify its authority bytes and ordering before admission. A parallel journal could hide overlap and session reuse. Keep the canonical history in one journal.
+
+## 2026-12-13 15:42+08:00 note independent review of the successor controller
+
+Astra Max found that the first revision compared the draft digest in the log without reading the approved artifact. It also treated a bare designation as the first verified registration. The updated controller hashes the retained copy of the exact draft, checks its scope against the operational pins and verifies the repair files against the Git object. It considers complete designations after owner approval and checks the first one's sealed receipt. The independent reviewer verified those revisions against the actual retained draft, owner record and repair commit, and resolved its findings. The superseded focused run was stopped before completion. The updated installed-CLI regression is running. [Exact retained approval](qualification/owner-rulings/77eb7ff4b0046d4fff00a4e71e6be7433a899d7fadc4c72f883c4d0a71a29869.md)

@@ -98,7 +98,10 @@ def designate(root, campaign):
 
 def pin_authority(root, authority):
     folder = root / ITEM
-    record = retain(folder / "authority.json", encoded(authority))
+    payload = encoded(authority)
+    prospective = authority.get("prospective_admission", {})
+    name = f"authority-{checksum(payload)}.json" if "failures" in prospective else "authority.json"
+    record = retain(folder / name, payload)
     header = "## 2026-12-11 09:00+08:00 decision Method probe campaign authority\n"
     fields = {"Campaign": authority["campaign"], "Journal": authority["journal_id"],
               "Provider": authority["provider"], "Model": authority["model"], "Qualifier": authority["qualifier"],
@@ -2107,6 +2110,130 @@ def revise_method(root, number):
     return run_git(root, "rev-parse", "HEAD").decode()
 
 
+def check_b5_successor_admission(root, store, spec, authority, history, unchanged_report, next_commit):
+    import method_probe_harness as api
+
+    fixture = root / SCRIPTS / "method_probe_fixtures.py"
+    original_fixture = fixture.read_bytes()
+    fixture.write_bytes(original_fixture + b"\n# The approved B5 fixture repair.\n")
+    run_git(root, "add", "--", (SCRIPTS / fixture.name).as_posix())
+    run_git(root, "-c", "user.name=Method", "-c", "user.email=method@example.invalid",
+            "commit", "-qm", "Pin the repaired fixture and scorer")
+    repair_commit = run_git(root, "rev-parse", "HEAD").decode()
+    ledger = store / "journal.jsonl"
+    log = root / ITEM / "log.md"
+    staging = store.parent / "successor-preview"
+    staging.mkdir()
+    basis = api._source_basis(root, staging, spec, authority)
+    target = checksum(encoded(basis))
+    witnesses = cli(root, "run", store, {**spec, "mode": "stand-in"})["qualification"]
+    assert witnesses
+    failures = [{"set_id": past["set_id"], "evidence": past["method_handoff"]["evidence"]} for past in history]
+    history_text = " ".join(f'set `{ref["set_id"]}` remains binding with proof SHA-256 '
+                            f'`{ref["evidence"]["sha256"]}`.' for ref in failures)
+    proposal = ("# Approved B5 successor ruling\n\n## Proposed exact ruling\n\n"
+                f'{history_text}\n\nAuthorize one set on the Method guide and essay at `{spec["source_commit"]}` '
+                f'with `{authority["model"]}` Medium, guarded driver SHA-256 `{authority["driver"]["sha256"]}` '
+                f'and profile SHA-256 `{authority["profile"]["sha256"]}`. '
+                f'Use the B5 fixture and scorer from `{repair_commit}`.\n\n'
+                "Verify both historical reports and the successor stand-ins.\n\n"
+                "Require 39 fresh passes.\n").encode()
+    approval = checksum(proposal)
+    approved_document = root / ITEM / "qualification" / "owner-rulings" / f"{approval}.md"
+    retain(approved_document, proposal)
+    repair = {"commit": repair_commit, **{key: basis[key] for key in ("fixture", "score")}}
+    grant = {"approval": approval, "source_commit": spec["source_commit"], "failures": failures,
+             "repair": repair, "set_id": target, "stand_in": witnesses}
+    fields = {"Ruling": approval, "Proposal": "approved-successor.md", "Source": spec["source_commit"],
+              "Failures": encoded(failures).decode(), "Repair": repair_commit, "Fixture": repair["fixture"],
+              "Score": repair["score"], "Provider": authority["provider"], "Model": authority["model"],
+              "Driver": authority["driver"]["sha256"], "Profile": authority["profile"]["sha256"]}
+    with log.open("a") as result:
+        result.write("## 2026-12-11 09:02+08:00 decision approve the exact prospective B12 ruling after the B5 repair\n"
+                     'A (user, verbatim): "I approve and adopt the four paragraphs under “Proposed exact ruling” '
+                     f'in approved-successor.md, SHA-256 {approval}. That approval covers the scoped B12 admission '
+                     'change and one fresh successor cohort."\n'
+                     + "".join(f"{key}: {value}\n" for key, value in fields.items()) + "\n")
+    owner_log = log.read_text()
+    authority["prospective_admission"] = grant
+    pin_authority(root, authority)
+    registered = log.read_text()
+    for past in history:
+        unchanged_report(past)
+
+    before = ledger.read_bytes()
+    different = cli(root, "run", store, {**spec, "source_commit": next_commit})
+    discrepancy(different, "gate", "prospective_admission_mismatch")
+    assert different["set_id"] != target and not different["attempts"] and ledger.read_bytes() == before
+    authority["prospective_admission"] = {**grant, "set_id": different["set_id"]}
+    pin_authority(root, authority)
+    discrepancy(cli(root, "run", store, {**spec, "source_commit": next_commit}), "setup", "authority_mismatch")
+    authority["prospective_admission"] = grant
+
+    # An incomplete declaration cannot consume the owner's ruling.
+    log.write_text(owner_log + "## 2026-12-11 09:03+08:00 decision Method probe campaign authority\n"
+                   f"Prospective admission: {approval}#{target}\n\n" + registered[len(owner_log):])
+    unchanged_report(history[-1])
+    # A complete earlier designation with a missing receipt fails closed.
+    declaration = registered[len(owner_log):]
+    log.write_text(owner_log + declaration.replace("Authority: ", "Authority: missing-") + declaration)
+    discrepancy(cli(root, "run", store, spec), "setup", "authority_mismatch")
+    log.write_text(registered)
+
+    for changed_document in (b"", proposal + b"\n"):
+        try:
+            if changed_document:
+                approved_document.write_bytes(changed_document)
+            else:
+                approved_document.unlink()
+            discrepancy(cli(root, "run", store, spec), "setup", "authority_mismatch")
+        finally:
+            approved_document.write_bytes(proposal)
+    incorrect_repair = {**repair, "fixture": checksum(b"wrong repair fixture")}
+    authority["prospective_admission"] = {**grant, "repair": incorrect_repair}
+    log.write_text(owner_log.replace(f"Fixture: {repair['fixture']}", f"Fixture: {incorrect_repair['fixture']}"))
+    pin_authority(root, authority)
+    wrong_repair = cli(root, "run", store, spec)
+    discrepancy(wrong_repair, "setup", "authority_mismatch")
+    assert "prospective fixture differs from the exact repair commit" in wrong_repair["discrepancies"][0]["evidence"]
+    authority["prospective_admission"] = grant
+    log.write_text(registered)
+    assert ledger.read_bytes() == before
+
+    for previous in failures:
+        admission = json.loads((store / "sets" / previous["set_id"] / "admission.json").read_bytes())
+        witness = referenced(store, admission["stand_in"])["attempts"][0]
+        for ref, phase, code in ((witness, "readout", "attempt_evidence_mismatch"),
+                                 (previous["evidence"], "gate", "failure_evidence_mismatch")):
+            evidence = store / ref["path"]
+            saved = evidence.read_bytes()
+            try:
+                evidence.write_bytes(saved + b"\n")
+                refused = cli(root, "run", store, spec)
+                discrepancy(refused, phase, code)
+                assert not refused["attempts"]
+            finally:
+                evidence.write_bytes(saved)
+    events = [json.loads(line) for line in ledger.read_bytes().splitlines()]
+    assert [row["type"] for row in events if row.get("set_id") == target] == ["set"]
+    successor = cli(root, "run", store, spec)
+    assert successor["status"] == "fail" and successor["cap"] is None
+    assert successor["set_id"] == target and len(successor["attempts"]) == 1
+    assert successor["method_handoff"]["evidence"] not in [item["evidence"] for item in failures]
+    events = [json.loads(line) for line in ledger.read_bytes().splitlines()]
+    assert [row["type"] for row in events if row.get("set_id") == target] == [
+        "set", "admission", "reservation", "disposition"
+    ]
+    assert cli(root, "run", store, spec) == successor
+    for past in (*history, successor):
+        unchanged_report(past)
+    authority.pop("prospective_admission")
+    pin_authority(root, authority)
+    unchanged_report(successor)
+    fixture.write_bytes(original_fixture)
+    return successor
+
+
 def test_prospective_admission_preserves_history_and_surfaces_a_fresh_failure(installation, tmp_path, monkeypatch):
     import method_probe_harness as api
 
@@ -2259,7 +2386,7 @@ def test_prospective_admission_preserves_history_and_surfaces_a_fresh_failure(in
         admission = next(row for row in journal.rows if row["type"] == "admission" and row["set_id"] == target)
         journal.rows = [{**row, "seq": admission["seq"]} if row is reserved else row for row in journal.rows]
         with pytest.raises(api.CampaignError, match="prospective_admission_mismatch"):
-            api._prospective_failure(journal, authority, target_basis, target)
+            api._prospective_failures(journal, authority, target_basis, target)
     fresh = cli(root, "run", store, spec)
     assert fresh["status"] == "fail" and fresh["set_id"] == target and fresh["cap"] is None
     assert fresh["method_handoff"]["attempt_id"] == reservations[0]
@@ -2287,15 +2414,18 @@ def test_prospective_admission_preserves_history_and_surfaces_a_fresh_failure(in
     unchanged_report(fresh)
 
     # A fresh failure on a genuinely different guide still spends the next B13 revision.
+    next_commit = revise_method(root, 3)
+    successor = check_b5_successor_admission(root, store, spec, authority, (original, fresh), unchanged_report,
+                                            next_commit)
     harness.write_bytes(old_harness)
     prefix = ledger.read_bytes()
-    next_commit = revise_method(root, 3)
     distinct = cli(root, "run", store, {"mode": "live", "source_commit": next_commit})
     assert distinct["status"] == "fail" and distinct["cap"]["failed_revisions"] == 3
     assert distinct["cap"]["trigger"] == distinct["method_handoff"]["evidence"]
     assert ledger.read_bytes().startswith(prefix)
     unchanged_report(original)
     unchanged_report(fresh)
+    unchanged_report(successor)
 
 
 def test_c22_consumed_trigger_only_reuses_the_pinned_candidate_and_same_assessment(installation, tmp_path):
