@@ -1221,3 +1221,8 @@ Premortem: Registering before the admission code is frozen would pin the wrong r
 Commit: 824997f6
 
 The Method work-item gate returned exit 0. The trial work-item gate returned exit 1 and reported exactly the five formal blockers R1 through R5. The canonical journal matches the closed B5 successor, with nine reservations and nine terminal verdicts on that set. Adopting the draft is the remaining owner decision before implementation of the new admission. [Method gate](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/method-verify.log) · [Trial gate](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/trial-verify.log)
+
+## 2026-12-13 21:24+08:00 note current authority refuses the repaired basis
+Commit: 9e7b99bf97a72fb25e8dfff67a3093e52b5c0b08
+
+The installed archive builder derived basis `8ee34d467f2721d6418c4d3abc06522f3fe3c301f7ffa6273c364953c55395f8` for the repaired controller and the current source and driver. Only the harness manifest differs from the closed `dab00637c98d` basis. A read-only snapshot exercised the installed admission check with journal append and live dispatch trapped. It returned `prospective_admission_mismatch` before either path and left all 855 canonical journal rows intact. The preview identifies the current repair. Any future admission code determines its own final basis. [Check](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/verify-current-admission-boundary.py) · [Receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/current-admission-boundary.json) · SHA-256 51fc63d24291b5ca852f74e8d957e531201bca34d7e97adb4c617082497e521a
