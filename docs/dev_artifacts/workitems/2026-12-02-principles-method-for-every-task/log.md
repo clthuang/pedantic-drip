@@ -1123,3 +1123,10 @@ The full battery passed with 2,356 Python tests on the paired-successor controll
 Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
 
 The successor closed on `zero_parent_questions` after eight passes. The authenticated reviewer had submitted both passing results on the same delivery. The worker's current-assignment response still showed its original enrollment revision, so it asked the parent to confirm the result. The normal run and separate report preserve the same binding verdict. The guide and essay remain on the pinned source and this result adds no distinct revision to B13. [Formal report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-successor/formal-01/report.json) · [Probe handoff](../2026-12-10-method-probes-gate-the-trial/log.md#2026-12-13-18320800-handoff-formal-b33-parent-question)
+
+## 2026-12-13 21:18+08:00 qa
+Commit: 93522e3edd97cdb356fe6e1b85f547d1fe917973
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: Trial live proof and the post-Verify holistic review remain due.
+
+The full battery passed with 2,356 Python tests on the repaired B3 readback controller. The Method guide and essay match the approved a9e4356b source, and the original B3/3 failure remains binding on its basis. [Full QA](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/qa.log) · SHA-256 0efd15a34b40a1d146c846082d0a52ff3290cd52873c725bc44b1c23d44f8389

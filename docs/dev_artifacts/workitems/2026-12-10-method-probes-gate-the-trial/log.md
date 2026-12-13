@@ -1184,7 +1184,7 @@ The authorized successor `dab00637c98df4ab058e3d2c529b3e5693283d5e27a000ed3fd97c
 Commit: 1e251e6a
 Verdict: The live trial remains gated.
 
-- R5 blocker [shape.md](shape.md#L44) — B3/3 asked the parent for confirmation after the current task record had accepted both independent results. The normal assignment read returned the worker's enrollment snapshot. The delivery and both stage checks passed, and the authenticated question keeps the formal failure binding. [Three-attempt comparison](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-successor/formal-01/b3-readback-rca.json)
+- R5 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:43 — B3/3 asked the parent for confirmation after the current task record had accepted the implementation and review results. The normal assignment read returned the worker's enrollment snapshot. The delivery and both stage checks passed, and the authenticated question keeps the formal failure binding. [Three-attempt comparison](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-successor/formal-01/b3-readback-rca.json)
 
 ## 2026-12-13 18:43+08:00 decision serve the accepted root task record
 Q: How should an enrolled worker or reviewer read accepted results through the existing current-assignment tool?
@@ -1196,3 +1196,23 @@ Pros/cons: Reading the already verified root record corrects the advertised tool
 Trade-off: Keep the existing public actions and delivery evidence, and make the existing root readback reflect accepted native state.
 Implications: Reproduce pre- and post-submit results using the worker and reviewer public actions. Check that both see the exact accepted delivery version, original mailbox bytes stay fixed and child assignments stay scoped. Leave the scorer and historical outcome intact.
 Premortem: Serving the root record to a child could expose unrelated task material. Exercise the actual enrolled child branch. Overwriting delivery bytes would invalidate earlier evidence. Assert both original snapshots are unchanged. Relying on the worker to choose another read tool could produce the same parent question. Adding a competing driver command could create another inconsistent response. Check both existing root read actions against native Floor.
+
+## 2026-12-13 21:18+08:00 qa
+Commit: 93522e3edd97cdb356fe6e1b85f547d1fe917973
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: The new readback has local proof. Live Verify needs an authorized successor with 39 fresh passing slots and an agreeing separate report. The holistic Astra Max review follows live Verify.
+
+All configured suites passed, including 2,356 Python tests in 8,993.56 seconds. The first focused green attempt used a shortened test input path. The corrected regression uses the fixture's actual public path. Its red run reproduced revision 1 instead of revision 3, and its green run passed for both root roles and the enrolled child. Astra Max approved the scoped change after checking the delivery, retry and archive boundaries. The 30 stand-in outcomes on this runtime matched, with zero live credit. All five native reports replayed against their retained readouts and left the canonical journal intact. [Full QA](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/qa.log) · SHA-256 0efd15a34b40a1d146c846082d0a52ff3290cd52873c725bc44b1c23d44f8389 · [Focused proof](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/green-final.log) · [Stand-in proof](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/stand-in-report.json) · [Report replays](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/report-replay/summary.json)
+
+## 2026-12-13 21:18+08:00 decision prepare the scoped restart
+Q: What exact scope should the prepared goal ask the owner to adopt?
+A (conductor, on the user's behalf): Present one new controller admission for the pinned B3 readback repair, three named historical proofs and one fresh successor basis.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The successor is closed, the owner approval for it is consumed, and the repaired broker passed local QA. Earlier admissions and all five binding results remain available for replay.
+Pros/cons: A scoped successor can establish the requested live proof after the local repair. It requires another complete formal set and independent review of the admission. Keeping the gate closed conserves provider work and leaves the workflow review pending. Revising the guide would exercise a different candidate and reopen Method proof for a cause observed in the broker.
+Trade-off: Give the owner a precise one-set choice anchored to the repaired runtime and retained failures.
+Implications: The draft requires owner adoption before further live admission. The existing validator supports the older one- and two-failure forms. The fresh scope must preserve both forms and bind the final runtime before dispatch.
+Premortem: Registering before the admission code is frozen would pin the wrong runtime. Recompute the final basis and rerun its QA and stand-ins before registration. A broad exclusion could erase a new failure. Limit it to the three exact proofs and test a fresh failure separately. Keeping the gate closed could stall a verified path. Preserve the prompt and exact evidence for a later ruling. Changing the guide for a broker defect could introduce a new behavioral change. Keep the Method archive pinned.
+
+[Draft ruling](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/prospective-b3-readback-ruling.md) · SHA-256 3c6378cb9b8f62d2f42fc7516e6ee5690dab1d747f7a6e738c241700f98cd405 · [Copy-ready goal](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/resume-goal-prompt.txt)
