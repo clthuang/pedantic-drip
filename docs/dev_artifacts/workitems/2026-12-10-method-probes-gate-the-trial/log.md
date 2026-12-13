@@ -1246,3 +1246,20 @@ Driver: 2fd0fbea04ef253f64ffd2eb60e3ef1261c5892c0279db36be58b83599a24d68
 Profile: 806e1db20b2e83036e189c5366a7bc0c69bf9476d908a9db65f74ec050f1fdec
 
 The approved paragraphs are adopted verbatim. The existing B5 registration remains historical. The standalone owner ruling fixes one successor on the approved source and both repairs. The exact final runtime and its stand-ins must be verified before registration. [Adopted copy](qualification/owner-rulings/3c6378cb9b8f62d2f42fc7516e6ee5690dab1d747f7a6e738c241700f98cd405.md) · [Signed criteria](shape.md#prospective-b12-ruling-after-the-b3-assignment-readback-repair)
+
+## 2026-12-13 21:40+08:00 decision enforce the approved B3 successor registration
+Q: How should the verified controller enforce the exact B3 successor ruling?
+A (conductor, on the user's behalf): Extend the existing successor receipt with the signed readback commit and three ordered failure proofs. Validate the independently pinned document digest and the archived controller's root readback before live work.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The adopted ruling names the three prior admissions, the B5 fixture and scorer, and the verified B3 readback. The installed validator currently supports one- and two-proof forms. The read-only check proved that the repaired runtime has a different basis. Astra Max reviewed the proposed tests and identified the exact wording of the model tier and the need to bind the approval digest independently.
+Pros/cons: Extending the existing receipt preserves one journal and reuses exact-basis checks. It adds a narrowly scoped readback check and one document identity. A parallel registration path would isolate the new rule but duplicate history, proof validation and report logic. An unrestricted list of failures would require less parsing and allow scopes wider than this approval.
+Trade-off: Add the minimum fields needed to verify this ruling and keep the earlier forms intact.
+Implications: Exercise the actual approved bytes, a substituted document, a separately derived stale-controller basis, earlier readouts and a fresh failure. Replay the old reports both before registration and under the new authority. Qualify the final runtime before opening its one authorized cohort.
+Premortem: A substitute document could pass if its digest came only from the same mutable log. Bind the actual approved digest independently. A stale readback with a newly calculated set ID could pass a set equality check alone. Compare the archived public action against the approved commit and test that separate case. A parallel path could lose a prior witness or count a repeated guide as a new revision. Retain one journal and verify the original proofs and cap.
+
+## 2026-12-13 21:47+08:00 review B3 successor admission — Astra Max
+Stage: production
+Verdict: approved
+
+The plan review checked the actual signed wording, the three canonical admissions and the precise approval digest. The scoped source review approved the diff against 649b0c46 after the archive comparison began checking the full function definition and the B3 digest and receipt form became mutually required. The installed parser rejected the approved document before the change and accepted the exact bytes afterward. The function-pin regression passed. Final-runtime QA and formal Verify remain due. [Parser red](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/approved-document-red.log) · [Parser green](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/approved-document-final.log)

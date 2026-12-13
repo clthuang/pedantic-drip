@@ -6,6 +6,7 @@ submit only their channel's public actions. Live execution requires its own qual
 """
 from dataclasses import dataclass
 from contextlib import contextmanager
+import ast
 import base64
 import fcntl
 import hashlib
@@ -1936,11 +1937,17 @@ def _prospective_references(ruling):
     return ({"set_id": ruling["failed_set"], "evidence": ruling["failure"]},)
 
 
+B3_READBACK_APPROVAL = "3c6378cb9b8f62d2f42fc7516e6ee5690dab1d747f7a6e738c241700f98cd405"
+
+
 def _verify_repair_commit(repo, repair):
     commit = repair["commit"]
-    info = _git(repo, "cat-file", "--batch-check=%(objectname) %(objecttype)", data=commit.encode() + b"\n")
-    if info != f"{commit} commit\n".encode():
-        raise ValueError("repair commit is missing or differs")
+    for field in ("commit", "readback_commit"):
+        if field in repair:
+            pin = repair[field]
+            info = _git(repo, "cat-file", "--batch-check=%(objectname) %(objecttype)", data=pin.encode() + b"\n")
+            if info != f"{pin} commit\n".encode():
+                raise ValueError("repair commit is missing or differs")
     for group in ("fixture", "score"):
         manifest = []
         for name in sorted(RUNTIME_MODULES[group]):
@@ -1949,6 +1956,22 @@ def _verify_repair_commit(repo, repair):
             manifest.append({"path": path, "sha256": digest(data)})
         if digest(canonical(manifest)) != repair[group]:
             raise ValueError(f"prospective {group} differs from the exact repair commit")
+
+
+def _verify_readback_repair(repo, bundle, commit):
+    def public_action(source):
+        action, = [node for node in ast.parse(source).body
+                   if isinstance(node, ast.FunctionDef) and node.name == "_public_action"]
+        return ast.dump(action)
+
+    relative = SCRIPT_PATH / "method_probe_harness.py"
+    archived = bundle / "runtime" / relative
+    try:
+        approved = _git(repo, "cat-file", "blob", f"{commit}:{relative.as_posix()}").decode()
+        if public_action(approved) != public_action(archived.read_text()):
+            raise ValueError("archived public action differs from the approved readback repair")
+    except (OSError, SyntaxError, ValueError) as error:
+        raise CampaignError("readback_repair_mismatch", f"{archived}: {error}", "gate") from error
 
 
 def _verify_successor_document(repo, ruling, authority):
@@ -1963,11 +1986,15 @@ def _verify_successor_document(repo, ruling, authority):
     recorded = re.findall(r"set `([a-f0-9]{64})` remains binding with proof SHA-256 `([a-f0-9]{64})`",
                           paragraphs[0])
     expected = [(ref["set_id"], ref["evidence"]["sha256"]) for ref in ruling["failures"]]
+    readback_commit = ruling["repair"].get("readback_commit")
+    model_tier = "at Medium" if readback_commit else "Medium"
     scope = (f'Method guide and essay at `{ruling["source_commit"]}`',
-             f'`{authority["model"]}` Medium',
+             f'`{authority["model"]}` {model_tier}',
              f'guarded driver SHA-256 `{authority["driver"]["sha256"]}`',
              f'profile SHA-256 `{authority["profile"]["sha256"]}`',
              f'Use the B5 fixture and scorer from `{ruling["repair"]["commit"]}`')
+    if readback_commit:
+        scope += (f'root-assignment readback repair from `{readback_commit}`',)
     if recorded != expected or any(pin not in paragraphs[1] for pin in scope):
         raise ValueError("the successor scope differs from the approved document")
 
@@ -1980,8 +2007,13 @@ def _verify_prospective_owner_decision(repo, entries, designation, authority):
             or not re.fullmatch("[a-f0-9]{40}", ruling["source_commit"])
             or not all(re.fullmatch("[a-f0-9]{64}", ruling[key]) for key in ("approval", "set_id"))):
         raise ValueError("invalid prospective admission identity")
+    repair = ruling["repair"] if successor else {}
+    readback = "readback_commit" in repair
+    if readback != (ruling["approval"] == B3_READBACK_APPROVAL):
+        raise ValueError("B3 readback ruling digest differs from the receipt form")
     failures = _prospective_references(ruling)
-    if (len(failures) != (2 if successor else 1)
+    proof_count = 3 if readback else (2 if successor else 1)
+    if (len(failures) != proof_count
             or any(set(item) != {"set_id", "evidence"} or not re.fullmatch("[a-f0-9]{64}", item["set_id"])
                    for item in failures)
             or len({item["set_id"] for item in failures} | {ruling["set_id"]}) != len(failures) + 1):
@@ -1997,13 +2029,16 @@ def _verify_prospective_owner_decision(repo, entries, designation, authority):
     }
     name = "approve the exact prospective B12 ruling"
     if successor:
-        name += " after the B5 repair"
-        repair = ruling["repair"]
-        if (set(repair) != {"commit", "fixture", "score"} or not re.fullmatch("[a-f0-9]{40}", repair["commit"])
+        name += " after the B3 readback repair" if readback else " after the B5 repair"
+        commit_fields = {"commit", "readback_commit"} if readback else {"commit"}
+        if (set(repair) != commit_fields | {"fixture", "score"}
+                or not all(re.fullmatch("[a-f0-9]{40}", repair[key]) for key in commit_fields)
                 or not all(re.fullmatch("[a-f0-9]{64}", repair[key]) for key in ("fixture", "score"))):
             raise ValueError("invalid prospective repair identity")
         expected.update({"Failures": canonical(failures).decode(), "Repair": repair["commit"],
                          "Fixture": repair["fixture"], "Score": repair["score"]})
+        if readback:
+            expected["Readback repair"] = repair["readback_commit"]
     else:
         expected.update({"Failed set": ruling["failed_set"],
                          "Failure": ruling["failure"]["path"] + "#" + ruling["failure"]["sha256"]})
@@ -2014,7 +2049,11 @@ def _verify_prospective_owner_decision(repo, entries, designation, authority):
         raise ValueError("prospective admission differs from the prior owner ruling")
     owner, = owners
     answer = 'A (user, verbatim): "Approve and continue to fix the rest"'
-    if successor:
+    if readback:
+        answer = ('A (user, verbatim): "I approve the exact B3 readback ruling for one fresh cohort. '
+                  'Implement the admission change, complete Verify with 39 fresh live passes, '
+                  'then run the holistic Astra Max review."')
+    elif successor:
         proposal = _decision_fields(owner, {"Proposal"})["Proposal"]
         answer = ('A (user, verbatim): "I approve and adopt the four paragraphs under “Proposed exact ruling” in '
                   f'{proposal}, SHA-256 {ruling["approval"]}. That approval covers the scoped B12 admission '
@@ -4015,6 +4054,9 @@ def campaign_command(repo, command, folder, argument):
                 _report_attempts(journal, result)
                 original_failures = _prospective_failures(journal, authority, basis, set_id)
                 prospective = bool(original_failures) and set_id == ruling["set_id"]
+                if prospective and "readback_commit" in ruling.get("repair", {}):
+                    _verify_readback_repair(repo, journal.folder / "sets" / set_id,
+                                            ruling["repair"]["readback_commit"])
                 historical_failure = None
                 if not spec:
                     historical_failure = _retained_prospective_failure(journal, basis, set_id)

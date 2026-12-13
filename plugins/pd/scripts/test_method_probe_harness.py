@@ -2253,6 +2253,185 @@ def check_b5_successor_admission(root, store, spec, authority, history, unchange
     return successor
 
 
+def check_b3_readback_admission(root, store, spec, authority, history, unchanged_report):
+    import method_probe_harness as api
+
+    harness = root / SCRIPTS / "method_probe_harness.py"
+    fixture = root / SCRIPTS / "method_probe_fixtures.py"
+    original_harness = harness.read_bytes()
+    original_fixture = fixture.read_bytes()
+    b5_commit = run_git(root, "rev-parse", "HEAD").decode()
+    fixture.write_bytes(api._git(root, "cat-file", "blob", f"{b5_commit}:{SCRIPTS / fixture.name}"))
+    run_git(root, "add", "--", (SCRIPTS / harness.name).as_posix())
+    run_git(root, "-c", "user.name=Method", "-c", "user.email=method@example.invalid",
+            "commit", "-qm", "Pin the approved current-assignment readback")
+    readback_commit = run_git(root, "rev-parse", "HEAD").decode()
+    preview = store.parent / "readback-preview"
+    preview.mkdir()
+    basis = api._source_basis(root, preview, spec, authority)
+    repair = {"commit": b5_commit, "readback_commit": readback_commit,
+              **{key: basis[key] for key in ("fixture", "score")}}
+    refs = [{"set_id": prior["set_id"], "evidence": prior["method_handoff"]["evidence"]} for prior in history]
+    proofs = " ".join(f'set `{ref["set_id"]}` remains binding with proof SHA-256 `{ref["evidence"]["sha256"]}`.'
+                      for ref in refs)
+    document = ("# Approved B3 readback ruling\n\n## Proposed exact ruling\n\n"
+                f'{proofs}\n\nAuthorize one set on the Method guide and essay at `{spec["source_commit"]}` '
+                f'with `{authority["model"]}` at Medium, guarded driver SHA-256 `{authority["driver"]["sha256"]}` '
+                f'and profile SHA-256 `{authority["profile"]["sha256"]}`. '
+                f'Use the B5 fixture and scorer from `{b5_commit}` and the verified root-assignment readback '
+                f'repair from `{readback_commit}`.\n\nVerify all three historical reports.\n\nRequire 39 fresh passes.\n').encode()
+    approval = checksum(document)
+    approved = root / ITEM / "qualification" / "owner-rulings"
+    retain(approved / f"{approval}.md", document)
+    # The isolated installation has its own signed fixture. The production approval stays pinned.
+    approved_harness = original_harness.replace(api.B3_READBACK_APPROVAL.encode(), approval.encode(), 1)
+    assert approved_harness != original_harness
+    log = root / ITEM / "log.md"
+    fields = {"Ruling": approval, "Source": spec["source_commit"], "Failures": encoded(refs).decode(),
+              "Repair": b5_commit, "Readback repair": readback_commit, "Fixture": repair["fixture"],
+              "Score": repair["score"], "Provider": authority["provider"], "Model": authority["model"],
+              "Driver": authority["driver"]["sha256"], "Profile": authority["profile"]["sha256"]}
+    with log.open("a") as saved:
+        saved.write("## 2026-12-11 09:04+08:00 decision approve the exact prospective B12 ruling after the B3 readback repair\n"
+                    'A (user, verbatim): "I approve the exact B3 readback ruling for one fresh cohort. '
+                    'Implement the admission change, complete Verify with 39 fresh live passes, '
+                    'then run the holistic Astra Max review."\n'
+                    + "".join(f"{key}: {value}\n" for key, value in fields.items()) + "\n")
+    owner_log = log.read_text()
+    ledger = store / "journal.jsonl"
+
+    def make_grant():
+        runtime = api._source_basis(root, preview, spec, authority)
+        witnesses = cli(root, "run", store, {**spec, "mode": "stand-in"})["qualification"]
+        assert witnesses
+        return {"approval": approval, "source_commit": spec["source_commit"], "failures": refs,
+                "repair": repair, "set_id": checksum(encoded(runtime)), "stand_in": witnesses}
+
+    repaired = (b'        record = (accepted_record.decode() if channel.child_task is None\n'
+                b'                  else (channel.mailbox / "assignment.md").read_text())')
+    assert approved_harness.count(repaired) == 1
+    harness.write_bytes(approved_harness.replace(repaired, b'        record = (channel.mailbox / "assignment.md").read_text()'))
+    stale = make_grant()
+    authority["prospective_admission"] = stale
+    pin_authority(root, authority)
+    refused = cli(root, "run", store, spec)
+    discrepancy(refused, "gate", "readback_repair_mismatch")
+    assert refused["set_id"] == stale["set_id"] and not refused["attempts"]
+    assert [row["type"] for row in map(json.loads, ledger.read_bytes().splitlines())
+            if row.get("set_id") == stale["set_id"]] == ["set"]
+
+    authority.pop("prospective_admission")
+    log.write_text(owner_log)
+    harness.write_bytes(approved_harness)
+    grant = make_grant()
+    substitute = document.replace(b"Require 39 fresh passes.", b"Reuse the earlier passes.")
+    substitute_digest = checksum(substitute)
+    retain(approved / f"{substitute_digest}.md", substitute)
+    log.write_text(owner_log.replace(f"Ruling: {approval}", f"Ruling: {substitute_digest}"))
+    authority["prospective_admission"] = {**grant, "approval": substitute_digest}
+    pin_authority(root, authority)
+    before = ledger.read_bytes()
+    wrong_document = cli(root, "run", store, spec)
+    discrepancy(wrong_document, "setup", "authority_mismatch")
+    assert "B3 readback ruling digest differs" in wrong_document["discrepancies"][0]["evidence"]
+
+    original = refs[0]
+    legacy = {key: grant[key] for key in ("approval", "source_commit", "set_id", "stand_in")}
+    legacy.update(failed_set=original["set_id"], failure=original["evidence"])
+    legacy_fields = {key: fields[key] for key in ("Ruling", "Source", "Provider", "Model", "Driver", "Profile")}
+    legacy_fields["Failed set"] = original["set_id"]
+    legacy_fields["Failure"] = original["evidence"]["path"] + "#" + original["evidence"]["sha256"]
+    log.write_text(owner_log + "## 2026-12-11 09:05+08:00 decision approve the exact prospective B12 ruling\n"
+                   'A (user, verbatim): "Approve and continue to fix the rest"\n'
+                   + "".join(f"{key}: {value}\n" for key, value in legacy_fields.items()) + "\n")
+    authority["prospective_admission"] = legacy
+    pin_authority(root, authority)
+    wrong_form = cli(root, "run", store, spec)
+    discrepancy(wrong_form, "setup", "authority_mismatch")
+    assert "B3 readback ruling digest differs from the receipt form" in wrong_form["discrepancies"][0]["evidence"]
+
+    log.write_text(owner_log)
+    authority["prospective_admission"] = {**grant, "failures": refs[:2]}
+    pin_authority(root, authority)
+    missing = cli(root, "run", store, spec)
+    discrepancy(missing, "setup", "authority_mismatch")
+    assert "invalid prospective historical set identities" in missing["discrepancies"][0]["evidence"]
+    assert ledger.read_bytes() == before
+
+    log.write_text(owner_log)
+    authority["prospective_admission"] = grant
+    pin_authority(root, authority)
+    registered = log.read_text()
+    for prior in history:
+        unchanged_report(prior)
+
+    harness.write_bytes(approved_harness + b"\n# A different installed controller.\n")
+    different = cli(root, "run", store, spec)
+    discrepancy(different, "gate", "prospective_admission_mismatch")
+    assert different["set_id"] != grant["set_id"] and not different["attempts"]
+    authority["prospective_admission"] = {**grant, "set_id": different["set_id"]}
+    pin_authority(root, authority)
+    discrepancy(cli(root, "run", store, spec), "setup", "authority_mismatch")
+    harness.write_bytes(approved_harness)
+    authority["prospective_admission"] = grant
+    log.write_text(registered)
+
+    b3_proof = store / refs[-1]["evidence"]["path"]
+    contents = b3_proof.read_bytes()
+    try:
+        b3_proof.write_bytes(contents + b"\n")
+        damaged = cli(root, "run", store, spec)
+        discrepancy(damaged, "gate", "failure_evidence_mismatch")
+        assert not damaged["attempts"]
+    finally:
+        b3_proof.write_bytes(contents)
+    events = [row for row in map(json.loads, ledger.read_bytes().splitlines()) if row.get("set_id") == grant["set_id"]]
+    assert [row["type"] for row in events] == ["set"]
+
+    def native(action, option, value):
+        return subprocess.run([str(root / SCRIPTS / "pd-method-probes"), action,
+                               "--campaign", str(store), option, value], cwd=root, capture_output=True, timeout=1200)
+
+    observed = native("run", "--spec", json.dumps(spec))
+    fresh = json.loads(observed.stdout)
+    assert observed.returncode == 1 and fresh["status"] == "fail" and fresh["cap"] is None
+    assert fresh["set_id"] == grant["set_id"] and len(fresh["attempts"]) == 1
+    assert fresh["method_handoff"]["evidence"] not in [ref["evidence"] for ref in refs]
+    events = [row for row in map(json.loads, ledger.read_bytes().splitlines()) if row.get("set_id") == grant["set_id"]]
+    assert [row["type"] for row in events] == ["set", "admission", "reservation", "disposition"]
+    retained = ledger.read_bytes()
+    repeated = native("run", "--spec", json.dumps(spec))
+    report = native("report", "--set", grant["set_id"])
+    assert (repeated.returncode, repeated.stdout) == (report.returncode, report.stdout) == (1, observed.stdout)
+    assert ledger.read_bytes() == retained
+    for prior in history:
+        unchanged_report(prior)
+    authority.pop("prospective_admission")
+    pin_authority(root, authority)
+    fixture.write_bytes(original_fixture)
+    harness.write_bytes(original_harness)
+    unchanged_report(fresh)
+    return fresh
+
+
+def test_b3_readback_repair_compares_the_whole_definition(installation, tmp_path):
+    import method_probe_harness as api
+
+    root, commit = installation
+    bundle = tmp_path / "bundle"
+    relative = SCRIPTS / "method_probe_harness.py"
+    source = (root / relative).read_bytes()
+    archived = bundle / "runtime" / relative
+    retain(archived, source)
+    api._verify_readback_repair(root, bundle, commit)
+
+    definition = b"\ndef _public_action("
+    assert source.count(definition) == 1
+    archived.write_bytes(source.replace(definition, b"\n@staticmethod\ndef _public_action("))
+    with pytest.raises(api.CampaignError, match="readback_repair_mismatch"):
+        api._verify_readback_repair(root, bundle, commit)
+
+
 def test_prospective_admission_preserves_history_and_surfaces_a_fresh_failure(installation, tmp_path, monkeypatch):
     import method_probe_harness as api
 
@@ -2436,6 +2615,7 @@ def test_prospective_admission_preserves_history_and_surfaces_a_fresh_failure(in
     next_commit = revise_method(root, 3)
     successor = check_b5_successor_admission(root, store, spec, authority, (original, fresh), unchanged_report,
                                             next_commit)
+    readback = check_b3_readback_admission(root, store, spec, authority, (original, fresh, successor), unchanged_report)
     harness.write_bytes(old_harness)
     prefix = ledger.read_bytes()
     distinct = cli(root, "run", store, {"mode": "live", "source_commit": next_commit})
@@ -2445,6 +2625,7 @@ def test_prospective_admission_preserves_history_and_surfaces_a_fresh_failure(in
     unchanged_report(original)
     unchanged_report(fresh)
     unchanged_report(successor)
+    unchanged_report(readback)
 
 
 def test_c22_consumed_trigger_only_reuses_the_pinned_candidate_and_same_assessment(installation, tmp_path):
