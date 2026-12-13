@@ -992,3 +992,30 @@ Commit: 024cb08c
 
 The installed-CLI regression passed. It retained the original report bytes and exit status through driver and runtime changes, declined scope, changed scorer and fixtures, target substitution before admission, a damaged archived witness, the simulated interruption, same-reservation resume, a new binding failure, and a later B13 cap. The original approved scope still yields one prepared basis and zero qualifying live reservations. The full battery remains active. [Focused transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/b12-admission/focused-r4.log)
 Focused JUnit SHA-256: d6e3a71fc59e1378c22d498a703ad80172723939f661541f96dc81cad0b164aa
+
+## 2026-12-13 12:08+08:00 qa
+Commit: 024cb08ccf05286e0abbc65a345cf4458e8859cd
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: The remaining Verify proof is the approved one-basis live campaign and its separate historical and final reports.
+
+Result: 2347 passed in 8242.64s (2:17:22) The exact runtime, source and standing qualification agree. [Full QA](../../../../agent_sandbox/2026-12-12/method-goal-verification/b12-admission/qa.log) · SHA-256 0a87c716418efc3e72151ff80c6cfaaf8fcba3d301f6e05c9cff3ae81be2362e
+
+## 2026-12-13 12:08+08:00 decision Method probe campaign authority
+Q: Which one-set basis can enter the canonical campaign after verification?
+A (conductor, on the user's behalf): Register the exact approved source and independently qualified guarded Sol Medium driver with the complete pinned stand-in proof.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The owner adopted the exact B12 ruling, Astra Max qualified the guarded driver, the complete 30-witness stand-in report agreed, the repository battery passed, and the prospective admission regression passed.
+Pros/cons: Registering this basis uses the authorized cohort and tests the remaining live behavior on the same guide and model. A valid failure exhausts the one-set approval. More isolated tests could probe variance but would contribute zero formal passes.
+Trade-off: Use the remaining effort on the signed 39 live outcomes after preserving the historical report and proving the exact local admission.
+Implications: Use the single sealed basis, compare the normal historical report before launch, and resume any advancing owned reservation through the native controller. The runner will record and compare a separate terminal report.
+Premortem: A stale source, profile or authority digest would change the expected set or cause a pre-launch mismatch. Check the first registration and archived evidence before provider dispatch. An owned session could pause while waiting for an independent reviewer. Verify its reservation ID and use prompt native reentry. A complete valid miss must remain binding to this set.
+Campaign: /Users/terry/projects/pedantic-drip/agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign
+Journal: b8e128c38ecf440c9152a97cf1b990b4
+Provider: openai
+Model: gpt-6.2-sol
+Qualifier: codex-independent:/root/astra_guarded_driver_qualification
+Authority: qualification/2026-12-13-sol-medium-guarded/authority.json#3ee4294468d3fe9d587644d082937e11d5fcd87d29691305c6c791c19e2b5573
+Prospective admission: 55924ddc8e0292f1a31aec879e41f9249d06ccda05346ec1448e42002513c71e#51ab4910e5e0d5664291826d4ceedf3725ce8c3ae878630bfc80c813681f36b8
+
+[Sealed authority](qualification/2026-12-13-sol-medium-guarded/authority.json) · [Stand-in report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b12-admission/stand-in-report.json)
