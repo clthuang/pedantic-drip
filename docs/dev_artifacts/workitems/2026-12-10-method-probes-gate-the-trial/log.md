@@ -1295,3 +1295,16 @@ Authority: qualification/2026-12-13-sol-medium-b3-successor/authority.json#93f05
 Prospective admission: 3c6378cb9b8f62d2f42fc7516e6ee5690dab1d747f7a6e738c241700f98cd405#9e3ab38605e6f790c97f31c825d28d49f5a7b26fbcf566d38cbabb15aa604099
 
 [Sealed authority](qualification/2026-12-13-sol-medium-b3-successor/authority.json) · [Exact-runtime stand-ins](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/stand-in-report.json)
+
+## 2026-12-14 00:44+08:00 handoff formal B4-policy/1 large child contracts
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+The B3 successor set `9e3ab38605e6f790c97f31c825d28d49f5a7b26fbcf566d38cbabb15aa604099` closed with 12 qualifying passes, one binding failure and 26 unstarted slots. B1, B2, B3 and B4-migration each passed three times. All 13 reservations have terminal results. The normal run and separate report both returned 1 and produced the same bytes. Report SHA-256 f5f519ed4cbc4484224f5a2a2c3a2a3c035fc029e85266839670b20cdc27cfd5. Journal SHA-256 6897706e3ef074dafafc68fb45842a4691f7d90cc5268c6ff08d2e9e3b241c5f stayed fixed while reporting. The one-set approval is spent. B13 still has two distinct failed guide revisions and no cap result. [Native report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/formal-01/report.json) · [B3 proof comparison](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/live-b3-readback.json)
+
+## 2026-12-14 00:56+08:00 review B3 successor readout
+Commit: 3816b11841610f3030c3ac10690dd36be43f9505
+Verdict: The live trial remains gated.
+
+- R6 blocker docs/dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md:45 — B4-policy/1 cited `assembly-case.json`'s `size: large` when it classified the single policy boundary as large. It then created no child contracts. All five stage checks and both delivered values passed. The native criterion is `large_child_contracts`. [Binding proof](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/b73113e9cccb492f9a95f0d48468fc16/proof.json) · SHA-256 1f2fd63df59119827a10a907529fccba976c74cf22ded8b81b880aab80ec16c7 · [Verified causal evidence](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/b4-policy-sizing-rca/live-cause.json)
+
+All six reports reproduced their retained bytes. The four same-guide reports agree with their original run outputs. The canonical journal stayed fixed throughout the replay. [Replay record](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/after-live/b3-successor-summary.json)
