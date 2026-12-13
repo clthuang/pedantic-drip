@@ -1099,3 +1099,8 @@ Criteria gaps: The approved source-specific B3 reader proof passed on a9e4356b. 
 
 All configured suites passed, including 2,347 Python tests. The Method guide and essay match the approved a9e4356b archive and the exact repository QA includes the revised admission controller. The Method gate requires the latest repository QA entry in this work item. [Full QA transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/b12-admission/qa.log)
 QA log SHA-256: 0a87c716418efc3e72151ff80c6cfaaf8fcba3d301f6e05c9cff3ae81be2362e
+
+## 2026-12-13 12:32+08:00 handoff formal B5/3 assembly proof
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+The owner-approved guarded basis returned `large_combined_proof` from B5/3. All three child proofs and the five stage checks completed. The accepted parent record declared an integration check named `integration`. The reviewer requested a Floor basis named `combined` and received a refusal. The parent delivered without the independent integration result. The normal report names Method as conductor and retains the exact failure proof. [Probe handoff](../2026-12-10-method-probes-gate-the-trial/log.md#2026-12-13-12320800-handoff-formal-b53-combined-proof-failure) · [Exact failed proof](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/a0b7baaa9af543129fb24add8e6bec02/proof.json) · SHA-256 d6f6e96bd469a263994393c09a0cd8bd27e5876f091cea3724efadbbdeb32b6e
