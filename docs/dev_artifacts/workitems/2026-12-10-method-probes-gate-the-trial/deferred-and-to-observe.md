@@ -11,6 +11,8 @@ The owner accepted the four Verify scanner findings below for the MVP. The locat
 
 Recheck the scanner against each substantive release candidate. Revisit any row whose behavior changes and review any new match on its own evidence. Continue MVP verification through the live runner and formal probe gate. [Qualification plan](plan.md#live-qualification)
 
+Defer additional admission mechanisms, fixture-specific coaching and deeper recursion pending product evidence. Observe owner preparation and interruption time, exact-version proof, and the quality of resumption on ordinary work. [Early holistic review](holistic-review.md)
+
 ## Runner follow-up
 
 - **Free-form parent questions.** The B1 rehearsal asked for the exact output of the supplied join case with the introductory phrase “For case 1,”. The fixture returned its no-answer reply. Removing that phrase made the same matcher recognize the question. The runner offers a numbered-case tool that asks for the expected outcome through the existing parent broker. Keep the failed free-form example and revisit the matcher if a run needs a form of clarification the typed tool cannot express. [Independent replay](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/independent-live/observation-01/patch-review-with-smokes.json)

@@ -14,9 +14,9 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-The B3 successor closed with 12 passes, one binding B4-policy/1 failure and 26 unstarted slots. All three B3 readback runs passed. The policy worker took its task size from a field in the optional assembly example, chose large and created no child contracts. The five stage checks and both delivered values passed. The six binding reports reproduced their retained readouts. The approved cohort is spent. Formal Verify awaits a newly authorized basis and 39 fresh passes. The holistic Astra Max review follows that gate. [Current report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/formal-01/report.json) · [Full QA on the B3 successor runtime](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/qa.log)
+The independent holistic Astra Max review ran before the next full battery at the owner's direction. It recommends a paired real-task diagnostic before more formal spending. The approved conditional assembly source is checkpointed at 3430e1de. The remaining decision is which evidence to collect first. The next full battery, formal registration and dispatch are held. [Holistic review and pilot criteria](holistic-review.md)
 
-An isolated fixture clarification passed the three native assignment controls and reproduced all 30 expected stand-in results. The owner adopted that exact fixture and one fresh cohort. Registration awaits implementation and QA of the final runtime. [Root cause and rehearsal](../../rca/2026-12-12-method-formal-probe-shortfall.md#b3-successor-cohort) · [Adopted ruling](qualification/owner-rulings/eaffc161f473f4bbe922073ab1711ebde228fb60e4daaa5e4917a446ed340af5.md)
+The B3 successor closed with 12 passes, one binding B4-policy/1 failure and 26 unstarted slots. All three B3 readback runs passed. The policy worker took its task size from a field in the optional assembly example, chose large and created no child contracts. The five stage checks and both delivered values passed. The six binding reports reproduced their retained readouts. The B3 approval is spent. The owner adopted the exact conditional fixture and one fresh cohort. [Current live report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/formal-01/report.json) · [Adopted ruling](qualification/owner-rulings/eaffc161f473f4bbe922073ab1711ebde228fb60e4daaa5e4917a446ed340af5.md)
 
 The B5 successor closed with eight passes, a binding B3/3 parent question and 30 unstarted slots. The broker repair at `93522e3e` serves accepted results through the current-assignment tool. The repaired admission runtime passed all repository suites and all 30 stand-ins. [B3 root cause](../../rca/2026-12-12-method-formal-probe-shortfall.md#b5-successor-cohort)
 
@@ -30,7 +30,7 @@ The owner approved the scoped Method proof at `a9e4356b`, and the fresh reader p
 
 The guarded driver passed independent qualification, the 30 stand-in witnesses and the full repository battery before the owner-approved prospective set. That set recorded 17 passes and a binding B5/3 failure. The parent used a different integration check name from the fixture case ID, and the broker requested the wrong name. All five stages and six component readings passed. The approval is consumed and the Verify gate remains closed. [Guarded report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b12-admission/formal-01/report.json) · [Root cause and regression](../../rca/2026-12-12-method-formal-probe-shortfall.md#guarded-cohort)
 
-An authorized successor set must record all 39 fresh passes on one pinned basis. The owner requested an independent holistic Astra sanity review after Verify passes. Its evidence includes the roadmap's real-task comparison and the remaining workflow costs.
+Formal graduation requires the final-runtime prerequisites and 39 fresh passes on a single approved basis. The early assessment and any exploratory pilot contribute zero qualifying sessions.
 
 ## Links
 

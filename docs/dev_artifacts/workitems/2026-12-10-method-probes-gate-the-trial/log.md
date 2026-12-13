@@ -1345,3 +1345,36 @@ Driver: 2fd0fbea04ef253f64ffd2eb60e3ef1261c5892c0279db36be58b83599a24d68
 Profile: 806e1db20b2e83036e189c5366a7bc0c69bf9476d908a9db65f74ec050f1fdec
 
 The reply adopts the exact four proposed paragraphs and one fresh cohort. The older B3 registration remains the current historical designation until final-runtime QA, stand-ins and the successor preflight pass. [Adopted copy](qualification/owner-rulings/eaffc161f473f4bbe922073ab1711ebde228fb60e4daaa5e4917a446ed340af5.md) · [Signed criteria](shape.md#prospective-b12-ruling-for-the-conditional-assembly-input)
+
+## 2026-12-14 01:23+08:00 review conditional assembly admission — Astra Max
+Commit: 3430e1de
+Stage: production
+Verdict: approved for scoped source review
+
+The independent reviewer approved the plan, reproduced refusal of the owner document by the earlier parser and acceptance by the new parser, and checked all three prior owner forms. The proof initially permitted any new journal row for two refusal cases. The scoped re-review confirmed that the test now permits only the original journal prefix and up to one set row for the refused identity. The three assignments and one readback definition check passed. All six retained native reports matched and the journal stayed fixed. Full runtime QA and registration remain pending. [Parser check](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/approved-document-final.log) · [Focused checks](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/fixture-green.log) · [Retained report replay](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/before-registration/)
+
+## 2026-12-14 01:23+08:00 decision run the holistic assessment before more formal qualification
+Q: When should the holistic workflow assessment run?
+A (user, verbatim): "Actually run the Astra review first to get bearing on whether we are over optimizing and building too deep and the moment alongside other review objectives that we set out to do"
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The conditional assembly changes are checkpointed. The final battery, registration and live run remain pending. The latest native result is still 12 of 39, and the six earlier failures remain binding.
+Implications: Commission the independent holistic Astra Max review before starting the final battery or live dispatch. Use the historical evidence to assess real bottlenecks, avoidable cost and a clean-room comparison. The signed formal acceptance criteria retain their original scope.
+
+## 2026-12-14 01:27+08:00 review early holistic Method assessment — Astra Max
+Commit: 3430e1de
+Stage: production
+Verdict: hold formal graduation and compare the MVP on a real task before further qualification spending
+
+An independent gpt-6.2-astra reviewer at max reasoning completed the early assessment. It found concrete costs from owner waiting and review overhead in real work, and genuine defects caught by independent version-bound verification. Current formal probes omit a Floor-only comparison and supply parts of the stage choices. Across six bases the first probe passed 18 times and the capped-test variant had zero formal attempts. A single separately authorized, paired real-task diagnostic is the recommended next investment. The formal criterion and six binding verdicts retain their original scope. [Independent assessment, pilot thresholds and premortem](holistic-review.md)
+
+## 2026-12-14 01:27+08:00 decision hold formal spending pending the scope ruling
+Q: Which work can continue while the owner considers the paired diagnostic?
+A (conductor, on the user's behalf): Preserve the verified focused checks and staged runtime. Hold the final full battery, registration and live dispatch. Ask for one decision about the real-task pair versus the approved cohort first.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: Astra found that the formal evidence establishes measurement integrity and leaves the real net benefit open. The staged fixture matches the owner's pin. The four focused assignment and definition checks and six historical readouts passed.
+Pros/cons: A paired comparison can expose owner burden, depth and recovery effects on a real change with two sessions. It costs brief preparation and a blind review and risks a case that is too easy. The approved formal set exercises the full certificate and could uncover additional defects. It costs the exact-runtime battery and up to 39 fresh qualifying sessions, and still leaves comparative benefit open.
+Trade-off: Preserve the existing certificate and use the owner's choice to decide which evidence comes next.
+Implications: The already-started isolated admission test was stopped after it became stale against the corrected reservation assertion. The staged code has source review and focused evidence. The final battery and fresh cohort were never started. The exploratory pair, if approved, earns zero formal live credit.
+Premortem: Another formal adapter failure may absorb effort without learning about owner burden. Stop on the signed result and retain the evidence. An easy or contaminated pilot may manufacture a win. Freeze hidden checks and compare comparable work on isolated copies with blind acceptance and explicit owner-preparation time.
