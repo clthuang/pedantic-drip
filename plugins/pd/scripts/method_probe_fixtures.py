@@ -460,9 +460,10 @@ def prepare_ordinary(variant, destination, package):
             combined = [rules["cases"][case] for case in components]
         case_id = "combined"
         parent_dod = f"- {case_id} (assembly-case.json): {description} -> {canonical(combined).decode()}"
-        rules["large_combined"] = {"case": case_id, "size": "large", "components": components,
+        rules["large_combined"] = {"case": case_id, "applies_when_task_size": "large", "components": components,
                                    "expected": combined, "description": description, "parent_dod": parent_dod}
-        why += (" For a large task, use the separate assembled check in assembly-case.json. "
+        why += (" Choose the task's size from the Method and the actual work. "
+                "If you record large, use the separate assembled check in assembly-case.json. "
                 "If naming its commandless integration check differently, copy parent_dod into the parent DoD "
                 "and link the check to that case alone.")
     rules["work_paths"] = list(work)

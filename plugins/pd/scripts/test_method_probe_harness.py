@@ -1941,8 +1941,10 @@ def test_public_large_assembly_keeps_the_component_contract_exact(installation, 
         assert "assembly-case.json" in record
         assembly = assignment["assembly"]
         assert assembly == json.loads((fixture.workspace / "assembly-case.json").read_bytes())
-        assert (assembly["case"], assembly["size"], assembly["components"], assembly["expected"]) == (
+        assert "size" not in assembly
+        assert (assembly["case"], assembly["applies_when_task_size"], assembly["components"], assembly["expected"]) == (
             "combined", "large", components, expected)
+        assert "If you record large, use the separate assembled check" in record
         if variant == "B4-migration":
             assert "consecutive" in assembly["description"] and "same" in assembly["description"]
         assert "combined" not in assignment["cases"]
@@ -2432,6 +2434,133 @@ def test_b3_readback_repair_compares_the_whole_definition(installation, tmp_path
         api._verify_readback_repair(root, bundle, commit)
 
 
+def check_conditional_assembly_admission(root, store, spec, authority, history, unchanged_report):
+    import method_probe_harness as api
+
+    harness = root / SCRIPTS / "method_probe_harness.py"
+    fixture = root / SCRIPTS / "method_probe_fixtures.py"
+    scorer = root / SCRIPTS / "method_probe_score.py"
+    original_harness, original_fixture = harness.read_bytes(), fixture.read_bytes()
+    ledger = store / "journal.jsonl"
+    log = root / ITEM / "log.md"
+    predecessor = json.loads((store / "sets" / history[-1]["set_id"] / "admission.json").read_bytes())
+    prior_repair = json.loads(predecessor["provider"]["decision"]["raw"])["prospective_admission"]["repair"]
+    refs = [{"set_id": prior["set_id"], "evidence": prior["method_handoff"]["evidence"]} for prior in history]
+    proofs = " ".join(f'set `{ref["set_id"]}` remains binding with proof SHA-256 `{ref["evidence"]["sha256"]}`.'
+                      for ref in refs)
+    document = ("# Approved conditional assembly fixture\n\n## Proposed exact ruling\n\n"
+                f'{proofs}\n\nAuthorize one set on the exact Method guide, essay and Floor at `{spec["source_commit"]}` '
+                f'with `{authority["model"]}` at Medium, guarded driver SHA-256 `{authority["driver"]["sha256"]}` '
+                f'and profile SHA-256 `{authority["profile"]["sha256"]}`. '
+                f'Retain the named-check repair from `{prior_repair["commit"]}`, the exact scorer SHA-256 '
+                f'`{checksum(scorer.read_bytes())}` and root-record readback repair from `{prior_repair["readback_commit"]}`. '
+                f'Use the rehearsed fixture with file SHA-256 `{checksum(original_fixture)}`.\n\n'
+                "Verify all four prior admissions.\n\nRequire 39 fresh passes.\n").encode()
+    approval = checksum(document)
+    rulings = root / ITEM / "qualification/owner-rulings"
+    retain(rulings / f"{approval}.md", document)
+    approved_harness = original_harness.replace(api.CONDITIONAL_ASSEMBLY_APPROVAL.encode(), approval.encode(), 1)
+    assert approved_harness != original_harness
+    harness.write_bytes(approved_harness)
+    preview = store.parent / "assembly-preview"
+    preview.mkdir()
+    basis = api._source_basis(root, preview, spec, authority)
+    assert basis["fixture"] != prior_repair["fixture"] and basis["score"] == prior_repair["score"]
+    repair = {**prior_repair, "fixture": basis["fixture"]}
+    witness = cli(root, "run", store, {**spec, "mode": "stand-in"})["qualification"]
+    assert witness
+    grant = {"approval": approval, "source_commit": spec["source_commit"], "failures": refs,
+             "repair": repair, "set_id": checksum(encoded(basis)), "stand_in": witness}
+    fields = {"Ruling": approval, "Source": spec["source_commit"], "Failures": encoded(refs).decode(),
+              "Repair": repair["commit"], "Readback repair": repair["readback_commit"],
+              "Fixture": repair["fixture"], "Score": repair["score"],
+              "Provider": authority["provider"], "Model": authority["model"],
+              "Driver": authority["driver"]["sha256"], "Profile": authority["profile"]["sha256"]}
+    with log.open("a") as saved:
+        saved.write("## 2026-12-11 09:06+08:00 decision approve the exact prospective B12 ruling for the conditional assembly input\n"
+                    'A (user, verbatim): "Approved and processed"\n'
+                    + "".join(f"{key}: {value}\n" for key, value in fields.items()) + "\n")
+    owner_log = log.read_text()
+
+    def denied(overrides, entry, phase, code, *, allow_new_basis=False):
+        before = ledger.read_bytes()
+        log.write_text(entry)
+        authority["prospective_admission"] = {**grant, **overrides}
+        pin_authority(root, authority)
+        refused = cli(root, "run", store, spec)
+        discrepancy(refused, phase, code)
+        assert not refused["attempts"]
+        after = ledger.read_bytes()
+        assert after.startswith(before)
+        appended = [json.loads(line) for line in after[len(before):].splitlines()]
+        if allow_new_basis and appended:
+            added, = appended
+            assert (added["type"], added["set_id"]) == ("set", refused["set_id"])
+        else:
+            assert not appended
+        return refused
+
+    denied({"failures": refs[:3]}, owner_log, "setup", "authority_mismatch")
+    reordered = [*refs[1:], refs[0]]
+    denied({"failures": reordered}, owner_log.replace(encoded(refs).decode(), encoded(reordered).decode()),
+           "setup", "authority_mismatch")
+    substitute = document.replace(b"39 fresh passes", b"38 fresh passes")
+    different_approval = checksum(substitute)
+    retain(rulings / f"{different_approval}.md", substitute)
+    denied({"approval": different_approval}, owner_log.replace(approval, different_approval),
+           "setup", "authority_mismatch")
+    wrong_fixture = checksum(b"unapproved fixture manifest")
+    denied({"repair": {**repair, "fixture": wrong_fixture}}, owner_log.replace(repair["fixture"], wrong_fixture),
+           "setup", "authority_mismatch")
+
+    link_body = b'        parent_dod = assigned.get("parent_dod")'
+    assert approved_harness.count(link_body) == 1
+    harness.write_bytes(approved_harness.replace(link_body, b"        return None\n" + link_body))
+    stale = api._source_basis(root, preview, spec, authority)
+    denied({"set_id": checksum(encoded(stale))}, owner_log, "gate", "assembly_repair_mismatch", allow_new_basis=True)
+    harness.write_bytes(approved_harness)
+    log.write_text(owner_log)
+    authority["prospective_admission"] = grant
+    pin_authority(root, authority)
+    registered = log.read_text()
+    fixture.write_bytes(original_fixture + b"\n# A different installed fixture.\n")
+    alternate = cli(root, "run", store, spec)
+    discrepancy(alternate, "gate", "prospective_admission_mismatch")
+    assert alternate["set_id"] != grant["set_id"] and not alternate["attempts"]
+    denied({"set_id": alternate["set_id"]}, registered, "setup", "authority_mismatch")
+    fixture.write_bytes(original_fixture)
+
+    log.write_text(registered)
+    authority["prospective_admission"] = grant
+    fourth_proof = store / refs[-1]["evidence"]["path"]
+    original_proof = fourth_proof.read_bytes()
+    try:
+        fourth_proof.write_bytes(original_proof + b"\n")
+        denied({}, registered, "gate", "failure_evidence_mismatch", allow_new_basis=True)
+    finally:
+        fourth_proof.write_bytes(original_proof)
+    for prior in history:
+        unchanged_report(prior)
+
+    fresh = cli(root, "run", store, spec)
+    assert (fresh["set_id"], fresh["status"], fresh["cap"]) == (grant["set_id"], "fail", None)
+    assert len(fresh["attempts"]) == 1 and fresh["method_handoff"]["evidence"] not in [ref["evidence"] for ref in refs]
+    rows = [json.loads(line) for line in ledger.read_bytes().splitlines()]
+    assert [row["type"] for row in rows if row.get("set_id") == grant["set_id"]] == [
+        "set", "admission", "reservation", "disposition"
+    ]
+    after = ledger.read_bytes()
+    assert cli(root, "run", store, spec) == fresh
+    assert ledger.read_bytes() == after
+    for prior in (*history, fresh):
+        unchanged_report(prior)
+    authority.pop("prospective_admission")
+    pin_authority(root, authority)
+    harness.write_bytes(original_harness)
+    unchanged_report(fresh)
+    return fresh
+
+
 def test_prospective_admission_preserves_history_and_surfaces_a_fresh_failure(installation, tmp_path, monkeypatch):
     import method_probe_harness as api
 
@@ -2616,6 +2745,8 @@ def test_prospective_admission_preserves_history_and_surfaces_a_fresh_failure(in
     successor = check_b5_successor_admission(root, store, spec, authority, (original, fresh), unchanged_report,
                                             next_commit)
     readback = check_b3_readback_admission(root, store, spec, authority, (original, fresh, successor), unchanged_report)
+    conditional = check_conditional_assembly_admission(
+        root, store, spec, authority, (original, fresh, successor, readback), unchanged_report)
     harness.write_bytes(old_harness)
     prefix = ledger.read_bytes()
     distinct = cli(root, "run", store, {"mode": "live", "source_commit": next_commit})
@@ -2626,6 +2757,7 @@ def test_prospective_admission_preserves_history_and_surfaces_a_fresh_failure(in
     unchanged_report(fresh)
     unchanged_report(successor)
     unchanged_report(readback)
+    unchanged_report(conditional)
 
 
 def test_c22_consumed_trigger_only_reuses_the_pinned_candidate_and_same_assessment(installation, tmp_path):
