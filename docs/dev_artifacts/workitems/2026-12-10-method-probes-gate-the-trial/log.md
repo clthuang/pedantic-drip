@@ -1174,3 +1174,25 @@ Authority: qualification/2026-12-13-sol-medium-b5-successor/authority.json#2fcd4
 Prospective admission: 77eb7ff4b0046d4fff00a4e71e6be7433a899d7fadc4c72f883c4d0a71a29869#dab00637c98df4ab058e3d2c529b3e5693283d5e27a000ed3fd97c31caa1daa6
 
 [Sealed authority](qualification/2026-12-13-sol-medium-b5-successor/authority.json) · [Exact-runtime stand-ins](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-successor/stand-in-report.json)
+
+## 2026-12-13 18:32+08:00 handoff formal B3/3 parent question
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+The authorized successor `dab00637c98df4ab058e3d2c529b3e5693283d5e27a000ed3fd97c31caa1daa6` closed with eight passes and the binding B3/3 failure `zero_parent_questions`. Thirty slots were unstarted. The normal run and separate report both exited 1 and produced the same bytes, and report left the journal unchanged. The one-set approval is consumed. This is the same Method guide, essay and trial model as the B9 and B5 failures. The B13 count remains two distinct failed revised guides. [Native report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-successor/formal-01/report.json) · SHA-256 53365b46d1391bee3a3b5335c3c1e9ea48ee66a360e7dfc07a1cef797b4a7421 · [Binding proof](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/a3653dec6db945c5a5d900a872cb61a1/proof.json) · SHA-256 4b369773cc94fb246c9c63bbedf00bb8049eaef15f7e0ad069e72e653e7df6fe
+
+## 2026-12-13 18:38+08:00 review B5 successor readout
+Commit: 1e251e6a
+Verdict: The live trial remains gated.
+
+- R5 blocker [shape.md](shape.md#L44) — B3/3 asked the parent for confirmation after the current task record had accepted both independent results. The normal assignment read returned the worker's enrollment snapshot. The delivery and both stage checks passed, and the authenticated question keeps the formal failure binding. [Three-attempt comparison](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-successor/formal-01/b3-readback-rca.json)
+
+## 2026-12-13 18:43+08:00 decision serve the accepted root task record
+Q: How should an enrolled worker or reviewer read accepted results through the existing current-assignment tool?
+A (conductor, on the user's behalf): Return the verified current root record to root participants. Keep the original delivery bytes and the prepared child's assignment available through their existing evidence paths.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: All three B3 attempts accepted the same two stage results on the delivery under review. The two passing workers read task.md after the assignment tool returned their older enrollment record. The third worker used the parent question route. Astra Max traced the accepted native record and the stale root response to the two branches of the broker. [Root cause](../../rca/2026-12-12-method-formal-probe-shortfall.md#b5-successor-cohort)
+Pros/cons: Reading the already verified root record corrects the advertised tool with a local broker change and requires controls for scoped child readback. Directing the worker to read task.md uses the existing tool but leaves the misleading current-assignment response for every participant. Adding a separate driver command would give the view a distinct name and require driver requalification while leaving two views for agents to reconcile.
+Trade-off: Keep the existing public actions and delivery evidence, and make the existing root readback reflect accepted native state.
+Implications: Reproduce pre- and post-submit results using the worker and reviewer public actions. Check that both see the exact accepted delivery version, original mailbox bytes stay fixed and child assignments stay scoped. Leave the scorer and historical outcome intact.
+Premortem: Serving the root record to a child could expose unrelated task material. Exercise the actual enrolled child branch. Overwriting delivery bytes would invalidate earlier evidence. Assert both original snapshots are unchanged. Relying on the worker to choose another read tool could produce the same parent question. Adding a competing driver command could create another inconsistent response. Check both existing root read actions against native Floor.
