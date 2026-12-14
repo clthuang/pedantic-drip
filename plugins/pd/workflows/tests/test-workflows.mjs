@@ -105,6 +105,27 @@ const phasesOk = (meta, calls) => calls.every(c => meta.phases.some(p => p.title
     'verify-change: toggle off goes straight to Claude; the loop stops at 3 cycles; cycles 2 and 3 run opus')
   const A = { workitem_id: 'f', base: 'b', shape: 's', plan: 'p', checklist: 'Stage: production\nc', stage: 'production', qa_battery: ['pytest'], log: 'docs/f/log.md', workflow_output_cap: 1e9 }
   const QA_PASS = issues => ({ commit: 'h', ran: [{ command: 'pytest', result: 'pass' }], gaps: [], issues, flakes: [] })
+  // Use the installed renderer. All three review calls must follow the same sources and pin.
+  writeFileSync(join(OUT, 'README.md'), '---\nstage: production\n---\n')
+  const checklist = execFileSync('python3', [join(ROOT, 'plugins/pd/scripts/pd-review-prompt'), '--references', 'verifying', OUT], { encoding: 'utf8' })
+  const head = 'd'.repeat(40)
+  async function pointerReview(text, commit = head) {
+    const reviewer = stubs(l => l.startsWith('review:codex') ? null : l === 'review:claude'
+      ? { approved: true, stage: 'production', issues: [], summary: '' }
+      : { ...QA_PASS([]), commit })
+    await run({ ...A, checklist, review_head: head, assumptions: [text] }, ...reviewer.args)
+    return reviewer.calls.filter(c => c.label.startsWith('review:'))
+  }
+  const short = await pointerReview('saved assumption')
+  const long = await pointerReview('saved assumption'.repeat(5000))
+  check(short.map(c => c.label).join() === 'review:codex,review:codex:retry,review:claude'
+    && short.every((c, i) => c.prompt.includes(checklist) && c.prompt.includes('b..' + head)
+      && c.prompt.includes('docs/f/log.md') && !c.prompt.includes('saved assumption')
+      && c.prompt === long[i].prompt && keys(c.schema.properties) === keys(verify.review)),
+  'verify-change: compact review pointers survive retry and fallback without copying saved assumptions')
+  const noPin = await run({ ...A, checklist }, ...stubs(answer).args).then(() => '', e => e.message)
+  const moved = await pointerReview('saved assumption', 'e'.repeat(40)).then(() => '', e => e.message)
+  check(noPin.includes('review_head') && moved.includes('review_head'), 'verify-change: refuse absent and stale review revisions')
   const s3 = stubs(l => l.startsWith('review') ? { approved: true, stage: 'production', issues: [], summary: '' } : l.startsWith('qa') ? QA_PASS([{ ...ISS, id: 'Q1' }])
     : { fixes: [{ issue: 'Q1', commit: 'f1', test: 't::a' }], rejections: [] })
   const r3 = await run({ ...A, codex: false }, ...s3.args)

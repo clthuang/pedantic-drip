@@ -1,5 +1,8 @@
 """Tests for pd-review-prompt and stage-bars.md (shape.md ReviewPromptCLI, StageBars; plan Task 10, cases C1 to C6, C12)."""
+import hashlib
+import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -99,3 +102,49 @@ def test_c6_stage_bars_sections():
 
 def test_c12_self_test():
     assert run("--self-test").returncode == 0
+
+
+def test_references_resolve_the_full_review_without_copying_its_contents(pd_repo):
+    for stage, skills in (("mvp", ["designing", "planning"]), ("production", ["verifying"])):
+        item = item_dir(pd_repo, f"stage: {stage}")
+        full = run(*skills, item)
+        short = run("--references", *skills, item)
+        assert short.returncode == full.returncode == 0, short.stderr
+        lines = short.stdout.splitlines()
+        assert lines[0] == full.stdout.splitlines()[0] == f"Stage: {stage}"
+        assert lines[1].startswith("Review sources: ")
+        sources = json.loads(lines[1].removeprefix("Review sources: "))
+        expected = [(PLUGIN / "skills" / name / "SKILL.md", "Review checklist") for name in skills]
+        expected += [(PLUGIN / "references/stage-bars.md", stage),
+                     (PLUGIN / "references/workflow-results.md", "The review call")]
+        assert [(Path(r["path"]), r["heading"]) for r in sources] == expected
+        for ref in sources:
+            assert hashlib.sha256(Path(ref["path"]).read_bytes()).hexdigest() == ref["sha256"]
+            body = section(ref["path"], "## " + ref["heading"])
+            if ref["heading"] == "The review call":
+                body = schema_block()
+            assert body in full.stdout and body not in short.stdout
+        assert len(short.stdout) < len(full.stdout)
+
+
+def test_reference_refresh_detects_drift_and_refuses_missing_sections(pd_repo, tmp_path):
+    installed = tmp_path / "relocated plugin"
+    for folder in ("scripts", "skills", "references"):
+        shutil.copytree(PLUGIN / folder, installed / folder, ignore=shutil.ignore_patterns("__pycache__"))
+    item = item_dir(pd_repo, None)
+
+    def refresh():
+        return subprocess.run([sys.executable, installed / "scripts" / SCRIPT.name, "--references",
+                               "verifying", item], capture_output=True, text=True)
+
+    original = refresh()
+    assert original.returncode == 0 and original.stdout.startswith("Stage: production\n")
+    source = installed / "skills/verifying/SKILL.md"
+    assert str(source) in original.stdout
+    source.write_text(source.read_text().replace("## Review checklist\n", "## Review checklist\n" + "x" * 50000))
+    changed = refresh()
+    assert changed.returncode == 0 and changed.stdout != original.stdout
+    assert len(original.stdout) == len(changed.stdout)
+    source.write_text("## A different section\n")
+    missing = refresh()
+    assert missing.returncode == 1 and "Review checklist" in missing.stderr and missing.stdout == ""
