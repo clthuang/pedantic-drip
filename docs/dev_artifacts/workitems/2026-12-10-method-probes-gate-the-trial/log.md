@@ -1440,3 +1440,15 @@ Both arms passed 65 common checks and recovered the exact handoff. Both blind re
 ## 2026-12-14 11:34+08:00 note P0 maintenance comparison complete
 
 Session 01a254c4-4ba2-7f53-8600-38feae55d23b. Both final artifacts passed the unchanged 65 common checks and the submitted regressions. Both independent reviews found material defects in each of three rounds. Replays confirmed each rejection and native Floor refused completion at the cap. Two fresh readbacks succeeded and no owner intervention was needed. The Method arm consumed 16.6% more inclusive tokens and about 47 fewer active seconds. The result supports retaining the independent review and pausing workflow expansion. No formal sessions consumed. [Final comparison and receipts](maintenance-pair.md#final-comparison)
+
+## 2026-12-14 12:03+08:00 decision recover the two held maintenance deliveries
+
+Q: How should the Method respond to each recorded stop with recursive delegation available?
+A (conductor, on the user's behalf): Apply the independent split proposed for each direct root in an isolated continuation. Let the agents decide how to carry out and verify the work. Retain each original comparison result.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: [Restored caps, separate assessments, calibration and frozen checks](maintenance-recovery.md)
+Pros/cons: The same stopped inputs allow a direct check of recovery. Both receive the Method, so attributing any improvement solely to it would overstate the evidence. The additional check set also supplies new information.
+Trade-off: Use the actual saved history, direct records, separate child proof and a joint acceptance check. Allow focused helper and test files. Keep the original user-facing scope, interfaces, offline constraint and old results.
+Implications: One review with executable follow-up for each resulting unit. Include all agents in the allocation. The host does not expose exact per-agent usage for this run.
+Premortem: Restarting from clean records could erase the reason to assess. Reproduced both stops. A blanket split rule could predetermine the decision. Two independent assessors chose their own operation. A blank-count check could reward gratuitous cuts. Freeze a reference layout that minimizes necessary hard cuts first.
