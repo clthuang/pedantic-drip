@@ -19,12 +19,18 @@ def direct_source(ref):
     if not path.resolve().is_relative_to(ref.root):
         raise facts.Unreadable("task.md is outside this checkout")
     content = path.read_bytes()
-    task = record.parse(content.decode("utf-8"))
+    # Match Floor's universal-newline read while fingerprinting the original bytes.
+    task = record.parse(content.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n"))
     history = checks._task_facts(ref.id)
     for check in task.checks:
         if checks._capped(history, check.name, check.command is not None):
             raise facts.Unreadable(f"{check.name}: {checks.CAP_PART}")
-    return task, {"path": str(path.relative_to(ref.root))}, content
+    edits = [fact for _, fact in history if fact["kind"] == "edit"]
+    evidence = {
+        "observed_edits": len(edits),
+        "executors": sorted({fact["agent"] for fact in edits if fact["agent"] != "unattributed"}),
+    }
+    return task, {"path": str(path.relative_to(ref.root))}, content, evidence
 
 
 def managed_source(ref, review):
@@ -42,7 +48,17 @@ def managed_source(ref, review):
     task = record.parse(node["record"], managed=True)
     pointer = {"read": ["tree", "show", "--record"]}
     content = tree.record_projection(node).encode("utf-8")
-    return task, pointer, content, prepared if review else None
+    evidence = {}
+    if review:
+        # Integration inputs cover descendants. A leaf has no integration inputs.
+        own = tree._observed_executors({ref.id: node}, [ref.id])
+        evidence = {
+            "record_version": node["record_version"],
+            "work_version": node["work_version"],
+            "integration": {name: proof["digest"] for name, proof in prepared.integrations.items()},
+            "executors": sorted(own | prepared.executors),
+        }
+    return task, pointer, content, evidence
 
 
 def brief(review):
@@ -57,9 +73,9 @@ def brief(review):
     if review and review != head:
         raise facts.Unreadable("review requires the full current HEAD")
     if ref.managed:
-        task, pointer, content, prepared = managed_source(ref, review)
+        task, pointer, content, evidence = managed_source(ref, review)
     else:
-        task, pointer, content = direct_source(ref)
+        task, pointer, content, evidence = direct_source(ref)
         if review and tree.clean_checkout_head(ref) != head:
             raise facts.Unreadable("dirty checkout or changed HEAD")
     if task.status != "open":
@@ -67,6 +83,8 @@ def brief(review):
     problems = record.start_problems(task) + record.log_problems(task) + record.check_problems(task)
     if problems:
         raise facts.Unreadable(", ".join(problems))
+    if review and not task.checks:
+        raise facts.Unreadable("checks: none listed")
     pointer["sha256"] = hashlib.sha256(content).hexdigest()
     result = {
         "task": ref.id, "branch": branch, "head": head, "record": pointer,
@@ -77,9 +95,7 @@ def brief(review):
         if "\n## The review call\n" not in (PLUGIN / schema).read_text(encoding="utf-8"):
             raise facts.Unreadable("missing review schema heading")
         result["schema"] = {"path": schema, "heading": "The review call"}
-        if ref.managed:
-            result["integration"] = {name: proof["digest"] for name, proof in prepared.integrations.items()}
-            result["executors"] = sorted(prepared.executors)
+        result.update(evidence)
     if (facts.checkout(root) != (root, branch) or tree.checkout_head(root) != head
             or facts.active_task(root, config.artifacts_root) != ref):
         raise facts.Unreadable("task binding or HEAD changed")
