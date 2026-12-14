@@ -11,10 +11,11 @@ origin: plans/2026-12-02-principle-driven-problem-solving-every.md
 
 ## Now
 
-The independent [design and plan review](#log) closed R1–R3 at `0bab7269`. The proposed pilot starts with [reading a pinned history](#implementation-order-and-acceptance). Implementation and the reader trial remain pending.
+The [reader pilot](#using-the-pilot-for-diagnosis) is implemented. **Keep the existing workflow.** The [comparative trial](2026-12-14-method-documentation/reader-trial.md) missed two required actions. Before a new trial, replace the readiness marker with behavioral checks and make the responsible roles explicit in both groups.
 
 ## Links
 
+- [Reader trial, individual scores and adoption decision](2026-12-14-method-documentation/reader-trial.md)
 - [Original workflow and documentation inventory](2026-12-14-method-documentation/workflow-inventory.md)
 - [Method gaps and local observations](2026-12-14-method-documentation/method-gaps.md)
 - [Risk triage and premortem](2026-12-14-method-documentation/method-gaps.md#investigation-of-the-first-design-review)
@@ -147,7 +148,7 @@ flowchart LR
 
 ### Contracts
 
-The following is the proposed interface for a pd item. Run it from the specified checkout. Use the configured artifact root. No additional file is required of a standalone direct task. That task keeps its source and example in Why, its choices in the decision log and proof in its named results.
+The pilot exposes this interface for a pd item. Run it from the specified checkout. Use the configured artifact root. No additional file is required of a standalone direct task. That task keeps its source and example in Why, its choices in the decision log and proof in its named results.
 
 ```text
 modules: plugins/pd/scripts/method_handoff.py
@@ -192,6 +193,26 @@ New handoff using the existing format, one extra line: Method: <Checkpoint JSON>
 **Case check.** The parent supplies one mapping per ordered task case. Preserve repeated criterion ids when one outcome needs several cases. Check every accepted outcome in scope against the mapping and list any deferred outcome with its owner, reason and destination. A deferral cannot count as a pass. For the worked case, use the numbered pair from the assigned record and resolve either Why itself or the exact linked target named there. Require the named boundary and both sides of the pair in the worked passage. Compare the text around `->` after trimming outer whitespace only. If only part of a pair or an ambiguous passage matches, request parent clarification. Missing or changed targets yield the same parent issue even if another check also fails. On failure return `example` with the task, case or missing locator, parent and required correction. [Check the meaning](#check-the-parent-example) even when the strings match. Compare each objective and `proved by` link to a check and its cases. Trace each omission to the evidence and rule permitting it. Inspect independent results and executor identity separately from command output.
 
 **Evidence.** Use the handoff’s existing readable `Next` line for a short action and pointer to the structured entry. Summarize the assigned scope, decisive observations, affected cases and checks, lineage including replacements, remaining limits, failures, omissions and remedy in `summary` and `open`. Cite prior entries or tracked sections for detail. Require a proof reference for each claimed pass identifying its delivery commit, case, check, reviewer or command and result. Distinguish local observations from proof another reader can verify. Use the previous event for unchanged context. Keep references and claims in the item, outside the agent prompt.
+
+### Using the pilot for diagnosis
+
+From the repository root, send one request to the [reader](../../../plugins/pd/scripts/method_handoff.py#L363). The example uses an existing item with no published Method assignment at `9c29c2ad`.
+
+```sh
+item=2026-12-10-method-probes-gate-the-trial
+at=$(git rev-parse 9c29c2ad)
+printf '{"item":"%s","task":"%s","at":"%s","live":false,"draft":null}\n' "$item" "$item" "$at" |
+  python3 -B plugins/pd/scripts/method_handoff.py read
+```
+
+Expect exit 1, the active project in Verify, a missing assignment, and no proposal. The history still tells the reader where to look. The absence of an assignment in Git says nothing about whether an external writer exists. On an assigned checkout, select its current head and use `live=true` to see the writer as well. In a direct task, `published.basis` describes the tracked task at the selected commit. Compare it with `published.event.basis` for the older checkpoint and `observed.basis` for the live record.
+
+For disposable tests of the publication path, follow [the fixture](../../../plugins/pd/scripts/test_method_handoff.py#L615).
+
+1. Use the [decision format](../../../plugins/pd/references/log-entries.md#decision). In the accepted section, give each case its own line such as `B1: read report -> total 2`. In Why or its linked section use `Reports API example: read report -> total 2`. The example can appear in a fenced block.
+2. Send the draft to `bind`, then `check` with the live basis. The conductor reviews the original answer and the meaning of the example. A matching label alone cannot show that the test exercises that behavior.
+3. Carry applicable prior questions and every current `proofDue` string into `open`. A live result can satisfy the writer locally and still need a portable receipt. Include any additional gaps returned by `prepare`. Record only observations until a delivery receipt supports a pass. The [helper](../../../plugins/pd/scripts/method_handoff.py#L745) detects common pass phrases. It cannot interpret arbitrary prose or decide that an earlier project question has been settled.
+4. Leave the proposed edits in the test checkout. Only the conductor may apply them. A missing writer goes to the assigning parent. For a managed recovery, the [writer reserves structural entries](../../../plugins/pd/floor/tree.py#L594). Use the assessed operation’s reason with `Assessment:` or the authorized decision `Assessment for <freeze commit>: …` as in the [guard test](../../../plugins/pd/scripts/fixtures/handoff_publication.py#L85). Keep the original failed results.
 
 ### Publish without invalidating proof
 
@@ -249,7 +270,7 @@ Does skipping one quoted record preserve the next row? Return verdict and eviden
 
 ### Test strategy
 
-All paths below are prospective. In steps 1–4 the common files are `plugins/pd/scripts/method_handoff.py` and `plugins/pd/scripts/test_method_handoff.py`. Additional files are named per step. Keep fixture builders beside their tests. Use pytest `tmp_path` for a real disposable Git repository, a separate clone, an isolated home and the relocated plugin. Run commands from the repository root. Each `--junitxml` argument gives the exact result path. Preserve failing and passing reports separately for each candidate.
+In steps 1–4 the common files are `plugins/pd/scripts/method_handoff.py` and `plugins/pd/scripts/test_method_handoff.py`. Additional files are named per step. Keep fixture builders beside their tests. Use pytest `tmp_path` for a real disposable Git repository, a separate clone, an isolated home and the relocated plugin. Run commands from the repository root. Each `--junitxml` argument gives the exact result path. Preserve failing and passing reports separately for each candidate.
 
 Use actual pd and Floor commands with fixture-only configuration. Simulate people with explicit recorded answers and verdicts in fixture logs. The live reader trial uses real independent readers. No product registry, deployment, network or actual user ruling is needed for the automated checks. Compare file bytes, Git status, head and writer snapshots before and after reads. Require a failing demonstration before the fix, the same case passing afterwards and all earlier steps still passing. No collection errors, skips or empty selections.
 
@@ -361,3 +382,15 @@ Before dispatch, pinned helper `82d124b6` and trial manifest SHA-256 `17b21f9467
 Run 24 fresh Sol 6.2 medium sessions, 180 seconds each, at most three concurrently. Two independent judges score the six recovery questions against the frozen key. Require 6/6 per intact handoff and the correct action on every fault in the [reader trial](#reader-trial-to-run-before-rollout). Preserve the first answers. A false permission, lost failure or unmet threshold blocks adoption. Include all original-arm results. Time the first structured correct action and report files, prompt bytes, total tokens including cached input and added stage documents. Controlled access measures interpretation of provided evidence. It cannot establish a general time saving.
 
 The [scorer](../../../plugins/pd/scripts/fixtures/method_reader_trial.py) detected a deliberately wrong action and refused an absent manifest. The setup controls returned no issues for three intact handoffs and raised an issue for each of the nine separate faults before dispatch. These controls are distinct from the reader scores.
+
+## 2026-12-14 18:41+08:00 review pilot implementation — Codex gpt-6-astra xhigh (fallback: no)
+
+Verdict: changes requested. Commit: aff2c3171a38cc18dd58fda827676ff518ffd89a
+Stage: production
+
+- R4 blocker plugins/pd/scripts/method_handoff.py:714 — A proposal serialized an incomplete `open` list even when the live check reported two gaps. The clone could show no proof due. A summary could claim both checks passed without evidence.
+- R5 blocker plugins/pd/scripts/method_handoff.py:546 — An objective-only edit and a fresh draft digest could preserve credit for an older review at the same head and work version.
+- R6 blocker plugins/pd/scripts/method_handoff.py:411 — A fully scoped affirmative such as “Yes, ship B1 and B2.” failed the narrow answer rule even with the accepted source and matching authority.
+- R7 blocker plugins/pd/scripts/method_handoff.py:361 — The selector discarded the body of a fenced worked example along with structural Markdown examples.
+
+The reviewer inspected the full implementation from `cb1681f4`, the pinned comparison and the supplied reports. The review excluded reader answers. The conductor rechecked the source, the 12 file hashes, three review references and the Git diff before editing. The local proof directory is `agent_sandbox/2026-12-14/workflow-docs/implementation-review/`.
