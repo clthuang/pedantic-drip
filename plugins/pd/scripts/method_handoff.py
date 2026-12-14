@@ -140,6 +140,42 @@ def affirmative(answer, cases):
     return re.split(r", (?:and )?| and ", scope) == ids
 
 
+def objectives(content):
+    for line in pd.sections(content).get("Stages", "").splitlines():
+        match = re.fullmatch(r"- (\w+): (.+) \(proved by: ([a-z0-9-]+)\)", line.strip())
+        if match:
+            yield match.groups()
+
+
+def current_objective(node, check):
+    """Compare the check's objectives from the proof record through the current one."""
+    lower_bound, proved_at = 1, None
+    for fact in node["evidence"]:
+        # Command observations omit the record version. A preceding versioned
+        # write gives a lower bound. Never guess across a change in objectives.
+        lower_bound = fact.get("record_version", lower_bound)
+        if fact.get("check") != check.name or fact.get("work_version") != node["work_version"]:
+            continue
+        if check.command and fact.get("kind") == "run":
+            proved_at = lower_bound
+        elif not check.command and fact.get("what") == "result" and fact.get("counts"):
+            proved_at = fact.get("record_version")
+    if not proved_at or not 1 <= proved_at <= node["record_version"]:
+        return False
+    if proved_at == node["record_version"]:
+        return True
+    # Floor deduplicates prior texts. After a repeated version the historical
+    # index is ambiguous. Require new evidence instead of picking a record.
+    if len(node["prior_records"]) != node["record_version"] - 1:
+        return False
+
+    def relevant(text):
+        return [(stage, goal) for stage, goal, link in objectives("\n".join(visible(text))) if link == check.name]
+
+    current = relevant(node["record"])
+    return all(relevant(text) == current for text in node["prior_records"][proved_at - 1:])
+
+
 def empty_view():
     return dict(project=None, phase=None, taskState=None, event=None, basis=None)
 
@@ -499,13 +535,10 @@ class Reader:
         content = "\n".join(visible(task_text(self.raw)))
         if content.splitlines().count("## Stages") > 1:
             self.issue("ambiguous", "Stages", "Use one stage listing.", "parent")
-        for line in pd.sections(content).get("Stages", "").splitlines():
-            match = re.fullmatch(r"- (\w+): (.+) \(proved by: ([a-z0-9-]+)\)", line.strip())
-            if match:
-                name, objective, check = match.groups()
-                if name in stages or not objective.strip() or check not in checks:
-                    self.issue("coverage", name, f"Clarify the objective and linked check {check}.", "parent")
-                stages[name] = check
+        for name, objective, check in objectives(content):
+            if name in stages or not objective.strip() or check not in checks:
+                self.issue("coverage", name, f"Clarify the objective and linked check {check}.", "parent")
+            stages[name] = check
         for name in ("design", "contracts", "plan", "implementation", "review"):
             if name in stages:
                 continue
@@ -543,7 +576,9 @@ class Reader:
                 elif (last and self.snapshot and last.get("commit") == self.at
                       and last.get("work_version") == node["work_version"] and last.get("command") == check.command
                       and check.kind != "integration"):
-                    continue
+                    if current_objective(node, check):
+                        continue
+                    due = "command result for the current objective"
             if result and result.verdict == "fail":
                 due = "failed, recheck"
             if result and result.verdict == "pass" and check.command is None:
@@ -556,7 +591,9 @@ class Reader:
                              and name in self.report["observed"]["basis"]["managed"]["integration"] else None)
                     if (check.kind != "integration" or proof) and not tree.managed_result_problem(
                             history, name, node["work_version"], self.at, proof=proof, executors=executors):
-                        continue
+                        if current_objective(node, check):
+                            continue
+                        due = "independent result for the current objective"
             self.report["proofDue"].append(f"{name}: {due} for cases {check.cases}")
 
     def check(self, event):

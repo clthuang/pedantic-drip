@@ -540,6 +540,46 @@ class TestCheck:
         report = invoke(root, "check", request(item, True, draft))
         assert any("inspect" in d for d in report["proofDue"])
 
+    @pytest.mark.parametrize("changed", ["review", "implementation"])
+    def test_refreshed_objective_at_same_head(self, project, changed):
+        root, item = project
+        draft = draft_for(root, item)
+        (item / "task.md").write_text(TASK.replace("touch must-not-run", "true"))
+        managed(root, item)
+        run(root, FLOOR, "result", item.name, "inspect", "pass", "Original independent review")
+        if changed == "implementation":
+            run(root, FLOOR, "done")
+
+        def observe():
+            draft["basis"] = invoke(root, "read", request(item, True))["observed"]["basis"]
+            return invoke(root, "check", request(item, True, draft))["proofDue"]
+
+        original = observe()
+        assert not any("inspect" in due for due in original)
+        if changed == "implementation":
+            assert not any("totals" in gap for gap in original)
+        before = draft["basis"]
+        run(root, sys.executable, "-B", "-c", """
+from pathlib import Path
+import sys
+sys.path.insert(0, sys.argv[1])
+import tree, facts
+ref = facts.active_task(Path.cwd(), "notes")
+stage = "- " + sys.argv[2] + ": "
+tree.owner_record_write(ref, lambda text: text.replace(stage, stage + "Check the cutoff too. "))
+""", FLOOR.parent, changed)
+        due = observe()
+        after = draft["basis"]
+        assert before["head"] == after["head"] and before["record"] != after["record"]
+        assert before["managed"]["work_version"] == after["managed"]["work_version"]
+        assert any("inspect" in gap and "objective" in gap for gap in due) == (changed == "review")
+        if changed == "review":
+            run(root, FLOOR, "result", item.name, "inspect", "pass", "Reviewed including the new cutoff")
+            assert not any("inspect" in gap for gap in observe())
+        else:
+            assert not any("inspect" in gap for gap in due)
+            assert any("totals" in gap and "objective" in gap for gap in due)
+
     def test_wrong_boundary_suffix_is_not_a_match(self, project):
         root, item = project
         draft = draft_for(root, item)
