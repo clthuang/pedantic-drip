@@ -15,6 +15,7 @@ origin: plans/2026-12-02-principle-driven-problem-solving-every.md
 
 ## Links
 
+- [Three-workflow transit experiment](2026-12-14-method-documentation/transit-experiment.md) · [End-to-end results](2026-12-14-method-documentation/transit-results.md)
 - [Native Codex comparison without skills](2026-12-14-method-documentation/native-comparison.md)
 - [Corrected fixtures, fresh comparison and remaining limit](2026-12-14-method-documentation/reader-retest.md)
 - [First reader trial and individual scores](2026-12-14-method-documentation/reader-trial.md)
@@ -481,3 +482,9 @@ Closes: qa@2026-12-14 19:14+08:00#Q3
 The first run also recorded 11/12 decisions in each group. The checkpoint preserved which child reopened when the registry was down. Neither native run supports rollout. No product code, live task state or skill changed.
 
 - Q4 blocker docs/dev_artifacts/plans/2026-12-14-method-documentation/native-comparison.md:35 — All four readers with stale child proof selected proceed. Test whether integration may begin separately from who must restore the missing proof. Use the same current and stale versions. Keep the original decisions on record.
+
+## 2026-12-14 20:50+08:00 qa overnight departure board comparison
+
+Ran the [registered end-to-end experiment](2026-12-14-method-documentation/transit-experiment.md) from the same starter in three clean worktrees. All three original submissions passed 31/31 and needed one correction after independent review. The three upgrades passed 41/41. All nine combinations of upgraded application and earlier cache worked in fresh processes. See [results and limits](2026-12-14-method-documentation/transit-results.md).
+
+After the native reviewer opened a host skill, registered a [separate confirmation](2026-12-14-method-documentation/transit-results.md#no-skills-confirmation-rule) at `d1129fa5`. With no skill reads by either role, the repeat needed one correction and passed 41/41 on the upgrade. Active time was 12.37 minutes for this repeat, 17.25 for dynamic and 27.70 for static. The dynamic lead read a question-writing skill at intake. There was no recursive split. This exercise leaves Q4, the reader pilot, and the live Method gate unchanged.
