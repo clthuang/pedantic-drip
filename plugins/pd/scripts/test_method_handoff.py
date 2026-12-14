@@ -56,7 +56,7 @@ def commit(root, message="Record fixture"):
 
 
 def request(item, live=False, draft=None):
-    return dict(item=item.name, task=item.name, at=head(item.parents[2]), live=live, draft=draft)
+    return dict(item=item.name, task=item.name, at=head(item), live=live, draft=draft)
 
 
 def invoke(root, op, data, code=0, *, script=TOOL):
@@ -496,3 +496,97 @@ class TestCheck:
         draft = draft_for(root, item)
         linked_example(root, item, draft, "Old Reports API example: read report -> total 2")
         assert "example" in kinds(invoke(root, "check", request(item, True, draft), 1))
+
+
+def publish(root, item, proposal):
+    assert proposal["base"] == head(root)
+    readme, log = item / "README.md", item / "log.md"
+    assert proposal["readmeBefore"] == digest(readme.read_bytes())
+    assert proposal["logBefore"] == digest(log.read_bytes())
+    readme.write_bytes(proposal["readme"].encode())
+    log.write_bytes(log.read_bytes() + proposal["append"].encode())
+    return commit(root, "Publish project handoff")
+
+
+class TestPublish:
+    def test_proposal_is_read_only_and_round_trips(self, project):
+        root, item = project
+        readme = item / "README.md"
+        markers = f"goal: {item.name} target finish session s1\nrun in flight: verify-change session s1"
+        readme.write_text(readme.read_text().replace("Created by pd-new.", markers + "\nPrior"))
+        draft = draft_for(root, item, route="roadmap")
+        first = request(item, True, draft)
+        proposal = invoke(root, "prepare", first)["proposal"]
+        assert not run(root, "git", "status", "--porcelain")
+        assert markers in proposal["readme"]
+        assert "roadmap.md" in proposal["readme"] and draft["next"] in proposal["readme"]
+        assert "[log](log.md)" in proposal["readme"] and "Prior" not in proposal["readme"]
+        assert proposal["readme"].split("## Now")[0] == readme.read_text().split("## Now")[0]
+        publish(root, item, proposal)
+        run(root, SCRIPTS / "pd-lint", item)
+        assert invoke(clone(root), "read", request(item))["published"]["event"] == draft
+        assert invoke(root, "prepare", request(item, True, draft))["proposal"] is None
+        assert (item / "log.md").read_text().count("Method: ") == 1
+        draft["next"] = "Another action"
+        assert "conflict" in kinds(invoke(root, "prepare", request(item, True, draft), 1))
+
+    @pytest.mark.parametrize("interrupt", ["dirty", "log only", "readme only", "concurrent"])
+    def test_interrupt_and_retry(self, project, interrupt):
+        root, item = project
+        draft = draft_for(root, item)
+        req = request(item, True, draft)
+        proposal = invoke(root, "prepare", req)["proposal"]
+        if interrupt == "log only":
+            with (item / "log.md").open("a") as log:
+                log.write(proposal["append"])
+            commit(root)
+        else:
+            (item / "README.md").write_text(proposal["readme"] if interrupt != "concurrent" else "Other edit")
+            if interrupt == "readme only":
+                commit(root)
+        saved = (item / "README.md").read_bytes(), (item / "log.md").read_bytes()
+        report = invoke(root, "prepare", request(item, True, draft), 1)
+        assert "conflict" in kinds(report)
+        assert saved == ((item / "README.md").read_bytes(), (item / "log.md").read_bytes())
+
+    def test_only_verified_integration_can_publish_historical_result(self, project):
+        root, item = project
+        draft = draft_for(root, item)
+        reviewed = head(root)
+        draft.update(reason="delivery", id="receipt")
+        assert "authority" in kinds(invoke(root, "prepare", request(item, False, draft), 1))
+        run(root, "git", "switch", "-q", "main")
+        run(root, "git", "merge", "-q", "--no-ff", reviewed, "-m", "Approved fixture integration")
+        merged = head(root)
+        receipt = item / "receipt.md"
+        proof = (f"## Delivery\nCommit: {reviewed}\nRecord: {draft['basis']['record']}\n"
+                 f"Integration: {merged}\nAuthorized by: user\nReviewer: independent\n"
+                 "Checks: totals, inspect\nCases: 1, 2\nVerdict: approved\n")
+        receipt.write_text(proof)
+        commit(root)
+        draft["evidence"] = [reference(root, receipt, "heading:## Delivery", proof)]
+        proposal = invoke(root, "prepare", request(item, False, draft))["proposal"]
+        publish(root, item, proposal)
+        result = invoke(clone(root), "read", request(item))
+        assert result["published"]["event"]["basis"]["head"] == reviewed and result["observed"] is None
+        draft.update(id="invented")
+        draft["basis"]["head"] = merged
+        assert "authority" in kinds(invoke(root, "prepare", request(item, False, draft), 1))
+
+    def test_relocated_managed_writer_and_guards(self, tmp_path):
+        import xml.etree.ElementTree as ET
+
+        # The registered shell guard expands its plugin directory without quoting.
+        plugin = tmp_path / "installed-plugin"
+        for folder in ("floor", "hooks", "scripts", "references", "commands"):
+            shutil.copytree(SCRIPTS.parent / folder, plugin / folder, ignore=shutil.ignore_patterns("__pycache__"))
+        suite = plugin / "floor/tests/test_pilot_publication.py"
+        shutil.copyfile(plugin / "scripts/fixtures/handoff_publication.py", suite)
+        result = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "--tb=short", "-p",
+                                 "no:cacheprovider", str(suite), "--junitxml=inner.xml"],
+                                cwd=plugin, capture_output=True, text=True)
+        assert result.returncode == 0, result.stdout + result.stderr
+        cases = list(ET.parse(plugin / "inner.xml").iter("testcase"))
+        assert {c.get("name").split("[")[0] for c in cases} == {
+            "test_freeze_and_release", "test_refused_split", "test_child_change", "test_done_head"}
+        assert all(not list(c) for c in cases)

@@ -581,10 +581,150 @@ class Reader:
         self.stages(task, checks, event["evidence"])
         self.results(task, checks)
 
+    def readme(self, raw, event):
+        text = raw.decode()
+        newline = "\r\n" if "\r\n" in text else "\n"
+        lines = text.splitlines()
+        visible_lines = visible(text)
+        now, links = (visible_lines.index("## " + s) for s in ("Now", "Links"))
+        if links <= now or any(s.startswith("## ") for s in visible_lines[now + 1:links] + visible_lines[links + 1:]):
+            raise ValueError("Expected Now followed by Links")
+        markers = [line for line in lines[now + 1:links] if line.startswith(("goal:", "run in flight:"))]
+        retained = [line for line in lines[links + 1:]
+                    if not re.match(r"^- \[Method (origin|acceptance|ruling|assignment)\]\(", line)]
+        binding = event["binding"]
+        items = {"origin": binding["origin"], "acceptance": binding["source"],
+                 "ruling": binding["ruling"] or binding["exception"]}
+        for label, ref in items.items():
+            target = self.target(ref) or os.path.relpath(ref["path"], self.directory)
+            if not self.blob(self.at, ref["path"]) or re.search(r"[\s()<>]", target):
+                target = "log.md"
+            retained.append(f"- [Method {label}]({target})")
+        retained.append(f"- [Method assignment](log.md) — {event['id']}")
+        return newline.join(lines[:now + 1] + ["", *markers, event["next"], "", "## Links", *retained, ""])
+
+    def published_once(self, event):
+        """Find the introducing commit even if a later publication changed Now."""
+        if self.events.get(event["id"]) != event:
+            return False
+        log = self.directory + "log.md"
+        path = self.directory + "README.md"
+        for oid in git("log", "--first-parent", "--format=%H", self.at, "--", log).decode().splitlines():
+            parent = git("rev-parse", oid + "^1").decode().strip()
+            previous = self.blob(parent, log) or b""
+            if event["id"] not in self.events_in(previous):
+                before = self.blob(parent, path)
+                after = self.blob(oid, path)
+                return (before is not None and after is not None and before != after
+                        and self.readme(before, event).encode() == after
+                        and self.blob(oid, log).startswith(previous))
+        return False
+
+    def historical_delivery(self, event, branch):
+        if branch != facts.active(Path.cwd()).base or event["reason"] != "delivery":
+            return False
+        basis = event["basis"]
+        for ref in event["evidence"]:
+            text = self.resolve(ref)
+            if not text:
+                continue
+            fields = {}
+            for line in text.splitlines():
+                key, sep, value = line.partition(": ")
+                if sep:
+                    if key in fields:
+                        return False
+                    fields[key] = value
+            merged = fields.get("Integration", "")
+            if not matches(merged, OID):
+                continue
+            if (fields.get("Commit") != basis["head"] or fields.get("Record") != basis["record"]
+                    or fields.get("Verdict") != "approved" or fields.get("Authorized by") != "user"
+                    or not fields.get("Reviewer") or not fields.get("Checks")
+                    or fields.get("Cases") != ", ".join(str(c["n"]) for c in event["binding"]["cases"])):
+                continue
+            git("merge-base", "--is-ancestor", basis["head"], merged)
+            git("merge-base", "--is-ancestor", merged, ref["at"])
+            return True
+        return False
+
+    def recovery(self, event):
+        """Only the writer can release a cap. An escalation alone advances revision too."""
+        if not self.snapshot:
+            return
+        pending = {}
+        for task_id, node in self.snapshot["nodes"].items():
+            for rounds in node["check_rounds"].values():
+                for receipt in rounds["freeze_receipts"]:
+                    if receipt["consumed_revision"] is not None and receipt["commit"] not in self.events:
+                        pending[receipt["commit"]] = task_id
+        if event["reason"] == "recovery" or pending:
+            task_id = pending.get(event["id"])
+            if event["reason"] != "recovery" or not task_id:
+                self.issue("conflict", self.item, "Identify the unpublished consumed freeze receipt.")
+                return
+            nodes = self.snapshot["nodes"]
+            records = [record.parse(node["record"], managed=True) for node in nodes.values()]
+            if not any("Freeze " + event["id"] in entry.text for rec in records for entry in rec.log):
+                self.issue("missing", task_id, "Locate the authorized operation in the task history.")
+            # Managed records reserve structural entries for the writer. The
+            # assessed operation's reason or a linked decision carries the report.
+            if not any((entry.kind == "decision" and entry.text.startswith(f"Assessment for {event['id']}: "))
+                       or (f"Freeze {event['id']} " in entry.text and "Assessment: " in entry.text)
+                       for rec in records for entry in rec.log):
+                self.issue("missing", task_id, "Recover the outstanding task assessment through the writer.")
+
+    def prepare(self, event):
+        if not event or not self.draft:
+            raise ValueError("Supply the checkpoint draft")
+        if any(len(value.splitlines()) != 1 for value in (event["id"], event["next"])):
+            raise ValueError("Use a single-line id and next action")
+        saved = self.snapshots[False]
+        if (git("rev-parse", "HEAD").decode().strip() != self.at or
+                any(working(self.directory + f) != saved[f] for f in ("README.md", "log.md"))):
+            self.issue("conflict", self.item, "Reconcile the partial or concurrent publication.")
+            return
+        if event["id"] in self.events:
+            if not self.published_once(event):
+                self.issue("conflict", event["id"], "Reconcile the checkpoint and its original README change.")
+            return
+        if event["previous"] != next(reversed(self.events), None):
+            self.issue("conflict", event["id"], "Refresh the previous checkpoint pointer.")
+        branch = facts.checkout(Path.cwd())[1]
+        self.bind(event)
+        if self.live:
+            self.check(event)
+            self.recovery(event)
+            if branch != "workitem/" + self.item or (self.report["observed"] or {}).get("taskState") != "open":
+                self.issue("authority", self.item, "Use an open item on its authorized branch before proof.")
+            if event["basis"]["head"] != self.at:
+                self.issue("conflict", self.item, "Reconcile the original pre-write head.")
+        elif not self.historical_delivery(event, branch):
+            self.issue("authority", self.item, "Require delivery and authorized integration evidence on the base branch.")
+        if self.report["issues"]:
+            return
+        log = saved["log.md"]
+        stamp = datetime.now().astimezone().isoformat(sep=" ", timespec="minutes")
+        used = {e["ref"] for e in pd.parse_log(log.decode())}
+        kind, number = "handoff", 1
+        while f"{kind}@{stamp}" in used:
+            number += 1
+            kind = f"handoff-{number}"
+        start = "" if not log or log.endswith(b"\n") else "\n"
+        body = json.dumps(event, ensure_ascii=False, separators=(",", ":"))
+        append = f"{start}## {stamp} {kind}\nNext: {event['next']}\nMethod: {body}\n"
+        readme = self.readme(saved["README.md"], event)
+        if readme.encode() == saved["README.md"]:
+            self.issue("conflict", self.item, "Check a possible README-only write.")
+            return
+        self.report["proposal"] = dict(base=self.at, readmeBefore=digest(saved["README.md"]),
+                                       logBefore=digest(log), readme=readme, append=append)
+        self.report["next"] = "Verify the live basis and both file hashes before guarded publication."
+
     def run(self, operation):
         try:
-            if operation not in ("read", "bind", "check") or operation == "read" and self.draft is not None:
-                raise ValueError("Expected read with a null draft, bind or check")
+            if operation not in ("read", "bind", "check", "prepare") or operation == "read" and self.draft is not None:
+                raise ValueError("Expected read with a null draft, bind, check or prepare")
             self.read()
             event = self.report["published"]["event"]
             if operation == "read":
@@ -594,6 +734,8 @@ class Reader:
                                 *event["evidence"]):
                         if ref:
                             self.resolve(ref)
+            elif operation == "prepare":
+                self.prepare(self.draft)
             else:
                 self.bind(self.draft or event)
                 if operation == "check":
