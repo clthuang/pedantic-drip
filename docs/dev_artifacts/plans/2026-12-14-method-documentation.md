@@ -11,7 +11,7 @@ origin: plans/2026-12-02-principle-driven-problem-solving-every.md
 
 ## Now
 
-The revised proposal addresses [R1–R3](#log). Recheck the recovery path, shared format and worked example before implementation. The plugin, reader trial and approval rules remain unchanged.
+The independent [design and plan review](#log) closed R1–R3 at `0bab7269`. The proposed pilot starts with [reading a pinned history](#implementation-order-and-acceptance). Implementation and the reader trial remain pending.
 
 ## Links
 
@@ -339,3 +339,17 @@ The independent reviewer checked the three documents and four review sources at 
 [Investigation and premortem](2026-12-14-method-documentation/method-gaps.md#investigation-of-the-first-design-review) at `b2ec076a`. R1 defers publication while the managed writer prevents edits and separates the observed version from proof. R2 gives the conductor and reader one contract and orders the shared edits. R3 checks the parent’s worked case before acceptance and resumption.
 
 The existing freeze suite passed 24 tests and the installed brief wrapper passed its test. The JUnit reports are `triage-freeze.xml` and `triage-brief.xml` under `agent_sandbox/2026-12-14/workflow-docs/`. Separate pytest processes avoided the conflicting `conftest.py` imports seen during joint collection. These runs cover current behavior. The proposed pilot commands and trial have not run.
+
+## 2026-12-14 17:45+08:00 review scoped design and plan — Codex gpt-6-astra xhigh (fallback: no)
+
+Verdict: approved. Commit: 0bab7269f002d285e7108e560efaab88178b338b
+Stage: production
+Closes: review@2026-12-14 17:26+08:00#R1, review@2026-12-14 17:26+08:00#R2, review@2026-12-14 17:26+08:00#R3
+
+The reviewer resolved all three findings and reported no new issues in the changes since `c1197aef`. The conductor verified the three documents, four review sources and saved diff before and after review. `pd-review-filter` retained the verdict unchanged. The local review files are in `agent_sandbox/2026-12-14/workflow-docs/review-0bab7269/`.
+
+- **R1** closes with the [pending publication rule](#when-a-managed-check-hits-its-limit) and guarded recovery tests. A separate depth-zero control confirmed that a refused split advanced the revision from 5 to 6 with the original head and an unconsumed receipt. Reuse failed as stale. Both guarded document edits remained blocked.
+- **R2** closes with the [shared contract](#contracts), [publication sequence](#publish-without-invalidating-proof) and [five ordered steps](#implementation-order-and-acceptance). Each step has its file scope and proof command.
+- **R3** closes with the [worked case comparison](#check-the-parent-example) and trial mutations. In the current brief, changing only a linked example to a missing heading, wrong input or wrong outcome still yielded the same record digest as the valid control.
+
+The disposable controls and their outputs are in `agent_sandbox/2026-12-14/workflow-docs/triage-0bab7269/`. This review covers the proposal. There is no adoption decision or live qualification credit.
