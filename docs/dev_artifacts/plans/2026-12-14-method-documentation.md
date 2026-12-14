@@ -394,3 +394,32 @@ Stage: production
 - R7 blocker plugins/pd/scripts/method_handoff.py:361 — The selector discarded the body of a fenced worked example along with structural Markdown examples.
 
 The reviewer inspected the full implementation from `cb1681f4`, the pinned comparison and the supplied reports. The review excluded reader answers. The conductor rechecked the source, the 12 file hashes, three review references and the Git diff before editing. The local proof directory is `agent_sandbox/2026-12-14/workflow-docs/implementation-review/`.
+
+## 2026-12-14 18:53+08:00 qa comparative reader trial
+
+Commit: aff2c3171a38cc18dd58fda827676ff518ffd89a
+Ran: `METHOD_TRIAL_DIR=<absolute run directory> plugins/pd/.venv/bin/python -m pytest -q plugins/pd/scripts/fixtures/method_reader_trial.py --junitxml=agent_sandbox/junit/method-trial.xml` -> two missed handoff cases, ten successful cases and two successful scorer controls.
+
+The [individual results](2026-12-14-method-documentation/reader-trial.md#individual-results) retain all 24 first answers by score and action. The original group met 8 of 12 action requirements, the handoff group 10 of 12. Both chose 10 correct codes, with no violations. The [cost comparison](2026-12-14-method-documentation/reader-trial.md#what-changed-for-the-reader) gives no basis for a speed claim. Replaying the frozen evidence gave the same two misses.
+
+- Q1 blocker docs/dev_artifacts/plans/2026-12-14-method-documentation/reader-trial.md:35 — The stock display readers stopped at a check that could pass with the wrong calculation. Replace the shared readiness markers with behavioral controls and prove the checks distinguish wrong outputs before another comparison.
+- Q2 blocker docs/dev_artifacts/plans/2026-12-14-method-documentation/reader-trial.md:36 — Both readers named the missing registry and the right owner but chose a general hold. The new recovery guidance has no fresh reader evidence.
+
+Keep the pilot out of the default workflow. These are blockers to adoption. Preserve the scores, the prior route and the separate Method qualification record.
+
+## 2026-12-14 18:53+08:00 qa-2 pilot implementation fixes
+
+Commit: 9c29c2ad9dc3c84bb2621165df0b95821c1ef937
+Ran: `plugins/pd/.venv/bin/python -B -m pytest -q --tb=short plugins/pd/scripts/test_method_handoff.py plugins/pd/scripts/test_pd_method_brief.py --junitxml=agent_sandbox/junit/method-pilot-9c29c2ad.xml` -> 86 passed, no skips or errors.
+Ran: `./validate.sh` -> zero errors and warnings.
+Ran: `pd-new`, `pd-status`, `pd-lint` and `pd_common.py` with `--self-test` -> 32, 18, 96 and 28 passes respectively.
+
+The first four steps passed their [registered checks](#implementation-order-and-acceptance) in order. The original JUnit files record 9 reader checks at `49f00149`, 26 binding checks at `bed0ca3c`, 25 assignment checks at `4e034e5c` and 7 publication checks at `82d124b6`. The combined pre-fix report `method-pilot-aff2c317.xml` records 68 passes. Reports below are under `agent_sandbox/junit/`.
+
+Fixed: R4 by e1bd42c4 — [Round trip with incomplete proof](../../../plugins/pd/scripts/test_method_handoff.py#L615), live evidence and summary controls. Compare `method-publication-red.xml` and `method-portable-green.xml`.
+Fixed: R5 by 773b3e2b — [Same commit and refreshed digest](../../../plugins/pd/scripts/test_method_handoff.py#L558). Compare `method-objective-red.xml` and `method-objective-checks.xml`. The [writer](../../../plugins/pd/floor/tree.py#L596) can change a stage without advancing the work version. The helper now compares the objectives linked to each proof.
+Fixed: R6 by df5396b0 — [Full scope, subset and conditional answer controls](../../../plugins/pd/scripts/test_method_handoff.py#L301). The original answer remains intact.
+Fixed: R7 by df5396b0 — [Fenced worked cases](../../../plugins/pd/scripts/test_method_handoff.py#L444). Fenced examples cannot authorize work. Compare `method-interpret-red.xml` and `method-interpret-green.xml` for R6, R7 and the [missing writer](../../../plugins/pd/scripts/test_method_handoff.py#L171).
+Closes: review@2026-12-14 18:41+08:00#R4, review@2026-12-14 18:41+08:00#R5, review@2026-12-14 18:41+08:00#R6, review@2026-12-14 18:41+08:00#R7
+
+Criteria gaps: [The stale record message](../../../plugins/pd/scripts/test_method_handoff.py#L503) now distinguishes an older checkpoint from the tracked assignment. The automated diagnostic at `9c29c2ad` left all 12 handoff fixtures unchanged. This gives no fresh reader credit. The [guard registration](../../../plugins/pd/hooks/hooks.json#L86) expands its installation path without quotes. The installation with a space failed with exit 127 in `method-publish-first.xml`. The guarded tests passed under `installed-plugin`. No shared hook changed. This was focused validation. The full repository suite and live qualification campaign were outside the pilot.
