@@ -196,6 +196,7 @@ class Reader:
         self.report = dict(published=None, observed=None, issues=[], proofDue=[],
                            next="Verify the current writer and authority before continuing.", proposal=None)
         self.blobs, self.events, self.snapshots = {}, {}, {}
+        self.live_proof = []
         self.raw = self.snapshot = self.ref = None
         self.directory = ""
 
@@ -371,9 +372,10 @@ class Reader:
         event = view["event"]
         if event:
             view["basis"] = event["basis"]
-            self.report["proofDue"].extend(event["open"])
-        else:
-            self.report["proofDue"].append("No published Method handoff")
+        # The previous open list remains in published.event. A proposed
+        # checkpoint needs freshly computed obligations, including dependencies.
+        if not self.draft:
+            self.report["proofDue"].extend(event["open"] if event else ["No published Method handoff"])
         if self.snapshots[False]["task.md"] is not None and "/" not in self.task and (
                 not event or event["basis"]["managed"] is None):
             self.direct(view, self.snapshots[False]["task.md"], "workitem/" + self.item)
@@ -577,6 +579,7 @@ class Reader:
                       and last.get("work_version") == node["work_version"] and last.get("command") == check.command
                       and check.kind != "integration"):
                     if current_objective(node, check):
+                        self.live_proof.append(check)
                         continue
                     due = "command result for the current objective"
             if result and result.verdict == "fail":
@@ -592,6 +595,7 @@ class Reader:
                     if (check.kind != "integration" or proof) and not tree.managed_result_problem(
                             history, name, node["work_version"], self.at, proof=proof, executors=executors):
                         if current_objective(node, check):
+                            self.live_proof.append(check)
                             continue
                         due = "independent result for the current objective"
             self.report["proofDue"].append(f"{name}: {due} for cases {check.cases}")
@@ -734,6 +738,21 @@ class Reader:
                        for rec in records for entry in rec.log):
                 self.issue("missing", task_id, "Recover the outstanding task assessment through the writer.")
 
+    def portable_proof(self, event):
+        # A live result refers to this pre-publication head. It cannot already
+        # be its own committed receipt. Carry it to the later delivery report.
+        for check in self.live_proof:
+            self.report["proofDue"].append(f"{check.name}: publish proof for cases {check.cases}")
+        for due in self.report["proofDue"]:
+            if due not in event["open"]:
+                self.issue("coverage", due, "Include this proof obligation verbatim in open.")
+        # Prose is never evidence. Send explicit pass claims through the
+        # receiving branch's versioned delivery receipt, not a live assignment.
+        claims = r"\b(?:passed|passes|succeeded|all green)\b|(?:^|[:=]|\bchecks?|\btests?)\s*pass\b"
+        if re.search(claims, event["summary"], re.I):
+            self.issue("coverage", "summary", "Describe the live observation and cite a delivery receipt "
+                       "in a later delivery checkpoint for pass claims.")
+
     def prepare(self, event):
         if not event or not self.draft:
             raise ValueError("Supply the checkpoint draft")
@@ -754,6 +773,7 @@ class Reader:
         self.bind(event)
         if self.live:
             self.check(event)
+            self.portable_proof(event)
             self.recovery(event)
             if branch != "workitem/" + self.item or (self.report["observed"] or {}).get("taskState") != "open":
                 self.issue("authority", self.item, "Use an open item on its authorized branch before proof.")
@@ -805,6 +825,7 @@ class Reader:
                        f"({error}). Do not switch writers.", "parent")
         except (LookupError, facts.Unreadable, record.Unreadable, OSError) as error:
             self.issue("missing", self.task, str(error), "parent")
+        self.report["proofDue"] = list(dict.fromkeys(self.report["proofDue"]))
         issues = self.report["issues"]
         if issues:
             self.report.update(next=issues[0]["action"], proposal=None)

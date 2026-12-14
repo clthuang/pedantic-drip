@@ -86,6 +86,9 @@ def test_freeze_and_release(repo, write_call, tmp_path):
         ": independent reviewer found a failed query. Revise once. No deferrals, follow-ups or assumptions.")
     draft.update(reason="recovery", id=receipt["commit"],
                  basis=invoke(root, "read", request(item, True))["observed"]["basis"])
+    fresh = invoke(root, "check", request(item, True, draft))
+    assert any("totals" in gap and "failed" in gap for gap in fresh["proofDue"])
+    draft["open"].extend(fresh["proofDue"])
     report = invoke(root, "prepare", request(item, True, dict(draft, id="wrong")), 1)
     assert "conflict" in kinds(report)
     proposal = invoke(root, "prepare", request(item, True, draft))["proposal"]
@@ -97,6 +100,7 @@ def test_freeze_and_release(repo, write_call, tmp_path):
     assert invoke(root, "prepare", request(item, True, draft))["proposal"] is None
     offline = invoke(clone(root), "read", request(item))
     assert offline["published"]["event"] == draft
+    assert offline["proofDue"] == draft["open"]
     assert snapshot(root)["nodes"][ALPHA_ID]["work_version"] == draft["basis"]["managed"]["work_version"] + 2
     assert json.loads(run(root, FLOOR.parent.parent / "scripts/pd-method-brief", "--review", published))["head"] == published
 

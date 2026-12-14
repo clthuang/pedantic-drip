@@ -132,6 +132,8 @@ Next: run /pd:verify. Open: R1 waits on the user's ruling.
 
 **Optional Method pilot.** Append one `Method:` line beneath `Next:`, containing the complete checkpoint as single-line JSON. See the closed field definitions [in the reader](../scripts/method_handoff.py). All references have `at` (full Git commit), `path` (literal repository-relative file), `select` and `sha256` (raw selected bytes). Select one `heading:## Requirements`, `entry:decision@2026-10-14 09:12+08:00` or historical `line:2`. Include the heading and all bytes up to the next peer or higher heading or end of file. Preserve line endings. Chain checkpoints by id in publication order. A handoff can describe an approval or observed outcome only by pointing to its original evidence.
 
+When drafting a live checkpoint, copy the current `proofDue` strings into `open` and retain unresolved project questions. Compare them with `published.event.open` before submitting. A live review can satisfy a local check while its portable receipt is still due. In that case `prepare` lists the additional obligation. Resubmit the same id with that obligation included. Describe observations and failures in the live summary. Reserve pass claims for a subsequent delivery with a pinned receipt. The conductor must check the meaning of every claim.
+
 ### replan
 At finish, for a work item listed in a roadmap: the plan still holds, or what changed (the roadmap edit lands in the same commit).
 

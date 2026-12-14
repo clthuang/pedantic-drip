@@ -598,12 +598,68 @@ def publish(root, item, proposal):
 
 
 class TestPublish:
+    def test_outstanding_proof_survives_a_clean_clone(self, project):
+        root, item = project
+        draft = draft_for(root, item)
+        draft["open"] = []
+        refusal = invoke(root, "prepare", request(item, True, draft), 1)
+        due = ["totals: command result for cases [1, 2]", "inspect: independent result for cases [1, 2]"]
+        assert "coverage" in kinds(refusal) and refusal["proofDue"] == due
+        draft["open"] = [due[0]]
+        partial = invoke(root, "prepare", request(item, True, draft), 1)
+        assert any("inspect" in issue["where"] for issue in partial["issues"])
+        draft["open"] = ["Project QA", *due]
+        proposal = invoke(root, "prepare", request(item, True, draft))["proposal"]
+        publish(root, item, proposal)
+        report = invoke(clone(root), "read", request(item))
+        assert report["proofDue"] == ["Project QA", *due]
+        assert report["published"]["event"] == draft
+        assert invoke(root, "prepare", request(item, True, draft))["proposal"] is None
+
+    def test_unsupported_pass_stays_unpublished(self, project):
+        root, item = project
+        draft = draft_for(root, item)
+        draft.update(summary="Both checks passed.", open=[])
+        report = invoke(root, "prepare", request(item, True, draft), 1)
+        assert any(issue["where"] == "summary" for issue in report["issues"])
+        draft["open"] = report["proofDue"]
+        draft["evidence"] = [draft["binding"]["origin"]]
+        refusal = invoke(root, "prepare", request(item, True, draft), 1)
+        assert any(issue["where"] == "summary" for issue in refusal["issues"])
+        assert not run(root, "git", "status", "--porcelain")
+
+    def test_descriptive_pass_is_not_a_result(self, project):
+        root, item = project
+        draft = draft_for(root, item)
+        draft["summary"] = "Design and planning share a pass with separate objectives."
+        draft["open"].extend(invoke(root, "check", request(item, True, draft))["proofDue"])
+        proposal = invoke(root, "prepare", request(item, True, draft))["proposal"]
+        assert draft["summary"] in proposal["append"]
+        draft["summary"] = "inspect: pass"
+        assert "coverage" in kinds(invoke(root, "prepare", request(item, True, draft), 1))
+
+    def test_live_review_needs_portable_evidence(self, project):
+        root, item = project
+        draft = draft_for(root, item)
+        managed(root, item)
+        run(root, FLOOR, "result", item.name, "inspect", "pass", "Checked both totals")
+        draft["basis"] = invoke(root, "read", request(item, True))["observed"]["basis"]
+        draft["open"] = invoke(root, "check", request(item, True, draft))["proofDue"]
+        assert not any("inspect" in gap for gap in draft["open"])
+        refusal = invoke(root, "prepare", request(item, True, draft), 1)
+        gap = "inspect: publish proof for cases [1, 2]"
+        assert gap in refusal["proofDue"] and any(issue["where"] == gap for issue in refusal["issues"])
+        draft["open"].append(gap)
+        proposal = invoke(root, "prepare", request(item, True, draft))["proposal"]
+        assert gap in proposal["append"]
+
     def test_proposal_is_read_only_and_round_trips(self, project):
         root, item = project
         readme = item / "README.md"
         markers = f"goal: {item.name} target finish session s1\nrun in flight: verify-change session s1"
         readme.write_text(readme.read_text().replace("Created by pd-new.", markers + "\nPrior"))
         draft = draft_for(root, item, route="roadmap")
+        draft["open"].extend(invoke(root, "check", request(item, True, draft))["proofDue"])
         first = request(item, True, draft)
         proposal = invoke(root, "prepare", first)["proposal"]
         assert not run(root, "git", "status", "--porcelain")
@@ -623,6 +679,7 @@ class TestPublish:
     def test_interrupt_and_retry(self, project, interrupt):
         root, item = project
         draft = draft_for(root, item)
+        draft["open"].extend(invoke(root, "check", request(item, True, draft))["proofDue"])
         req = request(item, True, draft)
         proposal = invoke(root, "prepare", req)["proposal"]
         if interrupt == "log only":
