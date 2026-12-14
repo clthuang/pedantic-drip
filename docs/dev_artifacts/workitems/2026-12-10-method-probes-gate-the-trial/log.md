@@ -1548,3 +1548,15 @@ Pros/cons: A small team avoids a mandatory handoff and preserves review. A separ
 Trade-off: Use the installed writer and existing Method. Keep the brief read-only and charge any extra dispatch to the same allocation.
 Implications: Test both direct and managed work, retain the supported fixed commands and keep formal qualification separate.
 Premortem: The root can stay still while a child changes. Verify the writer's current basis at review and before relying on proof. A recurring cap must reach a fresh independent assessor with the earlier record.
+
+## 2026-12-14 15:34+08:00 decision use local references and replicate the staffing comparison
+
+Q: What belongs in an agent dispatch and how should the new arrangement be checked?
+A (user, verbatim): "Agent to agent communication should utilise references and pointer rather than passing the full data via prompt. Prioritise prompt for information and context that cannot be found in code and written documents."
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: [Handoff design](method-staffing.md#owner-update--hand-off-references) and [predeclared CSV comparison](csv-replication.md). Both the affected parser and a global fallback fail distinct checks.
+Pros/cons: Durable sources avoid stale copies and let each role retrieve relevant context. Reading the original still consumes tokens. Inline copies could diverge from the checked revision.
+Trade-off: Give all arms the same delivery protocol and the same ability to resolve pointers. Keep workload and staffing comparisons separate from prompt size.
+Implications: Keep new command cases outside the archived Floor package. Resolve the task and schema before acting and report inaccessible inputs. No change to live qualification.
+Premortem: A clean parent or a green regression suite can hide a moved child or corrupt data. Repeat the assembly read, compare each position with pinned serial output and require the returned fast path.
