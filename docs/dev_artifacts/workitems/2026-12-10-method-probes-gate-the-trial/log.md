@@ -1572,3 +1572,15 @@ Pros/cons: Each role can read the evidence it needs. A private diff file adds pr
 Trade-off: Preserve the full renderer locally, use short references at dispatch and commit a review candidate before recording its pin. Include the entire repository diff even with relative Git output configured.
 Implications: Check the run marker commit and initial QA match. Reject unresolvable pointers. Restrict the handoff changes to Method and the recurring review calls. Keep formal Verify on hold.
 Premortem: A valid hash of the wrong source could hide a product change. Compare the assigned checkout and range, prove the diff includes files outside the artifact folder and recheck the installed schema. Do not convert a missed QA run into credit from a later fix.
+
+## 2026-12-14 16:05+08:00 decision retain the first CSV scores and act on both independent counterexamples
+
+Q: Does a perfect 12-case score justify accepting the first deliveries or choosing a workflow?
+A (conductor, on the user's behalf): Preserve that result and separately compare worker outputs and quoted record boundaries. Accept after correcting the three demonstrated failures and rerunning both the original and additional checks. Retain one builder and one independent reviewer as the default.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: [CSV results and costs](csv-replication.md#cost-and-decision). Two reviewers independently identified the same valid quoted CSV, while another approved a version that failed it. All 26 role calls referenced local sources. The largest dispatch used 249 bytes.
+Pros/cons: A small team needed fewer tokens in both workflows and retained independent checking. An extra owner could save time on separate modules. This trial serialized work in one module and cannot measure that benefit.
+Trade-off: Keep the original comparison and the later diagnosis separately visible. Allow a specialist on a concrete need. Avoid another mandatory approval after one executable correction.
+Implications: No condition attained a 25% final token advantage. No change to the formal gate, published plugin, pandas upstream or branch merge status.
+Premortem: A test can observe successful background work even if its output is discarded. A reader can count lines where a user means records. Trace what reaches the user and vary representation before treating a clean suite as sufficient.
