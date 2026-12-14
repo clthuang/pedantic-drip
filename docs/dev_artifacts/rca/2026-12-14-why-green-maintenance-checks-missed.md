@@ -9,6 +9,7 @@ status: active
 <!-- State lives only in the frontmatter above; history only in ## Log (plugins/pd/references/log-entries.md). Format: plugins/pd/references/doc-format.md. -->
 
 ## Now
+run in flight: rca-fanout session 01a254c4-4ba2-7f53-8600-38feae55d23b
 
 Investigating why green shared tests coexisted with two refused completions. The maintenance pair is closed. Neither checkout nor its accepted results will be changed.
 
@@ -32,3 +33,7 @@ On 14 December 2026 the two Telegram formatter candidates passed the 54 original
 ## 2026-12-14 11:40+08:00 note open the comparison investigation
 
 Read the retained evidence at 0b834a18. Reproduce from independent copies and keep findings separate from the frozen pilot.
+
+## 2026-12-14 11:41+08:00 note reproduce the discrepancy
+
+Re-exported all eight candidate checkpoints from the two Git stores. Verified the six reviewed hashes against their blind review bindings. The 65 shared checks were green in all eight new runs. The original formatter failed eight of the eleven additions. The reference passed the common suite. Replayed the extra cases on all ten copies. [Local replay](../../../agent_sandbox/2026-12-14/rca-maintenance-checks/logs/replayed.json)
