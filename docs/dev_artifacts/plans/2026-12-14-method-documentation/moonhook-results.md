@@ -48,3 +48,23 @@ All three located the shared engine and view, described the save point and compl
 - **Dynamic** explained why a ceiling of 25 still accepts impossible scores, citing `tests/save-recovery.test.cjs:61` and `.study/task.md:71`. After `3RE`, it expected a Moonray with progress 3 and tension 0 on cast one. It called out the assumption that every species can be landed on every original cast.
 
 All three correctly left the future chart policy open. The task already supplied a specific risk and the six topics. This tests recovery with a prompt, leaving unaided risk discovery and long-term handoff open. Readbacks are in `logs/<worktree>/takeover/answer.txt`. The coordinator separately captured a real finished win of 25 and a loss of 10 followed by `3RERR2E`, with a Koi on the line, 5 light and a Moonray stamp. The next release had to recover both actual saves.
+
+## The festival upgrade
+
+Each replacement inherited the first release before seeing [the new request](moonhook-experiment.md#game-design). The coordinator changed only `chart.js` in a separate commit per branch. The identifiers and ordering changed. The underlying fish values and currents stayed the same. This distinction matters when interpreting save compatibility. All three old save formats depend on reconstructing what happened from player actions. None stores the old chart.
+
+### What the checks missed
+
+**A shortcut erased a saved fight.** The native upgrade reviewer first reported Ctrl+Enter in a Node model of browser behavior (`0ba44179a6`, `harbor.js:170`). Chromium preserved the fight with Ctrl+Enter, Alt+Enter and Meta+Enter. Ctrl+Space did reset it. After native's first repair, a second sequence still erased it. Play `3RERR2E`, focus New Night, hold Ctrl+Space, release Ctrl, let Space repeat, then release Space. Chromium replaced the stored route with an empty one on native `fa723c4510` and dynamic `8663a1dc94`. Dynamic also reset on early Ctrl release without the repeat. The coordinator used browser key events, including a second Space keydown while held. Both teams fixed their handlers and preserved ordinary activation. See `combos.json` and `shortcut.json` on the corresponding versions.
+
+**The upgrade dropped an old protection.** Changing only best to 999 after `3RE` broke native's earlier rejection. The first repair used a ceiling that could combine five identical large catches with a three-species bonus. It still accepted 1, 24 and 26. At `e125d89a73`, native walked legal transitions on the supplied chart (`engine.js:78`) and rejected all four. The reviewer independently checked each integer from −1 through 30. Dynamic's first festival version already rejected all four.
+
+**Postcard whitespace vanished.** Native and dynamic initially rejected a trailing line break through `Moonhook.check` but could lose that line break in a single-line field before calling the checker. Chromium reproduced this with a simulated paste and text insertion. Static's independent planning review at `20f748f612` caught the same problem in the design. It also caught a planned JSON fixture outside the agreed test paths. The revised static plan at `fc5cb08087` kept the fixture inline and chose a one-row textarea. This is evidence about *when* a defect was caught. It cannot establish how much time that review saved.
+
+**A prediction was wrong on a harder chart.** The dynamic reviewer's `4021` example exposed a false “±0 tension” on Ease at `8663a1dc94` (`game.js:133–139`). I supplied that first-cast wake in memory. The player saw no predicted increase but took one tension. After the repair at `e1025ef949`, the preview and the move agreed on +1. This was a chart variation. No supplied tug exceeds three. See `tug4.json`.
+
+### Evidence boundaries
+
+The first native upgrade had 22 passing tests and one skipped test in the default suite. The additional run with the supplied save passed 23/23 (`receipts/mist/r2-first/legacy-suite.txt`). Subsequent evaluations supplied both fixture variable names. All final test counts require zero skips. The browser independently loaded each arm's own original records.
+
+Native's single-line field rejects line breaks in the simulated paste. A raw automation insertion that bypasses paste can still drop a line break before validation. Dynamic's repair rejects both. Paste simulations exercise browser input handling without access to anyone's system clipboard. The exact input sent through an operating system, hardware keyboard or real phone remains unverified.
