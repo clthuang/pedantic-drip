@@ -86,7 +86,7 @@ def snapshot(base, skills, item):
     log = Path(item) / "log.md"
     assumptions = open_assumptions(parse_log(log.read_text()))
     diff = subprocess.check_output(
-        ["git", "diff", "--no-ext-diff", "--no-textconv", "--no-color", f"{base}..{head}", "--"],
+        ["git", "diff", "--no-relative", "--no-ext-diff", "--no-textconv", "--no-color", f"{base}..{head}", "--"],
         cwd=item,
     ).decode("utf-8")
     if head != clean_head() or sources != build(skills, item, references=True):

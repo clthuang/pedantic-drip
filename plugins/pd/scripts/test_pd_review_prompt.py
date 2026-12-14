@@ -162,6 +162,7 @@ def test_read_only_reviewer_snapshot_pins_committed_marker_and_diff(pd_repo):
     pd_repo.git("add", "-A")
     pd_repo.git("commit", "-qm", "Candidate and run marker")
     head = pd_repo.git("rev-parse", "HEAD")
+    pd_repo.git("config", "diff.relative", "true")
     snapshot = run(*args)
     assert snapshot.returncode == 0, snapshot.stderr
     assert f"Commit: {head}" in snapshot.stdout and f"Base: {base}" in snapshot.stdout
