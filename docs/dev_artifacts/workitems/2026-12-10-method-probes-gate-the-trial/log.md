@@ -1452,3 +1452,15 @@ Pros/cons: The same stopped inputs allow a direct check of recovery. Both receiv
 Trade-off: Use the actual saved history, direct records, separate child proof and a joint acceptance check. Allow focused helper and test files. Keep the original user-facing scope, interfaces, offline constraint and old results.
 Implications: One review with executable follow-up for each resulting unit. Include all agents in the allocation. The host does not expose exact per-agent usage for this run.
 Premortem: Restarting from clean records could erase the reason to assess. Reproduced both stops. A blanket split rule could predetermine the decision. Two independent assessors chose their own operation. A blank-count check could reward gratuitous cuts. Freeze a reference layout that minimizes necessary hard cuts first.
+
+## 2026-12-14 12:09+08:00 decision isolate a product question in the next proposed comparison
+
+Q: Which harder maintenance challenge could separate clarification, decomposition and implementation from guessing?
+A (conductor, on the user's behalf): Recommend the reproducible calendar regression with a scripted product decision. Calibrate the real defect now. Leave the new head-to-head trial for a separate run.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: [Ranked research, scripts and package replays](next-maintenance-challenges.md). The affected release passed five of nine cases. The historical correction passed all nine. Equal-priority conflicting changes gave order-dependent results on the corrected release. Repeated offline runs reproduced the outputs.
+Pros/cons: An actual defect grounds the work, while the proposed consumer adds engineering effort. A pure CSV differential is easier to score and has no owner decision. Note sync brings a product choice but needs a reproducible starting defect.
+Trade-off: Separate a measured historical regression from the proposed consumer and a scripted answer. Hold cost comparisons until delivery meets the user outcomes.
+Implications: Freeze the additional consumer and negative controls before assigning either workflow. Both may delegate and ask the same owner. Score question quality separately from correctness.
+Premortem: Requiring a private answer could reward a lucky guess. Give both agents the policy at the same checkpoint. A simplistic time-based deduplicator can delete a real meeting. Keep two distinct original slots that now coincide in the tests.
