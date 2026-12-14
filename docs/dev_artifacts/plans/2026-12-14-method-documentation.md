@@ -15,6 +15,7 @@ origin: plans/2026-12-02-principle-driven-problem-solving-every.md
 
 ## Links
 
+- [Moonhook fishing game and team handoff](2026-12-14-method-documentation/moonhook-experiment.md) · [Three-workflow results](2026-12-14-method-documentation/moonhook-results.md#decision)
 - [Three-workflow transit experiment](2026-12-14-method-documentation/transit-experiment.md) · [End-to-end results](2026-12-14-method-documentation/transit-results.md)
 - [Native Codex comparison without skills](2026-12-14-method-documentation/native-comparison.md)
 - [Corrected fixtures, fresh comparison and remaining limit](2026-12-14-method-documentation/reader-retest.md)
@@ -488,3 +489,9 @@ The first run also recorded 11/12 decisions in each group. The checkpoint preser
 Ran the [registered end-to-end experiment](2026-12-14-method-documentation/transit-experiment.md) from the same starter in three clean worktrees. All three original submissions passed 31/31 and needed one correction after independent review. The three upgrades passed 41/41. All nine combinations of upgraded application and earlier cache worked in fresh processes. See [results and limits](2026-12-14-method-documentation/transit-results.md).
 
 After the native reviewer opened a host skill, registered a [separate confirmation](2026-12-14-method-documentation/transit-results.md#no-skills-confirmation-rule) at `d1129fa5`. With no skill reads by either role, the repeat needed one correction and passed 41/41 on the upgrade. Active time was 12.37 minutes for this repeat, 17.25 for dynamic and 27.70 for static. The dynamic lead read a question-writing skill at intake. There was no recursive split. This exercise leaves Q4, the reader pilot, and the live Method gate unchanged.
+
+## 2026-12-14 21:59+08:00 qa Moonhook game and fresh maintainer comparison
+
+Ran the [registered experiment](2026-12-14-method-documentation/moonhook-experiment.md) in three clean worktrees. Each replacement recovered six of six handoff facts before the chart change. Every first submission passed the common checks and still needed a product correction. All six accepted versions passed a second replay from the [evidence archive](2026-12-14-method-documentation/moonhook-results.md#reproduction).
+
+Dynamic met the efficiency rule against static with 42.62% fewer total tokens, 22.20% less active time and the same two product repairs. Native finished fastest but needed a third repair. No dynamic split occurred. See the [comparison and limitations](2026-12-14-method-documentation/moonhook-results.md#decision). Keep the reader pilot, Q4 and the live Method gate unchanged.

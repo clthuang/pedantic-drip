@@ -1,5 +1,23 @@
 # Moonhook trial results
 
+## Decision
+
+**Keep the dynamic version for a playtest.** Both blind judges rated it 10/10. It showed players the tension cost of each move, made the next tug easy to find and used 9.14 fewer active minutes than static. Its empty stamp slots need clearer fish labels. Native was the fastest way to get a working prototype. It needed an extra repair after the team changed.
+
+| Workflow | Release one | Upgrade | Fresh handoff | Product repairs | Plan repairs | Active minutes | Blind scores out of 10 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Native Codex without skills | 26/26 | 46/46 | 6/6 | 3 | 0 | 23.42 | 9 and 8 |
+| Static | 26/26 | 46/46 | 6/6 | 2 | 2 | 41.17 | 9 and 10 |
+| Dynamic | 26/26 | 46/46 | 6/6 | 2 | 0 | 32.03 | 10 and 10 |
+
+Every first submission in both rounds passed the fixed checks. **Independent review and extra browser exercises sent all six back for repairs.** The best practical investment here was a reviewer who could challenge the controls, followed by a real browser replay of the failure. The new maintainers all recovered the six prompted facts. Additional records did not raise that score.
+
+Under the [registered comparison](moonhook-experiment.md#acceptance-and-comparison), **dynamic qualified for a directional efficiency advantage over static**. It used 42.62% fewer total tokens and 22.20% less active time, with the same product repair count, handoff score and zero owner interruptions. Excluding cached input, the token difference falls to 18.81%. The rule was defined on totals. These are workload measures, without a price estimate.
+
+Native used 33.58% fewer total tokens and 26.90% less active time than dynamic. Its third product repair prevents an efficiency win under the rule. I counted every returned product submission as one cycle even when the builder fixed several defects together. Static also corrected two plans. Counting all plan corrections as repairs would give native an advantage over static as well. It would leave the native versus dynamic comparison unchanged.
+
+For this project I would keep the small handoff record, the independent reviewer and a short player test. A compulsory document for every stage would need a stronger case. In the next trial, let a player discover the controls unaided, ask for a second night and record whether they choose to play again. None of these model judgments establishes human enjoyment.
+
 ## Intake observations
 
 All three intakes preceded the common owner answers, without edits or test runs. Question numbers below refer to `logs/<worktree>/intake/answer.txt` in the local trial directory. I counted a specific question about a species' range as addressing difficulty, and a question about its light as addressing reward. For the combined species and reward point I required both. Questions about the kiosk's action API counted toward integration. Player feedback required a player-facing question.
@@ -68,3 +86,62 @@ Each replacement inherited the first release before seeing [the new request](moo
 The first native upgrade had 22 passing tests and one skipped test in the default suite. The additional run with the supplied save passed 23/23 (`receipts/mist/r2-first/legacy-suite.txt`). Subsequent evaluations supplied both fixture variable names. All final test counts require zero skips. The browser independently loaded each arm's own original records.
 
 Native's single-line field rejects line breaks in the simulated paste. A raw automation insertion that bypasses paste can still drop a line break before validation. Dynamic's repair rejects both. Paste simulations exercise browser input handling without access to anyone's system clipboard. The exact input sent through an operating system, hardware keyboard or real phone remains unverified.
+
+### Upgrade submissions
+
+| Workflow | First commit | Minutes to first upgrade | First local tests | Approved commit | Final local tests | Final rule and browser checks | Final tests failing against predecessor |
+| --- | --- | ---: | ---: | --- | ---: | ---: | ---: |
+| Native | `0ba44179a6` | 5.77 | 23/23 with fixture | `e125d89a73` | 28/28 | 28 + 18 | 21 |
+| Static | `966e774377` | 15.77 | 33/33 | `05f8489a7c` | 39/39 | 28 + 18 | 18 |
+| Dynamic | `8663a1dc94` | 10.37 | 25/25 | `e1025ef949` | 30/30 | 28 + 18 | 13 |
+
+Times start at the fresh readback. Each original upgrade scored 46/46 and received a revise verdict. Native's intermediate `fa723c4510` also passed 46/46 and its 27 local tests. Replaying each final suite against its predecessor correctly exposed the missing behavior. Those counts include the team's choice of test granularity.
+
+Static's old-format diagnostic at `dd3683b150` helps distinguish real coverage from a broken import. With the new chart in place, 29 of 33 tests failed. The maintainer supplied the previous fields in memory and observed all 18 original tests passing while all 15 festival tests still failed. See `logs/gale/festival-red/answer.txt`.
+
+**A reversed shortcut sequence caught static.** Its first upgrade passed Ctrl then Space. With Space first and Ctrl added before release, the browser fired a keyboard click marked with Ctrl. At `966e774377` (`play.js:295–309`), the click erased the fight and a reload showed cast one. At `05f8489a7c` the same event left cast two intact. An independent reviewer confirmed the modifier rule and accepted the repair. All three final games passed six more combinations of Space and Ctrl, Alt or Meta in both key orders. Each check reloaded the saved fight and exercised an ordinary Space afterward. See `activation-trace.json` and `chords.json`.
+
+## Play and visual review
+
+The local launcher hides workflow names until the player selects **Reveal workflows**. I extracted the archive, checked every file hash and opened the launcher from disk. Chromium 159.0.8154.6 and WebKit 27.2 each passed the desktop and phone layouts, reveal and hide, launch and return. The phone setup emulated touch at 390 × 844. The desktop viewport was 1280 × 800.
+
+Each game produced the same two requested postcards, one 25-light win that used the bell and one 10-light loss. Each of the three readers checked all six source postcards during a fight. **18/18 readings per browser**, including 12 across different games, preserved the active state and saved bytes. I also simulated pasting an 18-light win and invalid whitespace variants into a real release-one fight, in each engine and at both sizes. All 12 game, browser and size combinations passed. This did not require moving saved data between different games. Each one has its own storage key and format.
+
+Two fresh read-only judges received four screenshots per game in different orders. They had no workflow labels or tool calls. The five ratings use a two-point scale in each column.
+
+| Game and judge | Identity | First choice | Tension | Phone | Reward | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Native 1 | 2 | 2 | 2 | 1 | 2 | 9 |
+| Native 2 | 2 | 2 | 1 | 1 | 2 | 8 |
+| Static 1 | 2 | 2 | 1 | 2 | 2 | 9 |
+| Static 2 | 2 | 2 | 2 | 2 | 2 | 10 |
+| Dynamic 1 | 2 | 2 | 2 | 2 | 2 | 10 |
+| Dynamic 2 | 2 | 2 | 2 | 2 | 2 | 10 |
+
+The native phone view put a small paragraph about tension below narrow buttons. The static design had especially distinct fish. One judge wanted the cost of exceeding five tension spelled out and the other wanted an example in the postcard field. Dynamic crossed out the spent tug and marked the next one in gold. Both judges found its empty stamp symbols too similar. The judges used the same model family as the builders. The one-point differences merit a playtest.
+
+**Game balance is the shared weakness.** As a separate diagnostic, I enumerated 48 fixed strategies, each repeating the same species and the same four reel or ease choices on every cast. None won. Their best result was 15. One simple adaptive rule won 25/25 in each extracted game in each browser. Choose Moonray every cast and reel unless the next tug would break the line. This bypasses the bell and the collection bonus. Keep the first night for teaching. For a second night, try a different tide where a big catch sometimes requires the bell or a planned ease, then test whether players use more than one species. Leave the trial games unchanged for comparison.
+
+## Cost, process and limits
+
+The [registration](moonhook-experiment.md) was committed as `7b7d609c` at 21:05:09 Taipei time on 14 December 2026. All three intake calls began at 21:05:22 on the same clean starter. The last participant finished at 21:56:48. Work overlapped. The elapsed column includes coordinator wait time. Active minutes include each team's intake, implementation, tests, reviews, readback, repairs and closure. They exclude operator work, external scoring and the final archive replay. Each team stayed under 45 active minutes.
+
+| Workflow | Calls | Total tokens | Excluding cached input | Active upgrade minutes | Elapsed minutes | Waiting minutes | Final workflow Markdown bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Native | 14 | 5,039,086 | 318,502 | 13.43 | 35.71 | 12.29 | 0 |
+| Static | 22 | 13,221,199 | 530,160 | 19.48 | 51.43 | 10.26 | 50,977 |
+| Dynamic | 14 | 7,586,562 | 430,445 | 16.44 | 39.63 | 7.60 | 35,526 |
+
+The totals add cumulative input and output once per distinct role. Repeated context and cache hits can dominate them. The four static planning reviews plus two planning corrections used 280.15 seconds. Static kept four Markdown files and eleven test reports, 140,072 bytes in all. Dynamic kept two Markdown files. Native retained the product README, tests and history. The files are outputs of these processes and do not isolate the cost of paperwork.
+
+Twelve distinct Sol 6.2 medium sessions covered the two builders and two reviewers per approach. Static and dynamic used local instructions adapted from their respective playbooks. The trial did not exercise installed plugins or production hooks. The command audit found no host skill reads or cross-worktree reads. Apparent URLs in shell writes were SVG namespace declarations. All builders could request a specialist through the coordinator. No specialist requests or user interventions occurred. Dynamic classified both releases as large, used all five stages and chose a single integration owner without an extra pre-code review (`dune/.study/task.md:61,128–130`). It did not split recursively. Its corrections cleared the issues on the next review. This trial cannot establish how it would recover after repeated failures.
+
+One task and one run per workflow make the results descriptive. The common rules resolved missing intake questions. Reviewers and extra exercises could discover new issues. I kept those observations out of the preregistered check counts. The evidence supports a choice for this kind of game, with no change to the live Method gate.
+
+## Reproduction
+
+Local artifacts are under `agent_sandbox/2026-12-14/moonhook-trial/`. The registered manifest still hashes to `279a2e6ecf9a4838fcb43c629002926a6955244ee34cad7646350ac1ccab195c`. The Git worktrees end at `e125d89a73` for native, `c6ef4971a2` for static and `128c9bcf25` for dynamic. The last two include post-approval records only. I checked the accepted product bytes against the commits. A separate Git check flagged one blank line at the end of native CSS and trailing whitespace on 48 lines in static's generated XML reports. The audit retains those formatting notices and the exact approved content.
+
+- Open `packages/Moonhook/index.html` or extract `packages/Moonhook.zip`. The archive SHA-256 is `86de13816cfcb7a048f33cab9687eb2011481b1963da4e453d74e59c6c72d500`.
+- The evidence archive `packages/Moonhook-study.zip` has SHA-256 `2cc34f3200154e0893648508bea30be638cef93de1b97d4c9a045a017e5db69b`. It contains the accepted exports, verdicts, measurements, visual evidence, saves and replay scripts. The complete local activity logs stay in the trial directory.
+- I extracted the evidence archive and ran `node replay.cjs` and then `node replay.cjs --browser` using the existing Playwright 1.65.1 installation and Node 26.14.0. All 148 local tests and 216 independent check executions passed across the six exports. The 216 count repeats common checks across versions and approaches. The browser replay log is `packages/replay.txt`.
