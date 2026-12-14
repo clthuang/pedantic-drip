@@ -1421,3 +1421,18 @@ Pros/cons: The offline slice has a real failure, consumer and passing reference 
 Trade-off: Prefer a calibrated, bounded change. A single clear brief may leave little room for owner-contact savings.
 Implications: Preserve the calibrated failures and fresh receiver evidence. The [registered protocol](maintenance-pair.md) has no effect on signed qualification. Native Floor runs at coding session boundaries.
 Premortem: A trivial slice would pass unchanged. Eight original failures including the consumer argue against that risk. A full checkout could leak a later commit, so use separate one-commit histories and audit transcripts. A game could reward subjective polish with no historical regression, so reserve it for usability studies. A mismatched receiver or missing time record invalidates the cost comparison. Preserve the evidence and report that limitation.
+
+## 2026-12-14 11:18+08:00 decision distinguish a discovered defect from the frozen scores
+Q: How should the pilot handle an additional reproducible violation of the link and length contract?
+A (conductor, on the user's behalf): Preserve all original scores, check the discovered link behavior symmetrically as separate QA under case 3 and require any remaining material breach to be repaired under the registered limits.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: Both first handoffs passed the fixed suite. A receiver found a dropped href and over-budget file reference. The [baseline](../../../../agent_sandbox/2026-12-14/maintenance-pair/observations/calibration/baseline/observed.json) and [historical fix](../../../../agent_sandbox/2026-12-14/maintenance-pair/observations/calibration/upstream/observed.json) also show both defects. The first reviewed [Birch](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/birch/receive-supplement/observed.json) and [Maple](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/maple/receive-supplement/observed.json) deliveries differ on these cases.
+Pros/cons: Separate QA respects the original scores and the explicit href and length obligation, but adds work to the comparison. Ignoring known defects keeps the test count simple and would misstate delivery quality. Adding the examples to the original suite would hide when they were discovered.
+Trade-off: Distinguish pre-existing defects from a new regression and publish pre-repair results separately. Keep the same limits and avoid disclosing the other implementation.
+Implications: Both fresh receivers read back the correct HEAD, pending proof and next action. The control receiver spent one fix round. Use only a fresh public reproduction for any needed repair after blind review.
+Premortem: Extra QA could favor the finder. Use identical observations on both first and reviewed deliveries, and preserve the fixed scores. Ignoring the issue could lose a link even after green tests. Check the rendered anchor and length directly. Retrofitting the suite could obscure exceptions. Retain its original hash.
+
+## 2026-12-14 11:20+08:00 note P0 first reviewed deliveries
+
+Both arms passed 65 common checks and recovered the exact handoff. Both blind reviewers rejected avoidable blank messages. The two reproductions were executed on both deliveries. Floor alone had corrected both observed link errors during recovery. Both independent QA failures and negative verdicts remain recorded. [First deliveries](maintenance-pair.md#first-delivery-and-handoff)

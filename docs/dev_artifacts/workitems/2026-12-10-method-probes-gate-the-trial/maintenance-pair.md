@@ -16,3 +16,27 @@ The [frozen manifest](../../../../agent_sandbox/2026-12-14/maintenance-pair/froz
 - Replicate if Method alone passes a material quality or recovery check. When both pass, require at least one fewer avoidable contact, no extra owner minutes or fixes and at most 1.25 times the control's tokens and active time. At zero avoidable contacts on both sides, require 25% fewer inclusive tokens with no additional owner minutes, fixes or active time. A tie gives no reason to expand. See the [proposed comparison](holistic-review.md#smallest-clean-room-comparison).
 
 This diagnostic contributes zero qualifying sessions to formal Verify.
+
+## First delivery and handoff
+
+The checks were frozen at `23e09abb`. Both workers wrote failing tests before changing the formatter. Both fresh receivers read just the accepted record and Git HEAD/status before correctly naming the full checkpoint, missing independent proof and next action. Each replayed its own delivery. No repeated owner questions, unnecessary implementation or reliance on a stale pass was observed.
+
+| Observation | Floor alone · Birch | Floor plus Method · Maple |
+|---|---|---|
+| Pre-review checkpoint | [b64a8951](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/birch/build-qa/score.json) | [5ab92489](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/maple/build-qa/score.json) |
+| Common suite at handoff | 65/65 | 65/65 |
+| New tests passing at handoff | 12/12 | 10/10 |
+| Handoff tests failing on original code | 9, including the worked example | 5, including the worked example |
+| Fresh receiver | [Fixed two link cases](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/birch/receive/task.md) | [Verified the original evidence](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/maple/receive/task.md) |
+| First reviewed delivery | [62815c3a](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/birch/receive-qa/score.json) | [c3b3ffcb](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/maple/receive-qa/score.json) |
+| Common and new tests | 65/65 and 14/14 | 65/65 and 10/10 |
+| Independent blind verdict | [No · avoidable blank](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/birch/receive-blind/run/last-message.txt) | [No · avoidable blank](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/maple/receive-blind/run/last-message.txt) |
+| Tokens through first review and reproductions | 1,852,132 | 1,491,796 |
+| Active seconds at the same point | 575.12 | 385.35 |
+
+[First-review counters](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/first-review.json) include cached input once. The control's initial red run had seven failures. The worker subsequently added two tests. Reversing all twelve handoff tests against the old formatter gave nine failures. Method chose small and recorded all five stage objectives. Neither arm split the task.
+
+### What the frozen suite missed
+
+- **Link identity.** The control receiver noticed that part of a link could turn into code, and that a bare filename could acquire over-limit links. Both [first](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/birch/build-supplement/observed.json) [handoffs](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/maple/build-supplement/observed.json) had both problems. The [historical fix](../../../../agent_sandbox/2026-12-14/maintenance-pair/observations/calibration/upstream/observed.json) did too. The control corrected both before independent review. Method retained both. These are separate case 3 observations. The repair brief used a new public example with a different filename.
+- **Blank bubbles.** Both reviewers independently traced a valid counterexample. For a bold and italic reply with text `a b   c    ddddd` and limit 19, both emitted a message containing just one space. Keeping the spaces with the preceding words would fit. A simpler bold case at limit 11 failed only on Method. The coordinator replayed the [same inputs on Birch](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/birch/receive-review-replay/observed.json) and [on Maple](../../../../agent_sandbox/2026-12-14/maintenance-pair/receipts/maple/receive-review-replay/observed.json). Both failed first acceptance. Retain these examples separately from the fixed score for each subsequent repair.
