@@ -25,3 +25,9 @@ The CLI disabled automatic skill discovery. Command logs still show a manual rea
 | `probe.py` | `2b2067aa4f48a5119b6a9d404d9b431460949a1486f27526810c35f4d260bb3b` |
 | `storage_probe.py` | `0e33acd35e01017f5751d9ab17d9c99c2c6644dc599744dff13f22c8c3e4ad30` |
 | `equality.md` | `79b97b04c31c81044ec84e37185ea754e9151bb8dfbd9cad025dda3bbb773433` |
+
+## No-skills confirmation rule
+
+After the three original handovers, the command audit identified a manual host skill read in the first native review. Keep that run intact. Before a second native intake, freeze one end-to-end confirmation on a fresh branch in the same clean ash worktree from the original starter. Give the builder and reviewer new sessions. Reuse the frozen brief, evaluator, two deliveries, model, effort, role limits, independent approval, measurements, budget and decision rule. Forbid all skill reads explicitly at every call and check the command record for both roles. Supply the reviewer with the same clean-export test evidence as the other two methods. Withhold the later request until the first approval and saved cache.
+
+Keep the first submission and its review independent of the shared field clarification. Apply the same clarification only after the first review, with a repair if necessary. Preserve first failures. Report the confirmation separately regardless of outcome, including any protocol departures. It is a follow-up on the known task. The original static and dynamic runs stay fixed. The dynamic intake exposure remains a limitation.
