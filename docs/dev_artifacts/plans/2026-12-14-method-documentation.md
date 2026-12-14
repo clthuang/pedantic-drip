@@ -15,6 +15,7 @@ origin: plans/2026-12-02-principle-driven-problem-solving-every.md
 
 ## Links
 
+- [Proposed workflow after the stress tests](2026-12-14-optimized-workflow.md) · [Adoption tests](2026-12-14-optimized-workflow.md#how-to-decide-whether-to-adopt-it)
 - [Moonhook fishing game and team handoff](2026-12-14-method-documentation/moonhook-experiment.md) · [Three-workflow results](2026-12-14-method-documentation/moonhook-results.md#decision)
 - [Three-workflow transit experiment](2026-12-14-method-documentation/transit-experiment.md) · [End-to-end results](2026-12-14-method-documentation/transit-results.md)
 - [Native Codex comparison without skills](2026-12-14-method-documentation/native-comparison.md)
@@ -495,3 +496,7 @@ After the native reviewer opened a host skill, registered a [separate confirmati
 Ran the [registered experiment](2026-12-14-method-documentation/moonhook-experiment.md) in three clean worktrees. Each replacement recovered six of six handoff facts before the chart change. Every first submission passed the common checks and still needed a product correction. All six accepted versions passed a second replay from the [evidence archive](2026-12-14-method-documentation/moonhook-results.md#reproduction).
 
 Dynamic met the efficiency rule against static with 42.62% fewer total tokens, 22.20% less active time and the same two product repairs. Native finished fastest but needed a third repair. No dynamic split occurred. See the [comparison and limitations](2026-12-14-method-documentation/moonhook-results.md#decision). Keep the reader pilot, Q4 and the live Method gate unchanged.
+
+## 2026-12-14 22:45+08:00 note proposal for the next workflow pilot
+
+The [draft proposal](2026-12-14-optimized-workflow.md) combines the handoff findings with the staffing, recovery, transit and Moonhook trials. It proposes testing integration permission separately from the next allowed action, then testing when the reviewer chooses a counterexample. The current workflow, optional reader and signed qualification gate remain unchanged.
