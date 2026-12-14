@@ -68,7 +68,7 @@ description: What the skill does, in one sentence. Use when [specific triggers].
 [Instructions Claude follows when active]
 ```
 
-The stage skills put their work in `## Steps`; the ones that make the review call (`designing`, `planning`, `verifying`) add a `## Review checklist` that goes inline in the reviewer's prompt. [skill-template.md](templates/skill-template.md) follows that shape.
+The stage skills put their work in `## Steps`; the ones that make the review call (`designing`, `planning`, `verifying`) add a `## Review checklist` that reviewers read through a versioned file reference. [skill-template.md](templates/skill-template.md) follows that shape.
 
 **Authoring Rules:**
 1. **Name**: prefer the gerund form (`creating-tests`, `reviewing-code`). Not enforced: `root-cause-analysis` and `data-science-analysis` are skills too. `validate.sh` errors on a name that isn't lowercase with hyphens.

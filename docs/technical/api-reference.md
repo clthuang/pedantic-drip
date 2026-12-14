@@ -99,9 +99,12 @@ Run in a checkout with Floor enabled and an open assignment. The JSON includes t
 
 ```
 pd-review-prompt [--references] <skill> [<skill>] <work item dir>
+pd-review-prompt --snapshot FULL_BASE verifying <work item dir>
 ```
 
 Prints `Stage: <stage>`, each skill's `## Review checklist`, the stage's section of `references/stage-bars.md`, then the review call's JSON schema. For dispatch, `--references` keeps the stage line and replaces the bodies with ordered file paths, section headings and SHA-256 digests. Verify the digest of each complete file before reading the section. Exits 1 with `pd-review-prompt: <reason>` when a piece is missing.
+
+After the Verify run marker is committed, the conductor redirects `--snapshot` output to a fresh private file under the ignored `agent_sandbox/` directory. It includes the checkout, exact base and reviewed commit, checked references, open assumption IDs and full local diff. Send the reviewer its path only. The file lets a reviewer with Read, Grep and Glob inspect the result. Reject a failed command, a changed source or a stale commit. Keep the snapshot local.
 
 ## pd-pr-checks — wait for a pull request's checks
 

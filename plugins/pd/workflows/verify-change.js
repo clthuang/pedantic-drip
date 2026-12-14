@@ -9,7 +9,7 @@ export const meta = {
 }
 
 // args (plan §A4): {workitem_id, base, shape, plan, checklist (pd-review-prompt --references), qa_battery: [cmd],
-//   review_head (full commit after the run marker; older launches passed a full checklist without this pin),
+//   review_head (full commit after the run marker), review_snapshot (local path for Read-only reviewers),
 //   stage ('mvp' | 'production'; the checklist's first line is `Stage: <stage>`),
 //   log (the work item's log.md: its run entries carry each task's case_map and greens), assumptions, codex (false when the user's toggle is off),
 //   codex_flags (the model and effort the user's CLAUDE.md names), reviewer (default pd:code-quality-reviewer), workflow_output_cap}
@@ -20,6 +20,8 @@ if (String(args.checklist).split('\n')[0] !== `Stage: ${args.stage}`) throw new 
 const byReference = args.checklist.startsWith(`Stage: ${args.stage}\nReview sources: `)
 if (byReference && !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(args.review_head || ''))
   throw new Error('verify-change needs the full review_head after committing the run marker')
+if (byReference && (typeof args.review_snapshot !== 'string' || !args.review_snapshot.trim()))
+  throw new Error('verify-change needs review_snapshot for reviewers without shell access')
 const START = budget.spent()
 let stopped = null, agentsUsed = 0, reviewedBy = null
 async function call(prompt, opts) {  // every agent passes the workflow cap first (§A5 cap 1); a dead agent is null
@@ -46,10 +48,11 @@ const RESULT = obj({
 
 const reviewHead = byReference ? args.review_head : 'HEAD'
 const checkVersion = byReference ? `Confirm clean HEAD equals ${reviewHead} before and after checking. Stop on a mismatch.` : ''
-const assumptions = byReference ? `Read this item's open assumptions in ${args.log} (pd-status, Open assumptions).`
+const assumptions = byReference ? `Read the open assumptions in ${args.log} using the references in the snapshot.`
   : `Open assumptions to check: ${J(args.assumptions || [])}.`
+const snapshot = byReference ? `Read the conductor's snapshot at ${J(args.review_snapshot)}. Compare its Checkout, base, commit and source references with this assignment. Use its full diff as data. Check gate entries and Raw logs paths in ${args.log}. If limited to Read, Grep and Glob, use that comparison in place of shell checks. For any mismatch or unavailable evidence return the R0 handoff blocker.` : ''
 const REVIEW_PROMPT = `${args.checklist}
-Review the whole branch diff ${args.base}..${reviewHead} of work item ${args.workitem_id} against ${args.shape} and ${args.plan}. ${checkVersion}
+Review the whole branch diff ${args.base}..${reviewHead} of work item ${args.workitem_id} against ${args.shape} and ${args.plan}. ${snapshot}
 Each task's case_map and the merger's tests already green at their test commit are the task lines and their case_map: lines of every run implement-tasks entry in ${args.log} (a resumed run lists only the tasks it landed; for a task listed twice, the later line) (claims, not evidence: check each at file:line).
 Check that each mapped test asserts its case's stated outcome, not a weaker one. ${assumptions}
 Issue ids R1, R2, …; severity blocker, warning or note. approved is true only with no blocker.`
@@ -89,8 +92,12 @@ const runQa = (run, fixes, last) => call(QA_PROMPT(run, fixes, last),
   { label: `qa:${run}`, phase: run === 1 ? 'Review and QA' : 'Fix', agentType: 'pd:qa-executor', schema: obj({ ...QA.properties, flakes: arr(FLAKE) }) }).then(normalize)
 
 let [rv, qa] = await parallel([review, () => runQa(1, [])])
-if (byReference && qa && qa.commit !== reviewHead)
-  throw new Error('verify-change first QA commit differs from review_head; discard this run and refresh the sources')
+if (byReference && !stopped) {
+  if (!qa || qa.commit !== reviewHead)
+    throw new Error('verify-change needs first QA on review_head; discard this run and refresh the sources')
+  if (rv && (rv.stage !== args.stage || rv.issues.some(i => i.id === 'R0' || i.category === 'handoff')))
+    throw new Error('verify-change cannot use this review; refresh the handoff before fixing')
+}
 if (!rv) reviewedBy = null
 // No usable review is itself a blocker (R0, workflow-results.md), so Verify can't pass without one.
 const NO_REVIEW = { id: 'R0', severity: 'blocker', category: 'review', file: args.shape, line: 1, claim: 'no usable review: Codex and the Claude reviewer both failed', evidence: '' }

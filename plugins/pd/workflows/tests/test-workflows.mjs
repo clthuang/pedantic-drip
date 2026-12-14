@@ -109,23 +109,56 @@ const phasesOk = (meta, calls) => calls.every(c => meta.phases.some(p => p.title
   writeFileSync(join(OUT, 'README.md'), '---\nstage: production\n---\n')
   const checklist = execFileSync('python3', [join(ROOT, 'plugins/pd/scripts/pd-review-prompt'), '--references', 'verifying', OUT], { encoding: 'utf8' })
   const head = 'd'.repeat(40)
+  const snapshot = join(OUT, 'review.diff')
   async function pointerReview(text, commit = head) {
     const reviewer = stubs(l => l.startsWith('review:codex') ? null : l === 'review:claude'
       ? { approved: true, stage: 'production', issues: [], summary: '' }
       : { ...QA_PASS([]), commit })
-    await run({ ...A, checklist, review_head: head, assumptions: [text] }, ...reviewer.args)
+    await run({ ...A, checklist, review_head: head, review_snapshot: snapshot, assumptions: [text] }, ...reviewer.args)
     return reviewer.calls.filter(c => c.label.startsWith('review:'))
   }
   const short = await pointerReview('saved assumption')
   const long = await pointerReview('saved assumption'.repeat(5000))
   check(short.map(c => c.label).join() === 'review:codex,review:codex:retry,review:claude'
     && short.every((c, i) => c.prompt.includes(checklist) && c.prompt.includes('b..' + head)
-      && c.prompt.includes('docs/f/log.md') && !c.prompt.includes('saved assumption')
+      && c.prompt.includes('docs/f/log.md') && c.prompt.includes(snapshot) && !c.prompt.includes('saved assumption')
       && c.prompt === long[i].prompt && keys(c.schema.properties) === keys(verify.review)),
   'verify-change: compact review pointers survive retry and fallback without copying saved assumptions')
   const noPin = await run({ ...A, checklist }, ...stubs(answer).args).then(() => '', e => e.message)
   const moved = await pointerReview('saved assumption', 'e'.repeat(40)).then(() => '', e => e.message)
   check(noPin.includes('review_head') && moved.includes('review_head'), 'verify-change: refuse absent and stale review revisions')
+  // The fallback agent can read the prepared proof. It has no shell or Git tool.
+  const item = mkdtempSync(join(OUT, 'checkout-'))
+  const git = (...args) => execFileSync('git', ['-C', item, ...args], { encoding: 'utf8' }).trim()
+  function commitFixture() {
+    git('add', '-A')
+    git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'fixture')
+    return git('rev-parse', 'HEAD')
+  }
+  git('init', '-q')
+  writeFileSync(join(item, 'README.md'), '---\nstage: production\n---\n')
+  const base = commitFixture()
+  writeFileSync(join(item, 'log.md'), '## 2026-01-10 09:00+08:00 capped verify\nAssumptions:\n- A1: pending\n')
+  const reviewHead = commitFixture()
+  writeFileSync(snapshot, execFileSync('python3', [join(ROOT, 'plugins/pd/scripts/pd-review-prompt'), '--snapshot', base, 'verifying', item]))
+  for (const problem of ['no QA', 'unreadable', 'missing snapshot', 'restricted']) {
+    const reader = stubs((label, prompt) => {
+      if (label === 'qa:1') return problem === 'no QA' ? null : { ...QA_PASS([]), commit: reviewHead }
+      if (label !== 'review:claude') return null
+      const source = readFileSync(snapshot, 'utf8')
+      const usable = prompt.includes(snapshot) && prompt.includes('Read') && source.includes(checklist)
+        && prompt.includes('Raw logs') && source.includes(reviewHead) && source.includes('Checkout: ')
+        && source.includes(base) && source.includes('diff --git') && source.includes('#A1')
+        && readFileSync(join(item, 'log.md'), 'utf8').includes('A1:')
+      const issue = problem === 'unreadable' ? { ...ISS, id: 'R0', category: 'handoff' } : ISS
+      return { approved: usable && problem === 'restricted', stage: 'production',
+        issues: usable && problem === 'restricted' ? [] : [issue], summary: '' }
+    })
+    const result = await run({ ...A, base, checklist, codex: false, review_head: reviewHead, log: join(item, 'log.md'),
+      review_snapshot: problem === 'missing snapshot' ? null : snapshot }, ...reader.args).catch(e => e)
+    check((problem === 'restricted' ? result.review?.approved : result instanceof Error)
+      && !reader.calls.some(c => c.label.startsWith('fix:')), `verify-change: ${problem} on a read-only reviewer`)
+  }
   const s3 = stubs(l => l.startsWith('review') ? { approved: true, stage: 'production', issues: [], summary: '' } : l.startsWith('qa') ? QA_PASS([{ ...ISS, id: 'Q1' }])
     : { fixes: [{ issue: 'Q1', commit: 'f1', test: 't::a' }], rejections: [] })
   const r3 = await run({ ...A, codex: false }, ...s3.args)

@@ -2,6 +2,7 @@
 """pd-review-prompt: the review call's prompt body for a work item's stage (shape.md ReviewPromptCLI).
 
   pd-review-prompt [--references] <skill> [<skill>] <work item dir>
+  pd-review-prompt --snapshot FULL_BASE verifying <work item dir>
   pd-review-prompt --self-test
 Prints "Stage: <stage>", each skill's `## Review checklist`, the stage's section of references/stage-bars.md,
 then the review call's JSON schema. Exit 1 with `pd-review-prompt: <reason>` when a piece is missing.
@@ -11,12 +12,13 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pd_common import Checks, item_stage, sections, split_frontmatter  # noqa: E402
+from pd_common import Checks, git, item_stage, open_assumptions, parse_log, sections, split_frontmatter  # noqa: E402
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_INTRO = "Return only a JSON object matching this schema."
@@ -58,26 +60,60 @@ def build(skills, item_dir, plugin_root=PLUGIN_ROOT, *, references=False):
         raise Missing(f"{results} has no json block under '## The review call'")
     if references:
         return (parts[0] + "Review sources: " + json.dumps(sources, ensure_ascii=False) + "\n"
-                "Verify each file's SHA-256 and read the named sections in order. "
-                "If unavailable or changed, stop and report the missing proof. "
+                "Read the named sections in order. Verify file hashes or compare with the conductor's "
+                "checked references if limited to Read. For missing or stale evidence stop and return "
+                "a blocker with id R0 and category handoff. "
                 "Return only JSON per The review call.\n")
     parts += [SCHEMA_INTRO + "\n", block.group(1)]
     return "".join(parts)
+
+
+def snapshot(base, skills, item):
+    """Conductor's local evidence for reviewers with only Read, Grep and Glob."""
+    if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", base):
+        raise Missing("snapshot needs a full base commit")
+    if git(["cat-file", "-t", base], item) != "commit":
+        raise Missing("snapshot base is not a commit")
+
+    def clean_head():
+        if git(["status", "--porcelain", "--untracked-files=all"], item):
+            raise Missing("snapshot needs a clean checkout")
+        return git(["rev-parse", "HEAD"], item)
+
+    head = clean_head()
+    checkout = git(["rev-parse", "--show-toplevel"], item)
+    sources = build(skills, item, references=True)
+    log = Path(item) / "log.md"
+    assumptions = open_assumptions(parse_log(log.read_text()))
+    diff = subprocess.check_output(
+        ["git", "diff", "--no-ext-diff", "--no-textconv", "--no-color", f"{base}..{head}", "--"],
+        cwd=item,
+    ).decode("utf-8")
+    if head != clean_head() or sources != build(skills, item, references=True):
+        raise Missing("snapshot inputs changed")
+    refs = [a["ref"] for a in assumptions]
+    return (f"Checkout: {checkout}\nBase: {base}\nCommit: {head}\n{sources}Open assumptions in {log.resolve()}: "
+            f"{json.dumps(refs)}\n\n{diff}")
 
 
 def main(argv):
     ap = argparse.ArgumentParser(prog="pd-review-prompt")
     ap.add_argument("args", nargs="*", help="<skill> [<skill>] <work item dir>")
     ap.add_argument("--self-test", action="store_true")
-    ap.add_argument("--references", action="store_true", help="emit versioned source locations for dispatch")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--references", action="store_true", help="emit versioned source locations for dispatch")
+    mode.add_argument("--snapshot", metavar="FULL_BASE", help="print a local diff for a read-only reviewer")
     a = ap.parse_args(argv)
     if a.self_test:
         return self_test()
     if len(a.args) < 2:
         ap.error("a skill and a work item dir are required")
     try:
-        text = build(a.args[:-1], a.args[-1], references=a.references)
-    except (Missing, OSError) as e:
+        if a.snapshot is not None:
+            text = snapshot(a.snapshot, a.args[:-1], a.args[-1])
+        else:
+            text = build(a.args[:-1], a.args[-1], references=a.references)
+    except (Missing, OSError, RuntimeError, UnicodeError, subprocess.CalledProcessError) as e:
         print(f"pd-review-prompt: {e}", file=sys.stderr)
         return 1
     sys.stdout.write(text)

@@ -148,3 +148,27 @@ def test_reference_refresh_detects_drift_and_refuses_missing_sections(pd_repo, t
     source.write_text("## A different section\n")
     missing = refresh()
     assert missing.returncode == 1 and "Review checklist" in missing.stderr and missing.stdout == ""
+
+
+def test_read_only_reviewer_snapshot_pins_committed_marker_and_diff(pd_repo):
+    item = pd_repo.root / "docs/dev_artifacts/workitems" / pd_repo.id
+    base = pd_repo.git("rev-parse", "HEAD")
+    pd_repo.set_now("run in flight: verify-change session example")
+    (item / "log.md").write_text("## 2026-01-10 09:00+08:00 capped verify\nAssumptions:\n- A1: test assumption\n")
+    (pd_repo.root / "reader.py").write_text("print('candidate')\n")
+    args = ("--snapshot", base, "verifying", item)
+    dirty = run(*args)
+    assert dirty.returncode == 1 and "clean" in dirty.stderr and not dirty.stdout
+    pd_repo.git("add", "-A")
+    pd_repo.git("commit", "-qm", "Candidate and run marker")
+    head = pd_repo.git("rev-parse", "HEAD")
+    snapshot = run(*args)
+    assert snapshot.returncode == 0, snapshot.stderr
+    assert f"Commit: {head}" in snapshot.stdout and f"Base: {base}" in snapshot.stdout
+    assert f"Checkout: {pd_repo.root}" in snapshot.stdout
+    assert run("--references", "verifying", item).stdout in snapshot.stdout
+    assert "capped@2026-01-10 09:00+08:00#A1" in snapshot.stdout
+    assert "diff --git a/reader.py b/reader.py" in snapshot.stdout and "+print('candidate')" in snapshot.stdout
+    pd_repo.git("commit", "--allow-empty", "-qm", "Head moved")
+    assert snapshot.stdout != run(*args).stdout
+    assert run("--snapshot", "main", "verifying", item).returncode == 1
