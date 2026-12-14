@@ -1,0 +1,344 @@
+"""Read a Method checkpoint. All commands emit JSON and leave publication to the conductor."""
+from datetime import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+import pd_common as pd
+
+SCRIPTS = Path(__file__).resolve().parent
+FLOOR = SCRIPTS.parent / "floor"
+sys.path.insert(0, str(FLOOR))
+import facts  # noqa: E402
+import record  # noqa: E402
+import tree  # noqa: E402
+
+
+# A closed JSON grammar. Arrays have one repeated shape, tuples are alternatives.
+OID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
+HASH = re.compile(r"[0-9a-f]{64}")
+REFERENCE = dict(at=OID, path=str, select=str, sha256=HASH)
+MANAGED = dict(revision=int, record_version=int, work_version=int, parent=(str, None),
+               children=[dict(task=str, commit=(OID, None), version=(int, None))], integration=dict)
+BASIS = dict(task=str, branch=str, head=OID, record=HASH, managed=(MANAGED, None))
+EXAMPLE = dict(n=int, boundary=str, location=({"why"}, REFERENCE))
+BINDING = dict(origin=REFERENCE, source=REFERENCE, ruling=(REFERENCE, None), exception=(REFERENCE, None),
+               cases=[dict(id=str, n=int)], example=(EXAMPLE, None))
+EVENT = dict(id=str, previous=(str, None), binding=BINDING, basis=BASIS,
+             reason={"assignment", "transfer", "pause", "recovery", "reopen", "delivery"},
+             evidence=[REFERENCE], summary=str, open=[str], owner=str, next=str)
+REQUEST = dict(item=pd.ID_RE, task=str, at=OID, live=bool, draft=(EVENT, None))
+
+
+def matches(value, shape):
+    if isinstance(shape, dict):
+        return (isinstance(value, dict) and shape.keys() == value.keys()
+                and all(matches(value[key], sub) for key, sub in shape.items()))
+    if isinstance(shape, list):
+        return isinstance(value, list) and all(matches(v, shape[0]) for v in value)
+    if isinstance(shape, tuple):
+        return any(matches(value, sub) for sub in shape)
+    if isinstance(shape, set):
+        return isinstance(value, str) and value in shape
+    if isinstance(shape, re.Pattern):
+        return isinstance(value, str) and shape.fullmatch(value) is not None
+    if shape is dict:
+        return isinstance(value, dict) and all(k.strip() and matches(v, HASH) for k, v in value.items())
+    if shape is None:
+        return value is None
+    return type(value) is shape and (shape != str or bool(value.strip())) and (shape != int or value >= 0)
+
+
+def decode(raw, shape):
+    def unique(pairs):
+        result = dict(pairs)
+        if len(pairs) != len(result):
+            raise ValueError("Duplicate JSON key")
+        return result
+
+    data = json.loads(raw, object_pairs_hook=unique)
+    if not matches(data, shape):
+        raise ValueError("Incorrect JSON fields or types")
+    return data
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def git(*args):
+    proc = subprocess.run(["git", "--no-replace-objects", "--literal-pathspecs", *args],
+                          capture_output=True)
+    if proc.returncode:
+        raise LookupError("Git object or checkout unavailable")
+    return proc.stdout
+
+
+def literal(path):
+    if not path or any(p in ("", ".", "..") for p in path.split("/")) or "\0" in path:
+        raise ValueError("Expected a literal repository-relative path")
+    return path
+
+
+def working(path):
+    target = Path(literal(path))
+    if target.is_symlink() or any(p.is_symlink() for p in target.parents):
+        raise LookupError("Expected an ordinary file inside this checkout")
+    return target.read_bytes() if target.exists() else None
+
+
+def visible(text):
+    """Ignore examples and comments while preserving indexes into the raw byte lines."""
+    result, fence, comment = [], None, False
+    for line in text.split("\n"):
+        body = line.strip()
+        if fence:
+            if re.fullmatch(re.escape(fence[0]) + "{%d,}" % len(fence), body):
+                fence = None
+        elif comment or body.startswith("<!--"):
+            comment = "-->" not in body
+        elif opening := re.match(r"^(`{3,}|~{3,})", body):
+            fence = opening[1]
+        else:
+            result.append(line.rstrip("\r"))
+            continue
+        result.append("")
+    return result
+
+
+def task_text(raw):
+    return raw.decode().replace("\r\n", "\n").replace("\r", "\n")
+
+
+def empty_view():
+    return dict(project=None, phase=None, taskState=None, event=None, basis=None)
+
+
+def floor_read(*args):
+    result = subprocess.run([sys.executable, "-B", FLOOR / "pd-floor", "tree", *args], capture_output=True)
+    if result.returncode:
+        raise LookupError(result.stderr.decode().strip())
+    return result.stdout
+
+
+class Reader:
+    def __init__(self, request):
+        self.item, self.task, self.at = (request[k] for k in ("item", "task", "at"))
+        if self.task != self.item and not re.fullmatch(re.escape(self.item) + "/" + facts.SLUG, self.task):
+            raise ValueError("Task must belong to the requested item")
+        self.live, self.draft = request["live"], request["draft"]
+        self.report = dict(published=None, observed=None, issues=[], proofDue=[],
+                           next="Verify the current writer and authority before continuing.", proposal=None)
+        self.blobs, self.events, self.snapshots = {}, {}, {}
+        self.raw = self.snapshot = self.ref = None
+        self.directory = ""
+
+    def issue(self, kind, where, action, owner="conductor"):
+        issue = dict(kind=kind, where=where, owner=owner, action=action)
+        if issue not in self.report["issues"]:
+            self.report["issues"].append(issue)
+
+    def blob(self, at, path):
+        key = at, literal(path)
+        if key not in self.blobs:
+            row = git("ls-tree", "-z", at, "--", path)
+            data = None
+            if row:
+                meta, _, name = row[:-1].partition(b"\t")
+                mode, kind, oid = meta.split()
+                if mode not in (b"100644", b"100755") or kind != b"blob" or name != path.encode():
+                    self.issue("ambiguous", path, "Use an ordinary tracked file.")
+                else:
+                    data = git("cat-file", "blob", oid.decode())
+            self.blobs[key] = data
+        return self.blobs[key]
+
+    def events_in(self, raw):
+        found = {}
+        for entry in pd.parse_log("\n".join(visible(raw.decode()))):
+            if entry["kind"] != "handoff":
+                continue
+            lines = [s[7:] for s in entry["body"] if s.startswith("Method:")]
+            if not lines:
+                continue
+            if len(lines) != 1:
+                raise ValueError("Expected one Method field per handoff")
+            event = decode(lines[0], EVENT)
+            if event["id"] in found or event["previous"] != next(reversed(found), None):
+                self.issue("conflict", entry["ref"], "Reconcile duplicate or out-of-order checkpoints.")
+            task = event["basis"]["task"]
+            if task != self.item and not re.fullmatch(re.escape(self.item) + "/" + facts.SLUG, task):
+                self.issue("conflict", entry["ref"], "Use a checkpoint belonging to this item.")
+            found[event["id"]] = event
+        return found
+
+    def project(self, live):
+        view = empty_view()
+        files = {}
+        for name in ("README.md", "log.md", "task.md"):
+            path = self.directory + name
+            raw = working(path) if live else self.blob(self.at, path)
+            files[name] = raw
+            if raw is None and name != "task.md":
+                self.issue("missing", path, "Recover the project " + name + ".")
+        self.snapshots[live] = files
+        if files["README.md"] is not None:
+            meta, body, _ = pd.split_frontmatter(task_text(files["README.md"]))
+            if not meta or meta.get("id") != self.item:
+                self.issue("conflict", "README.md", "Check the item identity.")
+            else:
+                view.update(project=meta.get("status"), phase=meta.get("phase"))
+            lines = visible(body)
+            for section in ("## Now", "## Links"):
+                if lines.count(section) != 1:
+                    self.issue("ambiguous" if section in lines else "missing", section,
+                               "Restore one " + section + " section.")
+        events = self.events_in(files["log.md"] or b"")
+        if not live:
+            self.events = events
+        view["event"] = next((e for e in reversed(events.values()) if e["basis"]["task"] == self.task), None)
+        return view
+
+    def direct(self, view, raw, branch):
+        self.raw = raw
+        view["taskState"] = record.parse(task_text(raw)).status
+        view["basis"] = dict(task=self.task, branch=branch, head=self.at, record=digest(raw), managed=None)
+
+    def observe_managed(self, view, ref):
+        self.snapshot = snapshot = json.loads(floor_read("show"))
+        nodes = snapshot["nodes"]
+        node = nodes[self.task]
+        for name, candidate in nodes.items():
+            if cap := tree.pending_cap(candidate):
+                self.issue("cap", name + "/" + cap["check"],
+                           "Hold publication. Check the freeze receipt and obtain independent assessment.")
+        self.raw = floor_read("show", "--record")
+        if self.raw != tree.record_projection(node).encode():
+            raise LookupError("Managed record changed during capture")
+        task = record.parse(task_text(self.raw), managed=True)
+        children, integration = [], {}
+        for name, child in sorted(nodes.items()):
+            if child["parent"] != self.task or child["replaced_by"]:
+                continue
+            done = child["completion"] or {}
+            children.append(dict(task=name, commit=done.get("commit"), version=done.get("version")))
+            if not done:
+                self.report["proofDue"].append("Child completion " + name)
+        for check in task.checks:
+            if check.kind == "integration" and children and not self.report["issues"]:
+                try:
+                    integration[check.name] = json.loads(floor_read("basis", check.name))["digest"]
+                except LookupError:
+                    self.report["proofDue"].append("Integration basis " + check.name)
+        state = dict(revision=snapshot["revision"], record_version=node["record_version"],
+                     work_version=node["work_version"], parent=node["parent"],
+                     children=children, integration=integration)
+        view.update(taskState=task.status, basis=dict(task=self.task, branch=ref.branch, head=self.at,
+                                                    record=digest(self.raw), managed=state))
+
+    def observe(self, published):
+        view = self.report["observed"] = self.project(True)
+        for name, raw in self.snapshots[True].items():
+            if raw != self.snapshots[False][name]:
+                self.issue("stale", name, "Reconcile unpublished " + name + " changes.")
+        cfg = facts.active(Path.cwd())
+        ref = self.ref = facts.active_task(Path.cwd(), cfg.artifacts_root)
+        expected = Path.cwd() / self.directory / self.task.partition("/")[2]
+        if not cfg.on or not ref or ref.id != self.task or ref.record_path.parent != expected:
+            raise LookupError("Verify Floor, the assigned branch and artifact root")
+        prior = published["basis"]
+        if prior and (prior["managed"] is not None) != ref.managed:
+            raise LookupError("The assigned writer is unavailable. Do not switch writers.")
+        if ref.managed:
+            self.observe_managed(view, ref)
+        else:
+            raw = self.snapshots[True]["task.md"]
+            if raw is None:
+                raise LookupError("Recover the assigned task.md")
+            self.direct(view, raw, ref.branch)
+        # The direct brief creates the store's lock even for an empty history.
+        # Apply the same structural validators in that one case, then recheck absence.
+        store = facts._store_dir()
+        journal = store / facts.FACTS_NAME
+        lock = store / (facts.FACTS_NAME + ".lock")
+        if view["taskState"] == "open" and not ref.managed and not lock.exists():
+            task = record.parse(task_text(self.raw))
+            problems = record.start_problems(task) + record.log_problems(task) + record.check_problems(task)
+            if problems:
+                self.issue("missing", self.task, ", ".join(problems), "parent")
+            if journal.exists() or lock.exists() or working(self.directory + "task.md") != self.raw:
+                self.issue("stale", self.task, "Obtain a stable assignment and writer history.")
+        elif view["taskState"] == "open" and not any(i["kind"] == "cap" for i in self.report["issues"]):
+            result = subprocess.run([sys.executable, "-B", SCRIPTS / "pd-method-brief"], capture_output=True)
+            if result.returncode:
+                error = result.stderr.decode().strip()
+                self.issue("cap" if "cap" in error else "missing", self.task, error, "parent")
+            else:
+                brief = json.loads(result.stdout)
+                if (brief["task"], brief["branch"], brief["head"], brief["writer"], brief["record"]["sha256"]) != (
+                        self.task, ref.branch, self.at, "managed" if ref.managed else "direct", digest(self.raw)):
+                    self.issue("stale", self.task, "Refresh the assignment and brief together.")
+        if self.snapshot and json.loads(floor_read("show")) != self.snapshot:
+            self.issue("stale", self.task, "Retry with a stable managed snapshot.")
+        if ref != facts.active_task(Path.cwd(), cfg.artifacts_root) or self.at != git("rev-parse", "HEAD").decode().strip():
+            self.issue("stale", self.task, "Recheck the assigned checkout and commit.")
+
+    def read(self):
+        if (git("rev-parse", "--disambiguate=" + self.at).decode().strip() != self.at
+                or git("cat-file", "-t", self.at).strip() != b"commit"):
+            raise LookupError("Select a full commit object")
+        config = self.blob(self.at, ".claude/pd.local.md")
+        meta = pd.split_frontmatter(task_text(config))[0] if config else {}
+        root = (meta or {}).get("artifacts_root") or pd.DEFAULT_ARTIFACTS_ROOT
+        self.directory = literal(root.rstrip("/")) + "/workitems/" + self.item + "/"
+        view = self.report["published"] = self.project(False)
+        event = view["event"]
+        if event:
+            view["basis"] = event["basis"]
+            self.report["proofDue"].extend(event["open"])
+        else:
+            self.report["proofDue"].append("No published Method handoff")
+        if self.snapshots[False]["task.md"] is not None and "/" not in self.task and (
+                not event or event["basis"]["managed"] is None):
+            self.direct(view, self.snapshots[False]["task.md"], "workitem/" + self.item)
+        if self.live:
+            self.observe(view)
+        if not view["basis"] and not (self.report["observed"] or {}).get("basis"):
+            self.issue("missing", self.directory + "task.md", "Locate the assignment or managed writer.", "parent")
+
+    def run(self, operation):
+        try:
+            if operation != "read" or self.draft is not None:
+                raise ValueError("Expected read with a null draft")
+            self.read()
+        except (LookupError, facts.Unreadable, record.Unreadable, OSError) as error:
+            self.issue("missing", self.task, str(error), "parent")
+        issues = self.report["issues"]
+        if issues:
+            self.report.update(next=issues[0]["action"], proposal=None)
+        return int(bool(issues)), self.report
+
+
+def main():
+    os.environ.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1", GIT_NO_LAZY_FETCH="1")
+    try:
+        if len(sys.argv) != 2:
+            raise ValueError("Supply one operation")
+        request = decode(sys.stdin.buffer.read().decode(), REQUEST)
+        os.chdir(pd.repo_root())
+        code, report = Reader(request).run(sys.argv[1])
+    except (ValueError, UnicodeError, RecursionError, TypeError, OSError) as error:
+        code = 2
+        action = "Check the request and stored field formats."
+        report = dict(published=None, observed=None, proofDue=[], next=action, proposal=None,
+                      issues=[dict(kind="invalid", where="input", owner="conductor", action=str(error) or action)])
+    print(json.dumps(report, ensure_ascii=False))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
