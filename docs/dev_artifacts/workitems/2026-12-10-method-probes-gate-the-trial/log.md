@@ -1411,3 +1411,13 @@ Stage: Verify
 Verdict: preferred the dynamic build for route and recovery clarity
 
 Both tutorials reached a loss, undid and won on a 390 px screen. The fixed build's first instructions and final shift opening scored higher. A separate reading confirmed two dock cards overlapped on its final shift. All 12 preregistered product checks passed on both builds. [Luna playability review](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/blind-review.json) · [Verified overlap](../../../../agent_sandbox/2026-12-14/lantern-lock-luna-medium/receipts/aspen-final/mobile-label-overlap.json)
+
+## 2026-12-14 11:08+08:00 decision freeze the real maintenance comparison
+Q: Which work and proof should implement the owner's P0 request?
+A (conductor, on the user's behalf): Run the matched Sol Medium comparison on the pre-fix OpenClaw Telegram formatter, including the adapter, one forced handoff and blind review.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Pros/cons: The offline slice has a real failure, consumer and passing reference with modest setup. It cannot prove delivery over Telegram. A full checkout gives broader coverage and risks exposing the historical solution or mixing install failures into the result. A new game is easy to isolate and has no maintenance baseline.
+Trade-off: Prefer a calibrated, bounded change. A single clear brief may leave little room for owner-contact savings.
+Implications: Preserve the calibrated failures and fresh receiver evidence. The [registered protocol](maintenance-pair.md) has no effect on signed qualification. Native Floor runs at coding session boundaries.
+Premortem: A trivial slice would pass unchanged. Eight original failures including the consumer argue against that risk. A full checkout could leak a later commit, so use separate one-commit histories and audit transcripts. A game could reward subjective polish with no historical regression, so reserve it for usability studies. A mismatched receiver or missing time record invalidates the cost comparison. Preserve the evidence and report that limitation.
