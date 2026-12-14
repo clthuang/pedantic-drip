@@ -1512,3 +1512,15 @@ Pros/cons: Omitting the disputed slot avoids inventing an accepted meeting but c
 Trade-off: Preserve proposals for resolution and measure the extra repair separately. Treat duplicated identical rows as one accepted value.
 Implications: Only the offline experiment uses this interpretation. The original score and independent objection remain visible. Each affected version must reproduce the failure before correcting it.
 Premortem: The apparent reference can share the bug. Check both real histories against each other, verify reversals and recovery to one agreed meeting, and preserve the original unique-prior checks.
+
+## 2026-12-14 13:07+08:00 decision measure discovery before sharing counterexamples
+
+Q: Which signal can support a staffing choice when every delivery passed the 16 common checks?
+A (conductor, on the user's behalf): Keep each first score and the identity of the reviewer who found a failure. Apply the nested reminder check to all four. Measure repairs and the separate old-file follow-up explicitly.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: [First submissions and independent verdicts](calendar-factorial.md#what-changed-the-first-delivery). Ochre's planning reviewer caught the repeated-property issue before the specialist contributed. Its delivery reviewer reproduced the reminder failure on the exact implementation. All four submitted copies duplicated that occurrence.
+Pros/cons: The common checks are comparable but missed nested order. Transferring the confirmed failure combines evidence from all four reviews and helps the affected copies recover. It weakens any inference about what each team could recover unaided.
+Trade-off: Include the work of the actual specialist, repeated planning and repair turns. Show the impact of excluding the added migration calls. Retain elapsed time separately because coordination and waiting differed.
+Implications: Reuse the same lead for the assembled repair and preserve the real first verdict. No bonus for a larger team or longer documentation.
+Premortem: A broad fix might discard distinct reminders. Replay the original slot and end date, reverse the alarm blocks and independently vary one trigger and the number of alarms.
