@@ -1,4 +1,5 @@
 """Task 10: pd registers the floor. Cases C1-C4 of the plan."""
+import hashlib
 import json
 import os
 import re
@@ -155,16 +156,24 @@ def test_method_brief_preserves_contract_and_uses_relocated_review_schema(repo, 
     before = repo.git("status", "--porcelain")
     initial = _brief(repo, plugin=installed)
     review = _brief(repo, "--review", head, plugin=installed)
-    assert initial["record"] == review["record"] == text
+    assert initial["record"] == review["record"]
+    assert (repo.path / initial["record"]["path"]).read_text() == text
+    assert initial["record"]["sha256"] == hashlib.sha256(text.encode()).hexdigest()
+    assert "Order matters" not in json.dumps(review)
     assert initial["task"] == ALPHA_ID and initial["writer"] == "direct"
     assert initial["head"] == head and initial["role"] == "builder"
     assert review["role"] == "reviewer" and "schema" not in initial
-    source = (installed / "references/workflow-results.md").read_text().split("## The review call\n")[1]
-    assert review["schema"] == json.loads(source.split("```json\n")[1].split("```")[0])
+    schema = review["schema"]
+    assert schema == {"path": "references/workflow-results.md", "heading": "The review call"}
+    source = (installed / schema["path"]).read_text().split(f"## {schema['heading']}\n")[1]
+    assert "approved" in json.loads(source.split("```json\n")[1].split("```")[0])["required"]
+    assert "properties" not in json.dumps(review)
     assert path.read_text() == text and not (repo.path / "should-not-run").exists()
     assert repo.git("status", "--porcelain") == before
-    path.write_text(text.replace("both rows", "all rows"))
-    assert _brief(repo, "--review", head)["record"] != review["record"]
+    path.write_text(text.replace("both rows", "all rows" * 5000))
+    changed = _brief(repo, "--review", head)
+    assert changed["record"] != review["record"]
+    assert len(json.dumps(changed)) == len(json.dumps(review))
     (repo.path / "a.py").write_text("changed\n")
     _brief(repo, "--review", head, refused="dirty")
     repo.git("commit", "-qam", "advance")
@@ -205,15 +214,18 @@ def test_method_brief_uses_writer_record_and_current_child_basis(repo, floor_cli
     head = integration._assemble(repo, left, right)
     first = _brief(repo, "--review", head)
     proof = integration._basis(floor_cli, parent)
-    assert first["writer"] == "managed" and first["integration"]["integrate"] == proof
-    assert first["record"] == integration._show(floor_cli, parent)["nodes"][ALPHA_ID]["record"]
+    assert first["writer"] == "managed" and first["integration"]["integrate"] == proof["digest"]
+    assert "path" not in first["record"] and first["record"]["read"] == ["tree", "show", "--record"]
+    accepted = integration._call(floor_cli, parent, *first["record"]["read"])
+    assert first["record"]["sha256"] == hashlib.sha256(accepted.encode()).hexdigest()
     assert {"left-executor", "right-executor"} <= set(first["executors"])
     repo.git("commit", "--allow-empty", "-qm", "child ref only", cwd=left)
     assert integration._head(repo, parent) == head
     _brief(repo, "--review", head, refused="integrate")
     integration._finish_child(repo, floor_cli, write_call, left, integration.LEFT, "left.txt", "revised\n", "left-executor")
     updated = integration._assemble(repo, left)
-    current = _brief(repo, "--review", updated)["integration"]["integrate"]
+    current = integration._basis(floor_cli, parent)
+    assert _brief(repo, "--review", updated)["integration"]["integrate"] == current["digest"]
     assert current != proof
     integration._review(repo, floor_cli, write_call, hook, proof, "independent", refusal="basis")
     integration._review(repo, floor_cli, write_call, hook, current, "left-executor", refusal="independence")
