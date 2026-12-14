@@ -1464,3 +1464,15 @@ Pros/cons: An actual defect grounds the work, while the proposed consumer adds e
 Trade-off: Separate a measured historical regression from the proposed consumer and a scripted answer. Hold cost comparisons until delivery meets the user outcomes.
 Implications: Freeze the additional consumer and negative controls before assigning either workflow. Both may delegate and ask the same owner. Score question quality separately from correctness.
 Premortem: Requiring a private answer could reward a lucky guess. Give both agents the policy at the same checkpoint. A simplistic time-based deduplicator can delete a real meeting. Keep two distinct original slots that now coincide in the tests.
+
+## 2026-12-14 12:34+08:00 decision cross workflow with actual staffing
+
+Q: How should the next experiment separate the contribution of workflow from the contribution of additional agents?
+A (conductor, on the user's behalf): Use the fixed standard cycle and dynamic Method with both a builder and reviewer duo and a team that adds one specialist. Keep the lead and reviewer identities through their own phases.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: [Frozen four-cell protocol and checked controls](calendar-factorial.md). The plan reviewer identified a risk of unused delegation and a leading question. Require a substantive product handoff and allow the lead to ask no questions before the scripted answer.
+Pros/cons: Four cells permit within-workflow and within-staffing comparisons. The additional specialist contributes code and costs time. This measures a sequential handoff and cannot estimate maximum parallel speedup. Choice of workflow may change both planning and frequency of independent pre-code review.
+Trade-off: Use the existing standard port with builder continuity to hold staffing constant. Separately measure product policy recognition and implementation.
+Implications: The owner answer, budget and outcome checks are fixed. The runner calibration preserved the reviewer identity. Cumulative resumed-thread usage must be counted once. Do not generalize one maintenance ticket to all work.
+Premortem: An idle specialist would collapse the treatment. Require code ownership. A private policy could reward a lucky guess. Share the same answer. A weak fault test could leave half-written data invisible. One injected interruption and four deliberately incorrect controls verified the expected failure paths.
