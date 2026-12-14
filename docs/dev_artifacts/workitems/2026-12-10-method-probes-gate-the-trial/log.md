@@ -1488,3 +1488,15 @@ Pros/cons: Sharing a counterexample prevented a known regression from surviving 
 Trade-off: Preserve both observations and compare neither recovery speed nor cost. Retain the frozen rule about extra word cuts and document the alternative outcome.
 Implications: Keep a combined acceptance check after any split. Do not promote this offline repair to live qualification or a production release.
 Premortem: Local passing totals could disguise the same missed interaction again. Retain the original rejection and the failing example, then replay it against the exact corrected bytes and the real adapter in the fixture.
+
+## 2026-12-14 12:48+08:00 decision retain the calendar counterexample and protect the remaining first submissions
+
+Q: How should a new counterexample found by one reviewer affect all four runs?
+A (conductor, on the user's behalf): Keep the registered scores, record discovery separately and replay the same case against all four frozen submissions. Hold the finding back until each lead has delivered and received its independent verdict. Require runnable correction of a confirmed duplicate.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: [Review, reference, independent reproduction and public brief](calendar-factorial.md#evidence-found-during-the-run). Reversing ordinary repeated comments reproduced the same missing deduplication as the disputed recurrence-rule input.
+Pros/cons: Replaying the same input protects both fairness and correctness. Sharing it before the first verdict would bias later reviewers. Sharing it afterward tests recovery with outside help.
+Trade-off: Separate discovery by each assigned reviewer from closure using the conductor's common counterexample. Do not award extra points for the number of tests.
+Implications: Preserve the primary 16 results, inspect changed code once and use runnable checks for corrections. Leave old files with no uniquely accepted row as migration observations.
+Premortem: A poorly specified recurrence expansion could create a false blocker. The repeated comment control exercises the same defect on an ordinary event and holds the single-event result constant.
