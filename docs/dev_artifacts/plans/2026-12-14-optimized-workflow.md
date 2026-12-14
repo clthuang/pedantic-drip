@@ -9,16 +9,20 @@ origin: plans/2026-12-14-method-documentation
 
 ## Now
 
-**Proposal for a limited pilot.** Start with **one builder and one independent reviewer**. The owner settles the goal, constraints and decision rights at intake. The builder owns the result through integration. Add planning when an unresolved question could force expensive rework. Add another builder only when someone can own a distinct, testable responsibility.
+**[Pilot complete](2026-12-14-optimized-workflow/decision.md). Keep the existing workflow.** Neither the new wording nor a mandatory review order met the adoption rule. Both review orders reached 67/67 external checks after repair. Formal Verify remains on hold.
 
-The [current Method command](../../../plugins/pd/commands/method.md#independent-review) already starts with this team and asks for contrasting examples. Test two changes separately.
+Start with **one builder and one independent reviewer**. The owner settles the goal, constraints and decision rights at intake. The builder owns the result through integration. Add planning when an unresolved question could force expensive rework. Add another builder only when someone can own a distinct, testable responsibility.
+
+The [current Method command](../../../plugins/pd/commands/method.md#independent-review) already starts with this team and asks for contrasting examples. The pilot tested two possible changes separately.
 
 1. **Make the handoff actionable.** Say whether integration may start and who can clear a missing prerequisite.
 2. **Protect the reviewer's first judgment.** Choose a test that could disprove the solution before reading the builder's conclusions. Run it through the actual user path on the delivered version.
 
 ## Links
 
-- [Pilot registration and scoring](2026-12-14-optimized-workflow/registration.md)
+- [Decision and delivery costs](2026-12-14-optimized-workflow/decision.md) and [handoff wording results](2026-12-14-optimized-workflow/handoff-results.md)
+- [Review findings](2026-12-14-optimized-workflow/review-findings.md) and [fresh ticket results](2026-12-14-optimized-workflow/decision.md#fresh-ticket-and-stopping-decision)
+- [Pilot registration](2026-12-14-optimized-workflow/registration.md), [review order controls](2026-12-14-optimized-workflow/review-order.md) and [repeat criteria](2026-12-14-optimized-workflow/repeat.md)
 - [Owner goals and standing decisions](2026-12-02-principle-driven-problem-solving-every.md#why)
 - [Current Method command](../../../plugins/pd/commands/method.md) and [rules for deciding depth](../../../plugins/pd/references/workflow-method.md#choose-the-size-and-depth)
 - [Intake and documentation inventory](2026-12-14-method-documentation/workflow-inventory.md#intake-and-routing) and [handoff design](2026-12-14-method-documentation.md#what-a-reader-should-find)
@@ -166,7 +170,7 @@ Score permission, action and responsible role separately. Advance the new wordin
 
 **P2 — Decide on adoption.** Keep the existing route if the result is mixed. If either experiment succeeds, propose only the supported change for owner approval. A failed pilot leaves the original evidence and workflow intact. Any proposed change to the governing Method, principles or Floor contract follows the project's [reopening rules](../../../CLAUDE.md#reopen-the-workflow-method). Keep the formal [39-run qualification](../workitems/2026-12-10-method-probes-gate-the-trial/README.md#now) separate and on hold. Its 13 variants each require three fresh passes on one approved basis. The pilot earns zero formal passes. The [approved criteria](../workitems/2026-12-10-method-probes-gate-the-trial/shape.md#expectations) and the held-out trial still govern graduation and retirement.
 
-**Decision requested at the next planning review.** Authorize P0 as a wording experiment. Defer a new command, mandatory additional documents, automatic specialist dispatch and any change to the live gate.
+**Decision after the pilot.** Retain the current route under the [stopping rule](2026-12-14-optimized-workflow/decision.md#fresh-ticket-and-stopping-decision). Defer a new command, mandatory additional documents, automatic specialist dispatch and any change to the live gate.
 
 ## Log
 
@@ -177,3 +181,7 @@ Compared the recorded stress tests with the current Method and the owner's stand
 ## 2026-12-14 23:00+08:00 note pilot controls
 
 The owner requested the proposed work. The independent planning review at `3b7d08f3` identified an ambiguous control permission and a possible difference in review obligations. The [registration](2026-12-14-optimized-workflow/registration.md) separates safe advice from machine-readable permission and holds reviewer obligations constant. No default change is authorized by this entry.
+
+## 2026-12-14 23:22+08:00 qa wording and review order trials closed
+
+The [reader comparison](2026-12-14-optimized-workflow/handoff-results.md) tied at 7/9. Choosing the challenge first caught one additional queue input. The [repeat](2026-12-14-optimized-workflow/decision.md#fresh-ticket-and-stopping-decision) tied at four discoveries per order. All six repaired submissions passed the external replays and fresh handoffs. No default or qualification change follows.
