@@ -11,10 +11,11 @@ origin: plans/2026-12-02-principle-driven-problem-solving-every.md
 
 ## Now
 
-**Keep the existing workflow.** The [corrected trial](2026-12-14-method-documentation/reader-retest.md) cleared both earlier blockers. Every reader chose the right first step. One handoff reader named the integration owner only in the next-step answer. Before another comparison, align the [question wording](2026-12-14-method-documentation/reader-retest.md#what-blocked-adoption) with the six-answer rubric. Keep the [pilot](#using-the-pilot-for-diagnosis) available for diagnosis.
+**Keep the existing workflow.** The [pilot](#using-the-pilot-for-diagnosis) remains optional. In two [native Codex runs](2026-12-14-method-documentation/native-comparison.md#results), fresh readers recovered all six answers on every intact case. Both groups made the same first decision in each pair. All four readers who saw stale parser proof selected proceed while correctly describing how to renew that proof. The next comparison should [separate permission to integrate from the repair action](2026-12-14-method-documentation/native-comparison.md#where-the-decision-failed).
 
 ## Links
 
+- [Native Codex comparison without skills](2026-12-14-method-documentation/native-comparison.md)
 - [Corrected fixtures, fresh comparison and remaining limit](2026-12-14-method-documentation/reader-retest.md)
 - [First reader trial and individual scores](2026-12-14-method-documentation/reader-trial.md)
 - [Original workflow and documentation inventory](2026-12-14-method-documentation/workflow-inventory.md)
@@ -468,3 +469,15 @@ Keep the registered audit and its result. For a descriptive comparison, also run
 The registered reader audit rejected the extra events. Preserve all 24 original answers for separate descriptive scoring. Before the next dispatch, register one complete replication in `agent_sandbox/2026-12-14/method-reader-native-replication/`, manifest SHA-256 `467360342bbedba6c53548d5039d9d1f2384c1745e98ae5571386d77828c2bfb`. The 24 new clean clones have identical evidence and assignments. Exclude all 72 previous reader sessions. Keep the same model, brief, commands, limits, roles, independent judging procedure and six-answer criteria. Use fresh judges. The only reader option added is `suppress_unstable_features_warning=true` for each individual process. Skill discovery stays disabled. Require the original audit without exceptions. Report any failure.
 
 Compare all 12 pairs again, without pooling or replacing either set. Check the stale parser pair specifically because both initial readers named the right proof and owner but selected proceed. A stop requires the right action and responsible role. Record whether the same mistake recurs, along with all other results.
+
+## 2026-12-14 19:43+08:00 qa native Codex reader comparison
+
+Commit: 5c10eb2c7a28f623d770eae6024a47bb6d0b507b
+Ran: `python3 -B agent_sandbox/2026-12-14/method-reader-native-replication/audit.py` -> 24 fresh sessions, peak three, 72 matching reads. The [first run](2026-12-14-method-documentation/native-comparison.md#audit-and-limits) remains separate after an extra CLI event failed its registered audit.
+Ran: `python3 -B agent_sandbox/2026-12-14/method-reader-native-replication/score.py` -> 11/12 decisions in each group with 71/72 answers for plain files and 72/72 with notes. All 72 negative scoring controls and 12 comprehension controls behaved as expected.
+Fixed: Q3 by 5c10eb2c — [Clarified questions](2026-12-14-method-documentation/native-comparison.md#what-the-notes-preserved) elicited parent integration ownership in answer four on every intact CSV case. The original score remains. This closes the wording issue for the reader exercise only.
+Closes: qa@2026-12-14 19:14+08:00#Q3
+
+The first run also recorded 11/12 decisions in each group. The checkpoint preserved which child reopened when the registry was down. Neither native run supports rollout. No product code, live task state or skill changed.
+
+- Q4 blocker docs/dev_artifacts/plans/2026-12-14-method-documentation/native-comparison.md:35 — All four readers with stale child proof selected proceed. Test whether integration may begin separately from who must restore the missing proof. Use the same current and stale versions. Keep the original decisions on record.
