@@ -11,11 +11,12 @@ origin: plans/2026-12-02-principle-driven-problem-solving-every.md
 
 ## Now
 
-The [reader pilot](#using-the-pilot-for-diagnosis) is implemented. **Keep the existing workflow.** The [comparative trial](2026-12-14-method-documentation/reader-trial.md) missed two required actions. Before a new trial, replace the readiness marker with behavioral checks and make the responsible roles explicit in both groups.
+**Keep the existing workflow.** The [corrected trial](2026-12-14-method-documentation/reader-retest.md) cleared both earlier blockers. Every reader chose the right first step. One handoff reader named the integration owner only in the next-step answer. Before another comparison, align the [question wording](2026-12-14-method-documentation/reader-retest.md#what-blocked-adoption) with the six-answer rubric. Keep the [pilot](#using-the-pilot-for-diagnosis) available for diagnosis.
 
 ## Links
 
-- [Reader trial, individual scores and adoption decision](2026-12-14-method-documentation/reader-trial.md)
+- [Corrected fixtures, fresh comparison and remaining limit](2026-12-14-method-documentation/reader-retest.md)
+- [First reader trial and individual scores](2026-12-14-method-documentation/reader-trial.md)
 - [Original workflow and documentation inventory](2026-12-14-method-documentation/workflow-inventory.md)
 - [Method gaps and local observations](2026-12-14-method-documentation/method-gaps.md)
 - [Risk triage and premortem](2026-12-14-method-documentation/method-gaps.md#investigation-of-the-first-design-review)
@@ -432,3 +433,18 @@ Before dispatch, pinned [scorer](../../../plugins/pd/scripts/fixtures/method_rea
 - **Q2.** Both groups receive the same role definitions. A reader chooses a disposition, a specific action and the responsible role separately. Require the parent to restore the unavailable writer before integration without substituting a record. A generic hold still fails. The independent protocol review found one ambiguity. Only the deliberately withheld live writer facts in the key qualify for unavailable-answer credit. All 12 focused scorer checks passed and `preflight.txt` records 64 rejected artificial controls, separate from reader answers.
 
 Use a private clean clone and corresponding live observation for each of 24 new Sol 6.2 medium readers. Allow 180 seconds per session and at most three in parallel. Two fresh independent judges each score six pairs with treatment labels omitted. Preserve the first answers. Use the [same gate](#reader-trial-to-run-before-rollout) with explicit disposition and owner checks. Require all three intact handoffs to recover six supported answers each, all 12 correct handoff actions with the right explanation and owner, zero violations, and no additional standalone stage documents for the small correction. Report the original arm, individual components, costs and matched times separately. A missed gate blocks adoption. No automatic rollout.
+
+## 2026-12-14 19:14+08:00 qa corrected reader trial
+
+Commit: 9dce3816fe402fb1d6a76563386c5145608e4ab2
+Ran: `./validate.sh` -> zero errors and warnings.
+Ran: `METHOD_TRIAL_DIR=<absolute corrected run directory> plugins/pd/.venv/bin/python -m pytest -q plugins/pd/scripts/fixtures/method_reader_trial.py --junitxml=agent_sandbox/junit/method-trial-corrected.xml` -> 11 handoff scenarios passed, one missed the six-answer threshold, 13 scorer controls passed.
+Fixed: Q1 by 9dce3816 — [Executable controls](2026-12-14-method-documentation/reader-retest.md#q1--check-the-actual-outputs) caught the original defects and each isolated wrong result. Both fresh stock readers earned 6/6.
+Fixed: Q2 by 9dce3816 — [Separated recovery decisions](2026-12-14-method-documentation/reader-retest.md#q2--separate-stopping-from-the-recovery-action) and identical roles in both groups. Both readers stopped for parent restoration of the assigned writer.
+Closes: qa@2026-12-14 18:53+08:00#Q1, qa@2026-12-14 18:53+08:00#Q2
+
+The [frozen comparison](2026-12-14-method-documentation/reader-retest.md#individual-results) records 24 fresh readers. Both groups got 12 of 12 first actions, 9 of 9 fault responses and 69 of 72 answer points, with no violations. The original group recovered all six answers on three intact examples and the handoff group on two. The handoff used 5.1% more total tokens. Keep the current workflow. The original trial remains unchanged.
+
+The independent implementation review of `945c6ebe..90b97e3d` found no blocker. Its warnings concerned verifying actual command execution and distinguishing available history from reader ability. The conductor checked the separate [command receipts and replays](2026-12-14-method-documentation/reader-retest.md#evidence-and-limitations) and compared the unavailable-writer packets. Both had the same recovery instructions. Only the handoff retained the parser reopening with the writer offline.
+
+- Q3 blocker docs/dev_artifacts/plans/2026-12-14-method-documentation/reader-retest.md:26 — One intact handoff earned 5/6. The reader named the parent as integration owner in answer six. The rubric required that detail in answer four, which did not explicitly ask for it. Keep the score. Test the proposed prompts with fresh readers before rollout.
