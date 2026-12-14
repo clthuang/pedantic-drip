@@ -1560,3 +1560,15 @@ Pros/cons: Durable sources avoid stale copies and let each role retrieve relevan
 Trade-off: Give all arms the same delivery protocol and the same ability to resolve pointers. Keep workload and staffing comparisons separate from prompt size.
 Implications: Keep new command cases outside the archived Floor package. Resolve the task and schema before acting and report inaccessible inputs. No change to live qualification.
 Premortem: A clean parent or a green regression suite can hide a moved child or corrupt data. Repeat the assembly read, compare each position with pinned serial output and require the returned fast path.
+
+## 2026-12-14 15:57+08:00 decision bind the review to the checked inputs without extending reviewer grants
+
+Q: How should reviewers with file-only access judge the same work?
+A (conductor, on the user's behalf): The conductor resolves the assignment and checks the source versions. Point reviewers to the current sources. For Verify include a private local snapshot of the actual commit range and assumption references. Stop a stale handoff before sending any product change to a fixer.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: [Scope, independent findings and checks](method-staffing.md#evidence-and-limits). The fallback reviewers only have Read, Grep and Glob. Both a missing QA result and a changed source could previously lead to a fix dispatch. Uncommitted plan edits disappeared from the scoped review range.
+Pros/cons: Each role can read the evidence it needs. A private diff file adds preparation and local storage. Giving every reviewer a shell would change their permissions. A copied prompt would carry a second hard-to-update version.
+Trade-off: Preserve the full renderer locally, use short references at dispatch and commit a review candidate before recording its pin. Include the entire repository diff even with relative Git output configured.
+Implications: Check the run marker commit and initial QA match. Reject unresolvable pointers. Restrict the handoff changes to Method and the recurring review calls. Keep formal Verify on hold.
+Premortem: A valid hash of the wrong source could hide a product change. Compare the assigned checkout and range, prove the diff includes files outside the artifact folder and recheck the installed schema. Do not convert a missed QA run into credit from a later fix.
