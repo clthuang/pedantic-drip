@@ -11,7 +11,7 @@ origin: plans/2026-12-02-principle-driven-problem-solving-every.md
 
 ## Now
 
-Design ready for review. Start with the [read-only recovery check](#implementation-order-and-acceptance). The plugin, trial and approval rules remain unchanged.
+The independent review of `c1197aef` requested changes. Resolve R1–R3 in the [review log](#log) before implementation. The plugin, trial and approval rules remain unchanged.
 
 ## Links
 
@@ -213,3 +213,18 @@ Proposed reusing the project index and task writer, preserving source revisions 
 ## 2026-12-14 17:16+08:00 note review evidence
 
 The four original workflow suites in the inventory passed 185 checks. The focused pytest run passed 139 cases in 781.35 seconds across `test_pd_method_brief.py` and the Floor record, checks, tree bindings, tree integration and tree done suites. All three Markdown sources rendered without warnings. All 116 link occurrences resolved in the source review, including named headings and numbered lines. The pre-existing ten lint errors in the probe work item remain recorded in the inventory. These checks cover the reviewed implementation and the documents. They give no credit toward the proposed reader trial or the 39 live probes.
+
+## 2026-12-14 17:26+08:00 review joint design and plan — Codex gpt-6-astra xhigh (fallback: no)
+
+Verdict: changes requested. Commit: c1197aefdab49eccbbcd9f9b87cdacb6e2ab2ca5
+Stage: production
+
+- R1 blocker docs/dev_artifacts/plans/2026-12-14-method-documentation.md:119 — A managed task at its failure limit cannot publish the required README and log edits. Specify who retains the pending handoff, what the next reader sees while it remains unpublished, and when authorized recovery permits publication. Cover a stop with no permitted operation.
+- R2 blocker docs/dev_artifacts/plans/2026-12-14-method-documentation.md:176 — Steps 1–4 lack a shared record format, reader and writer interfaces, refusal behavior, file ownership and runnable acceptance checks. Specify those contracts and fixture locations with a proof command and result path per step. Establish disjoint edits before running steps 2 and 3 together.
+- R3 blocker docs/dev_artifacts/plans/2026-12-14-method-documentation.md:178 — Step 3 omits the worked example required by the parent. Verify that it resolves and demonstrates the assigned input and outcome. Test a correct example against absent, broken and mismatched ones. Missing evidence must identify the parent prerequisite and leave Floor status alone.
+
+The independent reviewer checked the three documents and four review sources at the pinned revision. The conductor verified the findings separately in the source and disposable local repositories.
+
+- **R1.** After three failed command checks, the [managed start check](../../../plugins/pd/floor/checks.py#L105) and [write guard](../../../plugins/pd/floor/guard.py#L449) refused edits to both files before and after a valid freeze. All four attempts returned exit 2. The frozen commit and [receipt revision](../../../plugins/pd/references/workflow-method.md#L242) stayed current.
+- **R2.** The [handoff example](../../../plugins/pd/references/log-entries.md#L121) leaves the new fields unspecified. Compare [contracts and tests](../../../plugins/pd/skills/designing/SKILL.md#L27) with [task boundaries](../../../plugins/pd/skills/planning/SKILL.md#L53). At the same commit, an unpublished README edit changed [project status](../../../plugins/pd/scripts/pd-status#L23). In a separate managed fixture, guarded README and log writes advanced the [work version](../../../plugins/pd/floor/tree.py#L1337) from 0 to 2 while the record digest stayed constant. Distinguish the committed view, the live record and the version used for proof.
+- **R3.** The [review brief](../../../plugins/pd/scripts/pd-method-brief#L81) accepted all four example variants. Its structural checks cannot establish the [worked example requirement](../../../plugins/pd/references/workflow-method.md#L21) in [G3](2026-12-14-method-documentation/method-gaps.md#L11).
