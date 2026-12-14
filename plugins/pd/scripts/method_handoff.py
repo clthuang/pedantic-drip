@@ -114,6 +114,11 @@ def task_text(raw):
     return raw.decode().replace("\r\n", "\n").replace("\r", "\n")
 
 
+def pair(text):
+    action, _, outcome = text.partition("->")
+    return action.strip(), outcome.strip()
+
+
 def empty_view():
     return dict(project=None, phase=None, taskState=None, event=None, basis=None)
 
@@ -226,7 +231,12 @@ class Reader:
                 continue
             done = child["completion"] or {}
             children.append(dict(task=name, commit=done.get("commit"), version=done.get("version")))
-            if not done:
+            if done:
+                try:
+                    tree._current_completion(ref.root, nodes, name)
+                except facts.Unreadable:
+                    self.issue("stale", name, "Refresh the child's completion and parent integration.")
+            else:
                 self.report["proofDue"].append("Child completion " + name)
         for check in task.checks:
             if check.kind == "integration" and children and not self.report["issues"]:
@@ -234,6 +244,11 @@ class Reader:
                     integration[check.name] = json.loads(floor_read("basis", check.name))["digest"]
                 except LookupError:
                     self.report["proofDue"].append("Integration basis " + check.name)
+        if task.status == "done":
+            try:
+                tree._current_completion(ref.root, nodes, self.task)
+            except facts.Unreadable:
+                self.issue("stale", self.task, "Verify completion at the current canonical head.")
         state = dict(revision=snapshot["revision"], record_version=node["record_version"],
                      work_version=node["work_version"], parent=node["parent"],
                      children=children, integration=integration)
@@ -425,10 +440,151 @@ class Reader:
         for evidence in event["evidence"]:
             self.resolve(evidence)
 
+    def target(self, ref):
+        """Match an explicit relative Markdown link, not just the basename."""
+        if not ref["select"].startswith("heading:"):
+            return None
+        heading = ref["select"].partition(":")[2].lstrip("# ")
+        slug = re.sub(r"[^\w -]", "", heading.lower()).replace(" ", "-")
+        return os.path.relpath(ref["path"], self.directory) + "#" + slug
+
+    def worked_case(self, binding, task, pairs):
+        example = binding["example"]
+        number = example["n"] if example else None
+        where = f"{self.task} case {number or 'unspecified'}"
+        if example and 1 <= number <= len(pairs):
+            location, boundary = example["location"], example["boundary"]
+            passage = "\n".join(visible(task.why))
+            if location != "why":
+                target = self.target(location)
+                links = re.findall(r"\[[^]]*\]\(([^)]+)\)", passage)
+                passage = self.resolve(location, True) if target and links.count(target) == 1 else None
+            if passage:
+                demonstrations = []
+                for line in passage.splitlines():
+                    label, sep, behavior = line.strip().removeprefix("- ").partition(": ")
+                    label = label.rsplit(". ", 1)[-1]
+                    if sep and label in (boundary, boundary + " example", "Example at " + boundary) and "->" in behavior:
+                        demonstrations.append(pair(behavior))
+                if demonstrations == [pairs[number - 1]]:
+                    return
+        self.issue("example", where, "Ask the assigning parent for one current worked input and outcome "
+                   "at the named boundary in Why or its linked section.", "parent")
+
+    def stages(self, task, checks, evidence):
+        stages = {}
+        content = "\n".join(visible(task_text(self.raw)))
+        if content.splitlines().count("## Stages") > 1:
+            self.issue("ambiguous", "Stages", "Use one stage listing.", "parent")
+        for line in pd.sections(content).get("Stages", "").splitlines():
+            match = re.fullmatch(r"- (\w+): (.+) \(proved by: ([a-z0-9-]+)\)", line.strip())
+            if match:
+                name, objective, check = match.groups()
+                if name in stages or not objective.strip() or check not in checks:
+                    self.issue("coverage", name, f"Clarify the objective and linked check {check}.", "parent")
+                stages[name] = check
+        for name in ("design", "contracts", "plan", "implementation", "review"):
+            if name in stages:
+                continue
+            omissions = [m[1] for e in task.log if e.kind == "decision"
+                         if (m := re.fullmatch(rf"skip {name}: \S.+ \(evidence: ([^)]+)\)", e.text))]
+            allowed = (name in ("design", "contracts", "plan") and task.size in ("small", "medium")
+                       and len(omissions) == 1 and not re.search(
+                           r"\b(security|migration|unfamiliar|full depth)\b", task.why, re.I))
+            refs = [ref for ref in evidence if allowed and self.target(ref) == omissions[0]]
+            if len(refs) != 1 or not self.resolve(refs[0], True):
+                self.issue("coverage", name, "Supply the objective and check or justify an allowed omission.", "parent")
+        review = checks.get(stages.get("review"))
+        if not review or review.kind != "review" or review.command:
+            self.issue("coverage", "review", "Require a named independent review result.", "parent")
+
+    def results(self, task, checks):
+        # A saved result is a claim. Credit an independent observation only on
+        # the writer's matching basis, and leave all other proof explicitly due.
+        if self.snapshot:
+            node = self.snapshot["nodes"][self.task]
+            history = node["evidence"]
+        else:
+            history = [f for f in facts.read_file(facts._store_dir() / facts.FACTS_NAME)
+                       if f.get("task") == self.task]
+        executors = {f["agent"] for f in history if f.get("kind") == "edit"}
+        latest = {r.check: r for r in task.results}
+        for name, check in checks.items():
+            result = latest.get(name)
+            due = "independent result" if check.command is None else "command result"
+            if check.command:
+                last = next((e for e in reversed(history) if e.get("kind") == "run"
+                             and e.get("check") == name), None)
+                if last and last["exit"]:
+                    due = f"failed (exit {last['exit']}), recheck"
+                elif (last and self.snapshot and last.get("commit") == self.at
+                      and last.get("work_version") == node["work_version"] and last.get("command") == check.command
+                      and check.kind != "integration"):
+                    continue
+            if result and result.verdict == "fail":
+                due = "failed, recheck"
+            if result and result.verdict == "pass" and check.command is None:
+                roles = dict(re.findall(r"\b(reviewer|executor)=(\S+)", result.note))
+                reviewer = roles.get("reviewer")
+                if reviewer and (reviewer in executors or reviewer == roles.get("executor")):
+                    self.issue("coverage", name, "Obtain a genuinely independent verdict.", "parent")
+                if self.snapshot and (not node["completion"] or node["completion"]["commit"] == self.at):
+                    proof = (json.loads(floor_read("basis", name)) if check.kind == "integration"
+                             and name in self.report["observed"]["basis"]["managed"]["integration"] else None)
+                    if (check.kind != "integration" or proof) and not tree.managed_result_problem(
+                            history, name, node["work_version"], self.at, proof=proof, executors=executors):
+                        continue
+            self.report["proofDue"].append(f"{name}: {due} for cases {check.cases}")
+
+    def check(self, event):
+        if not self.live or not self.raw or not self.report["observed"]["basis"]:
+            self.issue("missing", self.task, "Check the live assignment with the authorized writer.", "parent")
+            return
+        if not event:
+            return
+        basis = self.report["observed"]["basis"]
+        if (self.draft and event["basis"] != basis) or any(
+                event["basis"][field] != basis[field] for field in ("task", "branch", "record")):
+            self.issue("stale", self.task, "Refresh the observation and review affected objectives and proof.")
+        if event["basis"]["managed"] and basis["managed"]:
+            if event["basis"]["managed"]["children"] != basis["managed"]["children"]:
+                self.issue("stale", self.task, "Recheck changed or superseded children and parent integration.")
+        task = record.parse(task_text(self.raw), managed=self.ref.managed)
+        for problem in record.start_problems(task) + record.check_problems(task) + record.log_problems(task):
+            self.issue("coverage", self.task, "Correct " + problem, "parent")
+        binding = event["binding"]
+        pairs = [pair(line.strip().removeprefix("- ")) for line in task.dod]
+        self.worked_case(binding, task, pairs)
+        criteria = {}
+        for line in (self.source or "").splitlines():
+            match = re.fullmatch(r"-? *([A-Za-z][\w.-]*): (.+ -> .+)", line.strip())
+            if match:
+                criteria.setdefault(match[1], []).append(pair(match[2]))
+        checks = {c.name: c for c in task.checks}
+        if len(checks) != len(task.checks):
+            self.issue("ambiguous", self.task, "Rename duplicate checks.", "parent")
+        mapping = binding["cases"]
+        for n, behavior in enumerate(pairs, 1):
+            correct = [c["id"] for c in mapping if c["n"] == n]
+            if len(correct) != 1 or behavior not in criteria.get(correct[0], []):
+                self.issue("coverage", f"case {n} {correct}", "Match the approved input and outcome.", "parent")
+            if not any(n in check.cases for check in task.checks):
+                self.issue("coverage", f"case {n}", "Supply a check covering this case.", "parent")
+            if not any(n in check.cases and check.kind == "review" for check in task.checks):
+                self.issue("coverage", f"case {n}", "Supply an independent review for this case.", "parent")
+        for key, outcomes in criteria.items():
+            assigned = [pairs[c["n"] - 1] for c in mapping if c["id"] == key and 1 <= c["n"] <= len(pairs)]
+            if sorted(assigned) != sorted(outcomes):
+                self.issue("coverage", key, "Reconcile all accepted outcomes and deferrals.", "parent")
+        if len(mapping) != len(pairs):
+            self.issue("coverage", self.task, "Reconcile the number of assigned cases.", "parent")
+        self.stages(task, checks, event["evidence"])
+        self.results(task, checks)
+
     def run(self, operation):
         try:
-            if operation not in ("read", "bind") or operation == "read" and self.draft is not None:
-                raise ValueError("Expected read with a null draft or bind")
+            if operation not in ("read", "bind", "check") or operation == "read" and self.draft is not None:
+                raise ValueError("Expected read with a null draft, bind or check")
             self.read()
             event = self.report["published"]["event"]
             if operation == "read":
@@ -440,6 +596,8 @@ class Reader:
                             self.resolve(ref)
             else:
                 self.bind(self.draft or event)
+                if operation == "check":
+                    self.check(self.draft or event)
         except (LookupError, facts.Unreadable, record.Unreadable, OSError) as error:
             self.issue("missing", self.task, str(error), "parent")
         issues = self.report["issues"]

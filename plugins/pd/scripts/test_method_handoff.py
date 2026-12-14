@@ -369,3 +369,130 @@ class TestBind:
         (item / "authority.md").write_text("## Authority\nReserved: user\n")
         report = invoke(root, "bind", request(item, True, draft), 1)
         assert {"stale", "authority"} <= kinds(report)
+
+
+def linked_example(root, item, draft, line="Reports API example: read report -> total 2",
+                   heading="## Worked", link="example.md#worked"):
+    example = item / "example.md"
+    passage = heading + "\n" + line + "\n"
+    example.write_text(passage)
+    task = item / "task.md"
+    task.write_text(TASK.replace("Reports API example: read report -> total 2", f"[Example]({link})"))
+    commit(root)
+    draft["binding"]["example"]["location"] = reference(root, example, "heading:## Worked", passage)
+    draft["basis"].update(head=head(root), record=digest(task.read_bytes()))
+
+
+def change_task(root, item, draft, text):
+    (item / "task.md").write_text(text)
+    draft["basis"].update(head=commit(root), record=digest(text.encode()))
+
+
+class TestCheck:
+    @pytest.mark.parametrize("linked", [False, True])
+    def test_example_and_open_proof(self, project, linked):
+        root, item = project
+        draft = draft_for(root, item)
+        if linked:
+            linked_example(root, item, draft)
+        report = invoke(root, "check", request(item, True, draft))
+        assert any("inspect" in due and "independent" in due for due in report["proofDue"])
+        assert any("totals" in due for due in report["proofDue"])
+        append_checkpoint(item, draft)
+        commit(root)
+        assert invoke(root, "check", request(item, True))["published"]["event"] == draft
+
+    @pytest.mark.parametrize("fault", ["absent", "no example", "file", "heading", "wrong link", "input",
+                                       "outcome", "interface", "source", "reordered", "foreign", "duplicate"])
+    def test_example_faults(self, project, fault):
+        root, item = project
+        draft = draft_for(root, item)
+        text = "Reports API example: read report -> total 2"
+        if fault == "absent":
+            draft["binding"]["example"] = None
+        elif fault == "no example":
+            change_task(root, item, draft, TASK.replace(text, ""))
+        elif fault == "reordered":
+            change_task(root, item, draft, TASK.replace("- read report -> total 2\n- read empty report -> total 0",
+                                                        "- read empty report -> total 0\n- read report -> total 2"))
+        else:
+            line = {"input": text.replace("read", "delete"), "outcome": text.replace("2", "3"),
+                    "interface": text.replace("API", "UI"), "foreign": text.replace("report", "invoice"),
+                    "duplicate": text + "\n" + text}.get(fault, text)
+            linked_example(root, item, draft, line, "## Moved" if fault == "heading" else "## Worked",
+                           "example.md#different" if fault == "wrong link" else "example.md#worked")
+            if fault == "file":
+                (item / "example.md").unlink()
+                draft["basis"]["head"] = commit(root)
+            if fault == "source":
+                (item / "example.md").write_text("## Worked\n" + text + "\nRevised\n")
+                draft["basis"]["head"] = commit(root)
+        assert json.loads(run(root, SCRIPTS / "pd-method-brief"))["role"] == "builder"
+        before = (item / "task.md").read_bytes()
+        req = request(item, True, draft)
+        report = invoke(root, "check", req, 1)
+        assert any(i["kind"] == "example" and i["owner"] == "parent" and "case" in i["where"]
+                   for i in report["issues"]), report
+        assert head(root) == req["at"] and (item / "task.md").read_bytes() == before
+        assert not run(root, "git", "status", "--porcelain") and not (root / "must-not-run").exists()
+
+    @pytest.mark.parametrize("before,after,expected", [
+        ("cases 1, 2", "cases 1", "case 2"),
+        ("(proved by: totals)", "(proved by: gone)", "gone"),
+        ("- design:", "- bypass:", "design"),
+        ("- inspect (review)", "- inspect (test)", "independent"),
+        ("- read empty report -> total 0", "- read empty report -> total 1", "B2"),
+        ("## Decision log", "## Results\n- inspect: pass - reviewer=builder executor=builder\n## Decision log",
+         "independent")])
+    def test_missing_or_misleading_coverage(self, project, before, after, expected):
+        root, item = project
+        draft = draft_for(root, item)
+        change_task(root, item, draft, TASK.replace(before, after))
+        report = invoke(root, "check", request(item, True, draft), 1)
+        assert "coverage" in kinds(report) and expected in str(report["issues"])
+
+    def test_stage_change_without_record_refresh(self, project):
+        root, item = project
+        draft = draft_for(root, item)
+        (item / "task.md").write_text(TASK.replace("What crosses", "Who maintains"))
+        draft["basis"]["head"] = commit(root)
+        assert "stale" in kinds(invoke(root, "check", request(item, True, draft), 1))
+
+    def test_skip_has_one_evidence_home(self, project):
+        root, item = project
+        draft = draft_for(root, item)
+        evidence = item / "boundary.md"
+        content = "## Existing boundary\nReports API keeps the same inputs and outputs.\n"
+        evidence.write_text(content)
+        text = TASK.replace("- design: What crosses the report boundary? (proved by: totals)\n", "")
+        text += "- 2026-01-02 09:15+08:00 decision: skip design: unchanged report boundary (evidence: boundary.md#existing-boundary)\n"
+        change_task(root, item, draft, text)
+        draft["evidence"] = [reference(root, evidence, "heading:## Existing boundary", content)]
+        invoke(root, "check", request(item, True, draft))
+        change_task(root, item, draft, text.replace("size: small", "size: large"))
+        assert "coverage" in kinds(invoke(root, "check", request(item, True, draft), 1))
+
+    def test_offline_check_cannot_authorize(self, project):
+        root, item = project
+        draft = draft_for(root, item)
+        assert "missing" in kinds(invoke(root, "check", request(item, draft=draft), 1))
+
+    def test_managed_review_evidence_expires_on_commit(self, project):
+        root, item = project
+        draft = draft_for(root, item)
+        managed(root, item)
+        run(root, FLOOR, "result", item.name, "inspect", "pass", "independent fixture review")
+        draft["basis"] = invoke(root, "read", request(item, True))["observed"]["basis"]
+        report = invoke(root, "check", request(item, True, draft))
+        assert not any("inspect" in d for d in report["proofDue"]), report["proofDue"]
+        (root / "report.txt").write_text("A different report\n")
+        commit(root)
+        draft["basis"] = invoke(root, "read", request(item, True))["observed"]["basis"]
+        report = invoke(root, "check", request(item, True, draft))
+        assert any("inspect" in d for d in report["proofDue"])
+
+    def test_wrong_boundary_suffix_is_not_a_match(self, project):
+        root, item = project
+        draft = draft_for(root, item)
+        linked_example(root, item, draft, "Old Reports API example: read report -> total 2")
+        assert "example" in kinds(invoke(root, "check", request(item, True, draft), 1))
