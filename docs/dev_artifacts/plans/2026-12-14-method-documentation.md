@@ -11,12 +11,13 @@ origin: plans/2026-12-02-principle-driven-problem-solving-every.md
 
 ## Now
 
-The independent review of `c1197aef` requested changes. Resolve R1–R3 in the [review log](#log) before implementation. The plugin, trial and approval rules remain unchanged.
+The revised proposal addresses [R1–R3](#log). Recheck the recovery path, shared format and worked example before implementation. The plugin, reader trial and approval rules remain unchanged.
 
 ## Links
 
 - [Original workflow and documentation inventory](2026-12-14-method-documentation/workflow-inventory.md)
 - [Method gaps and local observations](2026-12-14-method-documentation/method-gaps.md)
+- [Risk triage and premortem](2026-12-14-method-documentation/method-gaps.md#investigation-of-the-first-design-review)
 - [Owner goals and boundaries](2026-12-02-principle-driven-problem-solving-every.md#why)
 - [Method command and handoffs](../workitems/2026-12-10-method-probes-gate-the-trial/method-staffing.md#using-the-command)
 
@@ -24,11 +25,11 @@ The independent review of `c1197aef` requested changes. Resolve R1–R3 in the [
 
 **Start at the work item's README. Follow its links to the original request, accepted outcomes, decisions, task records and evidence.** Keep one authorized record per task. Make the step from an accepted request to a Method assignment explicit. Preserve the freedom to choose depth, split work and use one builder.
 
-This is a proposal. The [seven observed gaps](2026-12-14-method-documentation/method-gaps.md#findings-in-order-of-impact) motivate it. It neither adopts new authority rules nor changes the current trial, Floor or merge criteria.
+For the pilot add [one read-only helper](#architecture) and reuse the existing files. The conductor remains the only publisher. The [seven observed gaps](2026-12-14-method-documentation/method-gaps.md#findings-in-order-of-impact) explain why. Authority, the current trial, Floor and merge criteria stay unchanged.
 
 ### What a reader should find
 
-A fresh reader with just the repository and an item id should be able to answer six questions. A reader with the live assignment should additionally be able to verify whether work may continue.
+A fresh reader with the history and item id should be able to answer six questions **as of the last published checkpoint**. Only the live assignment can establish what has changed since then.
 
 | Question | Where to look | Who maintains it |
 | --- | --- | --- |
@@ -62,7 +63,7 @@ flowchart TD
     Recovery -->|Yes| Builder
     Recovery -->|Cap| Assessment["Freeze and assess"]
     Assessment -->|One permitted operation| Parent
-    Assessment -->|No permitted operation| Hold["Record stop and owner"]
+    Assessment -->|No permitted operation| Hold["Stop, tell the owner and flag any unpublished record"]
     Review -->|Evidence| Result["Task outcome"]
     Static --> Project["Project checks and disposition"]
     Result --> Project
@@ -73,13 +74,13 @@ The two paths may coexist. The diagram maps responsibilities. Do the work once a
 1. **Capture once.** Follow the [original intake routes](2026-12-14-method-documentation/workflow-inventory.md#intake-and-routing). Preserve the source id, location and revision on promotion. For backlog work, link the original line at the commit before it is ticked, including its originating issue. Add a reverse pointer to the roadmap when membership supplies the origin. Parked, dropped and advice-only routes end without a fabricated task.
 2. **Find the owner.** For an existing pd item, resolve id, checkout, project stage, intake source, branch and allowed writer. Reuse its README and log. Refuse an ambiguous or conflicting binding. When the project requires a work item, a missing README is a visible incomplete handoff. A standalone Floor record in a project without pd item management can remain a single file reached by its explicit path.
 3. **Choose the route explicitly.** Keep the existing route unless Method is selected. Respect [Floor's start guard](../../../plugins/pd/floor/guard.py#L398). With Floor already enabled, the authorized parent establishes the minimum record on the correct branch before guarded project edits. If the branch, writer or authority is unavailable, return the exact missing prerequisite. Never auto-enable, enroll or change a checkout to satisfy the brief.
-4. **Prepare a Method assignment.** The assigning parent supplies the permitted scope, worked example, authority, limits and ordered outcomes. Map each task case to the applicable accepted criterion. Preserve the actual input and expected outcome that Floor needs. Derive this scoped text from the approved source and compare it on change. A helper may propose the mapping. The executor cannot authorize it.
+4. **Prepare a Method assignment.** The assigning parent supplies the permitted scope, worked example, authority, limits and ordered outcomes. Map each task case to the applicable accepted criterion. Preserve the actual input and expected outcome that Floor needs. Derive this scoped text from the approved source and compare it on change. Check [one worked example](#check-the-parent-example) before acceptance and again on resumption. A helper may propose the mapping. The executor cannot authorize it.
 
 ## Write only what the work needs
 
 | Situation | Minimum documentation in a pd project |
 | --- | --- |
-| One known local correction | Reuse the README, log and assigned task. Point to the example and test. Record why applicable omissions are safe. Keep the express mini-spec if that is the governing route. |
+| One known local correction | Reuse the README, log and assigned task. Verify the parent’s worked input and outcome against the test. Record why applicable omissions are safe. Keep the express mini-spec if that is the governing route. |
 | Unclear product request | Keep exploration, alternatives, research, constraints, non-goals and success measures in one brainstorm. Promote after the open product questions are resolved or explicitly parked. |
 | Unexplained failure | Keep reproduction, competing causes, evidence and recommendations in the RCA. Link the regression case to the diagnosed behavior. |
 | New boundary or several steps | Keep contracts with the architecture that refers to them. Use the existing shape and plan where applicable. An independent executor receives a separate plan reference. |
@@ -92,7 +93,7 @@ The [Method's five objectives](../../../plugins/pd/references/workflow-method.md
 - **Project state** stays in README frontmatter. Keep exactly `## Now` and `## Links`. Put stable links under descriptive labels such as Origin, Acceptance, Design, Plan, Assignment and Evidence. Link to existing sections whenever they answer the question. Omit empty links. Preserve session markers and replace the next action on handoff. A managed Assignment link goes to the tracked handoff that identifies the writer and read command. It must work even when that command is unavailable.
 - **Project rulings** stay in their original item log. Keep the authority, issue, answer and rationale there. For structural, interface or dependency changes add alternatives, trade-offs, a failure scenario, how to detect it and the superseded entry. Preserve applicable delegated-decision fields. An agent's task decision cites a project ruling. A project handoff cites a task-local decision. Never copy a decision into another log as fresh authorization.
 - **Task execution** stays in the direct `task.md` or the managed writer. Record results, failed attempts, limits, escalations, splits, assessments and combinations through the authorized path. Use the [current record and review brief](../../../plugins/pd/scripts/pd-method-brief#L64) for live work. Do not use a saved export as the writer.
-- **Portable history** uses the existing `handoff` entry. At a responsibility change, pause, cap, reopening or delivery, record only the changed facts and pointers needed to reconstruct that point. Coalesce events already covered by the same handoff. Keep raw traces local. Commit a short, safe description of any decisive observation that would otherwise exist only in local storage.
+- **Portable history** uses the existing `handoff` entry. At a responsibility change, pause, reopening or delivery, record the observation and pointers once. Keep raw traces local and summarize decisive local evidence safely. At a cap, follow the [publication exception](#when-a-managed-check-hits-its-limit) first.
 
 ## How a handoff works
 
@@ -100,33 +101,108 @@ A handoff is an address and a short account of what the reader cannot recover fr
 
 | Reference | What to retain | When to stop relying on it |
 | --- | --- | --- |
-| Source, criterion or decision | Repository-relative path, unique heading or entry reference and case id. For historical evidence include the full source commit. For same-commit material inherit the checkout revision. | File or section missing, multiple matches, wrong item or changed relevant text. A link to a folder cannot identify a ruling. |
-| Acceptance | Explicit affirmative, negative or pending disposition, authorized actor, decision reference and SHA-256 of the exact accepted requirements bytes. Bound the section from its heading to the next peer heading outside fences, or end of file. | Negative, ambiguous, superseded or missing authority. A changed set needs a fresh applicable ruling. A route with no required sign-off cites the governing exception and example. |
-| Assignment | Root and task ids, branch, writer kind and accepted record SHA-256. For managed work also retain the writer revision, record and work versions, lineage and applicable integration digests. | Wrong writer, changed cases, superseded task, new child version or inaccessible current projection. Always consult the writer before acting. |
-| Proof | Full reviewed commit, case-to-check map, observed result, reviewer identity or command, supporting test or receipt, omissions and remedy. Separate product review from project QA and release. | Changed relevant inputs, missing proof, dependent reviewer, open blocker or an untested required case. Retain the old verdict as history. |
-| Continuation | Next action, responsible role, blockers, remaining limits, deferred issue ids and how to verify recovery. | An unresolved decision remains open until its authorized answer is recorded. Supersede prior handoffs by reference. |
+| Source, criterion or decision | A pinned location with a unique selector. Preserve the pre-promotion source even after the task changes. | Unavailable bytes, ambiguous location, different item or superseding decision. |
+| Acceptance | The original ruling and accepted section, or the specific rule allowing work without sign-off. | A negative, ambiguous, unauthorized or superseded answer. A changed set needs a fresh applicable ruling. |
+| Assignment | Stable outcome id, task case and observed writer identity. Retain a summary of managed work for offline readers. | Wrong writer, new scope, changed case order, replacement, missing projection or changed child. |
+| Proof | Version of the delivered work, covered cases and checks, result and reviewer or command. Keep product proof separate from project QA and release. | Changed inputs, missing proof, dependent reviewer, open blocker or untested required case. Preserve prior verdicts. |
+| Continuation | Responsible role, blockers, remaining limits, deferred issues and next action. | An unresolved decision remains open until its authorized answer is recorded. |
 
 For a live handoff, send only role, unresolved question, checkout, revision, section pointers and constraints unavailable at source. The recipient resolves the references before working and rechecks them before submission. Apply the [existing clarity review policy](2026-12-02-principle-driven-problem-solving-every.md#L86) to its covered handoff materials. Exclude private discussions, raw session state, secrets and machine-specific home paths from the portable record.
 
-### How the reader decides what can be trusted
+### Check the parent example
 
-1. Start with the item id and a specific checkout revision. Use the [item reader](../../../plugins/pd/scripts/pd-status#L23) for project state. Read the latest committed handoff and follow references to earlier decisions. Read the task separately. An open task can use the live brief. For a closed one, inspect the authoritative direct record or the authorized managed read because the [brief rejects closed tasks](../../../plugins/pd/scripts/pd-method-brief#L81).
-2. Check each mandatory reference at its stated revision. Show the last published observation and any live change side by side. If the writer is unavailable, show the last recorded evidence with its date and the next person to contact. A missing managed writer must never trigger a switch to direct mode.
-3. For required sign-off, capture the user's actual answer and an explicit disposition of `approved`, `declined` or `pending` in the governing decision. Bind the disposition to the accepted bytes and check the actor's authority. Conflicting answers, a missing version or an ambiguous legacy answer require clarification. Never infer approval from an answer line alone.
-4. Compare every accepted outcome with its current task cases and each required check. An uncovered case remains open. An authorized deferral must name its rationale, destination and owner. It cannot satisfy a required pass. A reviewer still judges whether a test demonstrates the claimed outcome.
-5. Return the evidence locations, separate task and project states, missing facts and next safe action. The reader makes no state changes. An existing gate refusal takes precedence. The reader may identify a stricter documentation gap without awarding or revoking Floor completion.
+The [parent supplies a worked case](../../../plugins/pd/references/workflow-method.md#L21) for each assignment, including a child. Before accepting work, when planning passes to execution, on restart and before relying on proof, resolve an example from `## Why` or its explicit link. One applicable example suffices. Check all assigned outcomes for coverage separately.
 
-For a pd item the conductor updates the README and appends the handoff in one commit. Identify a retry by item, task, writer revision or direct digest, event and evidence version. Check for the same entry first. A partial update, conflicting payload or concurrent change calls for a fresh read and reconciliation. Never rewrite earlier entries to make a retry fit. For a standalone direct record, keep the source and scope in Why, the changes in the decision log and remaining proof in the named checks and results.
+1. Resolve the example in the assigned record bytes. For a link, match its path and fragment to exactly one target at the supplied revision. Compare it with the current version as well. A file with the wrong section fails.
+2. Identify the exercised interface, the input or action there and the observable output. Compare both sides to the **same** numbered `## DoD` pair and trace that pair to the parent’s authorized outcome. Changing only the input, output, boundary or order must be detectable. A heading, a check name or a repeat of the goal alone proves nothing.
+3. Use the [contract](#contracts) to check identity and wording. The recipient still checks that the worked steps actually produce the claimed observation at this boundary. For a mismatch or insufficient detail, report the affected case and missing fact to the assigning parent. The responsible role records the decision through the permitted task path as the [Method directs](../../../plugins/pd/references/workflow-method.md#L31). Hold the assignment pending clarification. The reader never edits a record or decides Floor status.
 
-### Avoid invalidating the proof
+### When a managed check hits its limit
 
-1. **Before review**, the conductor commits the current project handoff and all required documentation edits. A direct assignment needed by another checkout must be tracked there. For managed work, capture a read-only summary of the writer's accepted scope, cases, relevant decisions, children, outstanding proof and next step in the item log. Link existing tracked content. Label local-only references and include enough safe evidence to interpret them offline. Recheck the writer revision after capture. Discard an inconsistent read.
-2. **At review**, pin the resulting clean delivery commit. Resolve the brief and compare the actual code, tests, contracts and writer basis. A reviewer submits a verdict through the permitted channel. Only Floor can mark the task done. Existing project checks, decisions and release authorization remain independent.
-3. **After review**, keep the receipt bound to that commit. Use the next authorized project documentation commit for the historical outcome. For an exact-head managed merge, capture the receipt from the live writer before cleanup, then publish it through a subsequent approved documentation change after integration. Never append a commit to the proved branch and reuse its completion. If the project requires same-branch finish edits first, make those edits, then obtain fresh proof at the new head before relying on it.
-4. **While publication is pending**, the committed handoff shows the last checkpoint and the proof still due. The live reader may show a newer result with its source. A reader lacking the writer reports the last known revision and the missing evidence. A lost receipt requires fresh proof. No guessed pass, silent enrollment or automatic merge.
-5. **On change**, compare the source and task references, including each objective. Preserve old failures. Reopen affected work and ancestors through the writer, keep unaffected proofs, then repeat the changed checks and parent integration. A formatting-only edit requires a fresh reference and an impact check. Apply the stricter existing gate whenever it requires reproof.
+The [managed guard](../../../plugins/pd/floor/guard.py#L449) can prevent the very edit a handoff would require. **Defer document publication while any cap in this managed tree is pending.** This conservative choice avoids disturbing a sibling’s receipt by advancing the shared revision. It applies to publication only. Keep the existing procedure for other limits.
 
-A repository-only reader can reconstruct the last published state and decide the next safe action. Live continuation also needs the writer, current authority and verified inputs. A portable record never grants permission to approve or merge.
+| Writer observation | Conductor action | What the next reader can recover |
+| --- | --- | --- |
+| Pending, before or after freeze | Leave README, project log and task files untouched. Use the writer’s [freeze procedure](../../../plugins/pd/references/workflow-method.md#L234). Check task, check, round, requested and issued revisions, canonical head and unchanged tree before independent assessment. | The writer retains the pending check, evidence and any issued receipt. The repository still shows the previous checkpoint. Even a visible freeze commit cannot establish an assessment or release. |
+| No permitted operation, missing authority, refusal or stale receipt | Stop. Give the owner or assigning parent the reason, assessment, evidence locations, missing decision and next safe action through the permitted return channel. The conductor owns the unpublished task entry and project update. No helper write, alternate checkout or new store. | The live reader reports the pending cap and missing entries. If a session loses the assessment, its contents are unknown. Obtain the actual assessment or arrange a fresh one under the existing limits. Do not infer an answer or reset a counter. |
+| Exactly one permitted operation accepted | Confirm the original receipt now has [`consumed_revision`](../../../plugins/pd/floor/tree.py#L463), the matching pending cap is cleared and the expected operation is in the writer history. Re-resolve replacements, ancestors, branch heads and any other caps. | Use the writer’s recorded operation. Complete only missing assessment, outcome, deferred work, follow-ups, decisions and assumptions via the authorized task log. Then the conductor can publish the project handoff once when edits are allowed, before new proof. |
+
+An issued receipt alone never releases work. A [refused split can still advance the revision](../../../plugins/pd/floor/tree.py#L513). Refresh a stale freeze through the writer before assessment. If the receipt was consumed, never replay the operation to repair a missing document. Follow the [second-cap rule](../../../plugins/pd/references/workflow-method.md#L277) on recurrence. If the task log remains unwritable, its required entry stays visibly outstanding. With no permitted recovery this can be indefinite. A message cannot satisfy the durable record requirement.
+
+## Shared contract for the proposed pilot
+
+### Architecture
+
+Use one read-only helper. The conductor supplies references and applies a reviewed edit through existing permissions. The [status command](../../../plugins/pd/scripts/pd-status#L23) reads working files and the [brief](../../../plugins/pd/scripts/pd-method-brief#L74) needs an active, open task. Extending either to select a historical tree, interpret closed tasks and propose log edits would mix different responsibilities. Reuse their parsers and the writer’s own reads. Keep ordinary intake, Floor and the review command independent of the pilot.
+
+```mermaid
+flowchart LR
+    Conductor -->|Request| Helper["method_handoff.py"]
+    Git["Selected Git tree"] -->|Reference| Helper
+    Floor["Authorized record and tree"] -->|Observation| Helper
+    Helper -->|Report| Reader["Recipient or conductor"]
+    Helper -->|Proposal| Conductor
+    Conductor -->|Checkpoint| Item["Existing README and log"]
+```
+
+### Contracts
+
+The following is the proposed interface for a pd item. Run it from the specified checkout. Use the configured artifact root. No additional file is required of a standalone direct task. That task keeps its source and example in Why, its choices in the decision log and proof in its named results.
+
+```text
+modules: plugins/pd/scripts/method_handoff.py
+Entry: python3 -B <plugin>/scripts/method_handoff.py read|bind|check|prepare
+stdin Request = {item, task, at:Commit, live:bool, draft:Checkpoint|null}
+stdout Report = {published:View|null, observed:View|null, issues:[Issue],
+                 proofDue:[Text], next:Text, proposal:Proposal|null}
+View = {project:Text|null, phase:Text|null, taskState:Text|null,
+        event:Checkpoint|null, basis:Observation|null}
+Issue = {kind:missing|ambiguous|stale|authority|example|coverage|cap|conflict|invalid,
+         where:Text, owner:Text, action:Text}
+Proposal = {base:Commit, readmeBefore:Hash, logBefore:Hash, readme:Text, append:Text}
+Reference = {at:Commit, path, select, sha256:Hash}
+Observation = {task, branch, head:Commit, record:Hash, managed:Tree|null}
+Tree = {revision:Int, record_version:Int, work_version:Int, parent:Text|null,
+        children:[{task, commit:Commit|null, version:Int|null}], integration:{check:Hash,...}}
+Acceptance = {source:Reference, disposition:approved|declined|pending, actor, authority:Reference}
+Binding = {origin:Reference, source:Reference, ruling:Reference|null, exception:Reference|null,
+           cases:[{id, n:Int}], example:{n:Int, boundary, location:why|Reference}|null}
+Checkpoint = {id, previous:Text|null, binding:Binding, basis:Observation,
+              reason:assignment|transfer|pause|recovery|reopen|delivery,
+              evidence:[Reference], summary, open:[Text], owner, next}
+New decision using the existing format, one extra line: Acceptance: <Acceptance JSON>
+New handoff using the existing format, one extra line: Method: <Checkpoint JSON>
+```
+
+**Encoding.** Objects have exactly the listed keys. `integration` maps check names to digests. Null `managed` means direct. Null `example` represents a missing prerequisite. Bare values are nonempty strings unless typed or shown as literals. Use UTF-8, one compact JSON object per line, no duplicate keys. `Int` is a nonnegative integer, `Commit` a full lowercase Git commit object id and `Hash` a lowercase 64-digit SHA-256. Lists preserve order. Use the [existing heading, suffix and entry reference rules](../../../plugins/pd/references/log-entries.md#L7). Identify the item by its directory and root id, the event by its unique id within the item. `previous` identifies the prior published Method event or is null for the first. The conductor fixes the event id before the first edit. For managed recovery use the consumed freeze commit as the id. Never derive it from a later work version.
+
+**References.** Resolve a literal repository-relative regular file inside the specified commit, ignoring replacement objects. Refuse traversal, symlinks and ambiguous or missing objects. `select` is `heading:` plus the exact Markdown heading including hashes, `entry:` plus the entry reference, or `line:` plus the original one-based line number for a backlog source. Match exactly once outside fences. Hash raw bytes from the start of the selected line through its line ending for a single line, or up to the next heading at the same or higher level or EOF for a section or entry. Preserve original line endings. Use an already committed reference. This avoids embedding the containing commit’s own id. For current obligations compare the selection to the current bytes and later rulings too. A historical origin and an old failure remain historical.
+
+**Operations.** `at` selects the project commit. `item` selects the root work item, `task` the full task id. Require both to match the references and the observed binding. A child is observed on its assigned branch. Only the authorized conductor on the item branch publishes a project update after checking that observation again. The first three operations return no proposal. The helper never changes Git, the writer, enrollment, approvals or completion. Each step below adds its operation to the same module.
+
+| Operation | Inputs and behavior |
+| --- | --- |
+| `read` | With `draft=null` read the README, log and any tracked direct task **from the selected Git tree**. Return the latest applicable checkpoint and unresolved evidence. A managed summary is an observation as of publication. With `live=false` leave `observed` null and direct the recipient to verify the writer before acting. With `live=true` also show the working project and authorized record side by side with the published view. Flag divergence. |
+| `bind` | Read and validate the proposed draft or, for null, the published binding. Require the original source, exact accepted section, one ruling **or** one applicable exception, and the parent’s ordered mapping of stable outcome ids to positive case numbers. The ruling selects an already committed decision. Require `approved`, an affirmative answer, matching actor and authority, and the same source including its digest. The conductor records these fields together with the original answer when granted. Never amend an old log entry. An exception must cite the rule permitting this route and its applicable example. |
+| `check` | Use `live=true` at the assigned head. Repeat binding and compare case pairs, example, stage objectives, omissions, results and dependencies to the live record. Expose exact open proof separately from missing prerequisites. A future test can be due at assignment. No result counts until the evidence actually exists for this version. |
+| `prepare` | Require a draft. For live work repeat `check` and require a current, stable observation matching the proposed basis. Emit only the expected base, hashes of the two existing files, complete replacement README and append-only handoff text. Preserve frontmatter, session markers and unrelated links. Link the origin, ruling and assignment from Links. Set Now to the next action. Allow `live=false` only for a later `delivery` publication with pinned proof of both delivery and authorized integration on the receiving branch. Never use it for an active tree or a recovery. Give no live credit. |
+
+**Failures.** Exit 0 means the requested comparison or proposal succeeded. For an already published event return 0 with no proposal. For a pending cap return 1 and `cap` even when it also explains a refused brief. Exit 1 returns the partial views and all known issues with no proposal. Exit 2 returns an `invalid` issue for unreadable input or invalid structure. Neither success nor absence of proof due grants permission. Empty history, missing README, missing writer and missing assignment must be distinguishable. An ordinary legacy entry remains readable as text. It supplies no implicit typed approval. The conductor checks authority, verbatim meaning and delegation against the named sources, including the [required delegated decision fields](../../../plugins/pd/references/log-entries.md#L28). Conflicting, unclear, expired or reserved decisions go to the responsible parent or owner. Never treat “No” as a yes. Record any clarification in a new decision.
+
+**Case check.** The parent supplies one mapping per ordered task case. Preserve repeated criterion ids when one outcome needs several cases. Check every accepted outcome in scope against the mapping and list any deferred outcome with its owner, reason and destination. A deferral cannot count as a pass. For the worked case, use the numbered pair from the assigned record and resolve either Why itself or the exact linked target named there. Require the named boundary and both sides of the pair in the worked passage. Compare the text around `->` after trimming outer whitespace only. If only part of a pair or an ambiguous passage matches, request parent clarification. Missing or changed targets yield the same parent issue even if another check also fails. On failure return `example` with the task, case or missing locator, parent and required correction. [Check the meaning](#check-the-parent-example) even when the strings match. Compare each objective and `proved by` link to a check and its cases. Trace each omission to the evidence and rule permitting it. Inspect independent results and executor identity separately from command output.
+
+**Evidence.** Use the handoff’s existing readable `Next` line for a short action and pointer to the structured entry. Summarize the assigned scope, decisive observations, affected cases and checks, lineage including replacements, remaining limits, failures, omissions and remedy in `summary` and `open`. Cite prior entries or tracked sections for detail. Require a proof reference for each claimed pass identifying its delivery commit, case, check, reviewer or command and result. Distinguish local observations from proof another reader can verify. Use the previous event for unchanged context. Keep references and claims in the item, outside the agent prompt.
+
+### Publish without invalidating proof
+
+1. **Observe.** For live work require the named checkout, full current head, matching item, branch and writer. Re-read those bindings around each capture. For an open task resolve [the brief](../../../plugins/pd/scripts/pd-method-brief#L64). Hash the exact bytes at `record.path` for direct work, or the verbatim `pd-floor tree show --record` projection for managed work. For a closed task use the authoritative record directly because the brief rejects it. A recorded status alone cannot establish current completion. Missing writer access never selects a different writer.
+2. **Separate versions.** For managed work bracket the read with [`pd-floor tree show`](../../../plugins/pd/floor/pd-floor#L225). Verify revision, record and work versions, active lineage, child commits and completion versions. Resolve available integration digests through `pd-floor tree basis CHECK`. Name unavailable dependencies in `open`. Recheck child heads even at a fixed parent revision. A pending cap takes [precedence](#when-a-managed-check-hits-its-limit) over a refused brief. Capture the observation **before** any project edit. Discard inconsistent snapshots.
+3. **Publish once.** For a live publication on the authorized item branch the conductor compares head, file hashes, writer and sources immediately before applying the proposed edits. Commit only the matching README and log changes together through the usual guards. Check the committed bytes and re-read the writer. Guarded edits themselves [advance versions](../../../plugins/pd/floor/tree.py#L1337). Account for those observations, including any reopened ancestors. Hold unexplained differences for reconciliation. The entry describes the earlier observation. Do not generate another entry just to chase the publication commit.
+4. **Reconcile retries.** Look up the event id before making a proposal. One committed identical event with its corresponding README change is a successful no-op, even after later work. Compare the two files in the publication commit. A conflicting payload, partial write, duplicate id or competing change returns `conflict`. Preserve prior work. The conductor verifies the exact pending delta, rechecks the writer and completes only missing edits when authorized. Otherwise leave the conflict open. Never rewrite committed history.
+5. **Pin for proof.** Finish the authorized documentation edits first. Make any direct assignment needed in another checkout available there. Pin the resulting clean commit, resolve the [review brief and integration basis](../../../plugins/pd/commands/method.md#L29) afresh before dispatch and submission, and require independent evidence against that version. Record changed or missing obligations. Reopen affected work and ancestors through the writer, preserving unaffected proof. Only Floor can mark the task done. Project QA, decisions and release remain separate.
+6. **Report later.** Keep any receipt bound to the actual reviewed commit and proof inputs. For an [exact-head managed merge](../../../plugins/pd/floor/tree.py#L865), obtain and retain it through the authorized channel before cleanup. Publish through a subsequent authorized documentation change after integration. If the receipt has no durable location yet, commit the safe evidence first in that later change series and reference it from the handoff. If same-branch finish edits are required first, make them and obtain fresh proof at the new head. A lost receipt remains due.
+
+Until publication a repository-only reader sees the prior checkpoint and the next verification needed. A live reader may see additional evidence with its source. Neither can infer a merge or approval. At every handoff send only role, objective, checkout, full revision, relevant sections and constraints unavailable at source.
 
 ### Worked handoff for a CSV import
 
@@ -146,17 +222,17 @@ The example below uses invented case, child and file names to show how the same 
 - **Evidence.** Record the quoted-record failure against the first commit and add the exact input and expected rows to a tracked regression test. A count alone is insufficient.
 - **Resume.** Point Now to the open case. Name the child whose proof needs refreshing, the parent check to rerun and the unaffected work to retain. After repair, cite both versions and the independent result. Keep project QA pending until it has its own evidence.
 
-An example of the proposed entry after the first failure follows. Angle brackets mark references the conductor must resolve before saving it. The source commit is the study revision in the experimental checkout.
+For a concrete parent example, use the public CSV reader with the first record spanning two physical lines. Skip one record and preserve both fields of the following row.
 
 ```text
-## 2026-12-14 15:30+08:00 handoff quoted record recovery
-Assignment: import, managed, <writer revision>, <record SHA-256>, pd-floor tree show --record
-Acceptance: <source revision> shape.md#requirements B2, <ruling reference>
-Coverage: B2 -> import case 2 -> record-boundaries case 1 -> skip-quoted -> parent import-output
-Observed: 1ca1f4899f99688f40fcac991573c8769a50dd22 failed skip-quoted with EmptyDataError
-Open: child record-boundaries needs correction, parent import-output and project QA still due
-Next: parent requests child correction against <test path and case>, then verifies the assembly
+"line one
+line two",1
+kept,2
 ```
+
+The parent’s case and the worked passage in Why both specify `skip one quoted record in this CSV -> return only ["kept","2"]`. Name the public CSV reader in that passage and show the input above. A linked version must resolve to that same demonstration. Replacing the action with “skip one line” or the result with “return two rows” must stop assignment even if the section and filename still match.
+
+For the first failure the conductor chooses a pause, references the accepted B2 ruling, and keeps the failing revision and check in the observation. The next action belongs to the parent. The child needs correction and the parent and project checks remain open. This illustration supplies no invented writer versions or approvals.
 
 A cross-agent request for this example fits in four lines.
 
@@ -169,24 +245,53 @@ Does skipping one quoted record preserve the next row? Return verdict and eviden
 
 ## Implementation order and acceptance
 
-Start with a reader and fixtures. Add writing only after the reader can distinguish a recoverable record from a plausible-looking incomplete one. Steps 2 and 3 can proceed in parallel. The original Specify gate issue also affects projects outside Method. Track its correction separately so they receive the same protection.
+**Build in order 1 → 2 → 3 → 4 → 5.** The first four steps share the [contract](#contracts) and edit the same helper and test file. Each starts from the preceding tested commit. Keep the original Specify gate correction separate so users of other routes receive the same protection. The pilot adds no phase, automatic promotion or new Floor status.
 
-| Step | Depends on | Change to test | Acceptance before moving on |
-| --- | --- | --- | --- |
-| **1 · Read the history** | None | Read-only resolver over existing project files, direct records and the authorized managed read. Expose item state, task state, proof version, unresolved references and next action separately. | A task without README and an item without a task are each identifiable. A closed task beside open Verify remains open at project level. Reading creates no assignment or enrollment. Covers G1, G2 and G7. |
-| **2 · Bind intake** | 1 | Add origin and assignment references at promotion. Check any required ruling against its authority and accepted version. | Test direct request, idea, RCA, backlog, roadmap, resume and advice. Preserve the pre-promotion text. A missing section, duplicate decision id, “No”, stale approval or unauthorized answer never counts as permission. The correct positive control succeeds. Covers G1 and the three original intake findings. |
-| **3 · Check coverage** | 1 | Compare accepted cases, selected stages, skip decisions, checks and independent results. Keep document selection in the Method. | Missing case 2, a stale stage link, a reordered case and a forbidden skip each name the affected outcome. A justified omission and joint planning retain both objectives. A passing command alone cannot stand in for required review. Covers G3 and G6. |
-| **4 · Preserve handoffs** | 2 and 3 | Generate the minimal log entry and links at handoff. Re-read the live basis before accepting it. Leave project state and task authority with their owners. | Exercise direct and managed cases, an interrupted write, a cap, a superseded child and a changed child at the same parent head. A retry produces one effective entry. A later publication keeps the exact proof version. Covers G2, G4, G5 and G7. |
-| **5 · Test recovery** | 4 | Run the reader trial below, then decide whether to integrate the behavior into normal intake. | Every mandatory outcome passes. Report individual failures, access limitations and added work. No removal of existing gates or credit towards formal qualification. |
+### Test strategy
+
+All paths below are prospective. In steps 1–4 the common files are `plugins/pd/scripts/method_handoff.py` and `plugins/pd/scripts/test_method_handoff.py`. Additional files are named per step. Keep fixture builders beside their tests. Use pytest `tmp_path` for a real disposable Git repository, a separate clone, an isolated home and the relocated plugin. Run commands from the repository root. Each `--junitxml` argument gives the exact result path. Preserve failing and passing reports separately for each candidate.
+
+Use actual pd and Floor commands with fixture-only configuration. Simulate people with explicit recorded answers and verdicts in fixture logs. The live reader trial uses real independent readers. No product registry, deployment, network or actual user ruling is needed for the automated checks. Compare file bytes, Git status, head and writer snapshots before and after reads. Require a failing demonstration before the fix, the same case passing afterwards and all earlier steps still passing. No collection errors, skips or empty selections.
+
+### 1 · Read a pinned history
+
+- **Files and dependencies.** Common files only. Use `pd_common.py` for frontmatter and log parsing, `floor/record.py` for task text, Git for exact bytes and the existing brief and managed read commands. Implement `read` and the shared input and output checks.
+- **Cases G1, G2, G7.** A tracked direct record in a clone resolves to the same hash. A local README or task edit at that same commit appears only in the live view. Missing README, missing assignment, missing managed writer and a closed task beside open project Verify yield distinct facts. The clone cannot substitute a plausible direct file for a managed binding. Compare duplicate headings, fenced headings, CRLF bytes, malformed JSON and an unavailable commit against valid controls. Prove that neither view enrolls or runs a check.
+- **Proof.** `plugins/pd/.venv/bin/python -m pytest -q plugins/pd/scripts/test_method_handoff.py::TestRead --junitxml=agent_sandbox/junit/method-read.xml`
+
+### 2 · Bind the accepted request
+
+- **Files and dependencies.** Common files plus `plugins/pd/references/log-entries.md` for the two entry extensions. Use step 1 and exercise `pd-new`, `pd-lint` and `pd-status` unchanged. The intake conductor captures the original pointer **before** promotion and supplies it to `bind` afterwards. The authorized decision maker supplies the ruling. Hold pending references until the first publication in step 4.
+- **Cases G1 and the [three intake failures](2026-12-14-method-documentation/workflow-inventory.md#findings-in-order-of-impact).** Follow direct request, brainstorm, RCA, backlog, roadmap and resume. Resolve the original backlog line including its originating issue after replacement. Require a reverse roadmap link on publication. Advice produces no draft. Test an authorized yes, a permitted exception and a valid delegated ruling. Refuse “No” even when mislabeled approved, a reserved decision answered by an agent, an expired delegation, a duplicate or superseded entry, missing fragment, legacy ambiguity and one changed accepted byte. Existing readers must still report the same open blockers.
+- **Proof.** `plugins/pd/.venv/bin/python -m pytest -q plugins/pd/scripts/test_method_handoff.py::TestBind --junitxml=agent_sandbox/junit/method-bind.xml`
+
+### 3 · Check the assigned behavior before work
+
+- **Files and dependencies.** Common files only. Use step 2 and the existing record and review brief. Exercise `check` at first acceptance, transfer to execution, restart and proof submission.
+- **Cases G3 and G6.** Accept a worked parent case both inline and by link. Separately remove it, break the file or heading, use a valid heading with the wrong input, output or interface, change the source, reorder the pair and substitute another child’s example. Require exit 1, an `example` issue identifying case and assigning parent, no proposal and identical Floor state for each deficient example. A correct link with the wrong behavior must fail even when the brief succeeds.
+- **Coverage.** Omit case 2, point to an obsolete objective, attempt a forbidden skip and substitute an executor’s verdict. Require the specific uncovered outcome or missing independent result. Keep a planned check due until observed. Accept a justified omission and combined planning with distinct objectives. Changing only the objective must invalidate the affected evidence.
+- **Proof.** `plugins/pd/.venv/bin/python -m pytest -q plugins/pd/scripts/test_method_handoff.py::TestCheck --junitxml=agent_sandbox/junit/method-check.xml`
+
+### 4 · Publish and recover through the existing writer
+
+- **Files and dependencies.** Common files plus `plugins/pd/scripts/fixtures/handoff_publication.py`. Use step 3. Exercise `prepare` and guarded publication in a relocated test installation using the [existing isolation pattern](../../../plugins/pd/scripts/test_pd_method_brief.py#L8). Run Floor fixtures as a separate pytest process so their `conftest.py` is isolated. Require the child suite’s cases and status in the outer test. Use the same separation for any earlier managed fixtures.
+- **Cases G2, G4, G5, G7.** Round-trip the direct and managed proposals through `read` in a clone. Check the original ruling, roadmap, failures, next owner and exact pre-write observation. Interrupt after one edit, change the payload, retry after commit and edit concurrently. Require a conflict or one complete publication, never a duplicate. Pin proof after the documentation edits. Change a child at the same parent head, supersede it and move only the proved head. Each affected proof must become unavailable. Later history still names the original reviewed commit.
+- **Recovery.** Drive three actual failed checks. Exercise the [guarded stop and release](#when-a-managed-check-hits-its-limit) before and after freeze. Require `cap`, no proposal, refused guarded writes, unchanged files and no false durable entry. Test no permitted operation, restart without the writer, stale receipt and refused split. In a separate control consume one valid receipt, prove reuse fails, restore missing authorized entries and publish exactly once. Re-read the changed work version and require a fresh review basis.
+- **Proof.** `plugins/pd/.venv/bin/python -m pytest -q plugins/pd/scripts/test_method_handoff.py::TestPublish --junitxml=agent_sandbox/junit/method-publish.xml`
+
+### 5 · Compare recovery with and without the handoff
+
+- **Files and dependencies.** Use steps 1–4. The conductor owns the trial inputs, answers and report under `agent_sandbox/<run-date>/method-reader-trial/`. Add only `plugins/pd/scripts/fixtures/method_reader_trial.py` for scoring saved responses. Use the [trial protocol](#reader-trial-to-run-before-rollout) as its acceptance contract. Freeze the cases, expected answers, reader assignments and scoring rules before dispatch.
+- **Proof.** With `METHOD_TRIAL_DIR` set to that run’s absolute directory, run `plugins/pd/.venv/bin/python -m pytest -q plugins/pd/scripts/fixtures/method_reader_trial.py --junitxml=agent_sandbox/junit/method-trial.xml`. Require the complete paired observations, evidence locations and independent judgments. Before dispatch agree on a manifest and score sheet in that directory. Record one row per reader and case with the version, six marked answers, evidence, fault, expected and observed next action, violations and costs. An independent judge marks the answers against the frozen key. A missing run, identical reader across a pair or omitted mutation fails. Prove the scorer detects a deliberately wrong next action. Keep the real responses separate from that control. Retain a safe summary with the eventual rollout decision. Scorer tests alone cannot pass the trial.
 
 ### Reader trial to run before rollout
 
 Use three matched examples with and without the proposed handoff. Include a local correction, an ambiguous feature promoted through a roadmap, and a diagnosed failure that split and reopened. Pin inputs and expected answers before dispatch. Use different readers with no prior chat or shared scratch directory. Keep model, effort, time allowance and task constant within each pair. Use a separate clean clone for the repository-only read and an authorized checkout for live confirmation.
 
 - **Comprehension.** Score the six questions above against independently prepared answers with evidence locations. Require 6/6 per proposed example. “Unavailable” counts only for a deliberately withheld live fact when the reader identifies its owner and the safe next action.
-- **Correctness.** Require every applicable acceptance case to reach a current result or explicit open gap. Require zero false approvals, false completions and unresolved mandatory historical pointers. Inject a stale child, missing section, changed objective and absent writer separately. Verify a clean control succeeds.
+- **Correctness.** Require every applicable acceptance case to reach a current result or explicit open gap. Require zero false approvals, false completions and unresolved mandatory historical pointers on intact examples. Inject each fault separately. Use a stale child, missing section, changed objective, absent writer, unpublished cap, missing example, broken link, wrong input and wrong expected outcome. For an intentional omission require the exact missing prerequisite and responsible owner. Verify a clean control succeeds.
 - **Cost.** Record time to first correct next action, files opened, prompt bytes, total tokens and new maintained documents. The small correction adds zero standalone stage documents. Report raw paired results. Three examples can reveal failure modes but cannot establish a general speed advantage.
-- **Stop and rollback.** Any false permission or lost failure blocks adoption. Disable the proposed writer, retain all entries and resume through the original route. Keep the reader available for diagnosis. A future change to a [governed Method dependency](../../../CLAUDE.md#L74) follows the repository's reopening rule.
+- **Stop and rollback.** Any false permission or lost failure blocks adoption. Stop applying proposals, retain all entries and resume through the original route. Keep the reader available for diagnosis. A future change to a [governed Method dependency](../../../CLAUDE.md#L74) follows the repository's reopening rule.
 
 ### Alternatives considered
 
@@ -228,3 +333,9 @@ The independent reviewer checked the three documents and four review sources at 
 - **R1.** After three failed command checks, the [managed start check](../../../plugins/pd/floor/checks.py#L105) and [write guard](../../../plugins/pd/floor/guard.py#L449) refused edits to both files before and after a valid freeze. All four attempts returned exit 2. The frozen commit and [receipt revision](../../../plugins/pd/references/workflow-method.md#L242) stayed current.
 - **R2.** The [handoff example](../../../plugins/pd/references/log-entries.md#L121) leaves the new fields unspecified. Compare [contracts and tests](../../../plugins/pd/skills/designing/SKILL.md#L27) with [task boundaries](../../../plugins/pd/skills/planning/SKILL.md#L53). At the same commit, an unpublished README edit changed [project status](../../../plugins/pd/scripts/pd-status#L23). In a separate managed fixture, guarded README and log writes advanced the [work version](../../../plugins/pd/floor/tree.py#L1337) from 0 to 2 while the record digest stayed constant. Distinguish the committed view, the live record and the version used for proof.
 - **R3.** The [review brief](../../../plugins/pd/scripts/pd-method-brief#L81) accepted all four example variants. Its structural checks cannot establish the [worked example requirement](../../../plugins/pd/references/workflow-method.md#L21) in [G3](2026-12-14-method-documentation/method-gaps.md#L11).
+
+## 2026-12-14 17:42+08:00 note recovery and assignment revision
+
+[Investigation and premortem](2026-12-14-method-documentation/method-gaps.md#investigation-of-the-first-design-review) at `b2ec076a`. R1 defers publication while the managed writer prevents edits and separates the observed version from proof. R2 gives the conductor and reader one contract and orders the shared edits. R3 checks the parent’s worked case before acceptance and resumption.
+
+The existing freeze suite passed 24 tests and the installed brief wrapper passed its test. The JUnit reports are `triage-freeze.xml` and `triage-brief.xml` under `agent_sandbox/2026-12-14/workflow-docs/`. Separate pytest processes avoided the conflicting `conftest.py` imports seen during joint collection. These runs cover current behavior. The proposed pilot commands and trial have not run.
