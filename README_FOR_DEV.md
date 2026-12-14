@@ -191,6 +191,8 @@ Skills are instructions Claude follows. Each lives in `plugins/pd/skills/{name}/
 
 Commands are the user's entry points, in `plugins/pd/commands/{name}.md`. Each stage command is a thin wrapper that invokes its stage skill. The full list is in [README.md](README.md#commands).
 
+[`/pd:method`](plugins/pd/commands/method.md) works on an open Floor assignment. `pd-method-brief` locates the authoritative task record. The caller builds and integrates, a separate reviewer checks the pinned result, and a split can stay with the caller.
+
 ## Agents
 
 Agents are subagents, in `plugins/pd/agents/{name}.md`, dispatched by a command, a skill or a workflow script. The full list with descriptions is in [plugins/pd/README.md](plugins/pd/README.md#agents). The groups:
@@ -242,7 +244,7 @@ Each phase command in `plugins/pd/commands/` is a thin entry point: it invokes i
 
 - **State lives in committed files:** a work item is a folder holding `README.md` (frontmatter and `## Now`), `log.md` (append-only history), `shape.md`, `plan.md` (none in express mode) and, on a trigger, `retro.md`; a plan, brainstorm or rca item is one Markdown file with its own `## Log`. [docs/technical/workflow-artifacts.md](docs/technical/workflow-artifacts.md) gives each file's contents.
 - **Everything else is computed** by `plugins/pd/scripts/pd-status`: progress, next ready items, open blockers and assumptions, retros owed, leftover worktrees.
-- **The scripts** in `plugins/pd/scripts/` (`pd-new`, `phase-gate.sh`, `pd-lint`, `pd-status`, `pd-proof`, `pd-review-filter`, `pd-worktrees`, `pd-html.py`, `pd-init`, `pd-adopt`, `pd-yolo`, `pd-review-prompt`, `pd-pr-checks`, and the shared `pd_common.py`) are documented in [docs/technical/api-reference.md](docs/technical/api-reference.md).
+- **The scripts** in `plugins/pd/scripts/` (`pd-new`, `phase-gate.sh`, `pd-lint`, `pd-status`, `pd-proof`, `pd-review-filter`, `pd-worktrees`, `pd-html.py`, `pd-init`, `pd-adopt`, `pd-yolo`, `pd-method-brief`, `pd-review-prompt`, `pd-pr-checks`, and the shared `pd_common.py`) are documented in [docs/technical/api-reference.md](docs/technical/api-reference.md).
 - **The workflows** (`plugins/pd/workflows/`) are the stages' only fan-outs:
   - **`implement-tasks`:** one implementer per task in its own worktree, the merger landing each wave's parallel-safe tasks, then its sequential ones; up to three fix cycles;
   - **`verify-change`:** the review call beside QA, then up to three fixer cycles;

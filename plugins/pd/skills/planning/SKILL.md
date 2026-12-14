@@ -12,7 +12,7 @@ The Plan stage (`phase: create-plan`) removes one unknown: in what order, and ho
 1. **Phase entry** per `workflow-transitions`.
 2. **Write `plan.md`** beside `shape.md`, using `${CLAUDE_PLUGIN_ROOT}/templates/plan.md`, with `from_shape:` set to `git hash-object shape.md`. The bar is the checklist below.
 3. **Check it mechanically:** `pd-lint <work item dir>` (expectation coverage, task fields, JUnit paths, wave bases, disjoint `[parallel-safe]` file sets, `from_shape:`). Fix every error before the review.
-4. **The test-case review:** the review call per `${CLAUDE_PLUGIN_ROOT}/references/review-call.md`, with this skill's `## Review checklist` inline, given `shape.md`, `plan.md` and read access to the code. Up to three review-revise cycles:
+4. **The test-case review:** the review call per `${CLAUDE_PLUGIN_ROOT}/references/review-call.md`, with a versioned pointer to this skill's `## Review checklist` and references to `shape.md`, `plan.md` and read access to the code. Up to three review-revise cycles:
    - **revise** for each blocker; a finding you can refute at file:line gets a `Rejects:` line instead, and only the user accepts it;
    - **re-review scoped** to the earlier findings and the edit that answered them (`pd-review-filter --range <reviewed commit>..HEAD`);
    - **the loop ends** at the first pass with no blocker. Still open after the third: a `capped` entry, then ask the user.

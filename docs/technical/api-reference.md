@@ -87,13 +87,21 @@ pd-yolo on|off|status --session <sid>
 
 State is the file `~/.claude/pd/gate/<sid>.yolo`; it exists while YOLO is on. A session id not matching `[\w.-]+` exits 2 and writes nothing.
 
+## pd-method-brief
+
+```
+pd-method-brief [--review FULL_COMMIT]
+```
+
+Run in a checkout with Floor enabled and an open assignment. The JSON includes the branch, full commit and a record location with SHA-256. Direct records use a repository-relative path. Managed records use `pd-floor tree show --record`. Hash the complete output including the final newline. Review requires a clean current commit and listed checks. It adds the schema location, observed executors and, for managed work, versions and integration digests. Resolve the brief again before using the verdict. A refusal exits 1. The helper runs no task checks and grants no permission to mark work complete.
+
 ## pd-review-prompt — the review call's prompt body
 
 ```
-pd-review-prompt <skill> [<skill>] <work item dir>
+pd-review-prompt [--references] <skill> [<skill>] <work item dir>
 ```
 
-Prints `Stage: <stage>`, each skill's `## Review checklist`, the stage's section of `references/stage-bars.md`, then the review call's JSON schema. Exits 1 with `pd-review-prompt: <reason>` when a piece is missing.
+Prints `Stage: <stage>`, each skill's `## Review checklist`, the stage's section of `references/stage-bars.md`, then the review call's JSON schema. For dispatch, `--references` keeps the stage line and replaces the bodies with ordered file paths, section headings and SHA-256 digests. Verify the digest of each complete file before reading the section. Exits 1 with `pd-review-prompt: <reason>` when a piece is missing.
 
 ## pd-pr-checks — wait for a pull request's checks
 

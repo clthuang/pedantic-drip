@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """pd-review-prompt: the review call's prompt body for a work item's stage (shape.md ReviewPromptCLI).
 
-  pd-review-prompt <skill> [<skill>] <work item dir>
+  pd-review-prompt [--references] <skill> [<skill>] <work item dir>
   pd-review-prompt --self-test
 Prints "Stage: <stage>", each skill's `## Review checklist`, the stage's section of references/stage-bars.md,
 then the review call's JSON schema. Exit 1 with `pd-review-prompt: <reason>` when a piece is missing.
+Use --references for a dispatch with versioned locations in place of the full text.
 """
 import argparse
+import hashlib
+import json
 import re
 import sys
 import tempfile
@@ -23,15 +26,18 @@ class Missing(Exception):
     pass
 
 
-def section(path, name):
-    """`## name` of a markdown file, heading line included."""
-    found = sections(Path(path).read_text()).get(name)
+def section(path, name, sources):
+    """Validate and fingerprint the same read. Preserve the full local renderer."""
+    raw = path.read_bytes()
+    text = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    found = sections(text).get(name)
     if found is None:
         raise Missing(f"{path} has no '## {name}' section")
+    sources.append({"path": str(path), "heading": name, "sha256": hashlib.sha256(raw).hexdigest()})
     return f"## {name}\n{found}\n"
 
 
-def build(skills, item_dir, plugin_root=PLUGIN_ROOT):
+def build(skills, item_dir, plugin_root=PLUGIN_ROOT, *, references=False):
     readme = Path(item_dir) / "README.md"
     if not readme.is_file():
         raise Missing(f"{readme} not found")
@@ -40,15 +46,21 @@ def build(skills, item_dir, plugin_root=PLUGIN_ROOT):
     except ValueError as e:
         raise Missing(f"{readme}: {e}")
     parts = [f"Stage: {stage}\n"]
+    sources = []
     for skill in skills:
         if not re.fullmatch(r"[\w-]+", skill):
             raise Missing(f"bad skill name {skill}")
-        parts.append(section(plugin_root / "skills" / skill / "SKILL.md", "Review checklist"))
-    parts.append(section(plugin_root / "references" / "stage-bars.md", stage))
+        parts.append(section(plugin_root / "skills" / skill / "SKILL.md", "Review checklist", sources))
+    parts.append(section(plugin_root / "references" / "stage-bars.md", stage, sources))
     results = plugin_root / "references" / "workflow-results.md"
-    block = re.search(r"```json\n(.*?)```", section(results, "The review call"), re.S)
+    block = re.search(r"```json\n(.*?)```", section(results, "The review call", sources), re.S)
     if not block:
         raise Missing(f"{results} has no json block under '## The review call'")
+    if references:
+        return (parts[0] + "Review sources: " + json.dumps(sources, ensure_ascii=False) + "\n"
+                "Verify each file's SHA-256 and read the named sections in order. "
+                "If unavailable or changed, stop and report the missing proof. "
+                "Return only JSON per The review call.\n")
     parts += [SCHEMA_INTRO + "\n", block.group(1)]
     return "".join(parts)
 
@@ -57,13 +69,14 @@ def main(argv):
     ap = argparse.ArgumentParser(prog="pd-review-prompt")
     ap.add_argument("args", nargs="*", help="<skill> [<skill>] <work item dir>")
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--references", action="store_true", help="emit versioned source locations for dispatch")
     a = ap.parse_args(argv)
     if a.self_test:
         return self_test()
     if len(a.args) < 2:
         ap.error("a skill and a work item dir are required")
     try:
-        text = build(a.args[:-1], a.args[-1])
+        text = build(a.args[:-1], a.args[-1], references=a.references)
     except (Missing, OSError) as e:
         print(f"pd-review-prompt: {e}", file=sys.stderr)
         return 1

@@ -12,13 +12,13 @@ The Verify stage (`phase: verify`) asks: does the merged branch do what the crit
 1. **Phase entry** per `workflow-transitions`, on the work item's branch with a clean tree.
 2. **Derive the args** for `verify-change` from the committed files:
    - `workitem_id`; `shape` and `plan` (the files' paths); `base`: `git merge-base HEAD <base_branch>`;
-   - `stage`: the work item's stage (`item_stage` of the README); `checklist`: the output of `pd-review-prompt verifying <work item dir>` (`${CLAUDE_PLUGIN_ROOT}/scripts/pd-review-prompt`);
+   - `stage`: the work item's stage (`item_stage` of the README); `checklist`: the `--references` form of `pd-review-prompt verifying <work item dir>` (`${CLAUDE_PLUGIN_ROOT}/scripts/pd-review-prompt --references verifying <work item dir>`);
    - `qa_battery` from `.claude/pd.local.md` (none set: stop and ask the user to set it; `phase-gate.sh verify` fails without it), plus the migration's up-and-down commands on a fixture database when the work item has `risk: migration`;
    - `log`: the work item's `log.md` path; the reviewer reads each task's `case_map`, `greens` and `skipped` from the `run implement-tasks` entries (all of them: a resumed run lists only the tasks it landed), so the args stay small enough to pass inline;
-   - `assumptions`: this work item's open assumptions from `pd-status`;
+   - leave `assumptions` out of the arguments. The reviewer reads this item's open assumptions from `log` using `pd-status`.
    - `codex`: `false` when the user's CLAUDE.md says `**Codex reviewer: DISABLED**`; `codex_flags`: the `--model <m> --effort <e>` its `**Codex reviewer model:**` line names (`references/review-call.md`);
    - `workflow_output_cap` from the config, raised by any `decision` entry that raised it for this work item.
-3. **Launch `verify-change`** per `workflow-transitions` "Workflow runs". Its first QA run also runs the risk scan and the isolation check over `<base>..HEAD` (`pd-lint --risk`, `pd-lint --isolation`), once; their errors and unmatched risk signals come back as `qa` issues. Don't run them again.
+3. **Launch `verify-change`** per `workflow-transitions` "Workflow runs". After committing the run marker, set `review_head` to the full clean `git rev-parse HEAD` and confirm the stage and source references still match. On resume resolve the current pin again. The first QA result must match the review pin. Discard a stale run before recording evidence or starting fixes. Its first QA run also runs the risk scan and the isolation check over `<base>..HEAD` (`pd-lint --risk`, `pd-lint --isolation`), once; their errors and unmatched risk signals come back as `qa` issues. Don't run them again.
 4. **Record the result** (`references/workflow-results.md`, `verify-change`) in the shapes of `references/log-entries.md`, then clear `run in flight:` and commit:
    - **`run`:** the launch, with `Agents:`, `Tokens:` and the fix `cycles`;
    - **`review`:** heading `review verify — <reviewed_by, or none>`; `Verdict:` and the reviewed commit; one issue line per `review.issues` item; one `Rejects: review@<this entry>#<id> — <evidence>` line per rejection of an `R` issue;

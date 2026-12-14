@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `/pd:method` uses an existing Floor task with one builder, an independent reviewer and optional specialists. Handoffs reference the current record and evidence.
+- `pd-review-prompt --references` gives reviewers versioned locations for checklists, stage bars and the return schema. New Verify runs pin the reviewed commit after the run marker.
+
 - **The floor: checks and bounds on every task** (`plugins/pd/floor/`). Set `floor_checks: on` in a project's `.claude/pd.local.md` to enable its checks.
   - **`floor-guard` hook:** pd registers it through a wrapper on SessionStart, PreToolUse, PostToolUse and PostToolUseFailure. If the guard cannot start, `Write`, `Edit` and `NotebookEdit` are blocked even in projects with Floor disabled. See [the Python prerequisite](docs/user-guide/installation.md#prerequisites).
   - **Start check:** no Write, Edit, NotebookEdit or writing Bash call runs until the active task's `task.md` has a why and a definition of done.
