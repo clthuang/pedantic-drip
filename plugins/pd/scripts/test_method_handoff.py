@@ -500,6 +500,20 @@ class TestCheck:
         report = invoke(root, "check", request(item, True, draft), 1)
         assert "coverage" in kinds(report) and expected in str(report["issues"])
 
+    def test_checkpoint_mismatch_names_both_records(self, project):
+        root, item = project
+        draft = draft_for(root, item)
+        append_checkpoint(item, draft)
+        commit(root)
+        (item / "task.md").write_text(TASK.replace("What crosses", "Who maintains"))
+        commit(root)
+        report = invoke(root, "check", request(item, True), 1)
+        old = report["published"]["event"]["basis"]["record"]
+        new = report["published"]["basis"]["record"]
+        assert old != new and new == report["observed"]["basis"]["record"]
+        stale, = [issue for issue in report["issues"] if issue["kind"] == "stale"]
+        assert draft["id"] in stale["where"] and old in stale["action"] and new in stale["action"]
+
     def test_stage_change_without_record_refresh(self, project):
         root, item = project
         draft = draft_for(root, item)

@@ -607,8 +607,12 @@ class Reader:
         if not event:
             return
         basis = self.report["observed"]["basis"]
-        if (self.draft and event["basis"] != basis) or any(
-                event["basis"][field] != basis[field] for field in ("task", "branch", "record")):
+        if event["basis"]["record"] != basis["record"]:
+            self.issue("stale", self.task + " checkpoint " + event["id"],
+                       f"Compare checkpoint record {event['basis']['record']} with live record {basis['record']}. "
+                       "Review affected objectives and proof.")
+        elif (self.draft and event["basis"] != basis) or any(
+                event["basis"][field] != basis[field] for field in ("task", "branch")):
             self.issue("stale", self.task, "Refresh the observation and review affected objectives and proof.")
         if event["basis"]["managed"] and basis["managed"]:
             if event["basis"]["managed"]["children"] != basis["managed"]["children"]:
