@@ -150,7 +150,7 @@ def test_method_brief_preserves_contract_and_uses_relocated_review_schema(repo, 
     text = make_record(why="An operator needs both rows.", stages="- design: avoid loss (proved by: compare)",
                        checks=["- compare (test): cases 1; command: `touch should-not-run`",
                                "- inspect (review): cases 1"],
-                       log=["- 2026-01-01 10:00+08:00 decision keep both rows", "  Order matters on replay."])
+                       log=["- 2026-01-01 10:00+08:00 decision: keep both rows", "  Order matters on replay."])
     path = _assign(repo, text)
     head = repo.git("rev-parse", "HEAD").strip()
     before = repo.git("status", "--porcelain")

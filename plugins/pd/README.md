@@ -13,7 +13,7 @@ See the [workflow diagram](../../README.md#workflow) in the repository README.
 |------|-------|
 | Skills | 20 |
 | Agents | 21 |
-| Commands | 22 |
+| Commands | 23 |
 | Hooks | 10 |
 
 ## Commands
@@ -23,6 +23,9 @@ See the [workflow diagram](../../README.md#workflow) in the repository README.
 |---------|-------------|
 | `/pd:brainstorm [topic]` | Explore an idea into an evidence-backed PRD |
 | `/pd:create-workitem <desc>` | Start building: `pd-new workitem` creates the folder and branch; `--mode express` writes a mini-spec and goes to implement |
+| [`/pd:method`](commands/method.md) | Use the active Floor assignment. One builder owns integration and a separate reviewer checks it. |
+
+The Method command is opt-in. Run it in the assigned checkout with Floor hooks installed, `floor_checks: on` and an open task record. It accepts directly maintained and managed assignments. Handoffs point to the current record, revision and evidence. A split can stay with one builder. The command leaves existing work-item phases and merge checks in place.
 
 **Build phases** (run in order):
 | Command | Output |

@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Print a source pointer for the active Floor assignment without running its checks."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+PLUGIN = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PLUGIN / "floor"))
+import checks  # noqa: E402
+import facts  # noqa: E402
+import record  # noqa: E402
+import tree  # noqa: E402
+
+
+def direct_source(ref):
+    path = Path(ref.record_path)
+    if not path.resolve().is_relative_to(ref.root):
+        raise facts.Unreadable("task.md is outside this checkout")
+    content = path.read_bytes()
+    task = record.parse(content.decode("utf-8"))
+    history = checks._task_facts(ref.id)
+    for check in task.checks:
+        if checks._capped(history, check.name, check.command is not None):
+            raise facts.Unreadable(f"{check.name}: {checks.CAP_PART}")
+    return task, {"path": str(path.relative_to(ref.root))}, content
+
+
+def managed_source(ref, review):
+    # A child can advance while the root commit and the registry revision stay fixed.
+    # Use the writer's own assembly read at review, never a saved parent projection.
+    tree._require_canonical_branch(ref)
+    if review:
+        prepared = tree.completion_input(ref, facts.git_common_dir(ref.root))
+        node = prepared.node
+        if prepared.head != review or prepared.dirty_paths:
+            raise facts.Unreadable("review HEAD changed or dirty checkout")
+    else:
+        node = tree.bound_tree(ref)["nodes"][ref.id]
+    tree._require_uncapped(node)
+    task = record.parse(node["record"], managed=True)
+    pointer = {"read": ["tree", "show", "--record"]}
+    content = tree.record_projection(node).encode("utf-8")
+    return task, pointer, content, prepared if review else None
+
+
+def brief(review):
+    root, branch = facts.checkout(Path.cwd())
+    config = facts.active(root)
+    if not config.on:
+        raise facts.Unreadable("requires floor_checks: on")
+    ref = facts.active_task(root, config.artifacts_root)
+    if ref is None:
+        raise facts.Unreadable("no active task on this branch")
+    head = tree.checkout_head(root)
+    if review and review != head:
+        raise facts.Unreadable("review requires the full current HEAD")
+    if ref.managed:
+        task, pointer, content, prepared = managed_source(ref, review)
+    else:
+        task, pointer, content = direct_source(ref)
+        if review and tree.clean_checkout_head(ref) != head:
+            raise facts.Unreadable("dirty checkout or changed HEAD")
+    if task.status != "open":
+        raise facts.Unreadable("requires an open task")
+    problems = record.start_problems(task) + record.log_problems(task) + record.check_problems(task)
+    if problems:
+        raise facts.Unreadable(", ".join(problems))
+    pointer["sha256"] = hashlib.sha256(content).hexdigest()
+    result = {
+        "task": ref.id, "branch": branch, "head": head, "record": pointer,
+        "writer": "managed" if ref.managed else "direct", "role": "reviewer" if review else "builder",
+    }
+    if review:
+        schema = "references/workflow-results.md"
+        if "\n## The review call\n" not in (PLUGIN / schema).read_text(encoding="utf-8"):
+            raise facts.Unreadable("missing review schema heading")
+        result["schema"] = {"path": schema, "heading": "The review call"}
+        if ref.managed:
+            result["integration"] = {name: proof["digest"] for name, proof in prepared.integrations.items()}
+            result["executors"] = sorted(prepared.executors)
+    if (facts.checkout(root) != (root, branch) or tree.checkout_head(root) != head
+            or facts.active_task(root, config.artifacts_root) != ref):
+        raise facts.Unreadable("task binding or HEAD changed")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--review", metavar="COMMIT", help="require this full HEAD and a clean product")
+    args = parser.parse_args()
+    try:
+        if args.review == "":
+            raise facts.Unreadable("empty review HEAD")
+        print(json.dumps(brief(args.review), ensure_ascii=False))
+    except (facts.Unreadable, record.Unreadable, OSError, ValueError) as error:
+        sys.exit(f"pd-method-brief: {error}")
+
+
+if __name__ == "__main__":
+    main()

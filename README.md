@@ -94,6 +94,7 @@ The full diagram, with every check and review, is the Mermaid source [docs/workf
 | `/pd:design` | Write the contracts and architecture in `shape.md` |
 | `/pd:create-plan` | Write `plan.md`: the tasks in order, each with its test cases |
 | `/pd:implement` | Run the plan, one task per worktree |
+| [`/pd:method`](plugins/pd/commands/method.md) | Deliver an assigned Floor task with one builder and an independent reviewer. Add specialists as needed. |
 | `/pd:verify` | Review the whole change beside QA, then fix |
 | `/pd:finish-workitem` | Security review if needed, docs, metrics, retro if triggered, merge into the base branch |
 | `/pd:abandon-workitem` | Mark a work item abandoned, with your reason, and offer to delete its branch |
