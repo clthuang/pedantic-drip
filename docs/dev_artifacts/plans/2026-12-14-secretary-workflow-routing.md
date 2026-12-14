@@ -1,0 +1,120 @@
+---
+id: 2026-12-14-secretary-workflow-routing
+type: plan
+title: One Secretary for three ways of working
+status: draft
+origin: plans/2026-12-14-optimized-workflow
+---
+# One Secretary for three ways of working
+
+## Now
+
+**Proposed design.** Say what you need once, or just say “continue”. Secretary identifies the work, checks what can happen next and hands it to one workflow. The user can name a workflow. The decision should be understandable in one sentence.
+
+| What the user asks | What Secretary should say in a capable, ready checkout |
+| --- | --- |
+| “Correct the spelling of ‘received’ in this tooltip.” | **Native Codex** · I’ll correct the text and run the existing component test. |
+| “Make these two importers agree on quoted records. Keep the current format.” | **Dynamic** · The outcome is clear. I’ll check the shared parsing rule and test both importers together. |
+| “Replace saved project files with a format that older installations can still open.” | **Full** · This changes stored data. Start at Specify with the compatibility cases and approval owner. |
+| “Continue” on this branch at `07ebc5ac` | **Full · Verify held** · I found the probes item. Formal Verify is on hold. The conductor can inspect the open findings. No battery has started. |
+
+## Links
+
+- [Implementation plan, dependencies and cases](2026-12-14-secretary-workflow-routing/implementation.md)
+- [What the pilot established](2026-12-14-optimized-workflow/decision.md) and [earlier workflow comparisons](2026-12-14-optimized-workflow.md#what-the-tests-changed)
+- [Intake and documentation inventory](2026-12-14-method-documentation/workflow-inventory.md#intake-and-routing) and [history and live evidence](2026-12-14-method-documentation.md#what-a-reader-should-find)
+
+## The decision
+
+Keep **Native Codex, Dynamic and Full** as distinct ways to deliver work. The workflow answers who is responsible and what process applies. A step answers where to continue. The [existing pd depth](../../../plugins/pd/commands/secretary.md), Method task size, project stage and delegation authority remain separate choices.
+
+The comparisons justify keeping options open. Native was fast on the transit and fishing tasks. The fishing comparisons also showed extra repairs and different defects under different approaches. In the latest pilot both review orders delivered 67/67 checks, and both handoff wordings scored 7/9. None of those experiments tested automatic triage. The rules here are proposed defaults to measure.
+
+## One entry
+
+Use **`$secretary`** in Codex. Keep **`/pd:secretary`** as the existing Claude Code entry to the same rules. Both accept ordinary language. Direct native sessions and existing phase commands stay available. Using Secretary adds triage context, so a routed native session is distinct from a no-skill experimental baseline.
+
+- Default to automatic selection. Accept `--workflow native`, `--workflow dynamic` or `--workflow full`. Explicit requests take precedence within the applicable constraints.
+- `--resume` means find existing work only. `--workitem=<id>` selects an existing item. `--new` separates an unrelated request from the current branch. It never repurposes a busy checkout. Reject conflicting selectors.
+- `--explain` gives the same selection and next step without starting anything. Status, advice, review-only and design-only requests retain their scope. “Design and plan” stops at the plan.
+- Preserve legacy Full depth flags, stage, goal offers and YOLO semantics. A depth flag selects Full. Stage alone sets a review bar. A conflicting depth and workflow requires clarification. Existing Claude YOLO entry stays on Full and follows its confirmation **before triage**. Reject a conflicting request before any action. An explanation never starts YOLO or a goal.
+
+```mermaid
+flowchart TD
+  I[Request] --> Q{Only inspect or advise?}
+  Q -->|Yes| R[Read relevant evidence and answer]
+  Q -->|No| E{Existing work intended?}
+  E -->|Yes| S[Resolve the item and next unfinished obligation]
+  E -->|Unclear| A[Ask one question that changes the action]
+  E -->|No| C[Choose workflow from outcome and obligations]
+  S --> V{Current evidence and permission sufficient?}
+  C --> V
+  V -->|No| H[Name the missing prerequisite and who can clear it]
+  V -->|Yes| X{Can this host run the selected step?}
+  X -->|No| P[Return a versioned handoff to the capable host]
+  X -->|Yes| D[Recheck and enter one step]
+  D --> N[Native Codex]
+  D --> M[Dynamic Method]
+  D --> F[Full pd]
+```
+
+## New work
+
+For a new delivery first establish what success means. Apply rows 1 to 4 when the outcome is clear. Use row 5 for an unresolved outcome, preserving any mandatory Full requirement. Use concrete consequences over the number of files or the length of the prompt.
+
+| Priority | When | Route and first work |
+| --- | --- | --- |
+| 1 | A project requires the formal lifecycle, the user wants its deliverables, a security boundary or stored schema changes, or multiple releases need their own acceptance | **Full**. Clarify the product in a brainstorm with its PRD, investigate an unknown cause in RCA, plan several deliveries on a roadmap, or start a known feature or fix through work-item creation. Follow existing depth rules, including mandatory standard depth for security and migration. |
+| 2 | The user chose a feasible route and it satisfies the governing obligations | Use that route. If the choice conflicts with a required obligation, state the conflict and the smallest permitted next action. Never substitute a weaker route. |
+| 3 | The change is local, reversible and follows an existing pattern, with a direct observable check and no unresolved product decision or managed execution | **Native Codex**. Inspect, change and test directly. No pd initialization, task file, compulsory delegation or formal stage. Keep the repository’s ordinary controls. |
+| 4 | One delivery has an agreed outcome, yet the implementation, interaction or recovery needs investigation or independent proof | **Dynamic**. Begin with one accountable builder and one independent reviewer. The parent supplies scope, accepted examples and limits. Split only where a child has its own proof and the parent can prove the combination. |
+| 5 | The intended user, outcome or material trade-off is unclear | Resolve the smallest missing fact from the source first. Ask one specific question if it changes the outcome. Use Full discovery when exploration itself is needed. A contained diagnosis can remain Native. |
+
+Separate **how to solve it** from **what would count as success**. For example, a known wrong total in two reports with a failing worked case can use Dynamic. A dispute over which customers should count needs an owner ruling before either implementation. A request to investigate alone ends with the diagnosis.
+
+### Dynamic intake
+
+An open Floor task is a prerequisite of [the Method command](../../../plugins/pd/commands/method.md#find-the-assignment). Floor is the project’s task record and enforcement mechanism. Its presence alone does not select Dynamic.
+
+1. For a new Dynamic request, the first step is to prepare the assignment. The conductor can draft the goal, boundaries, one worked input and outcome, evidence references, integration owner and budget for the assigning parent. Reuse approved material. The parent establishes the task through the authorized direct or managed writer on its assigned branch. The root assigner retains decisions the conductor cannot make.
+2. If Floor is off, the writer is unavailable or authority is missing, say exactly what is needed. Never enable Floor, register a tree, fabricate approval or switch writers to make a route run. For unbound new work, offer a feasible alternative with its trade-off. Only an explicit change of choice permits a different route.
+3. Re-read the brief and actual record. Match task, branch, full commit and record digest. Missing criteria, bounds, example or stage go to the parent. A valid brief identifies the assignment. The [stage and size rules](../../../plugins/pd/references/workflow-method.md#choose-the-size-and-depth) still decide the work. Any required project intake or pre-code review remains in order.
+
+### Why keep Full separate
+
+Full carries the formal evidence trail. Use existing brainstorm or RCA material once, then link to the approved requirements, design, plan, implementation proof, Verify and Finish. Preserve [express, small and standard](../../../plugins/pd/commands/create-workitem.md) within Full. Even an express item at Implement stays Full. The [Full executor](../../../plugins/pd/skills/implementing/SKILL.md#steps) owns its task workflow. Secretary cannot replace that executor with Method or declare a Method result sufficient for Verify.
+
+## Resume before choosing a new workflow
+
+Resolve explicit target, matching branch and then a single active candidate, in that order. For a native continuation, use an explicit prior request or the current thread’s agreed scope, a matching checkout and the actual diff or commit. An unrelated request does not inherit work from the current branch. A target that conflicts with the checkout can be identified without acting there. Ask for disambiguation when credible candidates disagree. A fresh “continue” with no binding cannot create a new item.
+
+Read the controlling record at the project’s configured artifact root. Use the whole `## Now`, including live session markers, the relevant log and open blockers. The [status display](../../../plugins/pd/scripts/pd-status) is a summary. Its first line can hide a hold. Compare the working record to the committed version. Uncommitted control changes, a missing owner, an unreadable binding or contradictory evidence require reconciliation before execution. A named target on another branch needs a verified handoff there. Preserve all local changes.
+
+| Evidence | First safe step |
+| --- | --- |
+| Native request and matching partial diff | Inspect what already changed and run the relevant check. Continue the remaining authorized work. With no reliable baseline ask which change to continue. Never infer intent from a dirty file. |
+| Active brainstorm, RCA, roadmap or backlog source | Follow the existing source and next unanswered question, investigation, dependency or approved promotion. Resume the relevant skill section after creation. Check the destination first to avoid duplicate promotions. Parked, dropped, completed or abandoned work stays closed unless authorized separately. |
+| Full item | Map `specify`, `design`, `create-plan`, `implement`, `verify` to their same-named pd commands and `finish` to `/pd:finish-workitem`. Pass the exact work-item ID. Resume the unfinished obligation within that phase. Stop at a missing sign-off, open cap or hold. For a stale plan or invalidated criteria, refer to the conductor for the existing backward transition. |
+| Full execution interrupted | A live run is observed, never launched twice. Unknown liveness needs reconciliation. For a confirmed interrupted run, the conductor uses the [existing recovery rules](../../../plugins/pd/skills/workflow-transitions/SKILL.md#workflow-runs) and re-derives task branches and proof from committed evidence. A previous session’s goal confers no new authority. |
+| Live Dynamic assignment | Resolve the exact root or child, role, authorized writer and first unproved objective. Start at missing setup, clarification, design, contract, plan, build, child proof, combination, independent review or recovery as the task requires. Respect lawful omissions. A child returns to its parent. An assignment never expands to every sibling. |
+| Changed child or missing writer | The parent restores **the same writer** and rechecks the live task, or renews only the changed child’s proof. Current child proofs allow a combined check even when the check is expected to fail. They cannot authorize acceptance. |
+| Review failure or exhausted allowance | Preserve findings, attempt counts and remaining budget. Route a permitted repair to the builder. At Method’s cap, follow [freeze and independent assessment](../../../plugins/pd/commands/method.md#recover-and-finish). Full follows its own cap ruling. A retry, handoff or change of mode cannot reset either. |
+| Task delivered under a project item | Revalidate the result through the writer. Hand the evidence to the conductor at the project’s recorded phase. A standalone completed task stops. A task marked done cannot imply a merge or release. |
+
+A branch can have **both** a project item and a Floor record. A `workitem/` branch name, Floor being on, or the presence of `task.md` is insufficient to infer Method intent. Use a current, explicit Method assignment or a validated handoff linking the same item and task. Check any project hold and earlier mandatory obligation first. If the sources disagree, identify the conflict and request reconciliation. Only enter the assigned task for an authorized Method step. Otherwise resume the project. If merely asked for status, show both.
+
+**Example on this checkout.** At `07ebc5ac`, `pd-status` showed two active work items at Verify. The current branch matches [the probes item](../workitems/2026-12-10-method-probes-gate-the-trial/README.md#now). Its full next-step text holds formal Verify. The brief reports `requires floor_checks: on`. “Continue” should identify the held Full item and its blockers. A request for a new design like this one should produce a draft without reactivating either item.
+
+## Handoff and control
+
+The entry skill reads, recommends and invokes **one** permitted next step. The recipient owns the work from there. Give the recipient a role, objective, checkout and revision, pointers to source sections, authority, relevant checks and remaining constraints. Only inline facts unavailable from those sources. Return a verdict and evidence locations. Keep findings, test output and records at their source.
+
+- **No second tracker.** Full keeps its existing README and log. Dynamic keeps the writer’s task, results and existing project handoff where applicable. Native keeps the request, Git changes and test evidence. At an interruption, give a short continuation pointer in the response or existing ticket. No compulsory native paperwork. A new session may need that pointer.
+- **Changing course.** A local fix that reveals a contract change pauses before widening the edit. Show the new evidence, retained work and proposed route. Obtain any required authority and preserve prior obligations and failures. Moving to a lighter process requires an explicit release of the previous obligation from the right owner. Switching workflow never completes an item.
+- **Capability matters.** Native means Codex operating directly. Full needs the real pd conductor and workflow runtime. Dynamic needs the live Floor assignment, applicable enforcement and an independent submission path. A host without the required capability gives the exact handoff and a reason. Do not run shell text taken from a document, launch another client or simulate a missing runtime. The [installation](../../user-guide/installation.md) currently targets Claude Code. Cross-host automatic execution is outside this first delivery.
+
+## Log
+
+## 2026-12-14 23:31+08:00 note design proposal
+
+The owner requested three retained workflows and a single Secretary skill for triage and resumption. The host adapters, selection rules and acceptance checks are proposals. No skill has been installed, state migrated or held verification restarted.
