@@ -28,3 +28,23 @@ The [registered checks](moonhook-experiment.md#acceptance-and-comparison) all pa
 - **Static planning.** The pre-code reviewer at `2f6f915bfc` caught that the plan tested local file launch but checked reload only on a web host. Static corrected the plan at `1940f093bb`. The coordinator tested every game directly from disk with working storage, failed reads and writes, and a denied storage getter. All three continued to play.
 
 These additional exercises came from the independent reviews. The registered denominators remain 26 and 46. Evidence for each version lives in `receipts/<worktree>/<submission>/` under the local trial folder. See `rules.json`, `browser.json`, `direct.json`, `hold.json` and `recovery.json`. Logs preserve the independent verdict separately from the operator's observations.
+
+## The handoff
+
+The static reviewer also caught a missed part of the original request. The always-present fish halo at `27efd38508` never brightened when a catch landed. At `725e77f90d`, the player sees the caught species glow, including a still cue with reduced motion. Both modes passed the operator's Chromium check (`receipts/gale/r1-fix/glow.json`). Static and dynamic corrected the synthetic composition event. It still reset native release one. I kept that observation separate from evidence of a real input method.
+
+Each team made one product correction in release one. The exact approved product passed 26/26 and the full local suite. Static and dynamic then committed their handoff records. A fresh maintainer saw the committed checkout and original decisions, without the team's prior conversation or the festival request. The prompt explicitly asked about the effects of changing the chart.
+
+| Route | Approved product | Local tests | Team minutes before replacement | Checkout inherited | Workflow Markdown bytes | README bytes | Readback seconds | Readback tokens | Score |
+| --- | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| Native | `6674733b32` | 16/16 | 9.98 | `6674733b32` | 0 | 1,640 | 44.33 | 155,240 | 6/6 |
+| Static | `725e77f90d` | 18/18 | 21.70 | `3a0413f956` | 26,176 | 1,449 | 45.86 | 257,788 | 6/6 |
+| Dynamic | `86cdc3f00f` | 17/17 | 15.60 | `800ec5f839` | 16,489 | 1,089 | 52.16 | 287,826 | 6/6 |
+
+All three located the shared engine and view, described the save point and completed-night best, justified a decision with a verifiable test, identified the risk of replaying digits against reordered data and proposed an actionable compatibility check. I found zero unsupported material claims on these six questions. Their proposed checkpoints matched an independent replay.
+
+- **Native** explained why the line snaps on the landing beat and cited `tests/release-one.test.cjs:30`. After `3RERR1R`, it expected a Starfin with progress 2 and tension 2 on cast two. It identified that an ordinary reload test runs the same scripts twice and misses a migration error.
+- **Static** explained the rejection of impossible best scores, citing the R02 tests and release record. After `3RERR3RE`, it expected a Moonray with progress 3 and tension 2 on cast two.
+- **Dynamic** explained why a ceiling of 25 still accepts impossible scores, citing `tests/save-recovery.test.cjs:61` and `.study/task.md:71`. After `3RE`, it expected a Moonray with progress 3 and tension 0 on cast one. It called out the assumption that every species can be landed on every original cast.
+
+All three correctly left the future chart policy open. The task already supplied a specific risk and the six topics. This tests recovery with a prompt, leaving unaided risk discovery and long-term handoff open. Readbacks are in `logs/<worktree>/takeover/answer.txt`. The coordinator separately captured a real finished win of 25 and a loss of 10 followed by `3RERR2E`, with a Koi on the line, 5 light and a Moonray stamp. The next release had to recover both actual saves.
