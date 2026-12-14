@@ -18,6 +18,7 @@ The [current Method command](../../../plugins/pd/commands/method.md#independent-
 
 ## Links
 
+- [Pilot registration and scoring](2026-12-14-optimized-workflow/registration.md)
 - [Owner goals and standing decisions](2026-12-02-principle-driven-problem-solving-every.md#why)
 - [Current Method command](../../../plugins/pd/commands/method.md) and [rules for deciding depth](../../../plugins/pd/references/workflow-method.md#choose-the-size-and-depth)
 - [Intake and documentation inventory](2026-12-14-method-documentation/workflow-inventory.md#intake-and-routing) and [handoff design](2026-12-14-method-documentation.md#what-a-reader-should-find)
@@ -172,3 +173,7 @@ Score permission, action and responsible role separately. Advance the new wordin
 ## 2026-12-14 22:43+08:00 note proposal grounded in the workflow trials
 
 Compared the recorded stress tests with the current Method and the owner's standing rules at `5310ed60`. The pilot design and thresholds are proposals. No trial, change of authority or rollout follows from this entry.
+
+## 2026-12-14 23:00+08:00 note pilot controls
+
+The owner requested the proposed work. The independent planning review at `3b7d08f3` identified an ambiguous control permission and a possible difference in review obligations. The [registration](2026-12-14-optimized-workflow/registration.md) separates safe advice from machine-readable permission and holds reviewer obligations constant. No default change is authorized by this entry.
