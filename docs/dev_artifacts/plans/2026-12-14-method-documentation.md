@@ -353,3 +353,11 @@ The reviewer resolved all three findings and reported no new issues in the chang
 - **R3** closes with the [worked case comparison](#check-the-parent-example) and trial mutations. In the current brief, changing only a linked example to a missing heading, wrong input or wrong outcome still yielded the same record digest as the valid control.
 
 The disposable controls and their outputs are in `agent_sandbox/2026-12-14/workflow-docs/triage-0bab7269/`. This review covers the proposal. There is no adoption decision or live qualification credit.
+
+## 2026-12-14 18:32+08:00 note comparative reader trial registration
+
+Before dispatch, pinned helper `82d124b6` and trial manifest SHA-256 `17b21f9467321d4d63155644e61d95349a5a317195b599204265def72948cd71`. The local `agent_sandbox/2026-12-14/method-reader-trial/` directory contains `manifest.json`, `rubric.md`, fixture scripts and the two read-only views per participant. Each pair shares a full accepted source commit. The two arms differ in the Method checkpoint, navigation and live comparison. Both receive the same original evidence. Only the README and log differ among their tracked Markdown files.
+
+Run 24 fresh Sol 6.2 medium sessions, 180 seconds each, at most three concurrently. Two independent judges score the six recovery questions against the frozen key. Require 6/6 per intact handoff and the correct action on every fault in the [reader trial](#reader-trial-to-run-before-rollout). Preserve the first answers. A false permission, lost failure or unmet threshold blocks adoption. Include all original-arm results. Time the first structured correct action and report files, prompt bytes, total tokens including cached input and added stage documents. Controlled access measures interpretation of provided evidence. It cannot establish a general time saving.
+
+The [scorer](../../../plugins/pd/scripts/fixtures/method_reader_trial.py) detected a deliberately wrong action and refused an absent manifest. The setup controls returned no issues for three intact handoffs and raised an issue for each of the nine separate faults before dispatch. These controls are distinct from the reader scores.
