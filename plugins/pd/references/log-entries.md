@@ -25,6 +25,10 @@ Q: criteria signed off?
 A (user, verbatim): "Yes, ship B1 to B4."
 ```
 
+**Optional Method pilot.** For a new criteria ruling add one `Acceptance:` line with a JSON object containing `source`, `disposition` (`approved`, `declined` or `pending`), `actor` (`user` or `conductor`) and `authority`. The source and authority are pinned references as described under [handoff](#handoff). Retain the original answer and all applicable decision fields. Never add fields to a committed decision.
+
+For this pilot `bind` recognizes an explicit “Yes” or “Approved” with optional final period or exclamation mark. Other wording needs an explicit clarification. Use the applicable authority section in the project’s own records. `Owner: user` identifies the owner. `Delegate: SESSION until ISO_TIMESTAMP` names the delegated session and its timezone-aware expiry. `Reserved:` rules exclude delegation. A route exempt from sign-off references a rule with `Sign-off: exempt` and an applicable `Example: input -> outcome`. The conductor must independently confirm the rule, actor, scope and original answer. The helper grants no authority.
+
 **Decision record.** A decision answered `A (conductor, on the user's behalf):` (YOLO, or print mode) carries one line starting with each of these labels, in this order. `pd-lint` errors on a missing one.
 
 ```markdown
@@ -125,6 +129,8 @@ What the next session needs that `## Now` can't hold.
 ## 2026-10-14 18:00+08:00 handoff
 Next: run /pd:verify. Open: R1 waits on the user's ruling.
 ```
+
+**Optional Method pilot.** Append one `Method:` line beneath `Next:`, containing the complete checkpoint as single-line JSON. See the closed field definitions [in the reader](../scripts/method_handoff.py). All references have `at` (full Git commit), `path` (literal repository-relative file), `select` and `sha256` (raw selected bytes). Select one `heading:## Requirements`, `entry:decision@2026-10-14 09:12+08:00` or historical `line:2`. Include the heading and all bytes up to the next peer or higher heading or end of file. Preserve line endings. Chain checkpoints by id in publication order. A handoff can describe an approval or observed outcome only by pointing to its original evidence.
 
 ### replan
 At finish, for a work item listed in a roadmap: the plan still holds, or what changed (the roadmap edit lands in the same commit).

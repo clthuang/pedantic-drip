@@ -194,3 +194,178 @@ class TestRead:
         (item / "task.md").symlink_to("README.md")
         commit(root)
         assert "ambiguous" in kinds(invoke(root, "read", request(item), 1))
+
+
+CRITERIA = "## Requirements\nB1: read report -> total 2\nB2: read empty report -> total 0\n"
+ORIGIN = "## Request\nOperators need totals before closing the shift. Exclude exports.\n"
+
+
+def reference(root, path, select, selected, at=None):
+    data = selected if isinstance(selected, bytes) else selected.encode()
+    return dict(at=at or head(root), path=path.relative_to(root).as_posix(), select=select, sha256=digest(data))
+
+
+def draft_for(root, item, *, answer="Yes", disposition="approved", delegated=False, rule=None,
+              route="direct", exception=False, legacy=False, source_text=CRITERIA, basis=None):
+    """Supply known fixture bytes independently of the selector under test."""
+    origin = item / (route + ".md")
+    origin.write_text(ORIGIN)
+    source = item / "criteria.md"
+    source.write_bytes(source_text.encode())
+    policy = item / "authority.md"
+    text = "## Authority\n" + (rule or ("Delegate: run-1 until 2099-01-01T00:00:00+00:00\n" if delegated
+                                       else "Owner: user\n"))
+    policy.write_text(text)
+    commit(root)
+    origin_ref = reference(root, origin, "heading:## Request", ORIGIN)
+    source_ref = reference(root, source, "heading:## Requirements", source_text)
+    authority = reference(root, policy, "heading:## Authority", text)
+    ruling = None
+    if not exception:
+        log = item / "log.md"
+        body = f"## {STAMP} decision\nQ: criteria signed off?\n"
+        if delegated:
+            body += (f"A (conductor, on the user's behalf): {answer}\nSession: run-1\nStage: production\n"
+                     "Pros/cons: use local data or delay\nTrade-off: timing\nImplications: local only\n"
+                     "Premortem: verify inputs after a refresh\n")
+        else:
+            body += f'A (user, verbatim): "{answer}"\n'
+        decision = dict(source=source_ref, disposition=disposition, actor="conductor" if delegated else "user",
+                        authority=authority)
+        if not legacy:
+            body += "Acceptance: " + json.dumps(decision) + "\n"
+        log.write_text(log.read_text() + "\n" + body)
+        commit(root)
+        ruling = reference(root, log, "entry:decision@" + STAMP, body)
+    if not basis:
+        basis = dict(task=item.name, branch="workitem/" + item.name, head=head(root),
+                     record=digest((item / "task.md").read_bytes()), managed=None)
+    binding = dict(origin=origin_ref, source=source_ref, ruling=ruling, exception=authority if exception else None,
+                   cases=[dict(id="B1", n=1), dict(id="B2", n=2)],
+                   example=dict(n=1, boundary="Reports API", location="why"))
+    return dict(id="assign-report", previous=None, binding=binding, basis=basis, reason="assignment",
+                evidence=[], summary="Local report totals for shift operators.", open=["Review both totals"],
+                owner="builder", next="Implement the two report cases.")
+
+
+def append_checkpoint(item, event):
+    with (item / "log.md").open("a") as log:
+        log.write(f"## {STAMP} handoff\nNext: {event['next']}\nMethod: {json.dumps(event)}\n")
+
+
+class TestBind:
+    @pytest.mark.parametrize("route", ["direct", "brainstorm", "rca", "roadmap"])
+    def test_routes_and_resume(self, project, route):
+        root, item = project
+        draft = draft_for(root, item, route=route, source_text=CRITERIA.replace("\n", "\r\n"))
+        req = request(item, draft=draft)
+        invoke(root, "bind", req)
+        assert head(root) == req["at"] and not run(root, "git", "status", "--porcelain")
+        append_checkpoint(item, draft)
+        commit(root)
+        report = invoke(clone(root), "bind", request(item))
+        assert report["published"]["event"] == draft
+        assert "Review both totals" in report["proofDue"]
+        run(root, SCRIPTS / "pd-lint", item)
+        assert item.name.encode() in run(root, SCRIPTS / "pd-status")
+
+    @pytest.mark.parametrize("case", [
+        {"answer": "No"}, {"answer": "Yes, except B2"}, {"disposition": "pending"},
+        {"disposition": "declined"}, {"legacy": True}, {"delegated": True, "rule": "Reserved: user\n"},
+        {"delegated": True, "rule": "Delegate: run-1 until 2000-01-01T00:00:00+00:00\n"},
+        {"exception": True}, {"rule": "Owner: someone-else\n"}])
+    def test_refuse_non_approval(self, project, case):
+        root, item = project
+        draft = draft_for(root, item, **case)
+        assert "authority" in kinds(invoke(root, "bind", request(item, draft=draft), 1))
+
+    def test_exception_and_delegation(self, project):
+        root, item = project
+        draft = draft_for(root, item, exception=True, rule="Sign-off: exempt\nExample: read report -> total 2\n")
+        invoke(root, "bind", request(item, draft=draft))
+        draft = draft_for(root, item, delegated=True)
+        invoke(root, "bind", request(item, draft=draft))
+
+    @pytest.mark.parametrize("change,kind", [
+        ("duplicate", "ambiguous"), ("supersede", "authority"), ("wrong section", "missing"),
+        ("edit", "stale"), ("traverse", "invalid"), ("hash", "stale"), ("duplicate case", "coverage")])
+    def test_break_one_binding(self, project, change, kind):
+        root, item = project
+        draft = draft_for(root, item)
+        binding = draft["binding"]
+        if change in ("duplicate", "supersede"):
+            with (item / "log.md").open("a") as log:
+                when = STAMP if change == "duplicate" else STAMP.replace("12:", "13:")
+                log.write(f'## {when} decision\nQ: criteria signed off?\nA (user, verbatim): "No"\n')
+        elif change == "edit":
+            (item / "criteria.md").write_text(CRITERIA.replace("2", "3", 1))
+        elif change == "wrong section":
+            binding["origin"]["select"] = "heading:## Deleted"
+        elif change == "traverse":
+            binding["origin"]["path"] = "../origin.md"
+        elif change == "hash":
+            binding["source"]["sha256"] = "0" * 64
+        else:
+            binding["cases"][1]["n"] = 1
+        if run(root, "git", "status", "--porcelain"):
+            commit(root)
+        report = invoke(root, "bind", request(item, draft=draft), 2 if kind == "invalid" else 1)
+        assert kind in kinds(report)
+
+    def test_backlog_source_survives_real_promotion(self, project):
+        root, item = project
+        backlog = root / "notes/backlog.md"
+        line = "- [ ] 2026-01-02-daily — Totals for shifts (from: R7)\n"
+        backlog.write_text("# Backlog\n" + line)
+        commit(root)
+        origin = reference(root, backlog, "line:2", line)
+        run(root, SCRIPTS / "pd-new", "workitem", "Promoted", "--from", "backlog#2026-01-02-daily")
+        promoted, = [p for p in item.parent.iterdir() if p != item]
+        (promoted / "task.md").write_text(TASK)
+        draft = draft_for(root, promoted)
+        draft["binding"]["origin"] = origin
+        assert "R7" not in backlog.read_text()
+        invoke(root, "bind", request(promoted, draft=draft))
+        origin["at"] = head(root)
+        assert "stale" in kinds(invoke(root, "bind", request(promoted, draft=draft), 1))
+
+    def test_advice_does_not_assign(self, project):
+        root, item = project
+        report = invoke(root, "bind", request(item), 1)
+        assert "missing" in kinds(report) and report["published"]["event"] is None
+        assert not run(root, "git", "status", "--porcelain")
+
+    def test_managed_checkpoint_never_falls_back(self, project):
+        root, item = project
+        draft = draft_for(root, item)
+        managed(root, item)
+        draft["basis"] = invoke(root, "read", request(item, True))["observed"]["basis"]
+        append_checkpoint(item, draft)
+        (item / "task.md").write_text(TASK)
+        commit(root)
+        copy = clone(root)
+        offline = invoke(copy, "read", request(item))
+        assert offline["published"]["basis"] == draft["basis"]
+        result = invoke(copy, "read", request(item, True), 1)
+        assert "writer" in result["next"] and not result["observed"]["basis"]
+
+    def test_open_blocker_survives_ordinary_and_method_entries(self, project):
+        root, item = project
+        with (item / "log.md").open("a") as log:
+            log.write("## 2026-01-02 11:00+08:00 review scope — test\n"
+                      "Verdict: changes requested.\n- R1 blocker report.py:3 — Scope missing\n")
+        draft = draft_for(root, item)
+        before = run(root, SCRIPTS / "pd-status")
+        append_checkpoint(item, draft)
+        commit(root)
+        after = run(root, SCRIPTS / "pd-status")
+        for status in (before, after):
+            assert b"review@2026-01-02 11:00+08:00#R1" in status
+        invoke(root, "bind", request(item))
+
+    def test_unpublished_refusal_beats_scheduled_delegation(self, project):
+        root, item = project
+        draft = draft_for(root, item, delegated=True)
+        (item / "authority.md").write_text("## Authority\nReserved: user\n")
+        report = invoke(root, "bind", request(item, True, draft), 1)
+        assert {"stale", "authority"} <= kinds(report)

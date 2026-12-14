@@ -310,11 +310,136 @@ class Reader:
         if not view["basis"] and not (self.report["observed"] or {}).get("basis"):
             self.issue("missing", self.directory + "task.md", "Locate the assignment or managed writer.", "parent")
 
+    def select(self, raw, ref):
+        path, selector = ref["path"], ref["select"]
+        if raw is None:
+            self.issue("missing", path, "Recover the referenced file.")
+            return
+        mode, _, name = selector.partition(":")
+        lines = visible(raw.decode())
+        if mode == "line" and re.fullmatch("[1-9][0-9]*", name):
+            index = int(name) - 1
+            matches_at = [index] if index < len(lines) and lines[index].strip() else []
+            level = 0
+        elif mode == "heading" and re.match(r"^#{1,6} \S", name):
+            matches_at = [i for i, line in enumerate(lines) if line == name]
+            level = len(name.split()[0])
+        elif mode == "entry" and pd.REF_RE.fullmatch(name):
+            matches_at = [e["line"] - 1 for e in pd.parse_log("\n".join(lines)) if e["ref"] == name]
+            level = 2
+        else:
+            raise ValueError("Unsupported reference selector")
+        if len(matches_at) != 1:
+            self.issue("ambiguous" if matches_at else "missing", path + "#" + selector,
+                       "Locate exactly one referenced passage.")
+            return
+        start = matches_at[0]
+        end = start + 1
+        if level:
+            while end < len(lines) and not re.match(r"^#{1,%d} " % level, lines[end]):
+                end += 1
+        chunks = raw.split(b"\n")
+        selected = b"\n".join(chunks[start:end]) + (b"\n" if end < len(chunks) else b"")
+        if digest(selected) != ref["sha256"]:
+            self.issue("stale", path + "#" + selector, "Refresh the reference and reconsider its evidence.")
+            return
+        return "\n".join(lines[start:end])
+
+    def resolve(self, ref, current=False):
+        at, path = ref["at"], literal(ref["path"])
+        try:
+            if (git("rev-parse", "--disambiguate=" + at).decode().strip() != at
+                    or git("cat-file", "-t", at).strip() != b"commit"):
+                raise LookupError("Missing full commit")
+            git("merge-base", "--is-ancestor", at, self.at)
+            selected = self.select(self.blob(at, path), ref)
+            if current and selected is not None:
+                selected = self.select(self.blob(self.at, path), ref)
+                if self.live and selected is not None:
+                    selected = self.select(working(path), ref)
+            return selected
+        except LookupError:
+            self.issue("missing", path + "@" + at, "Locate the pinned source in this project's history.")
+
+    def authorize(self, binding):
+        ref, exception = binding["ruling"], binding["exception"]
+        if bool(ref) == bool(exception):
+            return False
+        if exception:
+            rule = (self.resolve(exception, True) or "").splitlines()
+            return ("Sign-off: exempt" in rule and not any(s.startswith("Reserved:") for s in rule)
+                    and any(re.fullmatch(r"Example: .+ -> .+", s) for s in rule))
+        if ref["path"] != self.directory + "log.md" or not ref["select"].startswith("entry:decision"):
+            return False
+        selected = self.resolve(ref, True)
+        if not selected:
+            return False
+        entry, = pd.parse_log(selected)
+        lines = entry["body"]
+        answers = [s for s in lines if s.startswith("A (")]
+        acceptances = [s[11:] for s in lines if s.startswith("Acceptance:")]
+        if len(answers) != 1 or len(acceptances) != 1 or lines.count("Q: criteria signed off?") != 1:
+            return False
+        decision = decode(acceptances[0], dict(source=REFERENCE, disposition={"approved", "declined", "pending"},
+                                               actor=str, authority=REFERENCE))
+        if decision["source"] != binding["source"] or decision["disposition"] != "approved":
+            return False
+        log = self.snapshots[self.live]["log.md"] or b""
+        entries = pd.parse_log("\n".join(visible(log.decode())))
+        later = entries[next(i for i, e in enumerate(entries) if e["ref"] == entry["ref"]) + 1:]
+        if any(e["kind"] == "decision" and any(s == "Q: criteria signed off?" or s.startswith("Acceptance:")
+                                              for s in e["body"]) for e in later):
+            return False
+        rule = (self.resolve(decision["authority"], True) or "").splitlines()
+        if decision["actor"] == "user":
+            return ("Owner: user" in rule
+                    and re.fullmatch(r'A \(user, verbatim\): "(?:yes|approved)[.!]?"', answers[0], re.I))
+        if (decision["actor"] != "conductor" or any(s.startswith("Reserved:") for s in rule)
+                or not re.fullmatch(r"A \(conductor, on the user's behalf\): (?:yes|approved)[.!]?", answers[0], re.I)):
+            return False
+        fields = ["Session", "Stage", "Pros/cons", "Trade-off", "Implications", "Premortem"]
+        details = [s for s in lines if s.partition(":")[0] in fields]
+        if [s.partition(":")[0] for s in details] != fields or not all(s.partition(":")[2].strip() for s in details):
+            return False
+        session = details[0].partition(":")[2].strip()
+        grants = [s for s in rule if s.startswith("Delegate: ")]
+        if len(grants) != 1 or not grants[0].startswith("Delegate: " + session + " until "):
+            return False
+        expires = datetime.fromisoformat(grants[0].split(" until ", 1)[1])
+        return expires.tzinfo and datetime.now().astimezone() < expires
+
+    def bind(self, event):
+        if not event:
+            self.issue("missing", self.item, "Supply the accepted assignment or a published handoff.", "parent")
+            return
+        binding = event["binding"]
+        if event["basis"]["task"] != self.task:
+            self.issue("conflict", self.task, "Use the assigned task's observation.")
+        self.resolve(binding["origin"])
+        self.source = self.resolve(binding["source"], True)
+        if not self.authorize(binding):
+            self.issue("authority", self.item, "Obtain an unambiguous applicable ruling for this version.", "owner")
+        cases = binding["cases"]
+        if not cases or [c["n"] for c in cases] != list(range(1, len(cases) + 1)):
+            self.issue("coverage", self.task, "Map the ordered cases exactly once.", "parent")
+        for evidence in event["evidence"]:
+            self.resolve(evidence)
+
     def run(self, operation):
         try:
-            if operation != "read" or self.draft is not None:
-                raise ValueError("Expected read with a null draft")
+            if operation not in ("read", "bind") or operation == "read" and self.draft is not None:
+                raise ValueError("Expected read with a null draft or bind")
             self.read()
+            event = self.report["published"]["event"]
+            if operation == "read":
+                if event:
+                    binding = event["binding"]
+                    for ref in (binding["origin"], binding["source"], binding["ruling"], binding["exception"],
+                                *event["evidence"]):
+                        if ref:
+                            self.resolve(ref)
+            else:
+                self.bind(self.draft or event)
         except (LookupError, facts.Unreadable, record.Unreadable, OSError) as error:
             self.issue("missing", self.task, str(error), "parent")
         issues = self.report["issues"]
