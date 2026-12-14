@@ -1524,3 +1524,15 @@ Pros/cons: The common checks are comparable but missed nested order. Transferrin
 Trade-off: Include the work of the actual specialist, repeated planning and repair turns. Show the impact of excluding the added migration calls. Retain elapsed time separately because coordination and waiting differed.
 Implications: Reuse the same lead for the assembled repair and preserve the real first verdict. No bonus for a larger team or longer documentation.
 Premortem: A broad fix might discard distinct reminders. Replay the original slot and end date, reverse the alarm blocks and independently vary one trigger and the number of alarms.
+
+## 2026-12-14 13:11+08:00 decision use an independent reviewer and add implementation ownership on evidence
+
+Q: Which staffing pattern should the MVP start with after the four calendar trials?
+A (conductor, on the user's behalf): Start with one builder and one independent reviewer. Allow logical splits and additional owners when the split needs independent ownership or a cap assessment recommends it. Keep the production plugin unchanged pending replication.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: [Verified revisions, calls and four paired comparisons](calendar-factorial.md#verified-outcomes-and-cost). All four passed the 16 registered checks at first delivery and after correction. All initially missed reordered reminders. Excluding migration work, the duos used 19.4% and 19.5% fewer inclusive tokens. No configuration met the preset 25% threshold at equal quality with no extra fixes or time.
+Pros/cons: A duo preserves an independent check and avoids a mandatory extra handoff. An additional builder can protect a separate boundary. The dynamic team alone avoided guessing an acceptance on conflicting legacy rows. A single sequential ticket provides no estimate of parallel speedup or repeatability.
+Trade-off: Keep a small default without removing delegation. Include all real usage and also show a sensitivity calculation that subtracts the migration calls.
+Implications: The next useful replication is a different maintenance ticket with a verifiable data path. These offline results do not spend formal slots or authorize release.
+Premortem: A single reviewer may approve a duplicate. Compare a behavior-preserving change and a genuinely different payload against the same consumer. A reference can lose data too. Keep independent expected outcomes and record every valid failure.

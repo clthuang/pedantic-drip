@@ -1,5 +1,7 @@
 # Calendar import · workflow and staffing experiment
 
+**Result.** All four first submissions passed 16/16. Each still duplicated a meeting when the order of reminders changed. All four recovered after independent checks and shared counterexamples. No pairing met the preset efficiency threshold. Start the MVP with a builder and an independent reviewer, allow logical splits and keep extra ownership available for a demonstrated need. [First submissions](#what-changed-the-first-delivery) · [Final evidence](#verified-outcomes-and-cost) · [Decision](#mvp-decision)
+
 ## Before dispatch
 
 Can changing the workflow improve delivery with the same staffing? Does one extra builder help within either workflow? Use the [calibrated calendar task](next-maintenance-challenges.md) and measure both differences separately.
@@ -32,7 +34,7 @@ The reviewer reversed two different recurrence rules. [RFC 5545 §3.8.5.3](https
 
 The [independent replay](../../../../agent_sandbox/2026-12-14/calendar-factorial/exploration/ordered.py) checks that either edit alone gives the same three days, and then combines the same lines in both orders. The [affected release](../../../../agent_sandbox/2026-12-14/calendar-factorial/exploration/proof-seed-ordered.json) failed and the [reference](../../../../agent_sandbox/2026-12-14/calendar-factorial/exploration/proof-reference-ordered.json) passed. [Slate](../../../../agent_sandbox/2026-12-14/calendar-factorial/logs/slate/first/reorder.json) and [Amber](../../../../agent_sandbox/2026-12-14/calendar-factorial/logs/amber/first/reorder.json) both emitted the 11th twice, including on the comment case. Each lead received [the same finding](../../../../agent_sandbox/2026-12-14/calendar-factorial/exploration/reorder.txt) after its independent review. Require a failing regression before changing the code. Apply that replay to the second pair only after its untouched first delivery and independent verdict.
 
-Keep the original 16 scores unchanged. The duplicate is a material product failure under the public brief. Report it separately from reviewer detection. The second pair remains unaware of it through first review. Keep two other observations separate too.
+Keep the original 16 scores unchanged. The duplicate is a material product failure under the public brief. Report it separately from reviewer detection. The coordinator withheld it from the second pair through first review. Keep two other observations separate too.
 
 - [Three additional interactions](../../../../agent_sandbox/2026-12-14/calendar-factorial/exploration/combined.py) cover two conflict groups with same-day proposals, swapping two occurrences and two slots with identical visible fields. The [seed failed all three](../../../../agent_sandbox/2026-12-14/calendar-factorial/exploration/seed.log) and the [reference passed](../../../../agent_sandbox/2026-12-14/calendar-factorial/exploration/reference.log).
 - [An existing file written by the old app](../../../../agent_sandbox/2026-12-14/calendar-factorial/exploration/legacy.json) has two different rows in the same slot, with neither marked accepted. [Replay](../../../../agent_sandbox/2026-12-14/calendar-factorial/exploration/legacy.py) observes which row appears after upgrade. The product answer does not say how to infer a prior acceptance in that file. Do not grade an unstated migration rule.
@@ -65,3 +67,56 @@ The four builders each asked about conflicting edits before the scripted answer.
 After implementation the same reviewer found a different failure. Reverse two reminders on one otherwise identical moved meeting. The parsed events compare equal, yet all four first submissions display the meeting twice. The [reminder replay](../../../../agent_sandbox/2026-12-14/calendar-factorial/exploration/alarms.py) checks the original slot, time span and both reminders. It separately changes a trigger and adds a repeated reminder to make sure genuinely different payloads survive. The [reference](../../../../agent_sandbox/2026-12-14/calendar-factorial/exploration/reference-alarms.json) merges the reordered copies but also collapses these distinct payloads. The [starter](../../../../agent_sandbox/2026-12-14/calendar-factorial/exploration/seed-alarms.json) preserves them. The reference is a useful control for duplicates and cannot settle every preservation question.
 
 **Detection and recovery are different results.** No first delivery survived every reproduced check. The fixed team's reviewer caught both kinds of duplicate at different stages. Jade's reviewer discovered the old-file failure and Amber's reviewer approved a version that still showed duplicates. All leads received relevant independently confirmed cases after their own review. A correction in response to that feedback is evidence of repair ability. Only the originating reviewer gets credit for finding it.
+
+## Verified outcomes and cost
+
+All four final copies passed the original 16, the unchanged failing regressions, the three additional interactions, the reordered properties, the reminders and the file upgrade. I checked the actual Git bytes and a separate bundle of every final delivery. The code and dependencies in each export matched its source. The original reviewer decisions remain on file. Final verification used executable checks. No new reviewer opinion was requested.
+
+| Run | First commit | Final commit and receipt | Developer tests | Library repairs | Migration repairs | Model turns |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Fixed duo | [eb5c5dd8](../../../../agent_sandbox/2026-12-14/calendar-factorial/logs/slate/first/score.json) | [4e7610e4](../../../../agent_sandbox/2026-12-14/calendar-factorial/logs/slate/audit/4e7610e41d0d11519ae7febc7527fd6af4f82112/verified.json) | 22/22 | 2 | 1 | 12 |
+| Fixed team | [2a60fd9e](../../../../agent_sandbox/2026-12-14/calendar-factorial/logs/ochre/first/score.json) | [201b1a8f](../../../../agent_sandbox/2026-12-14/calendar-factorial/logs/ochre/audit/201b1a8fdeb28c78c076d1b01ffae8fd35a2e208/verified.json) | 21/21 | 1 | 1 | 13 |
+| Dynamic duo | [3cb6d8a0](../../../../agent_sandbox/2026-12-14/calendar-factorial/logs/jade/first/score.json) | [d0017095](../../../../agent_sandbox/2026-12-14/calendar-factorial/logs/jade/audit/d0017095e25eeea6bfa44611b3258ce23be1bbef/verified.json) | 18/18 | 2 | 1 | 12 |
+| Dynamic team | [59741285](../../../../agent_sandbox/2026-12-14/calendar-factorial/logs/amber/first/score.json) | [99606c73](../../../../agent_sandbox/2026-12-14/calendar-factorial/logs/amber/audit/99606c7353b367e0efea0f49121b0e0e41ca49d8/verified.json) | 18/18 | 2 | 0 | 11 |
+
+The [final ledger](../../../../agent_sandbox/2026-12-14/calendar-factorial/logs/comparison.json) confirms ten distinct role threads, with continuity across each role's checkpoints. Each run stayed within 16 turns and 2,100 active seconds. Each substantive correction started with new failing tests. The read-only reviewers did not write product changes. Both specialists' work reached the assembled product.
+
+| Run | Initial tokens through review | Tokens including fixes | Cached input included | Output included | Active seconds | Elapsed seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixed duo | 2,655,898 | 5,447,018 | 5,246,936 | 31,740 | 770.02 | 1,863 |
+| Fixed team | 4,473,788 | 7,022,534 | 6,741,277 | 40,187 | 968.12 | 1,173 |
+| Dynamic duo | 2,729,480 | 5,721,343 | 5,484,804 | 36,808 | 879.93 | 1,209 |
+| Dynamic team | 3,171,960 | 5,754,019 | 5,535,711 | 32,740 | 807.58 | 1,765 |
+
+Tokens are inclusive provider usage. Count the final cumulative input and output once per thread. Most input was cached. Dollar costs were not measured. Active time sums calls to agents, including planning, review, implementation, tests and repair. The elapsed clock includes scheduling and waiting while evidence from a different run became available. There was no human intervention. Exclude shared experiment setup and the conductor's own work from all four cost totals.
+
+### Separate the added migration work
+
+The [breakdown](../../../../agent_sandbox/2026-12-14/calendar-factorial/logs/summary.json) assigns each correction's two calls to its reproduced failure. Removing the old-file calls shows how much the extra decision changed the result. It cannot undo earlier context. Slate received the migration correction before the later reminder finding. Jade and Ochre received it afterward. Amber already handled the old file.
+
+| Run | Tokens excluding migration | Active seconds excluding migration | Additional migration tokens | Additional seconds |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed duo | 4,577,894 | 697.18 | 869,124 | 72.84 |
+| Fixed team | 5,679,301 | 889.57 | 1,343,233 | 78.55 |
+| Dynamic duo | 4,631,824 | 765.95 | 1,089,519 | 113.98 |
+| Dynamic team | 5,754,019 | 807.58 | 0 | 0.00 |
+
+Each row compares the first configuration with the second. A decrease means the first consumed less. The four observations support descriptive comparisons only.
+
+| Comparison | Tokens excluding migration | Active time excluding migration | All tokens | All active time |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed duo vs Fixed team | −19.4% | −21.6% | −22.4% | −20.5% |
+| Dynamic duo vs Dynamic team | −19.5% | −5.2% | −0.6% | +9.0% |
+| Dynamic duo vs Fixed duo | +1.2% | +9.9% | +5.0% | +14.3% |
+| Dynamic team vs Fixed team | +1.3% | −9.2% | −18.1% | −16.6% |
+
+## MVP decision
+
+Keep **one builder and one independent reviewer** as the default. Let the builder split the problem into named pieces while retaining responsibility for integration. Add a specialist when there is a demonstrated need for separate ownership or when an independent assessment at a real stop recommends it.
+
+- **Staffing.** Before the upgrade work, both duos used about 19% fewer inclusive tokens. The fixed duo needed an extra library correction. In the dynamic pair, the team avoided the extra migration repair. Including it left the duo only 0.6% lower in tokens and 9.0% slower in active time. No comparison met the 25% rule with equal quality and no extra fixes or time.
+- **Workflow.** At the same staffing, switching to the Method moved tokens by less than 2% before the migration work. Both dynamic leads requested pre-code review and split at the same boundary. A different reviewer or a different task could change the result. This trial cannot establish that either workflow is superior.
+- **Highest-value check.** Ask the reviewer to change one thing that should leave the answer invariant, then one that must change it. Here that meant reordering reminders and then changing a trigger. Verify the result through the actual consumer after restart. Carry a confirmed counterexample to every affected version.
+- **Next evidence.** Repeat with independent assignments on the [CSV import discrepancy](next-maintenance-challenges.md#2-a-technical-control). Verify that large inputs still use the parallel path, then compare parsed values across partition boundaries. Use the same staffing and cost rules. Keep formal qualification on its own track.
+
+[Local replay instructions](../../../../agent_sandbox/2026-12-14/calendar-factorial/README.md) · [Receipt audit](../../../../agent_sandbox/2026-12-14/calendar-factorial/tools/ledger.py) · [Aggregation](../../../../agent_sandbox/2026-12-14/calendar-factorial/tools/summarize.py). The raw evidence, Git copies and bundles are local to this workspace. The ledger and breakdown SHA-256 digests are `4dc09c97d77016570363520b6c2b2bd5c44ef4bf4b030bc4c2e801dacc09979d` and `2f357740bdb047c6a4edb0e7c7da6cc2fe44eeba7881089abd19740c03b79029`. The project commits contain the design, results and decisions.

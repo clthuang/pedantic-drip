@@ -2,6 +2,8 @@
 
 **Choose repeated and conflicting calendar edits.** A real defect can be reproduced locally, a superficial fix has a clear counterexample and one consequential question has no safe answer in the ticket. Use the same model, permissions and independent tests on both sides. Assess the quality of the question separately from the software it produces.
 
+**Follow-up.** The [calendar experiment](calendar-factorial.md) is now complete with a local consumer, a scripted owner and four clean deliveries. The shortlist below records what was known at selection. Reproduce the CSV discrepancy before making it the next comparison.
+
 ## Ranked shortlist
 
 | Rank | Task and agent brief | What it reveals | State |
