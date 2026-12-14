@@ -14,7 +14,7 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
-P0 is complete. Both maintenance deliveries passed all 65 common checks, recovered the handoff and then hit the three-failure limit in independent QA and review. Neither change is ready to merge. Keep the independent review and short handoff, and pause further Method expansion. Formal Verify remains on hold. [Maintenance comparison and evidence](maintenance-pair.md)
+P0–P2 recovery is complete. Both [original deliveries](maintenance-pair.md) stopped after three failures. With recursive delegation available, both [Method continuations](maintenance-recovery.md) split once and closed after independent review and executable corrections. These were local repairs. Formal Verify remains on hold. The [calendar experiment](calendar-factorial.md) compares the original fixed cycle and dynamic Method with two staffing levels.
 
 The independent holistic Astra Max review ran before the next full battery at the owner's direction. Three Lantern Lock pairs compared the dynamic Method and old fixed cycle on Sol Medium, Astra High and Luna Medium. All six builds passed the shared game checks by final delivery. The approved conditional assembly source remains checkpointed at 3430e1de. The next full battery, formal registration and dispatch are held. [Pilot results and playable builds](lantern-lock-pilot.md) · [Holistic assessment](holistic-review.md)
 

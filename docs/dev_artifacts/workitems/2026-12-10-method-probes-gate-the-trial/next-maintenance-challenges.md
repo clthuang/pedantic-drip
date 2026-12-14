@@ -45,7 +45,7 @@ Before worker launch, build and freeze four additional consumer checks and show 
 3. Fail between persisting the agenda and its conflict, then reopen and retry. Never show a partial result or lose a proposed change.
 4. Refresh through the actual list view. Two distinct original slots that now share one visible time must both survive. Include an unrelated calendar as a preservation control.
 
-A plain set of timestamps should fail check 4, first-wins should fail check 2, and an in-memory-only repair should fail after restart. Require these negative controls and the original suite to work before allocating agent time. These four checks have **not** been run.
+A plain set of timestamps should fail check 4, first-wins should fail check 2, and an in-memory-only repair should fail after restart. The [subsequent calendar experiment](calendar-factorial.md) implemented all four checks, verified the four negative controls and ran the three public tests before dispatch. It used focused library cases. The full upstream suite was outside this fixture.
 
 ## 2. A technical control
 

@@ -1476,3 +1476,15 @@ Pros/cons: Four cells permit within-workflow and within-staffing comparisons. Th
 Trade-off: Use the existing standard port with builder continuity to hold staffing constant. Separately measure product policy recognition and implementation.
 Implications: The owner answer, budget and outcome checks are fixed. The runner calibration preserved the reviewer identity. Cumulative resumed-thread usage must be counted once. Do not generalize one maintenance ticket to all work.
 Premortem: An idle specialist would collapse the treatment. Require code ownership. A private policy could reward a lucky guess. Share the same answer. A weak fault test could leave half-written data invisible. One injected interruption and four deliberately incorrect controls verified the expected failure paths.
+
+## 2026-12-14 12:41+08:00 decision reopen the affected renderer and preserve independent findings
+
+Q: Should a new filename failure in the second review affect a task that had already closed?
+A (conductor, on the user's behalf): Yes. Replay it independently on both products. Reopen the affected renderer and parent in Birch, retain the partition evidence and use runnable checks for the remaining corrections on both sides.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: [Review failures, corrections and final closure](maintenance-recovery.md). Both copies regressed on a long path after combining styles. Both passed the same 86 common checks after preserving original filename classification. Native completion succeeded in both copies and the original capped records remain.
+Pros/cons: Sharing a counterexample prevented a known regression from surviving closure. It also made the repairs correlated. Keeping the first closure untouched would leave a reproducible defect.
+Trade-off: Preserve both observations and compare neither recovery speed nor cost. Retain the frozen rule about extra word cuts and document the alternative outcome.
+Implications: Keep a combined acceptance check after any split. Do not promote this offline repair to live qualification or a production release.
+Premortem: Local passing totals could disguise the same missed interaction again. Retain the original rejection and the failing example, then replay it against the exact corrected bytes and the real adapter in the fixture.
