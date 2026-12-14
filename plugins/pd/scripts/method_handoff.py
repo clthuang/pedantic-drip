@@ -91,14 +91,17 @@ def working(path):
     return target.read_bytes() if target.exists() else None
 
 
-def visible(text):
-    """Ignore examples and comments while preserving indexes into the raw byte lines."""
+def visible(text, *, worked=False):
+    """Keep line positions. Only a worked passage may draw content from a fence."""
     result, fence, comment = [], None, False
     for line in text.split("\n"):
         body = line.strip()
         if fence:
             if re.fullmatch(re.escape(fence[0]) + "{%d,}" % len(fence), body):
                 fence = None
+            elif worked:
+                result.append(line.rstrip("\r"))
+                continue
         elif comment or body.startswith("<!--"):
             comment = "-->" not in body
         elif opening := re.match(r"^(`{3,}|~{3,})", body):
@@ -117,6 +120,24 @@ def task_text(raw):
 def pair(text):
     action, _, outcome = text.partition("->")
     return action.strip(), outcome.strip()
+
+
+def affirmative(answer, cases):
+    """A scoped confirmation must cover the complete ordered set of distinct ids."""
+    match = re.fullmatch(r"(?:yes|approved)(?:, (?:ship|approve) (.+?))?[.!]?", answer, re.I)
+    if not match:
+        return False
+    scope = match[1]
+    if not scope:
+        return True
+    ids = list(dict.fromkeys(case["id"] for case in cases))
+    if not all(re.fullmatch(r"[A-Za-z][\w.-]*", name) for name in ids):
+        return False
+    span = re.fullmatch(r"B([1-9][0-9]*) to B([1-9][0-9]*)", scope)
+    if span:
+        start, end = map(int, span.groups())
+        return end - start + 1 == len(ids) and ids == [f"B{start + i}" for i in range(len(ids))]
+    return re.split(r", (?:and )?| and ", scope) == ids
 
 
 def empty_view():
@@ -358,9 +379,9 @@ class Reader:
         if digest(selected) != ref["sha256"]:
             self.issue("stale", path + "#" + selector, "Refresh the reference and reconsider its evidence.")
             return
-        return "\n".join(lines[start:end])
+        return selected.decode()
 
-    def resolve(self, ref, current=False):
+    def resolve(self, ref, current=False, *, worked=False):
         at, path = ref["at"], literal(ref["path"])
         try:
             if (git("rev-parse", "--disambiguate=" + at).decode().strip() != at
@@ -372,7 +393,8 @@ class Reader:
                 selected = self.select(self.blob(self.at, path), ref)
                 if self.live and selected is not None:
                     selected = self.select(working(path), ref)
-            return selected
+            if selected is not None:
+                return "\n".join(visible(selected, worked=worked))
         except LookupError:
             self.issue("missing", path + "@" + at, "Locate the pinned source in this project's history.")
 
@@ -407,10 +429,11 @@ class Reader:
             return False
         rule = (self.resolve(decision["authority"], True) or "").splitlines()
         if decision["actor"] == "user":
-            return ("Owner: user" in rule
-                    and re.fullmatch(r'A \(user, verbatim\): "(?:yes|approved)[.!]?"', answers[0], re.I))
+            answer = re.fullmatch(r'A \(user, verbatim\): "([^"]+)"', answers[0])
+            return "Owner: user" in rule and answer and affirmative(answer[1], binding["cases"])
+        answer = re.fullmatch(r"A \(conductor, on the user's behalf\): (.+)", answers[0])
         if (decision["actor"] != "conductor" or any(s.startswith("Reserved:") for s in rule)
-                or not re.fullmatch(r"A \(conductor, on the user's behalf\): (?:yes|approved)[.!]?", answers[0], re.I)):
+                or not answer or not affirmative(answer[1], binding["cases"])):
             return False
         fields = ["Session", "Stage", "Pros/cons", "Trade-off", "Implications", "Premortem"]
         details = [s for s in lines if s.partition(":")[0] in fields]
@@ -454,11 +477,11 @@ class Reader:
         where = f"{self.task} case {number or 'unspecified'}"
         if example and 1 <= number <= len(pairs):
             location, boundary = example["location"], example["boundary"]
-            passage = "\n".join(visible(task.why))
+            passage = "\n".join(visible(task.why, worked=location == "why"))
             if location != "why":
                 target = self.target(location)
                 links = re.findall(r"\[[^]]*\]\(([^)]+)\)", passage)
-                passage = self.resolve(location, True) if target and links.count(target) == 1 else None
+                passage = self.resolve(location, True, worked=True) if target and links.count(target) == 1 else None
             if passage:
                 demonstrations = []
                 for line in passage.splitlines():
@@ -740,6 +763,9 @@ class Reader:
                 self.bind(self.draft or event)
                 if operation == "check":
                     self.check(self.draft or event)
+        except facts.BindingUnreadable as error:
+            self.issue("missing", self.task, f"Ask the assigning parent to restore access to the assigned writer "
+                       f"({error}). Do not switch writers.", "parent")
         except (LookupError, facts.Unreadable, record.Unreadable, OSError) as error:
             self.issue("missing", self.task, str(error), "parent")
         issues = self.report["issues"]

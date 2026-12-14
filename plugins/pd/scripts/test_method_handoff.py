@@ -168,6 +168,20 @@ class TestRead:
         assert not run(root, "git", "status", "--porcelain")
         assert not (root / "must-not-run").exists()
 
+    def test_offline_registry_names_the_recovery_owner(self, project, tmp_path, monkeypatch):
+        root, item = project
+        managed(root, item)
+        before = run(root, FLOOR, "tree", "show")
+        with monkeypatch.context() as absent:
+            absent.setenv("HOME", str(tmp_path / "missing-home"))
+            report = invoke(root, "read", request(item, True), 1)
+            issue, = report["issues"]
+            assert issue["owner"] == "parent" and issue["kind"] == "missing"
+            assert report["observed"]["basis"] is None and report["next"] == issue["action"]
+            assert "registry" in issue["action"] and "restore" in issue["action"]
+            assert "Do not switch writers" in issue["action"]
+        assert run(root, FLOOR, "tree", "show") == before
+
     def test_headings_and_committed_config(self, project):
         root, item = project
         path = item / "README.md"
@@ -271,12 +285,36 @@ class TestBind:
 
     @pytest.mark.parametrize("case", [
         {"answer": "No"}, {"answer": "Yes, except B2"}, {"disposition": "pending"},
+        {"answer": "Yes, ship B1 if QA agrees."}, {"answer": "Yes, ship B1."},
+        {"answer": "Approved, ship B1 to B3."}, {"answer": "Yes, ship B1 and B2, but wait."},
         {"disposition": "declined"}, {"legacy": True}, {"delegated": True, "rule": "Reserved: user\n"},
         {"delegated": True, "rule": "Delegate: run-1 until 2000-01-01T00:00:00+00:00\n"},
         {"exception": True}, {"rule": "Owner: someone-else\n"}])
     def test_refuse_non_approval(self, project, case):
         root, item = project
         draft = draft_for(root, item, **case)
+        assert "authority" in kinds(invoke(root, "bind", request(item, draft=draft), 1))
+
+    @pytest.mark.parametrize("answer,delegated", [("Yes, ship B1 and B2.", False),
+                                                   ("Approved, ship B1 to B2!", True),
+                                                   ("Yes, ship B1 to B4.", False)])
+    def test_explicit_scope(self, project, answer, delegated):
+        root, item = project
+        full = answer.endswith("B4.")
+        extra = "B3: read blank -> blank\nB4: read null -> null\n" if full else ""
+        draft = draft_for(root, item, answer=answer, delegated=delegated, source_text=CRITERIA + extra)
+        if full:
+            draft["binding"]["cases"].extend([dict(n=3, id="B3"), dict(n=4, id="B4")])
+        log = (item / "log.md").read_bytes()
+        assert answer.encode() in log
+        append_checkpoint(item, draft)
+        commit(root)
+        report = invoke(root, "bind", request(item))
+        assert report["published"]["event"] == draft and (item / "log.md").read_bytes().startswith(log)
+
+    def test_fenced_authority_is_only_an_example(self, project):
+        root, item = project
+        draft = draft_for(root, item, rule="~~~text\nOwner: user\n~~~\n")
         assert "authority" in kinds(invoke(root, "bind", request(item, draft=draft), 1))
 
     def test_exception_and_delegation(self, project):
@@ -401,6 +439,17 @@ class TestCheck:
         append_checkpoint(item, draft)
         commit(root)
         assert invoke(root, "check", request(item, True))["published"]["event"] == draft
+
+    @pytest.mark.parametrize("fence", ["```", "~~~"])
+    def test_fenced_worked_passage(self, project, fence):
+        root, item = project
+        draft = draft_for(root, item)
+        example = "Reports API example: read report -> total 2"
+        linked_example(root, item, draft, f"{fence}text\n## Worked\n{example}\n{fence}")
+        report = invoke(root, "check", request(item, True, draft))
+        assert any("inspect" in due for due in report["proofDue"])
+        linked_example(root, item, draft, f"{fence}text\n{example}0\n{fence}")
+        assert "example" in kinds(invoke(root, "check", request(item, True, draft), 1))
 
     @pytest.mark.parametrize("fault", ["absent", "no example", "file", "heading", "wrong link", "input",
                                        "outcome", "interface", "source", "reordered", "foreign", "duplicate"])
