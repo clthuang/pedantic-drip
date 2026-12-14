@@ -92,9 +92,11 @@ def brief(review):
     }
     if review:
         schema = "references/workflow-results.md"
-        if "\n## The review call\n" not in (PLUGIN / schema).read_text(encoding="utf-8"):
+        schema_bytes = (PLUGIN / schema).read_bytes()
+        if "## The review call" not in schema_bytes.decode("utf-8").splitlines():
             raise facts.Unreadable("missing review schema heading")
-        result["schema"] = {"path": schema, "heading": "The review call"}
+        result["schema"] = {"path": schema, "heading": "The review call",
+                            "sha256": hashlib.sha256(schema_bytes).hexdigest()}
         result.update(evidence)
     if (facts.checkout(root) != (root, branch) or tree.checkout_head(root) != head
             or facts.active_task(root, config.artifacts_root) != ref):

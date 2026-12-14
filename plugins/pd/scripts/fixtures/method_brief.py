@@ -48,10 +48,17 @@ def test_method_brief_preserves_contract_and_uses_relocated_review_schema(repo, 
     assert initial["head"] == head and initial["role"] == "builder"
     assert review["role"] == "reviewer" and "schema" not in initial
     schema = review["schema"]
-    assert schema == {"path": "references/workflow-results.md", "heading": "The review call"}
-    source = (installed / schema["path"]).read_text().split(f"## {schema['heading']}\n")[1]
+    assert schema["path"] == "references/workflow-results.md" and schema["heading"] == "The review call"
+    schema_file = installed / schema["path"]
+    assert schema["sha256"] == hashlib.sha256(schema_file.read_bytes()).hexdigest()
+    source = schema_file.read_text().split(f"## {schema['heading']}\n")[1]
     assert "approved" in json.loads(source.split("```json\n")[1].split("```")[0])["required"]
     assert "properties" not in json.dumps(review)
+    schema_file.write_text(schema_file.read_text().replace("## The review call\n", "## The review call\nRevised.\n"))
+    refreshed = _brief(repo, "--review", head, plugin=installed)
+    assert refreshed["schema"] != schema and refreshed["record"] == review["record"]
+    schema_file.write_text("# Missing the review contract\n")
+    _brief(repo, "--review", head, plugin=installed, refused="schema heading")
     assert path.read_text() == text and not (repo.path / "should-not-run").exists()
     assert repo.git("status", "--porcelain") == before
     path.write_text(text.replace("both rows", "all rows" * 5000))
