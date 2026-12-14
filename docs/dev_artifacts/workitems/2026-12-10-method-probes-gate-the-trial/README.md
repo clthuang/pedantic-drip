@@ -14,6 +14,8 @@ branch: workitem/2026-12-10-method-probes-gate-the-trial
 
 ## Now
 
+P0 is complete. Both maintenance deliveries passed all 65 common checks, recovered the handoff and then hit the three-failure limit in independent QA and review. Neither change is ready to merge. Keep the independent review and short handoff, and pause further Method expansion. Formal Verify remains on hold. [Maintenance comparison and evidence](maintenance-pair.md)
+
 The independent holistic Astra Max review ran before the next full battery at the owner's direction. Three Lantern Lock pairs compared the dynamic Method and old fixed cycle on Sol Medium, Astra High and Luna Medium. All six builds passed the shared game checks by final delivery. The approved conditional assembly source remains checkpointed at 3430e1de. The next full battery, formal registration and dispatch are held. [Pilot results and playable builds](lantern-lock-pilot.md) · [Holistic assessment](holistic-review.md)
 
 The B3 successor closed with 12 passes, one binding B4-policy/1 failure and 26 unstarted slots. All three B3 readback runs passed. The policy worker took its task size from a field in the optional assembly example, chose large and created no child contracts. The five stage checks and both delivered values passed. The six binding reports reproduced their retained readouts. The B3 approval is spent. The owner adopted the exact conditional fixture and one fresh cohort. [Current live report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/formal-01/report.json) · [Adopted ruling](qualification/owner-rulings/eaffc161f473f4bbe922073ab1711ebde228fb60e4daaa5e4917a446ed340af5.md)

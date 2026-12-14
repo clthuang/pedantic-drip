@@ -1436,3 +1436,7 @@ Premortem: Extra QA could favor the finder. Use identical observations on both f
 ## 2026-12-14 11:20+08:00 note P0 first reviewed deliveries
 
 Both arms passed 65 common checks and recovered the exact handoff. Both blind reviewers rejected avoidable blank messages. The two reproductions were executed on both deliveries. Floor alone had corrected both observed link errors during recovery. Both independent QA failures and negative verdicts remain recorded. [First deliveries](maintenance-pair.md#first-delivery-and-handoff)
+
+## 2026-12-14 11:34+08:00 note P0 maintenance comparison complete
+
+Session 01a254c4-4ba2-7f53-8600-38feae55d23b. Both final artifacts passed the unchanged 65 common checks and the submitted regressions. Both independent reviews found material defects in each of three rounds. Replays confirmed each rejection and native Floor refused completion at the cap. Two fresh readbacks succeeded and no owner intervention was needed. The Method arm consumed 16.6% more inclusive tokens and about 47 fewer active seconds. The result supports retaining the independent review and pausing workflow expansion. No formal sessions consumed. [Final comparison and receipts](maintenance-pair.md#final-comparison)
