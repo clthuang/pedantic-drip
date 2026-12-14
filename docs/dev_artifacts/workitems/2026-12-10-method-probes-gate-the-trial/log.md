@@ -1536,3 +1536,15 @@ Pros/cons: A duo preserves an independent check and avoids a mandatory extra han
 Trade-off: Keep a small default without removing delegation. Include all real usage and also show a sensitivity calculation that subtracts the migration calls.
 Implications: The next useful replication is a different maintenance ticket with a verifiable data path. These offline results do not spend formal slots or authorize release.
 Premortem: A single reviewer may approve a duplicate. Compare a behavior-preserving change and a genuinely different payload against the same consumer. A reference can lose data too. Keep independent expected outcomes and record every valid failure.
+
+## 2026-12-14 15:15+08:00 decision offer a small Method team on an assigned Floor task
+
+Q: How can a user try the recommended staffing without retiring the fixed route?
+A (conductor, on the user's behalf): Provide an opt-in Method command for an active Floor assignment. Keep the caller responsible for implementation and integration with an independent reviewer by default. Allow additional owners on evidence and a fresh assessment at a repeated cap.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: [Design, dependency order and review amendments](method-staffing.md). The first independent planning review required a current managed assembly basis and a second cap exercise. The existing Floor contracts distinguish accepted records and branch-local projections.
+Pros/cons: A small team avoids a mandatory handoff and preserves review. A separate entry point adds discovery cost. Replacing the current implementation path would change merge and worktree behavior before those effects were tested.
+Trade-off: Use the installed writer and existing Method. Keep the brief read-only and charge any extra dispatch to the same allocation.
+Implications: Test both direct and managed work, retain the supported fixed commands and keep formal qualification separate.
+Premortem: The root can stay still while a child changes. Verify the writer's current basis at review and before relying on proof. A recurring cap must reach a fresh independent assessor with the earlier record.
