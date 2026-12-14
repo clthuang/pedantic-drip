@@ -1500,3 +1500,15 @@ Pros/cons: Replaying the same input protects both fairness and correctness. Shar
 Trade-off: Separate discovery by each assigned reviewer from closure using the conductor's common counterexample. Do not award extra points for the number of tests.
 Implications: Preserve the primary 16 results, inspect changed code once and use runnable checks for corrections. Leave old files with no uniquely accepted row as migration observations.
 Premortem: A poorly specified recurrence expansion could create a false blocker. The repeated comment control exercises the same defect on an ordinary event and holds the single-event result constant.
+
+## 2026-12-14 13:02+08:00 decision separate recovery from ambiguous legacy files
+
+Q: What should an offline upgrade display if the old app stored two contradictory rows as though both were accepted?
+A (conductor, on the user's behalf): Keep the comparison frozen before adding a migration rule. In a separate local check, infer acceptance from one distinct prior value only. An ambiguous prior leaves the slot empty until the proposals agree. Preserve both proposed edits.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: [Identical proposals, different histories and the independent objection](calendar-factorial.md#separate-check-on-an-upgrade). The reference and both duo submissions chose the last stored row. Exchanging that order changed which appointment appeared. Repeatedly regenerating the two files gave byte-identical pairs.
+Pros/cons: Omitting the disputed slot avoids inventing an accepted meeting but can hide one that the user intended to keep. Picking the last row gives immediate visibility and makes an unrecorded assumption about its authority. Showing all rows recreates the duplicate symptom.
+Trade-off: Preserve proposals for resolution and measure the extra repair separately. Treat duplicated identical rows as one accepted value.
+Implications: Only the offline experiment uses this interpretation. The original score and independent objection remain visible. Each affected version must reproduce the failure before correcting it.
+Premortem: The apparent reference can share the bug. Check both real histories against each other, verify reversals and recovery to one agreed meeting, and preserve the original unique-prior checks.
