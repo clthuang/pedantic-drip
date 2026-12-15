@@ -305,27 +305,65 @@ def receipt_commit(text):
     return resolve_commit(hashes[0])
 
 
-def skip_review(entry):
-    if entry["kind"] != "decision":
-        return False
-    # Only an explicit decision with its reason can establish the Express exception.
-    text = "\n".join([entry["rest"], *entry["body"]])
-    decision = re.search(r"^(?:Decision: |A \([^)]+\): )?(?:express[ :—-]+)?"
-                         r"skip(?:ped)? (?:the )?(?:code )?review\b[. ]*(.*)$", text, re.I | re.M)
-    if not decision:
-        return False
-    tail = decision[1].strip()
-    return bool((not tail and re.search(r"^Reason: \S", text, re.I | re.M))
-                or re.fullmatch(r"(?:because |[—:-] )\S.*", tail, re.I))
+def review_decisions(entries):
+    """Only a ruling about review can change the applicable exception."""
+    for index, entry in enumerate(entries):
+        if entry["kind"] != "decision":
+            continue
+        lines = [entry["rest"], *(line for line in entry["body"]
+                 if line.startswith(("Q:", "A (", "Decision:")) or line.startswith("Closes:") and "#R0" in line)]
+        if re.search(r"\b(?:review|R0)\b", "\n".join(lines), re.I):
+            yield index, entry
 
 
-def review_chain(review, qa, latest, stage):
+def skip_review(entries, qa_index):
+    """The Express skip must precede QA and still apply at Finish."""
+    granted = user_required = False
+    for index, entry in review_decisions(entries):
+        text = "\n".join([entry["rest"], *entry["body"]])
+        answers = [line for line in entry["body"] if line.startswith("A (")]
+        owner = any(line.startswith("A (user, verbatim):") for line in answers)
+        decisions = re.findall(r'^(?:Decision: |A \([^)]+\): "?)?(?:express[ :—-]+)?'
+                               r'skip(?:ped)? (?:the )?(?:code )?review\b[. ]*(.*)$', "\n".join(answers) if answers else text, re.I | re.M)
+        reason = decisions[0].rstrip('"').strip() if len(decisions) == 1 and len(answers) <= 1 else None
+        granted = index < qa_index and reason is not None and bool(
+            (not reason and re.search(r"^Reason: \S", text, re.I | re.M))
+            or re.fullmatch(r"(?:because |[—:-] )\S.*", reason, re.I))
+        if owner:
+            user_required = not granted
+    return granted and not user_required
+
+
+def waived_missing_review(review, following):
+    """R0 is missing evidence. A QA closure or a repair cannot supply it."""
+    rulings = list(review_decisions(following))
+    if not rulings:
+        return False
+    index, decision = rulings[-1]
+    if any(entry["kind"] == "phase" for entry in following[:index]):
+        return False
+    answers = [line for line in decision["body"] if line.startswith("A (")]
+    if (review["ref"]+"#R0" not in pd._closes(decision) or len(answers) != 1
+            or not answers[0].startswith("A (user, verbatim): ")):
+        return False
+    answer = answers[0].partition(": ")[2].strip('"“”').lower().rstrip(".!")
+    subject = r"(?:the )?(?:missing )?(?:code |verify )?review|r0"
+    question = any(re.fullmatch(rf"Q: (?:Hard stop: )?waive (?:{subject})\?", line, re.I)
+                   for line in decision["body"])
+    return bool(re.fullmatch(rf"waive (?:{subject})", answer)
+                or question and answer in ("yes", "approved", "waive it", "waive"))
+
+
+def review_chain(review, qa, latest, stage, following):
     report = "\n".join(review["body"])
     original = receipt_commit(report)
     if ("Stage: " + stage not in review["body"] or
             not re.search(r"^Verdict: (?:approved|changes requested)\b",report,re.M)):
         raise Hold("Verify the review verdict and stage")
     findings = {m["id"]: m["sev"] for line in review["body"] if (m := pd.ISSUE_RE.match(line))}
+    if "R0" in findings or re.search(r"^verify\s+[—-]\s+none\b", review["rest"], re.I):
+        if findings.get("R0") != "blocker" or not waived_missing_review(review, following):
+            raise Hold("Recover a usable Verify review or the owner's specific R0 waiver", "user")
     if "Verdict: changes requested" in report and "blocker" not in findings.values():
         raise Hold("Reconcile the review's outstanding findings")
     fixes = {}
@@ -333,7 +371,7 @@ def review_chain(review, qa, latest, stage):
     for line in qa["body"]:
         if not line.startswith("Fixed:"):
             continue
-        match = re.fullmatch(r"Fixed: ([RQ]\d+) by ([a-f0-9]{7,40}) — (\S.*)", line)
+        match = re.fullmatch(r"Fixed: ((?:R|Q[BX]?)\d+) by ([a-f0-9]{7,40}) — (\S.*)", line)
         if not match:
             raise Hold("Identify the issue, commit and proof for each Verify repair")
         issue, name, proof = match.groups()
@@ -385,8 +423,9 @@ def finish_proof(entries, basis, subject, tasks):
     reviews = [i for i,e in enumerate(recent) if e["kind"] == "review"
                and re.match(r"^verify\b", e["rest"])]
     if reviews and reviews[-1] < last:
-        review_chain(recent[reviews[-1]], qa, commit, subject["stage"])
-    elif not reviews and subject["mode"] == "express" and any(map(skip_review, recent[:last])):
+        reviewed = start + reviews[-1]
+        review_chain(entries[reviewed], qa, commit, subject["stage"], entries[reviewed+1:])
+    elif not reviews and subject["mode"] == "express" and skip_review(entries[start:], last):
         battery.append(tasks[0]["fields"]["command"].strip("`"))
     else:
         raise Hold("Identify the applicable Verify review or Express decision")
