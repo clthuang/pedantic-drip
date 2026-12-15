@@ -107,7 +107,9 @@ Ask for a Full goal run or accept one when offered. The main session records the
 
 Run [`pd-status`](installation.md#check-it-works) for work items, roadmaps, blockers, retrospectives due and leftover worktrees. At session start, Claude also gets a summary.
 
-Inspect **Leftover worktrees** before cleanup. Use `pd-worktrees <id> --remove` for a work item or `pd-worktrees --strays --remove` for stray workflow worktrees. Dirty worktrees stay in place. Review any remaining branches separately.
+Inspect **Leftover worktrees** before cleanup. Run `pd-worktrees <id>` to list task worktrees and stray branches. Add `--remove` to remove eligible clean or missing worktrees and eligible stray branches. Dirty and locked worktrees stay in place.
+
+For branches alone, preview with `pd-worktrees --strays`. Adding `--remove` deletes only unused `worktree-wf_*` branches whose commits another non-stray branch already contains. It leaves worktrees and task branches in place.
 
 ## Utilities
 
