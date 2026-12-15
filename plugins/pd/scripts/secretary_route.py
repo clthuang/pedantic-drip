@@ -349,6 +349,9 @@ def recover(req, result, current):
     req["preference"] = current["workflow"]
     if current["state"] == "active":
         raise Hold("Observe or reconcile pending operation " + current["operation"], current["owner"])
+    if (current.get("pausedBy") == req["host"].get("session") and not req.get("preview")
+            and stop not in ("status","advice") and not req["authority"].get("resume")):
+        raise Hold("Pause ends this turn. Wait for a new user instruction to continue.", "user")
     if binding(old) != binding(basis):
         if not (req["options"].get("transfer") and req.get("continuation") == current["id"]):
             return answer(result, "handoff", "Use the saved checkout and branch")
@@ -380,6 +383,8 @@ def resolve(req):
                   owner="user", step=None, basis=basis, receiver=None,
                   boundary=dict(stopAfter=req["stopAfter"], completed=[]))
     try:
+        if req["intent"] == "inspect" and not req.get("target") and not req.get("continuation"):
+            return answer(result, "answer", "Read-only request. Do not start work.", step=req["stopAfter"])
         if req["intent"] == "unclear":
             return answer(result, "clarify", "Resume existing work or start a separate objective?")
         current = selected(req, result, records(basis))

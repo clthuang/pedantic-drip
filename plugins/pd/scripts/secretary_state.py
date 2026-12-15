@@ -125,6 +125,8 @@ def binding(basis):
 
 def intent_from(request, decision):
     source = request.get("evidence", {})
+    if isinstance(source.get("limits"), list):
+        source = dict(source, limits=" | ".join(text(v,"limit") for v in source["limits"]))
     intent = {k: text(source[k], k) for k in ("goal", "success", "check", "source", "limits", "kind")
               if source.get(k)}
     if not intent.get("goal"):
@@ -228,7 +230,7 @@ def advance(action, body, basis, found):
     data.update(basis=current, next=text(body["next"], "next obligation",120),
                 owner=text(body.get("owner", data["owner"]), "role", 100))
     if action == "pause":
-        data.update(state="paused", operation=None, session=None)
+        data.update(state="paused", pausedBy=data["session"], operation=None, session=None)
     else:
         data["operation"] = uuid.uuid4().hex
     return data

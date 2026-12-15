@@ -5,7 +5,7 @@ description: Triage project work, choose between Native Codex, Dynamic Method an
 
 # Secretary
 
-Resolve this SKILL.md's real path through any symlink. The plugin root is three directories above its containing folder. From the user's project run the root's `scripts/pd-route --installation "/absolute/path/to/this/SKILL.md"` with the actual path. Check version 1 and read `references/secretary-routing.md` from the returned plugin directory. Stop if this fails or the linked installation is incomplete. Never search for a different copy.
+Use Python 3.14 or later for both helpers. Check `python3 --version` in this shell. If it is older, locate an installed `python3.14` or newer and prefix **every** helper invocation with that interpreter. If unavailable stop with the prerequisite. Resolve this SKILL.md's real path through any symlink. The plugin root is three directories above its containing folder. From the user's project run the root's `scripts/pd-route --installation "/absolute/path/to/this/SKILL.md"` with the actual path. Check version 1 and read `references/secretary-routing.md` from the returned plugin directory. Stop if this fails or the linked installation is incomplete. Never search for a different copy.
 
 Follow that shared policy with Codex as the host. Refer to project records by path and revision. Keep the answer short and name the next responsible role.
 

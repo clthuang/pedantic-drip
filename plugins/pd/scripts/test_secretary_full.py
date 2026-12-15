@@ -24,7 +24,7 @@ def test_after_intake(project):
     item()
     commit()
     pause(claim,result="recorded",next="specify",receipt="README.md",item=ITEM)
-    result = route()
+    result = route(host={"session":"new","client":"claude","conductor":True})
     assert result["step"] == "specify" and result["receiver"]["item"] == ITEM
     assert result["continuation"]["intent"]["limits"] == "Specify draft only"
 
