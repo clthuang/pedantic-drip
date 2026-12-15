@@ -92,7 +92,7 @@ State, outside git:
 
 ## Module Interfaces
 
-- [`pd_common.py`](../../plugins/pd/scripts/pd_common.py) supplies configuration and Full item, log and worktree readers. `pd-status` computes project views from those files and live Git state.
+- **`scripts/pd_common.py`** provides configuration, work-item and log readers. Its [`worktrees`](../../plugins/pd/scripts/pd_common.py#L299) helper lists live Git worktrees. [`run_in_flight`](../../plugins/pd/scripts/pd_common.py#L324) reads the active run marker before cleanup.
 - [`secretary_route.py`](../../plugins/pd/scripts/secretary_route.py) selects a step using [checkout observations](../../plugins/pd/scripts/secretary_observation.py). [`secretary_state.py`](../../plugins/pd/scripts/secretary_state.py) validates and updates private continuations.
 - [Floor facts](../../plugins/pd/floor/facts.py) resolve the active task. [Managed trees](../../plugins/pd/floor/tree.py) bind child versions and integration evidence to that task.
 - **Session and review scripts** — `pd-yolo` (the YOLO marker), `pd-review-prompt` (the review call's prompt) and `pd-pr-checks` (a pull request's checks).

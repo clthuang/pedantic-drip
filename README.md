@@ -105,7 +105,7 @@ At Contracts, Plan and Verify, the review call gets one pass and up to three rou
 
 | Command | Purpose |
 |---------|---------|
-| `/pd:secretary` | Triage a request. Use `--explain` for a preview, `--resume` to recover work or `--workflow` with `native`, `dynamic` or `full` for a preference. `--stage` sets project stage for a new item. `--yolo` requires confirmation. |
+| `/pd:secretary` | Triage a request. Use `--explain` for a preview, `--resume` to recover work or `--workflow` with `native`, `dynamic` or `full` for a preference. `--stage mvp\|production` selects the stage for a new item. `--yolo` requires confirmation. |
 | `/pd:brainstorm [topic]` | Explore an idea into an evidence-backed PRD |
 | `/pd:root-cause-analysis` | Find all root causes of a bug or failure |
 | `/pd:create-workitem <title>` | Create a work item and its branch, or promote a brainstorm, RCA or backlog item |
