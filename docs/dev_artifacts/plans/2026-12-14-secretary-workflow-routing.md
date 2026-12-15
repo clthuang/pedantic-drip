@@ -145,3 +145,15 @@ The independent review of `a2ee27b1` found five gaps. I checked [workflow recove
 ## 2026-12-15 09:05+08:00 qa recovery plan review complete
 
 The independent reviewer checked `a2ee27b1..02053d42`, resolved all five findings and reported no new ones. The scoped report is `agent_sandbox/2026-12-15/secretary-recovery-review/scoped.json`, SHA-256 `c9b1486a57750fb7afc9825f35b5d72585b401d62851eed1c7d2ff6978b7ae21`. The three documents passed lint, link checks and offline rendering. The existing handoff, Method brief, YOLO prose and new-item status suites passed 121 tests. The proposed helper, recovery cases and paired live trials remain unimplemented.
+
+
+## 2026-12-15 10:19+08:00 capped Secretary implementation review
+
+Deferred:
+- Automatic routing and Full Finish recommendations remain on hold at `0408e840`. The initial review and three repair cycles left R20, R23 and R24 open. The final scoped report in `agent_sandbox/2026-12-15/secretary-trial/scoped3-filtered.json` has SHA-256 `29f32c6530dc1c58d342300cad9839fbccc53e30b4153f8e65823d89c9443912`.
+- Four separate regression probes failed in `cap-cases.xml`. Finish rejected recorded fixes with the producer's `QB1` and `QX1` IDs. It also accepted an Express skip after the owner withdrew it and accepted a QA closure in place of an independent review or explicit user waiver.
+Follow-ups:
+- 2026-12-15-reconcile-secretary-finish-proof-repaired
+Decisions:
+- Keep direct commands and existing gates. The proposed narrow fix covers the four failing cases above. A wider automatic rollout could turn an incorrect recommendation into a premature phase entry.
+Assumptions: none
