@@ -2,6 +2,8 @@
 
 **[The post-Verify assessment on 15 December](#after-formal-verify-on-15-december-2026) supersedes the early sequencing recommendation below.** An independent gpt-6.2-astra agent at max reasoning reviewed the Method, its live probe evidence, and the real-work baseline on 2026-12-14. The owner moved the review ahead of the next full battery. The reviewed conditional assembly source is checkpointed at 3430e1de.
 
+<a id="recommendation"></a>
+
 ## Recommendation
 
 Run one paired comparison on an additional real ticket before spending another full formal cohort. The evidence supports lighter handling for small tasks and reliable independent checks on the exact delivered work. It leaves the Method's net effect on owner time, delivery quality and review effort open. Preserve the six binding failures, the signed formal gate, the approved single cohort and the roadmap's held-out work.
@@ -25,6 +27,8 @@ Six native cohorts recorded 93 terminal slots across their separate bases, inclu
 
 Keep a measurable outcome, independent cases, exact-delivery proof, a short decision record and bounded recovery. Keep a combined check when work actually splits. In the pilot, use one task record with links to the cases and results, one independent review, and runnable checks on fixes. Defer more admission mechanisms, fixture-specific guidance and deeper recursion until evidence shows a concrete need. The roadmap's formal evaluation and retirement conditions remain in force. [Formal evaluation and retirement](../../plans/2026-12-02-principle-driven-problem-solving-every.md)
 
+<a id="smallest-clean-room-comparison"></a>
+
 ## Smallest clean-room comparison
 
 Choose one independently selected completed, low-risk ticket from another project with one observable behavior and an existing consumer. Use a case outside the three sealed historical cases and the reserved fresh holdout. Compare Floor-only with Floor plus the Method and essay. Use two history-free copies of the same starting commit, fresh contexts, the same model, effort, tools, Floor and reviewer capacity. Give each arm the same genuine brief, bounds and public example, and randomize the order. Freeze independent hidden checks for the original defect, a boundary case and the consumer before either run. Give each worker only the pre-change inputs. [Clean-room requirements for the full trial](../../plans/2026-12-02-principle-driven-problem-solving-every.md)
@@ -46,6 +50,8 @@ The pair gives a reason to replicate, simplify or pause. A result on one ticket 
 - **Floor-only performs as well.** The owner receives the same acceptable change with comparable questions and lower cost. Hold further Method expansion. If the Method prevents a concrete delivery, handoff or owner error at tolerable cost, replicate the comparison on an untouched ticket.
 
 The early recommendation was to run the diagnostic pair before the approved formal cohort. Both have since run.
+
+<a id="after-formal-verify-on-15-december-2026"></a>
 
 ## After formal Verify on 15 December 2026
 
