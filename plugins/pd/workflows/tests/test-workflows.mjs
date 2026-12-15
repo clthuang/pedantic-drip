@@ -127,6 +127,12 @@ const phasesOk = (meta, calls) => calls.every(c => meta.phases.some(p => p.title
   const noPin = await run({ ...A, checklist }, ...stubs(answer).args).then(() => '', e => e.message)
   const moved = await pointerReview('saved assumption', 'e'.repeat(40)).then(() => '', e => e.message)
   check(noPin.includes('review_head') && moved.includes('review_head'), 'verify-change: refuse absent and stale review revisions')
+  const abbreviated = await pointerReview('saved assumption', head.slice(0, 8)).then(() => '', e => e.message)
+  check(abbreviated.includes('review_head'), 'verify-change: refuse an abbreviated first QA commit')
+  check(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(verify.qa.commit), 'verify-change: the QA example uses a full commit ID')
+  const qaCalls = s.calls.filter(c => c.label.startsWith('qa:'))
+  check(qaCalls.length === 2 && qaCalls.every(c => c.prompt.includes('full output of git rev-parse HEAD')),
+    'verify-change: first QA and reruns request the full tested commit ID')
   // The fallback agent can read the prepared proof. It has no shell or Git tool.
   const item = mkdtempSync(join(OUT, 'checkout-'))
   const git = (...args) => execFileSync('git', ['-C', item, ...args], { encoding: 'utf8' }).trim()

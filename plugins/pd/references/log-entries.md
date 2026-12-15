@@ -93,7 +93,7 @@ One QA battery run: the commit it ran against, one `Ran:` line per `qa_battery` 
 
 ```markdown
 ## 2026-10-14 12:30+08:00 qa
-Commit: 6ccfa3a5
+Commit: 6ccfa3a58696ad25adca245d2568a6233de347d2
 Ran: `uv run pytest -q --junitxml=agent_sandbox/junit/qa.xml` -> pass
 Ran: `./validate.sh` -> pass
 Criteria gaps: B2 — passing it still allows an unsorted result.

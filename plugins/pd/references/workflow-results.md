@@ -50,7 +50,7 @@ The structured output of pd's workflows and of the review call (plan §A4). Each
   "stage": "production",
   "review": {"approved": false, "stage": "production", "issues": [], "summary": ""},
   "reviewed_by": "codex (fallback: no)",
-  "qa": {"commit": "6ccfa3a5", "ran": [{"command": "", "result": "pass"}], "gaps": [], "issues": []},
+  "qa": {"commit": "9f2c1a7e58e1ac682ca774aacd6e8009dff1c846", "ran": [{"command": "pytest", "result": "pass"}], "gaps": [], "issues": []},
   "fixes": [{"issue": "R1", "commit": "9f2c1a7e", "test": "tests/test_parse.py::test_empty_input"}],
   "rejections": [{"issue": "R2", "evidence": "src/pd/io.py:12"}],
   "cycles": 1,
@@ -61,7 +61,8 @@ The structured output of pd's workflows and of the review call (plan §A4). Each
 - **`stage`:** the work item's stage, echoed from `args.stage`, and on the review as the review call returns it.
 - **`reviewed_by`:** who made the review call, as the `review` entry's heading names it: `codex (fallback: no)`, `<Claude reviewer> (fallback: yes)` or `<Claude reviewer> (codex off)`; `null` when no usable review came back.
 - **No usable review** (every reviewer failed, not a cap stop): `review.issues` holds one blocker, `{"id": "R0", "severity": "blocker", "category": "review", "file": <args.shape>, "line": 1, "claim": "no usable review: Codex and the Claude reviewer both failed", "evidence": ""}`. The fix cycles skip it; only a re-run review or the user's `decision` closes it.
-- **`qa`:** `ran` holds the `qa_battery` lines only. Failures come back in `qa.issues` at `shape.md:1`: a battery command with a `fail` line is a blocker, `QB<n>` (n its place in the battery); QA's other failing checks are warnings, `QX<n>`.
+- **QA revision.** Set `qa.commit` to the full output of `git rev-parse HEAD` at the tested revision. In a review by reference, the first QA run must match `review_head` exactly. After a fix, record the full commit tested by the rerun.
+- **QA results.** Only `qa_battery` commands go in `qa.ran`. Report failures in `qa.issues` at `shape.md:1`. A failed battery command is a blocker, `QB<n>`, numbered by its position in the battery. Other failed checks are warnings, `QX<n>`.
 - **A removal fix** (unneeded code deleted: see verifying's blocker bar) has an empty `test`: QA checks its commit deletes the code at the finding's file:line (plan §A2).
 - **A budget stop's unstarted tasks** aren't listed: the conductor derives them from `plan.md` and the `pd/<id>/task-*` branches.
 

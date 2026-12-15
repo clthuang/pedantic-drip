@@ -66,7 +66,8 @@ async function review() {  // one agent call: Codex first with one retry, else t
   return call(REVIEW_PROMPT, { label: 'review:claude', phase: 'Review and QA', agentType: args.reviewer || 'pd:code-quality-reviewer', schema: REVIEW })
 }
 const QA_PROMPT = (run, fixes, last) => `QA run ${run} of work item ${args.workitem_id} at the branch HEAD (base ${args.base}). ${run === 1 ? checkVersion : ''}
-Run each qa_battery command and report it as one ran line, the command verbatim, with the commit you ran against: ${J(args.qa_battery)}
+Set commit to the full output of git rev-parse HEAD for the revision you test. Never abbreviate it.
+Run each command in ${J(args.qa_battery)} and report it verbatim as one ran line.
 ran holds only these commands: anything else you run (pd-lint, probes, mutants) goes under issues or gaps.
 List under gaps what passing each criterion in ${args.shape} would still allow. Drive the flows that cross tasks.
 ${run === 1 ? `Run once, over the branch diff: pd-lint --risk ${args.base}..HEAD and pd-lint --isolation ${args.base}..HEAD; each error or unmatched risk signal is an issue.`
