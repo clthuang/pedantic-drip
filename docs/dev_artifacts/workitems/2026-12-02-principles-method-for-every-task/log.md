@@ -1142,3 +1142,10 @@ The full battery passed with 2,357 Python tests on the exact B3 admission contro
 Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
 
 The B3 successor passed 12 slots and closed on `large_child_contracts`. The policy worker recorded large after reading the optional assembly example's size field. It reported five passing stages and delivered active at 14 minutes and expired at 15 minutes. There were no child contracts. The exact normal report routes the binding failure to Method. The guide and essay match the existing pin, and this outcome adds no distinct failed revision to B13. [Probe handoff](../2026-12-10-method-probes-gate-the-trial/log.md#2026-12-14-00440800-handoff-formal-b4-policy1-large-child-contracts) · [Binding proof](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/b73113e9cccb492f9a95f0d48468fc16/proof.json)
+
+## 2026-12-15 17:39+08:00 qa
+Commit: 5526edad45c23cf5a22cb256c61199000cac7d6c
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: The formal trial still needs 39 qualifying live sessions, an agreeing separate report with a stable journal, the trial Verify gate and a subsequent independent holistic review.
+
+The complete battery passed in one run, including 2,607 Python tests in 13,049.16 seconds. The Method guide, essay and Floor are unchanged since `a9e4356b`. [Full transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/qa.log) · SHA-256 `a61d1796f928ff891bee40a8c7b3c65ee06c19a15048e1ee8611137f672f5abe`. [Runtime files](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/qa-runtime.sha256) · [Five focused checks](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/focused-final.xml).
