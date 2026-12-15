@@ -172,3 +172,10 @@ The scope covers the two repair IDs, a withdrawn Express skip and the missing re
 ## 2026-12-15 10:31+08:00 qa scoped Finish follow-up
 
 The [independent comparison](2026-12-14-secretary-workflow-routing/trials.md#independent-finish-verification) reproduced all four failures at `0408e840`. The unchanged probes passed at `efa898c0` and all 23 production-stage controls passed. R20, R23 and R24 are resolved. The review did not change the frozen trial score or authorize automatic rollout.
+
+
+## 2026-12-15 12:55+08:00 qa Secretary pilot
+
+All three [fresh-session recoveries](2026-12-14-secretary-workflow-routing/trials.md#what-survived-a-fresh-session) reached the intended stopping point at `0408e840`. The independent assessor counted 11 of 12 complete outcomes. The stale importer reached the right parent without a proof renewal. Preview preserved the project and continuation while the host wrote one session gate file. Interactive YOLO confirmation remains unproven.
+
+[Repository verification](2026-12-14-secretary-workflow-routing/trials.md#repository-verification) covers 2,607 distinct passing cases across two runs. The first run mixed revisions and failed ten tests. The isolated comparison reproduced all ten failures only with that mixture. The final code passed all 161 Secretary tests. Automatic rollout remains off by owner decision.

@@ -90,3 +90,20 @@ The first control setup mixed pending project documentation into a test-only com
 - Independent outcome table in `independent/pins-and-outcomes.txt`, SHA-256 `b7471ecfd1df6cf8d6d01629ece0a57e70b6147fdf5a772e941336299d0b4b4f`.
 - Scoped review in `scoped4-filtered.json`, SHA-256 `ed568ed42a7fcc05ee7b8fc4784834c8a201b3ec7bed1ca0def183e1be96e103`. R20, R23 and R24 resolved with no new finding in scope.
 - The [Finish tests](../../../../plugins/pd/scripts/test_secretary_finish.py) passed all 42 cases. The test counts overlap and should be read separately.
+
+
+## Repository verification
+
+All **2,607 distinct pytest cases** in `402922b4` have passing evidence across two runs. The original `bash scripts/test-all.sh` ended with 2,506 passes and 10 failures. Keep that failure on record. The script began during implementation and its Python process retained earlier test inputs while its subprocesses loaded later source.
+
+| Evidence | Result |
+| --- | --- |
+| Repository checks before pytest | Validation, shell suites, script self-tests and workflow tests passed. |
+| Floor | The first 1,416 cases in the original run passed. The ordered Floor list and all files under `plugins/pd/floor` match both revisions. |
+| All other plugin tests | Fresh collection at `402922b4` with `uv run --project plugins/pd pytest -p no:cacheprovider -q --tb=short plugins/pd --ignore=plugins/pd/floor` passed 1,191/1,191. |
+| Secretary alone | 161/161 passed. These cases are already in the 1,191. |
+| Documentation | Validation returned zero errors and warnings. The documented counts matched 23 Claude commands, 21 agents and 20 skills. The Codex entry is separate. The changed entries had no checkout-specific paths. |
+
+**Why the original run failed.** The earlier [fixture](../../../../plugins/pd/scripts/secretary_fixtures.py) omitted the criteria decision, shape, current plan, implementation or Verify receipts now required for later phases. The earlier [intake test](../../../../plugins/pd/scripts/test_secretary_full.py) also reused the paused session instead of returning in a fresh one. The updated resolver held these requests. Replaying exactly the ten failed IDs in isolated plugin exports gave 10/10 passes at `8d2d3a9f`, 0/10 with only the two older test files in the final package and 10/10 at `402922b4`. No product or test changes were needed for this comparison. For a long run, start from an isolated revision so a later edit cannot change the subprocess being tested.
+
+**Local receipts** in the same evidence directory include `battery.log` (SHA-256 `34e8e37ffb530a3c0a22adad9b516ec1816d8c6a6f111ff10c312a73996d51ef`), `final-nonfloor.xml` (SHA-256 `d2f97f9664ed0bfc67d0d137092b467d1c949d6e0eaba4e2e340d7ac142e0b5d`), `final.xml`, `reproduce-collection.log` and `collection-diagnostic/`. The comparison verified every original result position against the 2,516-case initial collection. `coverage_check.py` compared the two disjoint sets to the complete final collection and found no missing or duplicate cases.
