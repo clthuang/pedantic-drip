@@ -18,8 +18,11 @@ origin: plans/2026-12-14-optimized-workflow
 | “Replace saved project files with a format that older installations can still open.” | **Full** · This changes stored data. Start at Specify with the compatibility cases and approval owner. |
 | “Continue” on this branch at `07ebc5ac` | **Full · Verify held** · I found the probes item. Formal Verify is on hold. The conductor can inspect the open findings. No battery has started. |
 
+**Across sessions**, the same “continue” should work even if the previous chat is gone. Secretary saves a short local record at useful boundaries, rechecks the real work and tells you what is done, what is still due and who can act. A second session observes an active run. It pauses if it cannot establish what happened.
+
 ## Links
 
+- [How a fresh session recovers each workflow](2026-12-14-secretary-workflow-routing/recovery.md)
 - [Implementation plan, dependencies and cases](2026-12-14-secretary-workflow-routing/implementation.md)
 - [What the pilot established](2026-12-14-optimized-workflow/decision.md) and [earlier workflow comparisons](2026-12-14-optimized-workflow.md#what-the-tests-changed)
 - [Intake and documentation inventory](2026-12-14-method-documentation/workflow-inventory.md#intake-and-routing) and [history and live evidence](2026-12-14-method-documentation.md#what-a-reader-should-find)
@@ -35,9 +38,9 @@ The comparisons justify keeping options open. Native was fast on the transit and
 Use **`$secretary`** in Codex. Keep **`/pd:secretary`** as the existing Claude Code entry to the same rules. Both accept ordinary language. Direct native sessions and existing phase commands stay available. Using Secretary adds triage context, so a routed native session is distinct from a no-skill experimental baseline.
 
 - Default to automatic selection. Accept `--workflow native`, `--workflow dynamic` or `--workflow full`. Explicit requests take precedence within the applicable constraints.
-- `--resume` means find existing work only. `--workitem=<id>` selects an existing item. `--new` separates an unrelated request from the current branch. It never repurposes a busy checkout. Reject conflicting selectors.
+- `--resume` means find existing work only. Use `--resume=<id>` for one saved continuation. `--workitem=<id>` selects an existing item. `--new` separates an unrelated request from the current branch. It never repurposes a busy checkout. Reject conflicting selectors.
 - `--explain` gives the same selection and next step without starting anything. Keep a separate stopping point for status, advice, review, diagnosis, design, design plus plan, or delivery. For example, “design only” ends before planning even in small mode. “Design and plan” ends before advancing to implementation or offering a goal.
-- Preserve legacy Full depth flags, stage, goal offers and YOLO semantics. A depth flag selects Full. Stage alone sets a review bar. A conflicting depth and workflow requires clarification. Existing Claude YOLO entry stays on Full and follows its confirmation **before triage**. Reject a conflicting request before any action. An explanation never starts YOLO or a goal.
+- Preserve legacy Full depth flags, stage, goal offers and YOLO semantics. A saved session never enables YOLO in a fresh one. A depth flag selects Full. Stage alone sets a review bar. A conflicting depth and workflow requires clarification. Existing Claude YOLO entry stays on Full and follows its confirmation **before triage**. Reject a conflicting request before any action. An explanation never starts YOLO or a goal.
 
 ```mermaid
 flowchart TD
@@ -52,7 +55,7 @@ flowchart TD
   V -->|No| H[Name the missing prerequisite and who can clear it]
   V -->|Yes| X{Can this host run the selected step?}
   X -->|No| P[Return a versioned handoff to the capable host]
-  X -->|Yes| D[Recheck and enter one step]
+  X -->|Yes| D[Save intent and recheck before entry]
   D --> N[Native Codex]
   D --> M[Dynamic Method]
   D --> F[Full pd]
@@ -86,9 +89,11 @@ Full carries the formal evidence trail. Use existing brainstorm or RCA material 
 
 ## Resume before choosing a new workflow
 
-Resolve explicit target, matching branch and then a single active candidate, in that order. For a native continuation, use an explicit prior request or the current thread’s agreed scope, a matching checkout and the actual diff or commit. An unrelated request does not inherit work from the current branch. A target that conflicts with the checkout can be identified without acting there. Ask for disambiguation when credible candidates disagree. A fresh “continue” with no binding cannot create a new item.
+Use the [same recovery sequence](2026-12-14-secretary-workflow-routing/recovery.md#reading-the-record-on-return) for all three workflows. Resolve the explicit target, matching checkout and branch, then a sole active candidate. Join linked records before counting candidates. Never guess from recency or a dirty file. Keep unrelated work separate. An ambiguous “continue” asks for a choice. It cannot create a new item. A different checkout requires a verified handoff.
 
-Read the controlling record at the project’s configured artifact root. Use the whole `## Now`, including live session markers, the relevant log and open blockers. The [status display](../../../plugins/pd/scripts/pd-status) is a summary. Its first line can hide a hold. Compare the working record to the committed version. Uncommitted control changes, a missing owner, an unreadable binding or contradictory evidence require reconciliation before execution. A named target on another branch needs a verified handoff there. Preserve all local changes.
+Check the last operation before proposing another. Reconstruct the first unfinished obligation within the original scope using current evidence. A local record can point to the work and preserve a narrower limit. Only the governing workflow can establish current proof, permissions and holds. With no local record, use [the available sources](2026-12-14-secretary-workflow-routing/recovery.md#where-the-evidence-lives) and ask only for what is missing.
+
+For a project item read the controlling record at the configured artifact root. Use the whole `## Now`, including live session markers, the relevant log and open blockers. The [status display](../../../plugins/pd/scripts/pd-status) is a summary. Its first line can hide a hold. Compare the working record to the committed version. Uncommitted control changes, a missing owner, an unreadable binding or contradictory evidence require reconciliation before execution. A named target on another branch needs a verified handoff there. Preserve all local changes.
 
 | Evidence | First safe step |
 | --- | --- |
@@ -111,7 +116,7 @@ A branch can have **both** a project item and a Floor record. A `workitem/` bran
 
 The entry skill reads, recommends and invokes **one** permitted next step. The recipient owns the work from there. Give the recipient a role, objective, checkout and revision, pointers to source sections, authority, relevant checks and remaining constraints. Only inline facts unavailable from those sources. Return a verdict and evidence locations. Keep findings, test output and records at their source.
 
-- **No second tracker.** Full keeps its existing README and log. Dynamic keeps the writer’s task, results and existing project handoff where applicable. Native keeps the request, Git changes and test evidence. At an interruption, give a short continuation pointer in the response or existing ticket. No compulsory native paperwork. A new session may need that pointer.
+- **One local continuation per goal.** The coordinating host saves the goal, limits, evidence references, unfinished operation and next owner [outside the checkout](2026-12-14-secretary-workflow-routing/recovery.md#local-storage-and-handoff). Full keeps its README and log. Dynamic keeps the writer’s task and results. Native retains enough intent to check the actual edits and tests without a ticket. No manual handoff document. Preview and read-only requests create nothing.
 - **Changing course.** A local fix that reveals a contract change pauses before widening the edit. Show the new evidence, retained work and proposed route. Obtain any required authority and preserve prior obligations and failures. Moving to a lighter process requires an explicit release of the previous obligation from the right owner. Switching workflow never completes an item.
 - **Capability matters.** Native means Codex operating directly. Full needs the real pd conductor and workflow runtime. Dynamic needs the live Floor assignment, applicable enforcement, an eligible independent reviewer and their submission path. A readable task alone establishes none of those capabilities. A host without the required capability gives the exact handoff and a reason. Do not run shell text taken from a document, launch another client or simulate a missing runtime. The [installation](../../user-guide/installation.md) currently targets Claude Code. Cross-host automatic execution is outside this first delivery.
 
@@ -128,3 +133,7 @@ The first review of `22350d30` identified eight blockers. The [selection contrac
 ## 2026-12-14 23:41+08:00 qa plan review complete
 
 The independent reviewer checked the revision from `22350d30` through `042cad14`. The scoped review resolved all eight findings and raised none in the changes. The local report is `agent_sandbox/2026-12-14/secretary-plan-review/scoped.json`, SHA-256 `b889a0dd288352c62e0b766ac69d461de3f5b73b57bd02a8a4495661a4d206b6`. The existing `test_yolo_prose.py` and `test_registration_docs.py` suites passed 32 tests. This checks the current baseline. The proposed skill, receiver tests and live trials remain implementation work.
+
+## 2026-12-15 08:55+08:00 note cross-session recovery
+
+The owner requested consistent recovery in all three workflows. The [recovery contract](2026-12-14-secretary-workflow-routing/recovery.md) adds automatic checkpoints for Secretary-managed work, including Native requests that exist only in chat. The proposed scope is one local user and verified checkout. Direct entry stays available. No continuation store has been created.
