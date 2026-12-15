@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Read-only Secretary entry. No workflow, writer or command dispatch."""
+import json
+from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+PLUGIN = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PLUGIN / "scripts"))
+
+
+def installation(skill=None):
+    marker = PLUGIN / ".claude-plugin/plugin.json"
+    policy = PLUGIN / "references/secretary-routing.md"
+    expected = PLUGIN / "codex/skills/secretary/SKILL.md"
+    if (any(not p.is_file() or p.resolve() != p for p in (marker, policy, expected))
+            or json.loads(marker.read_text()).get("name") != "pd"
+            or (skill and Path(skill).resolve(strict=True) != expected)):
+        raise ValueError("Restore the complete pd installation and link its own Secretary skill")
+    return {"version": 1, "plugin": str(PLUGIN)}
+
+
+def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--installation":
+        return installation(sys.argv[2])
+    raise ValueError("Expected --installation SKILL.md")
+
+
+if __name__ == "__main__":
+    try:
+        print(json.dumps(main(), ensure_ascii=False))
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, ImportError) as error:
+        print(json.dumps({"error": str(error)}))
+        sys.exit(2)
