@@ -157,3 +157,11 @@ Follow-ups:
 Decisions:
 - Keep direct commands and existing gates. The proposed narrow fix covers the four failing cases above. A wider automatic rollout could turn an incorrect recommendation into a premature phase entry.
 Assumptions: none
+
+
+## 2026-12-15 10:23+08:00 decision
+Q: After the review cap, which Secretary Finish cases may be fixed?
+A (user, verbatim): "Fix only the four reproduced cases and verify them independently. Keep automatic rollout off."
+answers: capped@2026-12-15 10:19+08:00
+
+The scope covers the two repair IDs, a withdrawn Express skip and the missing review. Correcting these cases lets valid repairs proceed and prevents a premature Finish. Leaving them in place could either strand a valid work item or lose a required review. Expanding the scope now would make the independent check harder to interpret.
