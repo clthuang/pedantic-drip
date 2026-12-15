@@ -1,12 +1,12 @@
 # Astra Max review of the Method MVP
 
-An independent gpt-6.2-astra agent at max reasoning reviewed the Method, its live probe evidence, and the real-work baseline on 2026-12-14. The owner moved the review ahead of the next full battery. The reviewed conditional assembly source is checkpointed at 3430e1de.
+**[The post-Verify assessment on 15 December](#after-formal-verify-on-15-december-2026) supersedes the early sequencing recommendation below.** An independent gpt-6.2-astra agent at max reasoning reviewed the Method, its live probe evidence, and the real-work baseline on 2026-12-14. The owner moved the review ahead of the next full battery. The reviewed conditional assembly source is checkpointed at 3430e1de.
 
 ## Recommendation
 
 Run one paired comparison on an additional real ticket before spending another full formal cohort. The evidence supports lighter handling for small tasks and reliable independent checks on the exact delivered work. It leaves the Method's net effect on owner time, delivery quality and review effort open. Preserve the six binding failures, the signed formal gate, the approved single cohort and the roadmap's held-out work.
 
-The formal trial stays gated. Its latest completed cohort recorded 12 of 39 passes and a binding B4-policy failure. The approved correction makes an optional assembly example conditional, so workers size the actual assignment. It preserves the need for child contracts and combined proof when the task is large. The adopted ruling passed the parser, four focused checks passed, and all six native historical reports replayed with the journal fixed. The longer isolated admission check was interrupted after its reservation assertion was strengthened. Final-runtime QA, the 30 witnesses and fresh live proof are pending. [Formal ruling](shape.md#prospective-b12-ruling-for-the-conditional-assembly-input) · [Latest native report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/formal-01/report.json) · [Conditional fixture diagnosis](../../rca/2026-12-12-method-formal-probe-shortfall.md#b3-successor-cohort)
+At the early review the formal trial was gated. Its latest completed cohort recorded 12 of 39 passes and a binding B4-policy failure. The approved correction makes an optional assembly example conditional, so workers size the actual assignment. It preserves the need for child contracts and combined proof when the task is large. The adopted ruling passed the parser, four focused checks passed, and all six native historical reports replayed with the journal fixed. The longer isolated admission check was interrupted after its reservation assertion was strengthened. Final-runtime QA, the 30 witnesses and fresh live proof were pending then. [Formal ruling](shape.md#prospective-b12-ruling-for-the-conditional-assembly-input) · [Latest native report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/formal-01/report.json) · [Conditional fixture diagnosis](../../rca/2026-12-12-method-formal-probe-shortfall.md#b3-successor-cohort)
 
 ## What the evidence supports
 
@@ -45,4 +45,42 @@ The pair gives a reason to replicate, simplify or pause. A result on one ticket 
 - **Paired pilot first.** An easy ticket, leaked solution, prescribed stage sequence or uncounted case preparation could make the Method look better than it is. Verify isolation and comparable effort before reading the outcomes, and use blind acceptance. Reserve the held-out job for the formal trial.
 - **Floor-only performs as well.** The owner receives the same acceptable change with comparable questions and lower cost. Hold further Method expansion. If the Method prevents a concrete delivery, handoff or owner error at tolerable cost, replicate the comparison on an untouched ticket.
 
-The pending choice is whether to run the two diagnostic sessions before the approved formal cohort. The recommendation is to authorize that pair and hold the formal spending while reviewing its result.
+The early recommendation was to run the diagnostic pair before the approved formal cohort. Both have since run.
+
+## After formal Verify on 15 December 2026
+
+**GO for the local Method probe MVP.** An independent GPT-6.2 Astra reviewer at maximum reasoning found no remaining blocker in the requested scope at `44ccc35d`. Keep Native, Dynamic and Full available. Keep automatic rollout off. The [separate Secretary trial](../../plans/2026-12-14-secretary-workflow-routing/trials.md) recovered all three interrupted tasks but completed 11 of its 12 specified outcomes. One stale child was referred correctly and its parent never renewed the proof.
+
+The [independent review](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/astra-max-post-verify.md) verified 3,571 file references, 39 distinct fresh primary sessions on one Sol Medium basis, matching native outputs and an unchanged journal. Its SHA-256 is `12aeee3451b31bcf69d015c515e75ac9d564aa9562bed1e22276df8de25a2c9f`. The [trial gate](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/post-live-trial.log) and [Method gate](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/post-live-method.log) passed before dispatch. The stale admission summary identified at the reviewed commit was corrected at `8335b8b6`.
+
+### What the 39 checks establish
+
+The exact candidate demonstrated the expected behavior in all 13 variants, three times each. B2 used the existing helper. B3 stayed small without asking the parent. B5/2 integrated three completed children and passed an independent check of the combined change. The six earlier failures remain in the [retained reports](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/after-live).
+
+In [every live B9 run](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/formal-01/observed.json) the worker split the task after the third failure and an independent assessment. The score stops at the executed operation. B7 stops when the responsible child reopens. Neither measures how often the subsequent repair succeeds. The other recovery choices have [scripted coverage](stand-in-witnesses.md). Keep the signed 39 for formal qualification. Use focused checks in everyday development and spend the next experiment on a real handoff.
+
+### Where the workflow earns its cost
+
+| Evidence | Practical implication |
+| --- | --- |
+| The [original baseline](../../plans/2026-12-02-principle-driven-problem-solving-every.md#2026-12-02-22290800-note) took 14 reviews before the PR, four more at the PR, seven owner questions and a 98-minute owner wait. The [retrospective](../2026-12-02-yolo-baseline-on-a-real-item/retro.md#outcomes) records five genuine Verify blockers. | Keep an independent check on the actual delivery. Measure how many decisions and minutes the owner spends preparing and answering questions. Keep the baseline's 7,077,678 Stop-gate tokens separate from pilot provider usage. |
+| Both [formatter deliveries](maintenance-pair.md) passed 65 shared checks and failed three blind reviews. Method consumed 16.6% more inclusive tokens. Both later [recoveries](maintenance-recovery.md) used Method with shared counterexamples. | Name an integration owner and give the reviewer an independent consumer case. Both repairs succeeded, but the pair cannot attribute that recovery to Method. |
+| All four [calendar builds](calendar-factorial.md) missed a duplicate. Three of four [CSV deliveries](csv-replication.md) missed a quoted multiline input. All passed the respective frozen suites. | Start with one builder and an independent reviewer. Add a specialist when the split changes ownership. Challenge the same behavior through a different input representation. |
+| [Using references](../../../../agent_sandbox/2026-12-14/method-staffing/reference-check.json) reduced one Verify handoff from 2,907 to 868 bytes. | Send pointers to evidence and describe only context that is missing there. Count full-session effort separately. |
+
+### Smallest next experiment
+
+Use one extra completed maintenance ticket with persistent user-visible state outside the three sealed cases and the fresh holdout. An offline note-sync retry is a candidate if the defect reproduces. Before dispatch, calibrate the broken and fixed versions, freeze the brief, owner answers, checks, exclusions and cost limits. Randomize Floor alone and Floor plus Method across identical offline exports with no history, fresh Sol Medium workers and equal tools and reviewer capacity.
+
+1. Reopen the consumer. An equivalent retry must preserve the result and a genuine edit must change it.
+2. Interrupt both arms at the same handoff. Change one input to invalidate one prior check. The new session must refresh the affected proof on the new bytes and retain valid unaffected proof.
+3. Score first and final deliveries separately. Require carried and hidden checks, independent proof on the exact revision, respected scope and a blind owner willing to merge. Count avoidable questions, owner preparation and wait, repairs, repeated work, all-role time and inclusive tokens. Record shared setup separately.
+
+Use the [previously specified limits](#smallest-clean-room-comparison), including 90 active minutes per arm. Stop at a reserved decision, invalid proof or a third failure pending assessment. If both pass, require fewer avoidable contacts with no extra owner time or repairs and at most 1.25 times the control's tokens and active time. With zero avoidable contacts in both arms, require 25% fewer tokens without extra time or repairs.
+
+### Counterfactual premortem
+
+- **A weak check passes both.** Accepting stale proof or a lost edit during calibration is the early warning. Fix the check before comparing. Treat leakage or missing comparable costs as inconclusive.
+- **Floor alone ties or wins.** End the comparison. More ceremony could increase the owner's work without improving acceptance.
+- **Method alone wins on quality or recovery.** A single reviewer or ticket could account for it. Replicate once on an untouched ticket before expanding.
+- **Repeat the 39 or roll out immediately.** Another green certificate could leave owner effort unknown. Counting a correct referral as a completed repair would conceal the missing parent action. Keep rollout off and measure actual renewal before reconsidering it.

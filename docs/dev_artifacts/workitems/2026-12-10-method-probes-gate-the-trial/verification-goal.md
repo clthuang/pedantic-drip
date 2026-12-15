@@ -4,7 +4,7 @@ Run this goal in the active Pedantic-drip worktree at `/Users/terry/projects/ped
 
 ## Verified result on 15 December 2026
 
-[QA and live proof](log.md) at `44ccc35d` record 39 fresh passes on `d931488079e5`. [Registration](qualification/2026-12-15-sol-medium-conditional-assembly/authority.json) used the conditional assembly grant. The [trial gate](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/post-live-trial.log) passed. The instructions below document the original brief and historical starting evidence. The registered allowance has been used.
+[QA and live proof](log.md) at `44ccc35d` record 39 fresh passes on `d931488079e5`. [Registration](qualification/2026-12-15-sol-medium-conditional-assembly/authority.json) used the conditional assembly grant. The [trial gate](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/post-live-trial.log) passed. The instructions below document the original brief and historical starting evidence. The registered allowance has been used. The [post-Verify Astra Max review](holistic-review.md#after-formal-verify-on-15-december-2026) found no outstanding local MVP blocker.
 
 ## Resume checkpoint
 
