@@ -1,6 +1,6 @@
 # Implementation plan for Secretary
 
-Read the [design](../2026-12-14-secretary-workflow-routing.md) and [cross-session recovery contract](recovery.md) first. This is a proposed implementation backlog, ready for review before creating a work item. No current phase, branch or registration changes here.
+Read the [design](../2026-12-14-secretary-workflow-routing.md) and [cross-session recovery contract](recovery.md) first. The [pilot report](trials.md) records implementation and live evidence against this original plan. The entry stays opt-in.
 
 ## First delivery
 

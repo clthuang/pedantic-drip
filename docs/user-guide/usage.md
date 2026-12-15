@@ -37,6 +37,26 @@ A finished brainstorm or RCA becomes a work item through promotion:
 /pd:create-workitem "<title>" --from brainstorms/<id>.md  # or --from rca/<id>.md
 ```
 
+## Resume with Secretary
+
+After [setting up the pilot](installation.md#optional-secretary-pilot), ask for a small change in Codex and say where to pause. Open another session in the same checkout and home directory. Preview the next action, then resume.
+
+```text
+$secretary Fix the typo in tooltip.txt. Pause before its test. Stop before committing.
+$secretary --explain continue
+$secretary continue
+```
+
+In Claude Code try `/pd:secretary --explain continue` or `/pd:secretary --resume`. Preview, advice and status do not start work. Use `--resume=<id>` for a saved continuation, `--workitem=<id>` for a project item or `--new` for a separate goal. If several goals match, Secretary asks which one. A preview leaves the project and saved work untouched. The host can still record its own session activity. Direct phase commands still work.
+
+| Preference | Who can continue |
+| --- | --- |
+| `--workflow native` | Codex can finish a small local change with a known check. |
+| `--workflow dynamic` | The assigned Method owner needs the active Floor writer, current proof and an independent reviewer. Stale proof goes back to the parent for renewal. |
+| `--workflow full` | The Claude Code conductor follows the work item's gates and approvals. A stored-format migration requires standard depth. |
+
+Only the coordinator saves the goal, limits and evidence references under `~/.claude/pd/secretary/v1/`. On return, Secretary checks them against the actual work. A running or uncertain operation must be reconciled before it can be resumed. Missing capabilities cause a handoff. Other homes and clones can inspect project evidence only. Resume never renews YOLO or grants approval to merge.
+
 ## The Standard Workflow
 
 ```bash

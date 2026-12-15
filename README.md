@@ -28,6 +28,10 @@ Then, once per project:
 
 To check the setup, follow [Check It Works](docs/user-guide/installation.md#check-it-works).
 
+## Try Secretary in a fresh session
+
+The opt-in [Secretary pilot](docs/user-guide/usage.md#resume-with-secretary) can pick up a local edit in Codex, return to an assigned Method task or find the next permitted phase in Full. After [linking the Codex entry](docs/user-guide/installation.md#optional-secretary-pilot), try `$secretary --explain continue`. In Claude Code use `/pd:secretary --explain continue`. A preview leaves the project and saved work unchanged. Use the same checkout and home to recover a pause. Direct commands remain available.
+
 ## Quick Start
 
 ```
@@ -86,7 +90,7 @@ The full diagram, with every check and review, is the Mermaid source [docs/workf
 
 | Command | Purpose |
 |---------|---------|
-| `/pd:secretary [--yolo] [--stage mvp\|production]` | Triage an idea, request or bug into a work item, brainstorm, RCA or specialist; `--yolo` runs it without questions, `--stage` sets the new item's stage |
+| `/pd:secretary [--yolo] [--stage mvp\|production]` | Triage a request. Use `--explain` for a preview, `--resume` to recover work or `--workflow` for a preference. `--stage` sets project stage for a new item. `--yolo` requires confirmation. |
 | `/pd:brainstorm [topic]` | Explore an idea into an evidence-backed PRD |
 | `/pd:root-cause-analysis` | Find all root causes of a bug or failure |
 | `/pd:create-workitem <title>` | Create a work item and its branch, or promote a brainstorm, RCA or backlog item |
@@ -138,7 +142,7 @@ docs/dev_artifacts/            # artifacts_root in .claude/pd.local.md, set by /
 
 ## Reference
 
-pd includes 20 skills and 21 agents. Commands and agents load them; you don't call them directly.
+The Claude plugin includes 20 skills and 21 agents. Commands and agents load these skills. The optional Codex Secretary skill is installed separately.
 - **Stage playbooks:** brainstorming, root-cause-analysis, specifying, designing, planning, implementing, verifying, finishing-branch, retrospecting, and workflow-transitions, the contract they share.
 - **Other skills:** systematic-debugging, researching, updating-docs, writing-skills, creating-specialist-teams, and domain knowledge for data science.
 - **Agents:** listed in [plugins/pd/README.md](plugins/pd/README.md#agents).

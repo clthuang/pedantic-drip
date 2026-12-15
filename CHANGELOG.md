@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The opt-in Secretary pilot adds read-only previews and local recovery across Native Codex, assigned Dynamic Method work and Full pd phases. Use `$secretary --explain continue` with the linked Codex skill or `/pd:secretary --explain continue` in Claude Code.
 - `/pd:method` uses an existing Floor task with one builder, an independent reviewer and optional specialists. Handoffs reference the current record and evidence.
 - `pd-review-prompt --references` gives reviewers versioned locations for checklists, stage bars and the return schema. New Verify runs pin the reviewed commit after the run marker.
 

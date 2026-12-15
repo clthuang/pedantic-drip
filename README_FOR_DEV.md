@@ -98,7 +98,7 @@ The installed copy changes only through a release, which reaches installs throug
 
 ## Architecture
 
-Commands invoke skills. A skill dispatches agents directly, or launches a workflow script that dispatches them. Hooks fire on session start, before tool calls and at each stop. The secretary is triage, not a pipeline: it picks the kind of work and, for a work item, its depth, then creates the item through the routed command.
+Commands invoke skills. A skill dispatches agents directly, or launches a workflow script that dispatches them. Hooks fire on session start, before tool calls and at each stop. Secretary normally triages Full intake. The [opt-in routing policy](plugins/pd/references/secretary-routing.md) also covers Native and Dynamic recovery.
 
 ```mermaid
 flowchart TD
@@ -186,6 +186,12 @@ Skills are instructions Claude follows. Each lives in `plugins/pd/skills/{name}/
 | `creating-specialist-teams` | Ephemeral specialist teams through template injection into `generic-worker` |
 | `data-science-analysis` | A standalone data science assessment of a concept; brainstorming's `data-science` advisor reads the same reference |
 | `writing-ds-python`, `structuring-ds-projects`, `spotting-ds-analysis-pitfalls`, `choosing-ds-modeling-approach` | Data science practice: code, project layout, statistical pitfalls, modeling choice |
+
+### Secretary pilot
+
+The optional [Codex skill](plugins/pd/codex/skills/secretary/SKILL.md) lives outside the Claude skill count. Both clients call the read-only `plugins/pd/scripts/pd-route` from the target repository. Only the coordinator uses `pd-continuation` to save the goal, proof references, limits and current operation in the local home. The writer checks the decision again at claim time. A separate check verifies the claim against the checkout just before dispatch. A saved note cannot grant approval.
+
+Run `plugins/pd/.venv/bin/python -B -m pytest -q plugins/pd/scripts/test_secretary_*.py` from the repository root. The [live client protocol](docs/dev_artifacts/plans/2026-12-14-secretary-workflow-routing/implementation.md#separate-opt-in-host-trial) uses disposable projects in a separate opt-in run. See the [trial results](docs/dev_artifacts/plans/2026-12-14-secretary-workflow-routing/trials.md) for the limits on automatic routing.
 
 ## Commands
 

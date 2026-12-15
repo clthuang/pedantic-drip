@@ -9,7 +9,9 @@ origin: plans/2026-12-14-optimized-workflow
 
 ## Now
 
-**Proposed design.** Say what you need once, or just say “continue”. Secretary identifies the work, checks what can happen next and hands it to one workflow. The user can name a workflow. The decision should be understandable in one sentence. Describe the workflow, current obligation, reason and next owner. Tell the user if action must wait.
+**Opt-in pilot. Automatic rollout is off.** All three workflows resumed across fresh sessions. The [live report](2026-12-14-secretary-workflow-routing/trials.md) records 11 of 12 complete outcomes, one unresolved proof renewal and the limits of the cross-client preview. Direct commands remain available.
+
+Say what you need once, or just say “continue”. Secretary identifies the work, checks what can happen next and hands it to one workflow. The user can name a workflow. The decision should be understandable in one sentence. Describe the workflow, current obligation, reason and next owner. Tell the user if action must wait.
 
 | What the user asks | What Secretary should say in a capable, ready checkout |
 | --- | --- |
@@ -31,7 +33,7 @@ origin: plans/2026-12-14-optimized-workflow
 
 Keep **Native Codex, Dynamic and Full** as distinct ways to deliver work. The workflow answers who is responsible and what process applies. A step answers where to continue. The [existing pd depth](../../../plugins/pd/commands/secretary.md), Method task size, project stage and delegation authority remain separate choices.
 
-The comparisons justify keeping options open. Native was fast on the transit and fishing tasks. The fishing comparisons also showed extra repairs and different defects under different approaches. In the latest pilot both review orders delivered 67/67 checks, and both handoff wordings scored 7/9. None of those experiments tested automatic triage. The rules here are proposed defaults to measure.
+The comparisons justify keeping options open. Native was fast on the transit and fishing tasks. The fishing comparisons also showed extra repairs and different defects under different approaches. In the latest pilot both review orders delivered 67/67 checks, and both handoff wordings scored 7/9. None of those experiments tested automatic triage. The [Secretary trial](2026-12-14-secretary-workflow-routing/trials.md) tests routing separately from the earlier workflow comparisons.
 
 ## One entry
 
@@ -116,7 +118,7 @@ A branch can have **both** a project item and a Floor record. A `workitem/` bran
 
 The entry skill reads, recommends and invokes **one** permitted next step. The recipient owns the work from there. Give the recipient a role, objective, checkout and revision, pointers to source sections, authority, relevant checks and remaining constraints. Only inline facts unavailable from those sources. Return a verdict and evidence locations. Keep findings, test output and records at their source.
 
-- **One local continuation per goal.** The coordinating host saves the goal, limits, evidence references, unfinished operation and next owner [outside the checkout](2026-12-14-secretary-workflow-routing/recovery.md#local-storage-and-handoff). Full keeps its README and log. Dynamic keeps the writer’s task and results. Native retains enough intent to check the actual edits and tests without a ticket. No manual handoff document. Preview and read-only requests create nothing.
+- **One local continuation per goal.** The coordinating host saves the goal, limits, evidence references, unfinished operation and next owner [outside the checkout](2026-12-14-secretary-workflow-routing/recovery.md#local-storage-and-handoff). Full keeps its README and log. Dynamic keeps the writer’s task and results. Native retains enough intent to check the actual edits and tests without a ticket. No manual handoff document. Preview and read-only requests create no continuation or project change. Hosts can still maintain their own session files.
 - **Changing course.** A local fix that reveals a contract change pauses before widening the edit. Show the new evidence, retained work and proposed route. Obtain any required authority and preserve prior obligations and failures. Moving to a lighter process requires an explicit release of the previous obligation from the right owner. Switching workflow never completes an item.
 - **Capability matters.** Native means Codex operating directly. Full needs the real pd conductor and workflow runtime. Dynamic needs the live Floor assignment, applicable enforcement, an eligible independent reviewer and their submission path. A readable task alone establishes none of those capabilities. A host without the required capability gives the exact handoff and a reason. Do not run shell text taken from a document, launch another client or simulate a missing runtime. The [installation](../../user-guide/installation.md) currently targets Claude Code. Cross-host automatic execution is outside this first delivery.
 
@@ -165,3 +167,8 @@ A (user, verbatim): "Fix only the four reproduced cases and verify them independ
 answers: capped@2026-12-15 10:19+08:00
 
 The scope covers the two repair IDs, a withdrawn Express skip and the missing review. Correcting these cases lets valid repairs proceed and prevents a premature Finish. Leaving them in place could either strand a valid work item or lose a required review. Expanding the scope now would make the independent check harder to interpret.
+
+
+## 2026-12-15 10:31+08:00 qa scoped Finish follow-up
+
+The [independent comparison](2026-12-14-secretary-workflow-routing/trials.md#independent-finish-verification) reproduced all four failures at `0408e840`. The unchanged probes passed at `efa898c0` and all 23 production-stage controls passed. R20, R23 and R24 are resolved. The review did not change the frozen trial score or authorize automatic rollout.

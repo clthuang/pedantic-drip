@@ -24,6 +24,24 @@ Run `python3 --version` in the shell you use to launch Claude Code. The Floor ho
 - **CodeGraph:** an MCP server over a `.codegraph/` index of the repository. When its `codegraph_explore` tool is in the session, `codebase-explorer` asks it first for symbols, callers and call paths, then fills the gaps with Glob, Grep and Read; without the tool or an index, it uses Glob, Grep and Read alone.
 - **`gh`:** `/pd:finish-workitem` uses it to push, open and merge a PR when the base branch's rules require a pull request.
 
+## Optional Secretary pilot
+
+This is a separate opt-in for routing and recovery. Use a disposable Git project and a complete copy of the pilot plugin. Choose a Python 3.14 or later executable in the client's shell. The example uses `python3.14`. Set `PD` to the absolute path of the plugin directory containing `scripts`. Start from the project's root. If the link location is already in use, leave it alone.
+
+```bash
+PD=/absolute/path/to/pd
+python3.14 --version
+mkdir -p .agents/skills
+if [ ! -e .agents/skills/secretary ] && [ ! -L .agents/skills/secretary ]; then
+  ln -s "$PD/codex/skills/secretary" .agents/skills/secretary
+fi
+python3.14 "$PD/scripts/pd-route" --installation "$PWD/.agents/skills/secretary/SKILL.md"
+```
+
+Check for version 1 and the same plugin directory. Open a fresh Codex session and try `$secretary --explain continue`. A plain Native project does not require pd initialization. For Claude Code load the matching pd plugin and try `/pd:secretary --explain continue`. See [Resume with Secretary](usage.md#resume-with-secretary).
+
+To disable the pilot, remove only your own link with `unlink .agents/skills/secretary`. In Claude Code switch back to the previous plugin version. Keep the private continuation files and project records.
+
 ## Install
 
 In a Claude Code session (`#stable` follows releases):

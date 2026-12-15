@@ -16,6 +16,8 @@ See the [workflow diagram](../../README.md#workflow) in the repository README.
 | Commands | 23 |
 | Hooks | 10 |
 
+The optional [Codex Secretary entry](codex/skills/secretary/SKILL.md) sits outside these Claude registrations. Keep the complete plugin together so both clients resolve the [same routing policy](references/secretary-routing.md) and helpers. Start with a [read-only preview](../../docs/user-guide/usage.md#resume-with-secretary).
+
 ## Commands
 
 **Start:**
@@ -44,7 +46,7 @@ The Method command is opt-in. Run it in the assigned checkout with Floor hooks i
 |---------|---------|
 | `/pd:retrospect` | Capture learnings |
 | `/pd:add-to-backlog <idea>` | Capture ideas for later |
-| `/pd:secretary` | Intelligent task routing to commands, agents, and skills |
+| `/pd:secretary` | Triage Full intake or opt in to preview and resume with `--explain`, `--resume` or `--workflow` |
 | `/pd:root-cause-analysis` | Investigate bugs and failures to find all root causes |
 | `/pd:create-specialist-team` | Create ephemeral specialist teams for complex tasks |
 | `/pd:init-ds-project <name>` | Scaffold a new data science project |
