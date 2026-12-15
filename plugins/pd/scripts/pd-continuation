@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Write a single private operation record, never run the operation."""
+import json
+from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from secretary_state import Refusal, write
+from secretary_observation import Hold, facts
+
+
+if __name__ == "__main__":
+    try:
+        action, = sys.argv[1:]
+        print(json.dumps(write(action, json.load(sys.stdin))))
+    except (Refusal, Hold, facts.Unreadable, ValueError, KeyError, TypeError, AttributeError, OSError) as error:
+        code = error.code if isinstance(error, Refusal) else "unavailable" if isinstance(error, OSError) else "invalid_request"
+        print(json.dumps(dict(error=code, reason=str(error))))
+        sys.exit(2)

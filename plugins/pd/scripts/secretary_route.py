@@ -3,7 +3,8 @@ import os
 import re
 
 import pd_common as pd
-from secretary_observation import (Hold, assignment, checkout, facts, fingerprint, inventory,
+from secretary_state import binding, encode, records
+from secretary_observation import (Hold, assignment, checkout, digest, facts, fingerprint, git, inventory,
                                    linked_obligations, project_state)
 
 
@@ -152,7 +153,73 @@ def existing(req, result, subject):
                     {"type":"conductor","item":subject["id"]}, req["host"].get("conductor") is True)
 
 
+def selected(req, result, found):
+    basis = result["basis"]
+    active = [c for c in found.values() if c["state"] != "closed"]
+    if req["intent"] == "new":
+        if any(c["basis"]["root"] == basis["root"] and c["state"] == "active" for c in active):
+            raise Hold("An operation is already active here")
+        return None
+    if req.get("continuation") is not None:
+        match = found.get(req["continuation"])
+        if not match or match["state"] == "closed":
+            raise Hold("Saved objective is closed" if match else "Unknown continuation")
+        if req.get("target") and match["target"].get("id") != req["target"]["id"]:
+            raise Hold("Conflicting selectors")
+        return match
+    if req.get("target"):
+        active = [c for c in active if c["target"].get("id") == req["target"]["id"]]
+    here = [c for c in active if binding(c["basis"]) == binding(basis)]
+    if here:
+        active = here
+    elif not req.get("target") and any(p["branch"] == basis["branch"] for p in inventory()):
+        return None
+    if len(active) > 1:
+        result["alternatives"] = [dict(id=c["id"], goal=c["intent"]["goal"], step=c["next"],
+                                      checkout=c["basis"]["root"][0]) for c in active]
+        return None
+    return active[0] if active else None
+
+
+def recover(req, result, current):
+    basis, old = result["basis"], current["basis"]
+    result.update(continuation=current, workflow=current["workflow"], step=current["next"],
+                  owner=current["owner"], subject=current["target"])
+    result["boundary"]["completed"] = current["completed"]
+    stop = req["stopAfter"]
+    ceiling = current["stopAfter"]
+    if stop == "inherit":
+        stop = ceiling
+    if stop not in SCOPES or (stop != ceiling and stop not in ("status","advice")
+                             and not (ceiling == "delivery" or ceiling == "plan" and stop == "design")):
+        raise Hold("Preserve the original stopping point pending new authority")
+    req["stopAfter"] = result["boundary"]["stopAfter"] = stop
+    if req["preference"] not in ("auto", current["workflow"]):
+        raise Hold("Resolve the existing workflow obligation first")
+    req["preference"] = current["workflow"]
+    if current["state"] == "active":
+        raise Hold("Observe or reconcile pending operation " + current["operation"], current["owner"])
+    if binding(old) != binding(basis):
+        if not (req["options"].get("transfer") and req.get("continuation") == current["id"]):
+            return answer(result, "handoff", "Use the saved checkout and branch")
+        if (old["root"] == basis["root"] or old["head"] != basis["head"]
+                or not req["authority"].get("transfer") or current["workflow"] == "dynamic"
+                or git("-C", old["root"][0], "status", "--porcelain")
+                or git("status", "--porcelain")):
+            raise Hold("Verify transfer authorization, source and destination before moving ownership")
+    if current["workflow"] == "native":
+        req["evidence"] = current["intent"]
+        if fingerprint(current["intent"]["scope"]) != old["inputs"] or old["head"] != basis["head"]:
+            raise Hold("Inspect changed inputs and reconcile the saved proof before proceeding", "Codex")
+        return native(req, result, current["next"])
+    if current["target"]["kind"] == "new":
+        raise Hold("Reconcile interrupted intake at its destination")
+    req["target"] = current["target"]
+    return None
+
+
 def resolve(req):
+    req = req.copy()
     basis = checkout()
     result = dict(version=1, workflow=None, subject=None, continuation=None, alternatives=[],
                   owner="user", step=None, basis=basis, receiver=None,
@@ -160,6 +227,13 @@ def resolve(req):
     try:
         if req["intent"] == "unclear":
             return answer(result, "clarify", "Resume existing work or start a separate objective?")
+        current = selected(req, result, records(basis))
+        if result["alternatives"]:
+            return answer(result, "clarify", "Which objective?")
+        if current:
+            decision = recover(req, result, current)
+            if decision:
+                return decision
         if req["intent"] == "new":
             return new_work(req, result)
         choices = candidates(req, basis)
@@ -178,6 +252,7 @@ def route(req):
         decision = resolve(req)
         if decision != resolve(req):
             return answer(decision, "blocked", "Evidence changed during observation")
+        decision["token"] = digest(encode([decision, dict(req, preview=False)]))
         return decision
     except (Hold, facts.Unreadable, OSError, UnicodeError) as error:
         return dict(version=1, outcome="blocked", reason=str(error), receiver=None,
