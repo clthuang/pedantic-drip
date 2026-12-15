@@ -1629,3 +1629,23 @@ The complete battery passed in one run, including 2,607 Python tests in 13,049.1
 All [30 witnesses](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/stand-in-report.json) on `8e61dad89890` matched their expected outcomes, including 13 expected failures. Native run and independent report had identical bytes and the journal stayed fixed during report. The [assignment check](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/assignment-confirmation/new/contracts.json) preserved the three affected component contracts. The [sealed preflight](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/sealed-preflight.json) verified the provider, all four same-guide failures and the stand-in qualification. All [six prior native reports](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/current-preflight) reproduced the retained bytes.
 
 The sealed set is `d931488079e5858929f1ad4a20723a82412d720cce8b46f95946795f9bf3d7a5` on `a9e4356bfdf8a54db6212da8ed39ecf872ef26c2`. Authority SHA-256 `38ef390e73912aa9a0fcb5b5759e195f1d9b5887969f2c0ede0226558ece2b8c`. The seal created zero live reservations. All six historical findings remain open pending live qualification.
+
+## 2026-12-15 17:40+08:00 decision Method probe campaign authority
+Q: Which sealed successor can begin the owner-approved formal cohort?
+A (conductor, on the user's behalf): Register the verified successor on the conditional assembly fixture, exact approved Method source, and independently qualified guarded Sol Medium driver.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The owner adopted the ruling. The complete final-runtime battery and 30 stand-ins passed. The preflight verified the four original admissions and failure proofs, the repaired basis and its required stand-in, and the existing provider qualification.
+Pros/cons: A full new cohort tests the conditional assembly instructions alongside the previous readback, assembly and timing repairs. It costs 39 fresh sessions. More stand-in checks would use less time and leave the live outcomes untested.
+Trade-off: Preserve the historical results and use the one signed allowance on its exact basis. Waiting would save calls at the cost of leaving the requested live verification undone.
+Implications: Verify all six retained reports immediately after registration, then use the native runner for the sole authorized live set. Resume only the original reservation after an observed interruption.
+Premortem: Any drift in a file, profile, stand-in or basis changes the expected identity. Confirm the sealed pins before dispatch. A slow managed review may leave an owned reservation. Check for advancement and resume the same identity. A valid new failure closes the set and retains its evidence. Stand-ins could all match while a new worker still misreads a requirement. Only count fresh live outcomes. If waiting leaves the milestone untested, return to the current verified basis without spending an extra grant.
+Campaign: /Users/terry/projects/pedantic-drip/agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign
+Journal: b8e128c38ecf440c9152a97cf1b990b4
+Provider: openai
+Model: gpt-6.2-sol
+Qualifier: codex-independent:/root/astra_guarded_driver_qualification
+Authority: qualification/2026-12-15-sol-medium-conditional-assembly/authority.json#38ef390e73912aa9a0fcb5b5759e195f1d9b5887969f2c0ede0226558ece2b8c
+Prospective admission: eaffc161f473f4bbe922073ab1711ebde228fb60e4daaa5e4917a446ed340af5#d931488079e5858929f1ad4a20723a82412d720cce8b46f95946795f9bf3d7a5
+
+[Sealed authority](qualification/2026-12-15-sol-medium-conditional-assembly/authority.json) · [Exact-runtime stand-ins](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/stand-in-report.json)
