@@ -8,7 +8,7 @@ status: done
 
 ## Now
 
-The B3 successor passed 12 of 39 slots and closed when B4-policy/1 selected large and delivered without child contracts. The worker cited the size field in the optional assembly example. The native readout retains all six binding outcomes. The owner adopted a rehearsed clarification that separates the assembly condition from the worker's sizing decision. The probe handover records the staged runtime, early holistic review and pending sequencing decision. [B3 successor cohort](#b3-successor-cohort) · [Current handover](../workitems/2026-12-10-method-probes-gate-the-trial/README.md)
+The B3 successor passed 12 of 39 slots and closed when B4-policy/1 selected large and delivered without child contracts. The worker cited the size field in the optional assembly example. The native readout retains all six binding outcomes. The owner adopted a rehearsed clarification that separates the assembly condition from the worker's sizing decision. On 15 December the approved conditional fixture passed all three policy runs at medium, each with five checked stages. All 39 fresh sessions qualified on the same source and model. [Live evidence](../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/formal-01/observed.json) · [Trial Verify](../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/post-live-trial.log). [B3 successor cohort](#b3-successor-cohort) · [Current handover](../workitems/2026-12-10-method-probes-gate-the-trial/README.md)
 
 ## Summary
 

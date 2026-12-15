@@ -1684,3 +1684,19 @@ Pros/cons: A new independent review can challenge the earlier assessment using t
 Trade-off: Limit the new review to decisions that could change the MVP or next experiment. Keep all three modes available and automatic rollout off.
 Implications: Preserve the historical failures, the signed conditions and the distinction between demonstrating a behaviour and proving user benefit. Leave new experiments outside this verification.
 Premortem: A fresh reviewer might overstate confidence from toy cases. Require conclusions with counterexamples and a stated evidence boundary. Reusing the earlier assessment would hide the new live behaviour, so compare to it only after examining the results. Another pilot could repeat the original blind spots. Specify a new external check before any future comparison.
+
+## 2026-12-15 18:55+08:00 decision refresh the current handover and keep the original results
+
+Q: Which documentation can a new session rely on after the live pass?
+A (conductor, on the user's behalf): Update the current probe and Method handovers, the RCA status and verification brief. Link the single clean battery in the Secretary trial. Keep the original failures, the early assessment and the split-run evidence. Record the remaining artifact lint findings on the watch list.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The old handover called the set unregistered after qualification. The [native report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/formal-01/report.json) and [trial gate](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/post-live-trial.log) show the later outcome. The [14 artifact lint findings](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/recorded-live-lint.log) concern unchanged history or an older plan reference.
+Pros/cons: A current summary prevents accidental repeat dispatch and preserves the evidence. It touches several cross-references. A log-only closeout limits edits but leaves the first page wrong. Rewriting old entries or changing the plan reference could quiet lint at the cost of obscuring the original evidence and the need to check criteria alignment.
+Trade-off: Correct current status and link to the new proof. Keep the original signed criteria, prior records, old plan reference and release settings.
+Implications: Recheck both Verify gates, changed links, lint results and the read-only native report. Keep Secretary opt-in.
+Premortem: A new summary could overstate what qualified. Check it against the exact session counts and live trial boundaries. A log-only update could lead to spending a used grant, so point the brief to its result. An unexamined reference refresh could certify an outdated plan. Preserve that finding for deliberate reconciliation.
+
+## 2026-12-15 18:56+08:00 note post-qualification handover check
+
+Both [Method](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/handover-method.log) and [trial](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/handover-trial.log) Verify gates still passed after refreshing the handover. A new [native report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/handover-report.json) matched the live bytes with exit zero and an unchanged journal. The first lint check flagged an extra top-level heading in the new summary. Moving it under Now restored the [same 14 historical findings](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/handover-fixed-lint.log) byte for byte. The Secretary trial now also links the complete 2,607-test pass. No runtime or test files changed.

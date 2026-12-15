@@ -94,6 +94,8 @@ The first control setup mixed pending project documentation into a test-only com
 
 ## Repository verification
 
+On 15 December a [single complete rerun](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/qa.log) at `5526edad` passed every suite, including all 2,607 Python cases. The `plugins` and `scripts` trees were identical to `402922b4`. This removes the need to rely on split test runs for repository QA. The live outcome remains 11/12 and automatic rollout stays off.
+
 All **2,607 distinct pytest cases** in `402922b4` have passing evidence across two runs. The original `bash scripts/test-all.sh` ended with 2,506 passes and 10 failures. Keep that failure on record. The script began during implementation and its Python process retained earlier test inputs while its subprocesses loaded later source.
 
 | Evidence | Result |

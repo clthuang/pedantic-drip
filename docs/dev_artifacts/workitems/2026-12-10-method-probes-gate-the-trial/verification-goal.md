@@ -2,6 +2,10 @@
 
 Run this goal in the active Pedantic-drip worktree at `/Users/terry/projects/pedantic-drip`. Finish local MVP verification and the requested holistic Astra Max review. The completion proof is a normal `pd-method-probes run` and a separate `report` that agree on **39 qualifying fresh passes**, three per signed variant on one pinned basis, a passing `phase-gate.sh verify`, and the recorded independent review. Record the exact commits and receipts in the work-item log. Keep the worktree clean and committed.
 
+## Verified result on 15 December 2026
+
+[QA and live proof](log.md) at `44ccc35d` record 39 fresh passes on `d931488079e5`. [Registration](qualification/2026-12-15-sol-medium-conditional-assembly/authority.json) used the conditional assembly grant. The [trial gate](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/post-live-trial.log) passed. The instructions below document the original brief and historical starting evidence. The registered allowance has been used.
+
 ## Resume checkpoint
 
 The first revised formal set on `cbb27471` recorded 12 passes and a binding B4-policy/1 sizing failure. On `1fa58f9a`, three independent policy diagnostics chose medium and the ordinary small-task control passed. The signed Method B3 reopening reached its third report with an open whole-task sizing question. The independent assessor allowed one sentence revision, now on `a9e4356b`. Preserve that cap and both failed formal sets. [Formal report](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-06-01/report.json) · [Independent cap assessment](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-cap-assessment.md)
@@ -16,7 +20,7 @@ On B3/3, the worker received its enrollment record after native Floor had accept
 
 The registered B3 successor `9e3ab38605e6` consumed that ruling when it closed with 12 passes and a binding B4-policy/1 failure. All three B3 runs passed. The worker recorded large because the optional assembly JSON exposed a size field, then delivered the policy change without child contracts. Native run and report agreed, the journal stayed fixed during report, and all six binding reports replayed. The Method guide and essay still match `a9e4356b`, which keeps B13 at two distinct failed revisions. A successor outside the spent approval requires a new exact owner ruling. [Binding report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/formal-01/report.json) · [Measured cause](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/b4-policy-sizing-rca/live-cause.json)
 
-The owner adopted the exact fixture clarification and one fresh cohort. The ruling pins the fixture bytes and four same-guide failures. The isolated proof preserved the stages and component cases and reproduced all 30 expected stand-in outcomes. The implementation is checkpointed at 3430e1de. Exact-runtime QA and registration remain pending. [Adopted ruling](qualification/owner-rulings/eaffc161f473f4bbe922073ab1711ebde228fb60e4daaa5e4917a446ed340af5.md) · [Isolated stand-ins](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/b4-policy-sizing-rca/stand-in-report.json)
+The owner adopted the exact fixture clarification and one fresh cohort. The ruling pins the fixture bytes and four same-guide failures. The isolated proof preserved the stages and component cases and reproduced all 30 expected stand-in outcomes. The implementation is checkpointed at 3430e1de. Exact-runtime QA and registration were pending at that checkpoint. [Adopted ruling](qualification/owner-rulings/eaffc161f473f4bbe922073ab1711ebde228fb60e4daaa5e4917a446ed340af5.md) · [Isolated stand-ins](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/b4-policy-sizing-rca/stand-in-report.json)
 
 ## Starting evidence
 
