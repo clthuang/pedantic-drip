@@ -5,7 +5,7 @@ import re
 import pd_common as pd
 from secretary_state import binding, encode, records
 from secretary_observation import (Hold, assignment, checkout, digest, facts, fingerprint, git, inventory,
-                                   linked_obligations, project_state)
+                                   linked_obligations, project_state, safe_path, tracked)
 
 
 KINDS = {"local", "investigation", "migration", "security", "formal", "systemic", "discovery",
@@ -208,10 +208,15 @@ def recover(req, result, current):
                 or git("status", "--porcelain")):
             raise Hold("Verify transfer authorization, source and destination before moving ownership")
     if current["workflow"] == "native":
+        if req["evidence"].get("kind") in ("migration", "security", "formal") or req["evidence"].get("formal"):
+            raise Hold("New obligation requires Full before expanding the change")
         req["evidence"] = current["intent"]
         if fingerprint(current["intent"]["scope"]) != old["inputs"] or old["head"] != basis["head"]:
             raise Hold("Inspect changed inputs and reconcile the saved proof before proceeding", "Codex")
-        return native(req, result, current["next"])
+        step = current["next"]
+        if step not in (*SCOPES, "edit", "inspect edit", "check"):
+            raise Hold("Reconcile the next Native action against the original request", "Codex")
+        return native(req, result, step)
     if current["target"]["kind"] == "new":
         raise Hold("Reconcile interrupted intake at its destination")
     req["target"] = current["target"]
@@ -236,6 +241,14 @@ def resolve(req):
                 return decision
         if req["intent"] == "new":
             return new_work(req, result)
+        if not current and (req.get("target") or {}).get("kind") == "native":
+            source = req["evidence"].get("source")
+            if (req["preference"] not in ("auto","native") or req["stopAfter"] == "inherit"
+                    or not source or not safe_path(source).is_file()):
+                raise Hold("Identify the durable request and confirm its original scope")
+            tracked(basis["head"], [source])
+            result.update(subject=req["target"], workflow="native")
+            return native(req, result, "inspect edit")
         choices = candidates(req, basis)
         if len(choices) != 1:
             result["alternatives"] = choices
