@@ -113,7 +113,8 @@ def inventory():
             continue
         branch = meta.get("branch") or ("workitem/" + name if kind == "workitem" else "")
         candidates.append(dict(id=name, kind=kind, path=str(path), branch=branch,
-                               status=meta.get("status"), goal=meta.get("title") or name,
+                               status=meta.get("status"), mode=meta.get("mode"), origin=meta.get("origin"),
+                               goal=meta.get("title") or name,
                                step=meta.get("phase") or kind))
     return candidates
 

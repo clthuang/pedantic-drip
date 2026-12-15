@@ -10,7 +10,7 @@ from secretary_observation import (Hold, assignment, checkout, digest, facts, fi
 
 KINDS = {"local", "investigation", "migration", "security", "formal", "systemic", "discovery",
          "roadmap", "unknown", "specialist"}
-SCOPES = ("status", "advice", "review", "diagnosis", "design", "plan", "delivery")
+SCOPES = ("status", "advice", "review", "diagnosis", "specify", "design", "plan", "delivery")
 WORKFLOWS = ("auto", "native", "dynamic", "full")
 
 
@@ -36,7 +36,7 @@ def validate(req):
         raise ValueError("Invalid options or evidence")
     target = req.get("target")
     if (target is not None and (not isinstance(target, dict) or not isinstance(target.get("id"), str)
-            or not target["id"] or target.get("kind") not in (*pd.TYPES, "task", "native", None))
+            or not target["id"] or target.get("kind") not in (*pd.TYPES, "task", "native", "backlog", None))
             or req["intent"] == "new" and (target or req.get("continuation"))
             or req.get("continuation") is not None and not isinstance(req["continuation"], str)):
         raise ValueError("Invalid selector")
@@ -100,6 +100,20 @@ def candidates(req, basis):
     projects = inventory()
     explicit = req.get("target") or {}
     if explicit:
+        if explicit.get("kind") == "backlog":
+            path = safe_path(pd.artifacts_dir(".", pd.load_config(".")) / "backlog.md")
+            tracked(basis["head"], [path])
+            matches = re.findall(r"^- \[([ x])\] " + re.escape(explicit["id"]) + r" — (.+)$", path.read_text(), re.M)
+            if len(matches) != 1:
+                raise Hold("Identify a unique backlog entry")
+            mark, title = matches[0]
+            if mark == " ":
+                return [dict(id=explicit["id"], kind="backlog", path=str(path), goal=title, step="confirm promotion")]
+            targets = [p for p in projects if title == "promoted → " + str(safe_path(p["path"]).relative_to(path.parent).parent)
+                       and p["kind"] == "workitem"]
+            if not targets:
+                raise Hold("Locate the promoted destination before continuing")
+            return targets
         project = [p for p in projects if p["id"] == explicit["id"]
                    and explicit.get("kind", p["kind"]) == p["kind"]]
         if explicit.get("kind") == "task":
@@ -109,6 +123,13 @@ def candidates(req, basis):
         if not project and explicit.get("kind") != "task":
             raise Hold("Unknown explicit target " + explicit["id"])
         if project:
+            if len(project) == 1 and project[0]["kind"] in ("brainstorm", "rca"):
+                source = project[0]
+                origin = pd.TYPE_DIRS[source["kind"]] + "/" + source["id"] + ".md"
+                promoted = [p for p in projects if p.get("origin") == origin]
+                if promoted:
+                    tracked(basis["head"], [source["path"]])
+                    return promoted
             return project
     branch = basis["branch"]
     task = facts.usage_task_id(branch)
@@ -135,16 +156,116 @@ def answer(result, outcome, reason, *, step=None, owner=None, receiver=None):
     return result
 
 
+def project_gate(req, result, subject, now, entries):
+    basis = result["basis"]
+    if re.search(r"(?i)\b(stale plan|invalidated|approval required|missing sign[- ]off|awaiting sign[- ]off|parked)\b", now):
+        raise Hold("Reconcile the approval or plan in README.md#Now")
+    markers = [line for line in now.splitlines() if line.strip().startswith("run in flight:")]
+    if markers:
+        result["step"] = "reconcile run"
+        match = re.fullmatch(r"run in flight: (\S+) session (\S+)", markers[0].strip())
+        observation = req.get("runObservation") or {}
+        launch = git("log", "-1", "--format=%H", "-S" + markers[0], "--", subject["path"]).decode().strip()
+        if (len(markers) != 1 or not match or not launch or not observation.get("source")
+                or [observation.get(k) for k in ("item","run","session","head")] !=
+                [subject["id"], *match.groups(), launch]):
+            raise Hold("Confirm the original run and worker liveness")
+        state = observation.get("state")
+        if state == "active":
+            return answer(result,"answer","Observe the active run only", step="observe")
+        if state == "complete":
+            return answer(result,"handoff","Reconcile the matching result without replay", step="record result")
+        if state == "interrupted":
+            if observation["run"] == "implement-tasks" and all(observation.get(k) for k in
+                    ("completed","remaining","capable")):
+                return answer(result,"handoff","Recover only the outstanding work",step="reconcile branches and proof")
+            result["step"] = "reconcile limits"
+            raise Hold("Preserve completed checks and remaining attempts. Do not relaunch.")
+        raise Hold("Confirm run liveness")
+    caps = set()
+    for entry in entries:
+        if entry["kind"] == "capped":
+            caps.add(entry["ref"])
+        if entry["kind"] == "decision":
+            for line in entry["body"]:
+                if line.startswith("answers:"):
+                    caps.difference_update(k + "@" + t for k,t,_ in pd.REF_RE.findall(line))
+    if caps:
+        raise Hold("Resolve cap in log.md " + sorted(caps)[0], "user")
+    blockers = pd.open_blockers(entries)
+    if blockers:
+        proposed = [b["ref"] for b in blockers if b["rejection_proposed"]]
+        if proposed:
+            result["step"] = "rule on " + ", ".join(proposed)
+            result["boundary"]["completed"] = [e["ref"] for e in entries if e["kind"] in ("review","qa")]
+            raise Hold("Settle log.md rejection without repeating review or QA", "user")
+        raise Hold("Resolve open blockers in log.md")
+    if subject["kind"] == "plan":
+        plan = pd.split_frontmatter(safe_path(subject["path"]).read_text())[0]
+        roadmap = plan.get("roadmap") or []
+        if roadmap:
+            projects = {p["id"]:p for p in inventory() if p["kind"] == "workitem"}
+            done, upcoming = set(), []
+            for row in roadmap:
+                if "dropped" in row:
+                    continue
+                name = row.get("workitem","").split("/")[-1]
+                work = projects.get(name, {})
+                if name and work:
+                    tracked(basis["head"],[work["path"]])
+                if work.get("status") == "done":
+                    done.add(name[11:] if pd.ID_RE.match(name) else name)
+                elif "planned" in row or work.get("status") == "active":
+                    upcoming.append(row)
+            if not any(set(pd.as_list(row.get("after") or [])) <= done for row in upcoming):
+                raise Hold("Reconcile missing or unfinished roadmap dependencies")
+    if subject["step"] == "finish" and not req["authority"].get("merge"):
+        raise Hold("Owner decision required before finish, close or merge", "user")
+    if subject["step"] == "verify":
+        phase_entries = []
+        for entry in entries:
+            if entry["kind"] == "phase":
+                phase_entries.clear()
+            if entry["kind"] in ("qa","review","run"):
+                phase_entries.append(entry["ref"])
+        if phase_entries:
+            result["boundary"]["completed"] = phase_entries
+            return answer(result,"handoff","Check recorded evidence at the current revision before any new run",
+                          step="reconcile Verify evidence",owner="conductor")
+    return None
+
+
+def full_receiver(req, result, subject, entries):
+    step = subject["step"]
+    scope = req["stopAfter"]
+    if req["options"].get("depth") and req["options"]["depth"] != subject.get("mode"):
+        raise Hold("Retain the original depth and approval obligations")
+    bounded = scope != "delivery" or subject["kind"] != "workitem"
+    dispatch = {"type":"bounded" if bounded else "conductor", "item":subject["id"]}
+    if bounded:
+        dispatch["section"] = step
+        dispatch["stop"] = scope
+    else:
+        dispatch["entry"] = "finish-workitem" if step == "finish" else step
+    if scope == "inherit" and req["host"].get("conductor") is True:
+        return answer(result,"handoff","Check the original stopping point before phase entry",receiver=dispatch)
+    return receiver(req, result, step, "Current project obligation", "conductor", dispatch,
+                    req["host"].get("conductor") is True)
+
+
 def existing(req, result, subject):
     basis = result["basis"]
     dynamic = (subject["kind"] == "task" or req.get("preference") == "dynamic"
                or (req.get("target") or {}).get("kind") == "task")
     result.update(subject=subject, workflow="dynamic" if dynamic else "full",
                   owner="parent" if dynamic else "conductor", step=subject["step"])
+    if subject["kind"] == "backlog":
+        return answer(result,"handoff","Check dependencies and authority before promoting",owner="conductor")
     if subject["kind"] != "task":
         now, entries = project_state(subject, basis)
-        if pd.open_blockers(entries):
-            raise Hold("Resolve open blockers in log.md")
+        gate = project_gate(req, result, subject, now, entries)
+        if gate:
+            return gate
         if subject["branch"] and subject["branch"] != basis["branch"]:
             return answer(result, "handoff", "Verify the assigned checkout " + subject["branch"])
     if dynamic and subject["kind"] != "task" and subject["step"] != "implement":
@@ -179,8 +300,7 @@ def existing(req, result, subject):
                         else "builder", pointer, True)
     if req["preference"] == "native":
         raise Hold("Cannot downgrade a project obligation")
-    return receiver(req, result, subject["step"], "Current project obligation", "conductor",
-                    {"type":"conductor","item":subject["id"]}, req["host"].get("conductor") is True)
+    return full_receiver(req, result, subject, entries)
 
 
 def selected(req, result, found):
