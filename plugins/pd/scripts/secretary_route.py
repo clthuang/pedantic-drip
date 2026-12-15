@@ -7,6 +7,94 @@ from secretary_observation import (Hold, assignment, checkout, facts, fingerprin
                                    linked_obligations, project_state)
 
 
+KINDS = {"local", "investigation", "migration", "security", "formal", "systemic", "discovery",
+         "roadmap", "unknown", "specialist"}
+SCOPES = ("status", "advice", "review", "diagnosis", "design", "plan", "delivery")
+WORKFLOWS = ("auto", "native", "dynamic", "full")
+
+
+def validate(req):
+    if (not isinstance(req, dict) or type(req.get("version")) is not int or req["version"] != 1
+            or req.get("intent") not in ("inspect", "new", "resume", "unclear")
+            or type(req.get("preview", False)) is not bool
+            or req.get("preference", "auto") not in WORKFLOWS
+            or req.get("stopAfter") not in SCOPES + (("inherit",) if req.get("intent") == "resume" else ())
+            or any(not isinstance(req.get(k, {}), dict) for k in ("options", "evidence", "host", "authority"))
+            or req.keys() - {"version","intent","preview","preference","stopAfter","target","continuation",
+                             "authority","evidence","host","options","runObservation"}):
+        raise ValueError("Invalid version 1 route request")
+    options = req.get("options", {})
+    evidence = req.get("evidence", {})
+    if (options.keys() - {"depth","stage","yolo","transfer"}
+            or options.get("depth") not in (*pd.MODES, None)
+            or options.get("stage") not in (*pd.STAGES, None)
+            or any(type(options.get(k, False)) is not bool for k in ("yolo", "transfer"))
+            or evidence.get("kind", "unknown") not in KINDS
+            or not isinstance(evidence.get("scope", []), list)
+            or not all(isinstance(p, str) for p in evidence.get("scope", []))):
+        raise ValueError("Invalid options or evidence")
+    target = req.get("target")
+    if (target is not None and (not isinstance(target, dict) or not isinstance(target.get("id"), str)
+            or not target["id"] or target.get("kind") not in (*pd.TYPES, "task", "native", None))
+            or req["intent"] == "new" and (target or req.get("continuation"))
+            or req.get("continuation") is not None and not isinstance(req["continuation"], str)):
+        raise ValueError("Invalid selector")
+
+
+def receiver(req, result, step, reason, owner, target, capable):
+    if req["intent"] == "inspect" or req["stopAfter"] in ("status", "advice"):
+        return answer(result, "answer", reason, step=step, owner=owner)
+    return answer(result, "ready" if capable else "handoff", reason if capable else "Requires " + owner,
+                  step=step, owner=owner, receiver=target)
+
+
+def native(req, result, step="edit"):
+    evidence = req["evidence"]
+    if evidence.get("kind") in ("security", "migration", "formal"):
+        raise Hold("Pause before expanding the change. Full is required.", "conductor")
+    scope = evidence.get("scope", [])
+    result["basis"]["inputs"] = fingerprint(scope)
+    if req["stopAfter"] == "delivery" and (not scope or not evidence.get("check")):
+        return answer(result, "clarify", "Identify the authorized files and observable check")
+    return receiver(req, result, step if req["stopAfter"] == "delivery" else req["stopAfter"],
+                    "Bounded work with a direct check", "Codex", {"type":"native"},
+                    req["host"].get("client") == "codex")
+
+
+def new_work(req, result):
+    evidence, options = req["evidence"], req["options"]
+    kind = evidence.get("kind", "unknown")
+    mandatory = kind in ("migration", "security", "formal", "roadmap") or evidence.get("formal")
+    full = mandatory or options.get("depth") or options.get("yolo")
+    preferred = req["preference"]
+    if full:
+        result.update(workflow="full", owner="conductor")
+        if preferred not in ("auto","full") or (kind in pd.RISKS and options.get("depth", "standard") != "standard"):
+            raise Hold("Mandatory Full workflow or standard depth conflicts with override")
+    if kind == "unknown" and not full and preferred == "auto":
+        return answer(result, "clarify", "What observable outcome would count as success?")
+    if full:
+        mode = "full"
+    elif preferred != "auto":
+        mode = preferred
+    else:
+        mode = {"local":"native","investigation":"dynamic"}.get(kind, "full")
+    result.update(workflow=mode, subject={"kind":"new", "goal":evidence.get("goal", "")})
+    if mode == "native":
+        if kind not in ("local", "investigation") or kind == "investigation" and req["stopAfter"] == "delivery":
+            raise Hold("Confirm a bounded native change with a direct check first")
+        return native(req, result)
+    if mode == "dynamic":
+        result["step"] = "prepare assignment"
+        raise Hold("Assign the outcome, worked case, file bounds, budget and writer before Method entry", "parent")
+    first = {"systemic":"root-cause-analysis", "discovery":"brainstorm", "unknown":"brainstorm",
+             "roadmap":"roadmap", "specialist":"specialist"}.get(kind,"create-workitem")
+    depth = "standard" if kind in pd.RISKS else options.get("depth", "triage")
+    return receiver(req, result, first, "Formal intake for " + kind, "conductor",
+                    {"type":"conductor", "entry":first, "depth":depth},
+                    req["host"].get("conductor") is True)
+
+
 def candidates(req, basis):
     projects = inventory()
     explicit = req.get("target") or {}
@@ -58,9 +146,10 @@ def existing(req, result, subject):
         if subject["kind"] != "task":
             linked_obligations(subject, basis)
         return answer(result, "handoff", "Check Method capabilities")
-    if not req.get("host", {}).get("conductor"):
-        return answer(result, "handoff", "Requires pd conductor")
-    return answer(result, "ready", "Current project obligation", receiver={"type": "conductor"})
+    if req["preference"] == "native":
+        raise Hold("Cannot downgrade a project obligation")
+    return receiver(req, result, subject["step"], "Current project obligation", "conductor",
+                    {"type":"conductor","item":subject["id"]}, req["host"].get("conductor") is True)
 
 
 def resolve(req):
@@ -69,6 +158,10 @@ def resolve(req):
                   owner="user", step=None, basis=basis, receiver=None,
                   boundary=dict(stopAfter=req["stopAfter"], completed=[]))
     try:
+        if req["intent"] == "unclear":
+            return answer(result, "clarify", "Resume existing work or start a separate objective?")
+        if req["intent"] == "new":
+            return new_work(req, result)
         choices = candidates(req, basis)
         if len(choices) != 1:
             result["alternatives"] = choices
@@ -79,8 +172,8 @@ def resolve(req):
 
 
 def route(req):
-    if req.get("version") != 1 or req.get("intent") not in ("inspect", "new", "resume", "unclear"):
-        raise ValueError("Expected a version 1 route request")
+    validate(req)
+    req = {"evidence": {}, "host": {}, "options": {}, "authority": {}, "preference": "auto", **req}
     try:
         decision = resolve(req)
         if decision != resolve(req):
