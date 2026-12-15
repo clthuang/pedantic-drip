@@ -354,8 +354,10 @@ def matches_target(record, target):
     if target.get("kind") == "task":
         return (record["workflow"] == "dynamic"
                 and record["basis"]["assignment"]["task"] == target["id"])
-    return (target.get("kind", bound["kind"]) == bound["kind"]
-            and bound.get("id") == target["id"])
+    if target.get("kind") is None:
+        # Legacy id-only requests name a project source, never a private ticket.
+        return bound["kind"] in pd.TYPES and bound.get("id") == target["id"]
+    return target["kind"] == bound["kind"] and bound.get("id") == target["id"]
 
 
 def selected(req, result, found):

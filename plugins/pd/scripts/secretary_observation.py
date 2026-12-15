@@ -294,44 +294,116 @@ def implementation_obligations(entries):
     return tasks
 
 
-def finish_proof(entries, basis, stage):
-    """Identify the last Verify exit and the exact reviewed and tested code."""
-    recent = []
-    for entry in entries:
-        if entry["kind"] == "phase" and entry["rest"] != "verify -> finish":
-            recent.clear()
-        recent.append(entry)
-    phases = [e for e in recent if e["kind"] == "phase"]
-    reviews = [e for e in recent if e["kind"] == "review"]
-    checks = [e for e in recent if e["kind"] == "qa"]
+def resolve_commit(name):
+    return git("rev-parse", "--verify", name + "^{commit}").decode().strip()
+
+
+def receipt_commit(text):
+    hashes = re.findall(r"\bCommit: ([a-f0-9]{7,40})\b", text)
+    if len(hashes) != 1:
+        raise Hold("Identify the exact commit of the receipt")
+    return resolve_commit(hashes[0])
+
+
+def skip_review(entry):
+    if entry["kind"] != "decision":
+        return False
+    # Only an explicit decision with its reason can establish the Express exception.
+    text = "\n".join([entry["rest"], *entry["body"]])
+    decision = re.search(r"^(?:Decision: |A \([^)]+\): )?(?:express[ :—-]+)?"
+                         r"skip(?:ped)? (?:the )?(?:code )?review\b[. ]*(.*)$", text, re.I | re.M)
+    if not decision:
+        return False
+    tail = decision[1].strip()
+    return bool((not tail and re.search(r"^Reason: \S", text, re.I | re.M))
+                or re.fullmatch(r"(?:because |[—:-] )\S.*", tail, re.I))
+
+
+def review_chain(review, qa, latest, stage):
+    report = "\n".join(review["body"])
+    original = receipt_commit(report)
+    if ("Stage: " + stage not in review["body"] or
+            not re.search(r"^Verdict: (?:approved|changes requested)\b",report,re.M)):
+        raise Hold("Verify the review verdict and stage")
+    findings = {m["id"]: m["sev"] for line in review["body"] if (m := pd.ISSUE_RE.match(line))}
+    if "Verdict: changes requested" in report and "blocker" not in findings.values():
+        raise Hold("Reconcile the review's outstanding findings")
+    fixes = {}
+    closed = pd._closes(qa)
+    for line in qa["body"]:
+        if not line.startswith("Fixed:"):
+            continue
+        match = re.fullmatch(r"Fixed: ([RQ]\d+) by ([a-f0-9]{7,40}) — (\S.*)", line)
+        if not match:
+            raise Hold("Identify the issue, commit and proof for each Verify repair")
+        issue, name, proof = match.groups()
+        if issue.startswith("R") and (issue not in findings or review["ref"]+"#"+issue not in closed):
+            raise Hold("Match the repair to its reviewed issue and closure")
+        fixes.setdefault(resolve_commit(name), []).append(proof)
+    # The workflow returns the original review, then final QA after repairs.
+    # A successful QA-only fix can be absent from the final list of findings.
+    git("merge-base", "--is-ancestor", original, latest)
+    between = git("rev-list", original+".."+latest).decode().split()
+    if (not set(fixes).issubset(between) or between and latest not in fixes):
+        raise Hold("Reconcile commits between the original review and final QA")
+    # Verify commits a failing test before the fix. Unlisted commits must
+    # contain only the cited regression tests for a subsequent repair.
+    cited = set()
+    for revision in between:
+        if revision in fixes:
+            for proof in fixes[revision]:
+                if proof != "removal":
+                    cited.add(proof.strip("`").partition("::")[0])
+            continue
+        paths = git("diff-tree","--no-commit-id","--name-only","--no-renames","-r","-z",revision).split(b"\0")
+        changes = {os.fsdecode(p) for p in paths if p}
+        if not changes or not changes <= cited:
+            raise Hold("Identify the test and fix for every unreviewed change")
+
+
+def finish_proof(entries, basis, subject, tasks):
+    """Read just the Verify interval. Later Finish reviews still count for blockers."""
+    end = next((i for i in reversed(range(len(entries))) if entries[i]["kind"] == "phase"), None)
+    if end is None or entries[end]["rest"] != "verify -> finish":
+        raise Hold("Recover the Verify exit before Finish")
+    start = next((i+1 for i in reversed(range(end)) if entries[i]["kind"] == "phase" or
+                  entries[i]["kind"] == "run" and "verify-change" in entries[i]["rest"]), 0)
+    recent = entries[start:end]
+    checks = [i for i,e in enumerate(recent) if e["kind"] == "qa"]
     gates = [e for e in recent if e["kind"] == "gate" and e["rest"].startswith("verify")]
-    if (not phases or phases[-1]["rest"] != "verify -> finish"
-            or not reviews or not reviews[-1]["rest"].startswith("verify") or not checks
+    if (not checks or pd.open_blockers(recent)
             or gates and not re.fullmatch("verify (?:—|-) pass", gates[-1]["rest"])):
         raise Hold("Recover passing Verify evidence before Finish")
-    review = "\n".join(reviews[-1]["body"])
-    qa = "\n".join(checks[-1]["body"])
+    last = checks[-1]
+    qa = recent[last]
+    text = "\n".join(qa["body"])
+    commit = receipt_commit(text)
     config = pd.load_config(".")
-    battery = pd.as_list(config.get("qa_battery"))
-    ran = dict(re.findall(r"^Ran: `(.+)` -> (pass|fail)\s*$", qa, re.M))
-    if (not re.search(r"^Verdict: approved\b", review, re.M) or "Stage: " + stage not in reviews[-1]["body"]
-            or not battery or any(ran.get(cmd) != "pass" for cmd in battery)):
-        raise Hold("Confirm the Verify verdict, stage and passing battery")
-    commits = set()
-    for text in (review, qa):
-        hashes = re.findall(r"\bCommit: ([a-f0-9]{7,40})\b", text)
-        if len(hashes) != 1:
-            raise Hold("Identify the reviewed and tested commit")
-        commits.add(git("rev-parse", "--verify", hashes[0] + "^{commit}").decode().strip())
-    if len(commits) != 1:
-        raise Hold("Reconcile different review and QA commits")
-    commit = commits.pop()
+    battery = list(pd.as_list(config.get("qa_battery")))
+    if not battery:
+        raise Hold("Confirm the project's QA battery")
+    reviews = [i for i,e in enumerate(recent) if e["kind"] == "review"
+               and re.match(r"^verify\b", e["rest"])]
+    if reviews and reviews[-1] < last:
+        review_chain(recent[reviews[-1]], qa, commit, subject["stage"])
+    elif not reviews and subject["mode"] == "express" and any(map(skip_review, recent[:last])):
+        battery.append(tasks[0]["fields"]["command"].strip("`"))
+    else:
+        raise Hold("Identify the applicable Verify review or Express decision")
+    ran = dict(re.findall(r"^Ran: `(.+)` -> (pass|fail)\s*$", text, re.M))
+    if any(ran.get(cmd) != "pass" for cmd in battery):
+        raise Hold("Confirm the proving command and passing battery")
     git("merge-base", "--is-ancestor", commit, basis["head"])
+    paths = tuple(pd.dir_prefix(p) for key in ("source_paths","test_paths","fixture_paths")
+                  for p in pd.as_list(config.get(key)))
+    paths = paths or tuple(p for p in ("src/", "tests/") if Path(p).is_dir())
     root = pd.dir_prefix(config["artifacts_root"])
     for args in (("diff","--cached","--name-only","-z",commit,"--"), ("diff","--name-only","-z",commit,"--"),
                  ("ls-files","-z","--others","--exclude-standard")):
-        if any(p and not os.fsdecode(p).startswith(root) for p in git(*args).split(b"\0")):
-            raise Hold("Confirm work changed since the QA commit")
+        for name in git(*args).split(b"\0"):
+            path = os.fsdecode(name)
+            if path and (path.startswith(paths) if paths else not path.startswith(root)):
+                raise Hold("Recheck changed QA input " + path)
 
 
 def prerequisites(subject, entries, basis):
@@ -377,7 +449,7 @@ def prerequisites(subject, entries, basis):
         if phase == "implement" and not missing:
             raise Hold("All tasks have proof. Check the phase exit without replay.")
         if phase == "finish":
-            finish_proof(entries, basis, subject["stage"])
+            finish_proof(entries, basis, subject, tasks)
 
 
 def check_free(basis):

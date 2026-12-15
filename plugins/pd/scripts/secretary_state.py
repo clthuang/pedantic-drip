@@ -10,7 +10,7 @@ import tempfile
 import uuid
 
 from secretary_observation import (Hold, assignment, checkout, digest, fingerprint, inventory,
-                                   project_state, check_free, tracked, safe_path, facts, linked_obligations, finish_proof)
+                                   project_state, check_free, tracked, safe_path, facts, linked_obligations, prerequisites)
 
 
 class Refusal(Hold):
@@ -211,7 +211,7 @@ def snapshot(data, basis):
             conflict("Cannot identify the project control")
         _, entries = project_state(projects[0], basis)
         if projects[0]["step"] == "finish":
-            finish_proof(entries, basis, projects[0]["stage"])
+            prerequisites(projects[0], entries, basis)
         if data["workflow"] == "dynamic":
             linked_obligations(projects[0], basis)
     return basis
