@@ -7,13 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade
+
+- **Check `python3 --version` before updating.** Use Python 3.14 or newer in the shell that launches Claude Code. The Floor guard checks the target project even when Floor is off. If the guard cannot start, file edits are blocked. See [installation](docs/user-guide/installation.md#prerequisites).
+- **Update any scripts that call `pd-proof`.** The old `pd-proof first` and `pd-proof head` commands that accepted XML files are gone. Use `pd-proof run first <workitem-id> <task-number> <commit> <copy>` and `pd-proof run head <workitem-id> <task-number> <commit> <copy> --first <first-copy>`. The helper reads the command and report path from the task. For `green-only` tasks use just the head run without `--first`. See the [API reference](docs/technical/api-reference.md).
+
 ### Added
 
 - The opt-in Secretary pilot adds read-only previews and local recovery across Native Codex, assigned Dynamic Method work and Full pd phases. Use `$secretary --explain continue` with the linked Codex skill or `/pd:secretary --explain continue` in Claude Code.
 - `/pd:method` uses an existing Floor task with one builder, an independent reviewer and optional specialists. Handoffs reference the current record and evidence.
+- [The workflow guide](docs/user-guide/usage.md) shows how to choose a workflow, pause after an edit and resume at the remaining check. Automatic routing stays off.
+- `pd-method-probes` runs scripted and live checks for the Method guide. [Campaigns](docs/dev-guide/commands-reference.md#method-probe-campaigns) preserve previous failures and separate stand-ins from fresh sessions.
 - `pd-review-prompt --references` gives reviewers versioned locations for checklists, stage bars and the return schema. New Verify runs pin the reviewed commit after the run marker.
 
-- **The floor: checks and bounds on every task** (`plugins/pd/floor/`). Set `floor_checks: on` in a project's `.claude/pd.local.md` to enable its checks.
+- **Floor checks each task against its assignment.** Set `floor_checks: on` in a project's `.claude/pd.local.md` to enable checks.
   - **`floor-guard` hook:** pd registers it through a wrapper on SessionStart, PreToolUse, PostToolUse and PostToolUseFailure. If the guard cannot start, `Write`, `Edit` and `NotebookEdit` are blocked even in projects with Floor disabled. See [the Python prerequisite](docs/user-guide/installation.md#prerequisites).
   - **Start check:** no Write, Edit, NotebookEdit or writing Bash call runs until the active task's `task.md` has a why and a definition of done.
   - **Bash exemptions:** a Bash call gets a no-task read-only or merge-only exemption only when its whole text is plain (no quotes, `$`, comments or newlines).
@@ -25,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **The merger proves only through `pd-proof run`.** It no longer types a proving command or reads the prompt's as an instruction; the step reads the command from the plan, runs it at the commit (in a detached checkout it makes and removes, or here for HEAD) and judges the JUnit, so an empty report fails the proof.
+- **The merger runs the recorded test command.** `pd-proof run` reads the task definition, runs the test at the requested commit and checks the JUnit report. An empty report fails the proof. A first run that already passes is flagged for Verify.
 
 ## [8.2.0] - 2026-11-29
 
