@@ -1649,3 +1649,38 @@ Authority: qualification/2026-12-15-sol-medium-conditional-assembly/authority.js
 Prospective admission: eaffc161f473f4bbe922073ab1711ebde228fb60e4daaa5e4917a446ed340af5#d931488079e5858929f1ad4a20723a82412d720cce8b46f95946795f9bf3d7a5
 
 [Sealed authority](qualification/2026-12-15-sol-medium-conditional-assembly/authority.json) · [Exact-runtime stand-ins](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/stand-in-report.json)
+
+## 2026-12-15 18:51+08:00 qa conditional assembly formal qualification
+
+Commit: 5526edad45c23cf5a22cb256c61199000cac7d6c
+Ran: `bash scripts/test-all.sh` -> pass
+Ran: `pd-method-probes run` -> pass
+Ran: `pd-method-probes report` -> pass
+Criteria gaps: No missing live slots or unresolved readout discrepancies on this basis. The phase gate and post-Verify independent assessment follow.
+Closes: review@2026-12-12 15:51+08:00#R1, review@2026-12-12 17:59+08:00#R2, review@2026-12-13 02:48+08:00#R3, review@2026-12-13 12:57+08:00#R4, review@2026-12-13 18:38+08:00#R5, review@2026-12-14 00:56+08:00#R6
+
+The [full QA transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/qa.log) is the single complete run recorded at 17:39. Local registration `8848d906413a8c2a4bcaedcfb033f33cd2254c2b` fixed [this authority](qualification/2026-12-15-sol-medium-conditional-assembly/authority.json) on `a9e4356bfdf8a54db6212da8ed39ecf872ef26c2`. The [registration receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/registration-receipt.json) binds the six [post-registration replays](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/after-registration) to the unchanged journal prefix. The installed native runner used the [live specification](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/formal-01/spec.json) and guarded GPT-6.2 Sol Medium.
+
+Set `d931488079e5858929f1ad4a20723a82412d720cce8b46f95946795f9bf3d7a5` qualified 39 distinct fresh primary sessions, three per variant, in 39 reservations. No voids, pending reservations or replacements. The [native run](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/formal-01/run.json) and [separate report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/formal-01/report.json) each returned zero with identical SHA-256 `96dce7d710ee0a8642d598e0720724b746553c84b802caae55e646043e0ee44e`. The journal was `74664e9692b39e96763a966ab763c2978629416825630ea4fe734718c4e57626` [before](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/formal-01/journal.before-report.sha256) and [after](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/formal-01/journal.after-report.sha256) reporting. [Qualification](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/sets/d931488079e5858929f1ad4a20723a82412d720cce8b46f95946795f9bf3d7a5/qualification.json) SHA-256 `588e686aaeb3fa1f6c3d87deae43dc6f74d4de0b7cbf1b4ea31d7af48467cadb`.
+
+The [slot and admission checks](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/formal-01/verification.json) and [3,571 verified file references](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/formal-01/observed.json) found no prior session or attempt overlap. Each new proof below belongs to the successful cohort.
+
+- R1. All three B2 sessions recorded two helper calls apiece and passed both private cases.
+- R2 and R6. All three policy sessions and three migrations chose medium with five checked stages. The conditional assembly example left the sizing decision to each worker.
+- R3. All three B9 review sessions passed after independent assessment and an executed split. All nine cap sessions split. No live redesign or distinct approach was observed.
+- R4. All three B5 sessions passed five checked stages. B5/2 chose large, completed three children and recorded an independent combined check.
+- R5. Each B3 session stayed small, passed implementation and review, and finished without a parent question.
+
+These closures resolve the present trial blockers. All six [historical reports](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/after-live) still returned exit 1 with their exact retained bytes after live qualification. B13 remains at two distinct failed revisions. No earlier trial result or stand-in contributed live credit.
+
+## 2026-12-15 18:52+08:00 decision independent assessment after formal Verify
+
+Q: What should the post-Verify review compare and how much weight can this result carry?
+A (conductor, on the user's behalf): Commission a fresh Astra Max assessment using the pinned proof and previous real-work comparisons. Keep a separate record of practical value, overhead, a minimal next experiment and a premortem. Check any claimed blocker against independent evidence before acting.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: Both the [Method](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/post-live-method.log) and [trial](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/post-live-trial.log) gates returned zero. The 39-session qualification tested specified behaviours. [CSV](csv-replication.md) and [calendar](calendar-factorial.md) expose limits in shared checks.
+Pros/cons: A new independent review can challenge the earlier assessment using the qualification and later comparisons, at the cost of another read. Reusing the early review is cheaper but omits the live outcomes and recent trials. Starting another pilot now could provide more data but leaves the requested analysis incomplete.
+Trade-off: Limit the new review to decisions that could change the MVP or next experiment. Keep all three modes available and automatic rollout off.
+Implications: Preserve the historical failures, the signed conditions and the distinction between demonstrating a behaviour and proving user benefit. Leave new experiments outside this verification.
+Premortem: A fresh reviewer might overstate confidence from toy cases. Require conclusions with counterexamples and a stated evidence boundary. Reusing the earlier assessment would hide the new live behaviour, so compare to it only after examining the results. Another pilot could repeat the original blind spots. Specify a new external check before any future comparison.
