@@ -1,49 +1,60 @@
 ---
-last-updated: 2026-10-18T06:00:00Z
-source-workitem: thin-pd (docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md)
+last-updated: '2026-12-15T13:12:06Z'
+source-workitem: '2026-12-10-method-probes-gate-the-trial'
 ---
 
 # Architecture
 
 ## Overview
 
-pd is a Claude Code plugin: commands, skills, agents, workflows, hooks and scripts (stdlib Python and bash; only `pd-html.py` needs a package, markdown-it-py, run through `uv`). It runs inside Claude Code sessions; there is no server and no database. A work item's state is committed markdown under `{pd_artifacts_root}` (default `docs/dev_artifacts/`), and everything derived — progress, open blockers, retros owed — is computed from those files on demand.
+The Claude Code plugin supplies phase commands, agents, workflows, hooks and local tools. The optional Codex skill shares Secretary's routing policy. The entry point determines which records can authorize the next action.
 
 ## Component Map
 
-```
-User
- │
- ├── /pd:<command>            Thin entry points           plugins/pd/commands/{name}.md
- │        └── Stage skill     The conductor's playbook    plugins/pd/skills/{name}/SKILL.md
- │               ├── Scripts  Create, check, compute      plugins/pd/scripts/
- │               └── Workflow Fan-outs, one agent each    plugins/pd/workflows/{name}.js
- │                      └── Agent                         plugins/pd/agents/{name}.md
- │
- └── Hooks                    SessionStart, PreToolUse, Stop   plugins/pd/hooks/
-```
+| Component | Entry | Responsibility |
+| --- | --- | --- |
+| Secretary pilot | [Codex skill](../../plugins/pd/codex/skills/secretary/SKILL.md) or [Claude Code command](../../plugins/pd/commands/secretary.md) | Select the workflow and next allowed operation from the request and observed state. |
+| Native Codex | Codex tools after a ready Native selection | Make the authorized local edit and run its existing check without creating a Full work item. |
+| Dynamic Method | [Method command](../../plugins/pd/commands/method.md) and [Floor](../../plugins/pd/floor/pd-floor) | Deliver an open assignment with independent review and current proof. |
+| Full pd | `plugins/pd/commands/`, `skills/`, `workflows/` and `agents/` | Triage or take a work item through the applicable reviews, QA and delivery. |
+| Claude Code hooks | [hooks.json](../../plugins/pd/hooks/hooks.json) | Observe sessions and tool outcomes, check calls and manage goal runs. |
 
-**The conductor** (the main session) owns every user decision (through AskUserQuestion), every state write (`README.md`, `log.md`) and the phase commits. Agents commit code only: implementers on their task branches, the merger and Verify's fixer on the work item's branch. Workflows and agents return JSON results; the conductor writes `log.md` from them.
+In Full, the **conductor** is the main Claude Code session. It owns user decisions, work-item controls and phase commits. Implementers commit on task branches. The merger and Verify fixer work on the work item's branch. The conductor records workflow results in `log.md`. [Workflow Artifacts](workflow-artifacts.md) distinguishes committed state from local records.
 
 ## Key Data Flows
 
-Stage names map to `phase:` values: Criteria = `specify`, Contracts = `design`, Plan = `create-plan`, Execute = `implement`, Verify = `verify`, Finish = `finish`.
+### Routing and recovery
+
+Plain Claude Code triage outside the pilot and direct commands keep their existing entry points. For a requested workflow, new or resume selector, explanation, continuation or registered trial, follow the [Secretary routing policy](../../plugins/pd/references/secretary-routing.md).
+
+1. [`pd-route`](../../plugins/pd/scripts/pd-route) inspects the checkout and saved work without dispatching. Preview, status and advice stop here. A handoff leaves execution to the named client or owner.
+2. Only the coordinator claims a non-preview, authorized `ready` operation. [`pd-continuation`](../../plugins/pd/scripts/pd-continuation) rechecks the selection at `begin`. Its `check` must confirm the exact claim against the current evidence immediately before the receiver acts.
+3. A checkpoint settles the operation and issues the next claim. A clean pause ends the turn. Blocked or interrupted effects retain ownership until reconciled. Closing confirms the requested stopping point. Resume preserves limits and requires current authorization for any further work.
+
+### An assigned Method task
+
+[`pd-method-brief`](../../plugins/pd/scripts/pd-method-brief) binds the assignment to a branch, commit, record digest and writer. A direct task uses `task.md`. A managed task uses the current Floor projection. A missing assignment goes to the assigning parent. Neither entry creates one.
+
+One builder owns integration even when another specialist takes a child task. On the assembled version, the parent runs the combined cases. The independent reviewer must be outside the executor set for the work and its descendants. They confirm the review brief, check the version and submit their own evidence through the authorized writer. For managed integration, compare the current `pd-floor tree basis CHECK` before review and submission. Changed inputs require fresh proof.
+
+At a cap, preserve the failed work for independent assessment within the original allocation. Only `pd-floor done` can complete the assignment. A linked Full item keeps its work-item gates, including review and QA, and needs separate merge authority.
 
 ### A phase, start to finish
 
-1. `/pd:<phase>` invokes its stage skill.
-2. Phase entry (`workflow-transitions`): resolve the work item, check out `workitem/<id>`, read `README.md`, `## Now` and `pd-status`'s open blockers.
-3. The skill writes its artifact (`shape.md` or `plan.md`) and, at Contracts and Plan, makes the review call; each review is a `review` entry in `log.md`.
-4. Exit: `phase-gate.sh <phase> <dir>` passes; `phase:` moves on; a `phase <from> -> <to>` entry is appended; the commit runs `pd-lint --staged` through `pd-commit-lint`.
+The following flow belongs to **Full pd**. Standard work proceeds through Criteria (`specify`), Contracts (`design`), Plan (`create-plan`), Execute (`implement`), Verify (`verify`) and Finish (`finish`). Small combines design and plan review. Express uses one mini-spec task and starts at implementation.
+
+1. A phase command invokes its skill. The [shared transitions](../../plugins/pd/skills/workflow-transitions/SKILL.md) resolve the work item, its branch, `## Now` and open blockers.
+2. The conductor writes the phase artifact. Before a Contracts or Plan review it commits the candidate and pins the full clean commit, including for joint reviews and revisions. `pd-review-prompt --references` supplies the checklist, stage bar and schema locations with file digests. A scoped review also needs the previous findings and the saved diff from that reviewed commit.
+3. The conductor checks the references again before accepting a review. After `phase-gate.sh <phase> <dir>` passes, it updates the item and log and commits. The Claude Code commit hook checks staged artifacts with `pd-lint --staged`. The Finish command is `/pd:finish-workitem`.
 
 ### Execute: `implement-tasks`
 
-1. The conductor derives the args from `plan.md` (waves of task blocks) and writes `run in flight:` to `## Now`.
+1. The conductor derives the tasks from `plan.md` or the express mini-spec in `shape.md`. It commits `run in flight:` in `## Now` before launch.
 2. Each task runs as one `implementer` in a Claude Code worktree (base: the work item's branch HEAD, via `worktree.baseRef: "head"`), committing its tests first on `pd/<id>/task-<n>`.
 3. The `merger` lands each task ([merger.md](../../plugins/pd/agents/merger.md)):
    - **First commit:** holds only test files, plus source additions; `pd-lint --isolation` passes over it.
-   - **At the first commit:** `pd-proof run first` rejects load or collection errors; each test should fail as a test, and one already green is reported (`greens`) for Verify's review rather than rejected.
-   - **At HEAD:** `pd-proof run head` sees them pass, and no later commit touches the test files the first commit added or changed.
+   - **At the first commit**, `pd-proof run first` requires a readable, nonempty JUnit report with no errors. It reports already passing and skipped tests for Verify. A successful invocation alone does not establish a failing baseline.
+   - **At the task head**, the merger passes the task's commit hash to `pd-proof run head` with the saved first report. Failures, errors, missing tests and newly skipped tests fail the comparison. The merger also checks that the original tests stayed unchanged.
    - **Merge:** `git merge --no-ff` onto the work item's branch; per wave, the parallel-safe tasks land first in plan order, then each sequential task, started from HEAD once the one before it landed. A conflict aborts the merge and stops the run for the user.
    - **After the merge:** every merged task's proving command and `pd-lint` re-run; a break fails the task just merged.
    - **`proof: green-only` tasks** (refactor, infra, fixture): skip the first-commit checks and the test-file check; the rest stays.
@@ -53,10 +64,14 @@ Stage names map to `phase:` values: Criteria = `specify`, Contracts = `design`, 
 
 ### Verify: `verify-change`
 
+The [Verify skill](../../plugins/pd/skills/verifying/SKILL.md) commits the run marker before pinning the full clean `review_head`. It saves a fresh private snapshot of the merge-base diff, open assumption references and versioned review sources. Both review providers use the same revision. A resume or handoff error requires a fresh pin and snapshot. Through Secretary, reconcile pending runs and remaining attempts first.
+
+[`verify-change`](../../plugins/pd/workflows/verify-change.js) stops before fixes if the first QA result is missing, its commit differs from `review_head` or the review reports an `R0` handoff blocker. Recheck source digests before crediting the review.
+
 - **The review call** ([review-call.md](../../plugins/pd/references/review-call.md)): Codex with one retry unless CLAUDE.md disables it, else `code-quality-reviewer`. It runs beside `qa-executor`.
 - **QA:** `qa-executor` runs the `qa_battery`, and on its first run `pd-lint --risk` and `pd-lint --isolation` over the branch diff.
 - **Fix cycles:** open blockers or a failing battery start up to three cycles of a separate fixer and a QA re-run.
-- **Exit:** the conductor writes the `review` and `qa` entries. `phase-gate.sh verify` passes when the latest `qa` entry has a passing `Ran:` line for every `qa_battery` command and a `Commit:` hash that exists, no source, test or fixture file changed since that commit, and no blocker is open.
+- **Exit:** the conductor writes the `review` and `qa` entries. `phase-gate.sh verify` passes when the latest `qa` entry has a passing `Ran:` line for every `qa_battery` command and a `Commit:` hash that exists, no source, test or fixture file changed since that commit, no blocker is open, risk signals are accounted for and the latest recorded review stage, if present, matches the current stage.
 
 ### Goal runs and the Stop gate
 
@@ -77,7 +92,9 @@ State, outside git:
 
 ## Module Interfaces
 
-- **`scripts/pd_common.py`** — the shared library: config (`load_config`, `artifacts_dir`), items (`find_items`, `split_frontmatter`), logs (`split_log`, `parse_log`, `parse_tasks`) and the computed views (`open_blockers`, `open_assumptions`, `retro_triggers`), and the worktree helpers (`worktrees`, `run_in_flight`). Every Python script and `phase-gate.sh` import it (`pd-review-filter` only for its self-test helper `Checks`; `pd-proof` for `Checks` and, in `run`, the config, item and task-block readers: `load_config`, `artifacts_dir`, `split_frontmatter`, `sections`, `parse_tasks`); none keeps a cache.
+- [`pd_common.py`](../../plugins/pd/scripts/pd_common.py) supplies configuration and Full item, log and worktree readers. `pd-status` computes project views from those files and live Git state.
+- [`secretary_route.py`](../../plugins/pd/scripts/secretary_route.py) selects a step using [checkout observations](../../plugins/pd/scripts/secretary_observation.py). [`secretary_state.py`](../../plugins/pd/scripts/secretary_state.py) validates and updates private continuations.
+- [Floor facts](../../plugins/pd/floor/facts.py) resolve the active task. [Managed trees](../../plugins/pd/floor/tree.py) bind child versions and integration evidence to that task.
 - **Session and review scripts** — `pd-yolo` (the YOLO marker), `pd-review-prompt` (the review call's prompt) and `pd-pr-checks` (a pull request's checks).
 - **The scripts' CLIs** — [api-reference.md](api-reference.md).
 - **Workflow results** — each workflow script pins its own `RESULT` schema, `plugins/pd/references/workflow-results.md` restates it, and `test-workflows.mjs` checks that the two agree.
@@ -88,6 +105,7 @@ State, outside git:
 The hooks, their events and their purpose: [README_FOR_DEV.md's hooks table](../../README_FOR_DEV.md#hooks). Which ones block, and how:
 
 - **Block with exit 2, the reason on stderr:**
+  - **`floor-guard`** checks Bash and file tools before use. The guard needs `python3` 3.14+ to resolve file targets even with Floor disabled. SessionStart registers Floor sessions for token accounting. PostToolUse and PostToolUseFailure observe effects and reconcile pending receipts.
   - **`pd-commit-lint`** (PreToolUse Bash): a `git commit` whose staged artifacts fail `pd-lint --staged`. A linter crash or usage error is reported and never blocks.
   - **`pd-agent-write-guard`** (PreToolUse Write|Edit): a `qa-executor` write outside `agent_sandbox/`, or a `calvin-runner` write anywhere but its recorded ledger path. It fails closed: when its own check fails, the write is refused.
   - **`pd-yolo-guard`** (PreToolUse AskUserQuestion, Bash): while YOLO is on, a question that isn't a "Hard stop:" and a destructive command.

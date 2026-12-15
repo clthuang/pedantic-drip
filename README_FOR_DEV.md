@@ -98,65 +98,26 @@ The installed copy changes only through a release, which reaches installs throug
 
 ## Architecture
 
-Commands invoke skills. A skill dispatches agents directly, or launches a workflow script that dispatches them. Hooks fire on session start, before tool calls and at each stop. Secretary normally triages Full intake. The [opt-in routing policy](plugins/pd/references/secretary-routing.md) also covers Native and Dynamic recovery.
+Choose an entry based on who can perform the next operation. Direct commands remain available. A plain Claude Code `/pd:secretary` request uses Full intake. An explicit preview, workflow preference or resume uses the [shared routing policy](plugins/pd/references/secretary-routing.md).
 
 ```mermaid
 flowchart TD
-    U([User]) -->|"/command"| CMD[Command]
-    U -->|"/pd:secretary request"| SEC
-
-    subgraph SEC["Secretary triage"]
-        direction TB
-        S1["1. ASSESS<br/>kind and risk signals"] --> S2["2. KIND + DEPTH<br/>work item (standard · small · express)<br/>brainstorm · rca · specialist"]
-        S2 --> S3["3. ROUTE<br/>the routed command creates the item"]
-    end
-
-    CMD --> SK[Skill]
-    S3 -->|"stage command"| SK
-    S3 -->|"specialist"| AG
-
-    subgraph PHASES["Phases"]
-        direction LR
-        P1[specify] --> P2[design] --> P3[create-plan]
-        P3 --> P4[implement] --> P5[verify] --> P6[finish]
-    end
-
-    SK --> PHASES
-    SK -->|"dispatches"| AG
-    SK -->|"launches"| WF
-
-    subgraph WF["Workflow scripts"]
-        W1["implement-tasks · verify-change<br/>research-fanout · rca-fanout"]
-    end
-
-    WF -->|"dispatches"| AG
-
-    subgraph AG["Agents"]
-        direction TB
-        A1["Reviewers<br/>design, code-quality, plan,<br/>security, ds-*"]
-        A2["Workers<br/>implementer, qa-executor,<br/>documentation-writer, generic-worker, ras-synthesizer"]
-        A3["Researchers<br/>codebase-explorer, rca-investigator, ..."]
-        A4["Advisory · Orchestration"]
-    end
-
-    PHASES -->|"commit"| ART
-
-    subgraph ART["Item files"]
-        F1["README.md<br/>frontmatter + ## Now"] ~~~ F2["log.md<br/>append-only history"]
-        F3["shape.md<br/>Requirements + Design"] ~~~ F4["plan.md<br/>tasks in waves"]
-        F5["retro.md<br/>on a trigger"]
-    end
-
-    subgraph HOOKS["Hooks"]
-        H1["SessionStart<br/>cleanup-stale-versions,<br/>pd-session-start"]
-        H2["PreToolUse<br/>pre-commit-guard,<br/>pd-commit-lint,<br/>pre-edit-unicode-guard,<br/>pd-agent-write-guard"]
-        H3["Stop<br/>pd-stop-gate"]
-    end
-
-    HOOKS -.->|"session start · tool calls · stop"| SK
+    C["Codex skill or Claude Code pilot"] --> R["pd-route · inspect current evidence"]
+    R -->|Preview, question, refusal or handoff| S["Report the next step and stop"]
+    R -->|Ready and authorized| B["Coordinator · pd-continuation begin then check"]
+    B -->|Native| N["Codex · edit or run the pending check"]
+    B -->|Dynamic| D["Assigned builder · pd-method-brief"]
+    B -->|Full| F["Claude Code conductor · phase skill"]
+    M["Direct /pd:method"] --> D
+    W["Direct phase command or Full intake"] --> F
+    D --> A["Independent reviewer · current Floor result"]
+    F --> P["Review calls, workflow scripts and gates"]
+    P --> G["Versioned work item and log"]
 ```
 
-The design principles are in [docs/dev-guide/architecture-overview.md](docs/dev-guide/architecture-overview.md#design-principles), and the full flow with every check is [docs/technical/architecture.md](docs/technical/architecture.md).
+The pilot coordinator checkpoints, pauses or closes a local operation. The underlying workflow still owns its result. Closing a request to draft criteria can leave a Full item in Specify. A completed integration check can leave a Floor task open for its owner.
+
+[Architecture overview](docs/dev-guide/architecture-overview.md) · [Data flows and interfaces](docs/technical/architecture.md) · [Hook registrations](#hooks)
 
 ## Skills
 
@@ -231,7 +192,7 @@ Hooks run automatically, registered in `plugins/pd/hooks/hooks.json`. `scripts/c
 | `pd-session-start` | SessionStart (startup\|resume\|clear\|compact) | The project's active and blocked items, next ready items, retros owed and leftover worktrees; offers `/pd:init` or `/pd:adopt`. Firing on `compact` keeps the summary after compaction |
 | `pd-yolo-guard` | PreToolUse (AskUserQuestion\|Bash) | While YOLO is on for the session (`pd-yolo on`), refuses a question that isn't a "Hard stop:" and a destructive command (exit 2) |
 | `pd-read-budget` | PreToolUse (Read\|Grep\|Bash\|WebFetch\|WebSearch\|codegraph_explore), UserPromptSubmit | With `main_read_budget` set, refuses the main session's read calls past the budget in a turn and points at `pd:codebase-explorer`; subagents are never limited |
-| `floor-guard` | SessionStart (startup\|resume\|clear\|compact), PreToolUse, PostToolUse and PostToolUseFailure (Write\|Edit\|NotebookEdit\|Bash) | Wrapper for `plugins/pd/floor/floor-guard.sh`: in a project with `floor_checks` set, refuses work on a task whose record, checks or bounds aren't met (exit 2), and records edits, results and token use |
+| `floor-guard` | SessionStart (startup\|resume\|clear\|compact), PreToolUse, PostToolUse and PostToolUseFailure (Write\|Edit\|NotebookEdit\|Bash) | Wrapper for `plugins/pd/floor/floor-guard.sh`: in a project with `floor_checks: on`, refuses work on a task whose record, checks or bounds aren't met (exit 2), and records edits, results and token use |
 | `pd-stop-gate` | Stop | Holds a goal run until its target is reached with no open blocker and `pd-lint` passing; yields to background workflows; the per-work-item token cap |
 
 `pre-edit-unicode-guard.sh` delegates to `pre-edit-unicode-guard.py`, a worker the wrapper calls; it isn't registered on its own. Writing a hook: [docs/dev-guide/hook-development.md](docs/dev-guide/hook-development.md).
@@ -246,12 +207,14 @@ The task's independent checks and clean commit establish its completion. A base 
 
 ## Workflow Mechanics
 
+Native uses ordinary Codex tools for a bounded change. Dynamic works from a direct or managed Floor record. The following lifecycle applies to **Full pd**.
+
 Each phase command in `plugins/pd/commands/` is a thin entry point: it invokes its stage skill, which is the conductor's playbook for that stage. `workflow-transitions` is the contract every playbook shares. The design is `docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md`.
 
 - **State lives in committed files:** a work item is a folder holding `README.md` (frontmatter and `## Now`), `log.md` (append-only history), `shape.md`, `plan.md` (none in express mode) and, on a trigger, `retro.md`; a plan, brainstorm or rca item is one Markdown file with its own `## Log`. [docs/technical/workflow-artifacts.md](docs/technical/workflow-artifacts.md) gives each file's contents.
-- **Everything else is computed** by `plugins/pd/scripts/pd-status`: progress, next ready items, open blockers and assumptions, retros owed, leftover worktrees.
-- **The scripts** in `plugins/pd/scripts/` (`pd-new`, `phase-gate.sh`, `pd-lint`, `pd-status`, `pd-proof`, `pd-review-filter`, `pd-worktrees`, `pd-html.py`, `pd-init`, `pd-adopt`, `pd-yolo`, `pd-method-brief`, `pd-review-prompt`, `pd-pr-checks`, and the shared `pd_common.py`) are documented in [docs/technical/api-reference.md](docs/technical/api-reference.md).
-- **The workflows** (`plugins/pd/workflows/`) are the stages' only fan-outs:
+- **Full project status is computed** by `plugins/pd/scripts/pd-status`: progress, next ready items, open blockers and assumptions, retros owed, leftover worktrees.
+- **The scripts** in `plugins/pd/scripts/` (`pd-new`, `phase-gate.sh`, `pd-lint`, `pd-status`, `pd-proof`, `pd-review-filter`, `pd-worktrees`, `pd-html.py`, `pd-init`, `pd-adopt`, `pd-yolo`, `pd-route`, `pd-continuation`, `pd-method-brief`, `pd-method-probes`, `pd-review-prompt`, `pd-pr-checks`, and the shared `pd_common.py`) are documented in [docs/technical/api-reference.md](docs/technical/api-reference.md).
+- **The workflows** (`plugins/pd/workflows/`) coordinate Full work:
   - **`implement-tasks`:** one implementer per task in its own worktree, the merger landing each wave's parallel-safe tasks, then its sequential ones; up to three fix cycles;
   - **`verify-change`:** the review call beside QA, then up to three fixer cycles;
   - **`research-fanout` and `rca-fanout`:** the Clarify fan-outs.

@@ -1,22 +1,65 @@
 ---
-last-updated: 2026-10-18T06:00:00Z
-source-workitem: thin-pd (docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md)
+last-updated: '2026-12-15T13:13:13Z'
+source-workitem: '2026-12-10-method-probes-gate-the-trial'
 ---
 
 # API Reference
 
-The command-line interfaces of pd's scripts, in `plugins/pd/scripts/`. Each usage below is the script's own docstring, minus its `--self-test` line: every script except `phase-gate.sh` (tested by `test-phase-gate.sh`) takes `--self-test`. Skills call them as `${CLAUDE_PLUGIN_ROOT}/scripts/<name>`.
+Run the commands in `plugins/pd/scripts/` from the target project, using the installed plugin's absolute path. Python commands need Python 3.14 or newer. Claude Code hooks use `python3` on the client's `PATH`. The [Codex skill](../../plugins/pd/codex/skills/secretary/SKILL.md) prefixes Secretary calls with a verified interpreter.
+
+Of 16 `pd-*` entries under `scripts/`, 11 support `--self-test`. The exceptions are `pd-route`, `pd-continuation`, `pd-method-brief`, `pd-method-probes` and `pd-worktrees`. [The test battery](../../scripts/test-all.sh) includes their pytest suites and the separate `test-phase-gate.sh` suite.
+
+## pd-route
+
+```text
+pd-route --installation SKILL.md
+pd-route
+```
+
+[Installation mode](../../plugins/pd/scripts/pd-route) resolves the given skill path and checks the plugin marker, routing policy and matching skill. Success returns JSON with `version: 1` and the absolute `plugin` directory. With no arguments the script reads one version 1 JSON request on stdin. For example, a preview in a fresh Codex session can use the following shape with a fresh session ID.
+
+```json
+{"version":1,"intent":"resume","stopAfter":"inherit","preview":true,"host":{"client":"codex","session":"example-session"}}
+```
+
+The [selector](../../plugins/pd/scripts/secretary_route.py) supports `new`, `resume`, `inspect` and `unclear` intents. Only resume accepts `stopAfter: inherit`. `preference` selects `auto`, `native`, `dynamic` or `full`. Use `continuation` for a saved ID or `target` for a named project item. New work needs evidence of the goal and success criteria. Supply only independently verified host capabilities.
+
+Selection is read-only. Inspect `outcome` even on exit 0. `answer`, `clarify`, `blocked` and `handoff` end local execution. A preview can say `ready` without granting authority. Invalid input or installation can return an error object and exit 2. Follow the [routing policy](../../plugins/pd/references/secretary-routing.md) before entering a receiver.
+
+## pd-continuation
+
+```text
+pd-continuation begin
+pd-continuation check
+pd-continuation checkpoint
+pd-continuation pause
+pd-continuation close
+```
+
+Only the coordinator uses this [local writer](../../plugins/pd/scripts/secretary_state.py). Send one JSON object with `version: 1` on stdin. It never executes the requested operation.
+
+| Action | Inputs and result |
+| --- | --- |
+| `begin` | Send the original non-preview `request` and selection `token` for an authorized action. The writer selects again and returns a claim containing `id`, `revision`, `operation` and `session`. |
+| `check` | Send the exact `claim` immediately before the operation. Require `valid: true` and current permission. |
+| `checkpoint` | Send `claim`, `result`, a short evidence reference as `receipt` and the `next` obligation. Check the new claim before proceeding. |
+| `pause` | Supply the same fields, optionally naming the next `owner`. A settled pause ends the turn. `blocked` or `interrupted` leaves the operation active until the original workers and effects are reconciled. |
+| `close` | Supply `claim`, `receipt` and a result of `passed` or `completed` only at the confirmed stopping point. The closed ID cannot resume. |
+
+A refusal exits 2 with `error` and `reason`. Stop and inspect the last durable revision. Keep private continuation records in the same home and checkout. A saved record never renews YOLO or authorizes a merge.
 
 ## pd-new — create an item
 
 ```
 pd-new <workitem|plan|brainstorm|rca> "<title>" [--from <path under the artifacts root | backlog#<id>>]
-       [--mode standard|small|express]                       (--mode: work items only)
+       [--mode standard|small|express] [--stage mvp|production]
 pd-new workitem --plan <plan id or path> <slug> "<title>"     (fills that roadmap's `planned: <slug>`)
 pd-new backlog "<title>" [--from workitems/<id>]
 ```
 
-Ids are local `YYYY-MM-DD-slug`. Inside a goal run the conductor sets `PD_GOAL_RUN=1`, so a `tracker: github` item records `issue: pending` instead of publishing an issue.
+[`pd-new`](../../plugins/pd/scripts/pd-new) prints the created path relative to the repository root. IDs use the local date in `YYYY-MM-DD-slug`. Work-item titles have an 80-character limit. For work items, `--mode` selects depth (default `standard`) and `--stage` overrides the project's stage (default `production`). Express starts at `implement`, other modes at `specify`. The calling command creates the branch and commits the item.
+
+With `tracker: github`, work items and plans can open an issue. During a goal run, `PD_GOAL_RUN=1` records `issue: pending` instead.
 
 ## pd-status — the repository's state
 
@@ -24,7 +67,7 @@ Ids are local `YYYY-MM-DD-slug`. Inside a goal run the conductor sets `PD_GOAL_R
 pd-status              # print the state
 ```
 
-Read-only, caches nothing. Prints the items by status and phase (an active plan reads `done` once its roadmap is), each roadmap's progress and next ready item, open blockers, cap stops answered, open assumptions, on-behalf decisions and done work items owing a retro, and a `Leftover worktrees` section (task worktrees and branches left after a run, stray branches). Besides committed files it reads live git state (worktrees and branches). Takes no other argument.
+Read-only, caches nothing. Prints the items by status and phase (an active plan reads `done` once its roadmap is), each roadmap's progress and next ready item, open blockers, cap stops answered, open assumptions, on-behalf decisions and done work items owing a retro, and a `Leftover worktrees` section (task worktrees and branches left after a run, stray branches). Besides committed files it reads live git state (worktrees and branches). The only other form is `pd-status --self-test`.
 
 ## phase-gate.sh — a phase's exit check
 
@@ -34,6 +77,8 @@ phase-gate.sh <phase> <workitem-dir> [--express]
 ```
 
 Checks artifacts, sections, the design's diagram and test strategy, duplicate contract blocks, and the `log.md` entries the phase owes. `express` is the mini-spec check (one task block in `shape.md` `## Requirements`), which replaces specify, design and create-plan for a `mode: express` work item. Exit 0 passes and prints `GATE PASS [<phase>] <workitem-dir>`; 1 prints each failure on its own line (`GATE FAIL [<phase>]: …`); 2 is a usage error.
+
+At the current design, plan, Verify or Finish exit, [the gate](../../plugins/pd/scripts/phase-gate.sh) compares the latest recorded review `Stage:`, when present, with the item stage. Verify checks the latest QA battery, tested commit, changed paths, unresolved blockers and undeclared risks. Finish checks probe rulings, MVP hardening follow-ups and any retrospective due.
 
 ## pd-lint — the artifact checks
 
@@ -67,9 +112,13 @@ pd-proof run first <workitem id> <task n> <commit> <copy>
 pd-proof run head <workitem id> <task n> <commit> <copy> [--first <first copy>]
 ```
 
-`run` is the proving step: it reads task n's command and report path from the work item's plan (the express mini-spec in `shape.md`), runs the command with `/bin/bash -c` at `<commit>` (`HEAD` or a hex prefix; another commit runs in a temporary worktree), copies the report to `agent_sandbox/junit/<copy>` and judges the copy. The result gains `exit` (the command's return code, shown, never judged), `commit` (the full hash) and `command`. A refusal exits 2 with `pd-proof run: <argument>: <cause>` on stderr.
+[`pd-proof`](../../plugins/pd/scripts/pd-proof) reads the task's command and JUnit path from the current plan or express mini-spec. It runs the command via `/bin/bash -c` at the requested commit. Supply `HEAD` for this checkout or a 7–40 character lowercase hexadecimal prefix identifying one commit. Before merging, use the task head hash. A different commit runs in a temporary worktree. Report copies are bare `.xml` filenames under `agent_sandbox/junit/`.
 
-Prints one JSON result; exits 0 when ok, 1 when not, 2 on a usage error. Reads only the XML, never the console output. The `merger` agent is its caller.
+- Both modes reject missing, unreadable or empty reports and test errors. Duplicate test IDs keep the worst outcome.
+- `first` reports passing tests in `greens` and skips in `skipped`. It does not require a failure. The reviewer checks that the tests demonstrate the intended change.
+- `head` rejects failures. With `--first`, it also rejects missing tests and newly skipped tests. Green-only tasks omit the first run and comparison. After the merge the merger reruns each landed task at the integrated HEAD.
+
+The JSON verdict uses the XML. It reports the command's exit code separately. Exit 0 means the proof check passed, 1 means it failed and 2 indicates a refusal or usage error.
 
 ## pd-review-filter — scope a re-review to the diff
 
@@ -95,6 +144,38 @@ pd-method-brief [--review FULL_COMMIT]
 
 Run in a checkout with Floor enabled and an open assignment. The JSON includes the branch, full commit and a record location with SHA-256. Direct records use a repository-relative path. Managed records use `pd-floor tree show --record`. Hash the complete output including the final newline. Review requires a clean current commit and listed checks. It adds the schema location, observed executors and, for managed work, versions and integration digests. Resolve the brief again before using the verdict. A refusal exits 1. The helper runs no task checks and grants no permission to mark work complete.
 
+The [Method command](../../plugins/pd/commands/method.md) requires the reviewer to submit their own result. Compare the observed executors with actual assignments, including descendants. A managed integration result must match the current basis before review and again at submission.
+
+## pd-floor
+
+The [Floor CLI](../../plugins/pd/floor/pd-floor) lives under `plugins/pd/floor/`. The active checkout selects the assignment. A supplied task ID must match. Success exits 0 and a refusal exits 1.
+
+| Form | Effect |
+| --- | --- |
+| `pd-floor tree show` or `pd-floor tree show --record` | Read the managed tree as JSON or the exact current record projection. |
+| `pd-floor tree basis CHECK` | Read the integration inputs and digest for a named check. |
+| `pd-floor tree enable`, `tree init --max-depth N --record FILE`, `tree apply FILE` | Enroll a repository, initialize a root or submit a structural operation. Method entry never performs setup. |
+| `pd-floor tree freeze CHECK --create --task ID --head COMMIT --revision N` | Request a freeze for the specified task, head and tree revision. `tree freeze CHECK COMMIT` registers an existing freeze. |
+| `pd-floor result ID CHECK VERDICT [NOTE...]`, `pd-floor log ID KIND [TEXT...]` | Owner writes outside Claude Code. A verdict is `pass` or `fail`. |
+| `pd-floor tokens [ID]` | Compute and report token use. Can update the task record. |
+| `pd-floor done [ID]` | Check and complete the task. Full project gates remain in effect. |
+| `pd-floor settings [DIR]` | Print hook configuration as JSON. |
+
+## method_handoff.py
+
+The [checkpoint reader](../../plugins/pd/scripts/method_handoff.py) takes one operation (`read`, `bind`, `check` or `prepare`) and a JSON object on stdin with `item`, `task`, `at`, `live` and `draft`. Use a full commit for `at`, a null draft for `read` and a checkpoint draft for `prepare`. It can propose README and log changes. Publication belongs to the conductor. Exit 0 means no issues, 1 means outstanding issues and 2 means invalid input or a read error.
+
+## pd-method-probes
+
+```text
+pd-method-probes run --campaign DIR --spec JSON
+pd-method-probes report --campaign DIR --set ID
+```
+
+The [campaign CLI](../../plugins/pd/scripts/pd-method-probes) uses the operator installation's work-item authority. `run` takes inline JSON with `source_commit` (a full lowercase commit ID) and `mode` (`stand-in` or `live`). Only diagnostics in stand-in mode can select a subset via `witnesses`. At a cap a live request can reference the approved `cap_disposition`. `report` accepts the retained set ID. Both print JSON and exit 0 for `status: pass` or 1 for other report statuses.
+
+The 30 stand-ins yield 17 expected passes and 13 expected failures, with zero live credit. A complete live set requires three fresh passes per variant across 13 variants. Verify the retained qualification's `purpose` (`test-only` or `real-session`) before using `live_gate`. The [campaign guide](../dev-guide/commands-reference.md#method-probe-campaigns) covers the one-set prospective exception, current assembly checks and readout requirements.
+
 ## pd-review-prompt — the review call's prompt body
 
 ```
@@ -104,7 +185,9 @@ pd-review-prompt --snapshot FULL_BASE verifying <work item dir>
 
 Prints `Stage: <stage>`, each skill's `## Review checklist`, the stage's section of `references/stage-bars.md`, then the review call's JSON schema. For dispatch, `--references` keeps the stage line and replaces the bodies with ordered file paths, section headings and SHA-256 digests. Verify the digest of each complete file before reading the section. Exits 1 with `pd-review-prompt: <reason>` when a piece is missing.
 
-After the Verify run marker is committed, the conductor redirects `--snapshot` output to a fresh private file under the ignored `agent_sandbox/` directory. It includes the checkout, exact base and reviewed commit, checked references, open assumption IDs and full local diff. Send the reviewer its path only. The file lets a reviewer with Read, Grep and Glob inspect the result. Reject a failed command, a changed source or a stale commit. Keep the snapshot local.
+For Contracts and Plan, commit the candidate before dispatch and check the full revision and file digests again before accepting a result. See [The review call](../../plugins/pd/references/review-call.md).
+
+For [Verify](../../plugins/pd/skills/verifying/SKILL.md), commit the run marker first. Pin the full clean HEAD as `review_head`. Redirect `--snapshot` output to a fresh private file under ignored `agent_sandbox/` and pass its absolute path as `review_snapshot`. The snapshot includes checkout, full merge base, commit, references, open assumption IDs and the local diff. A reviewer limited to Read, Grep and Glob compares it with the supplied revision and references. Regenerate both pin and snapshot on resume or handoff error. Missing or mismatched first QA and an `R0` handoff blocker stop the run before fixes.
 
 ## pd-pr-checks — wait for a pull request's checks
 

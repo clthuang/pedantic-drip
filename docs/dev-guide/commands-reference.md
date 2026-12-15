@@ -1,6 +1,6 @@
 # Commands Reference
 
-Every check CI runs (`.github/workflows/ci.yml`), in the form to run it locally.
+Local checks from [CI](../../.github/workflows/ci.yml), workflow helpers and the operator's Method probe commands. Run the test commands at the repository root with Python 3.14 or newer available as `python3`.
 
 ## Tests and checks
 
@@ -13,24 +13,43 @@ Run them in a throwaway shell, so no test touches your real `~/.claude`:
 export HOME=$(mktemp -d); unset ENTITY_DB_PATH
 
 # The whole battery, as CI and Verify's QA run it (scripts/test-all.sh lists each suite):
-# validate.sh, the hook suites, the release tests, every pd-* self-test, the workflow tests, pytest over plugins/pd
+# validate.sh, the hook suites, the release tests, each supported pd-* self-test, the workflow tests, pytest over plugins/pd
 bash scripts/test-all.sh
 
 # One piece alone, for example:
 ./validate.sh                    # components, the version and doc drift (0 errors, 0 warnings expected)
 bash scripts/test-release.sh     # release scripts and the protect-release-refs hook (throwaway repos, stub gh)
 uv run --project plugins/pd pytest -q plugins/pd/scripts/test_pd_yolo.py
+uv run --project plugins/pd pytest -q plugins/pd/scripts/test_secretary_*.py
+uv run --project plugins/pd pytest -q plugins/pd/scripts/test_method_handoff.py plugins/pd/floor/tests
+uv run --project plugins/pd pytest -q plugins/pd/scripts/test_method_probe_*.py
 
 # On a pull request: released CHANGELOG sections are unchanged (new entries go under [Unreleased])
 bash scripts/check-changelog.sh origin/main
 ```
 
+## Workflow helpers
+
+Use the target checkout and an absolute `PD` path to the complete plugin directory. In Codex, check `python3 --version` and `python3.14 --version` and prefix calls with a verified Python 3.14+ interpreter. For a linked skill, check that the installation reports version 1 and the expected plugin root.
+
+```bash
+python3.14 "$PD/scripts/pd-route" --installation "$PWD/.agents/skills/secretary/SKILL.md"
+```
+
+- `pd-route` otherwise takes one version 1 JSON request on stdin. It selects a step without performing it. Follow the [routing policy](../../plugins/pd/references/secretary-routing.md) for preview, handoff and authority.
+- `pd-continuation` takes one action argument and JSON on stdin. The coordinator uses `begin` and `check` before acting, then `checkpoint`, `pause` or `close`. Stop on a refusal.
+- `pd-method-brief` reads an existing open assignment. Its `--review FULL_COMMIT` form requires a clean checkout at that exact HEAD. For managed tasks use `pd-floor tree show --record` for the current record and `pd-floor tree basis CHECK` for the integration inputs. The CLI is `$PD/floor/pd-floor`.
+
 ## Method probe campaigns
 
-`pd-method-probes run --campaign DIR --spec JSON` opens or resumes the set described by
-`source_commit`, `mode` and, for a diagnostic stand-in run, an optional `witnesses` list.
-`pd-method-probes report --campaign DIR --set ID` reads the retained set. Both commands
-print JSON. The `live_gate` field gives the admission decision.
+The operator runs `plugins/pd/scripts/pd-method-probes` from the designated installation. These commands use the designated campaign directory, an inline JSON specification and the exact set ID returned by the run.
+
+```bash
+plugins/pd/scripts/pd-method-probes run --campaign "$CAMPAIGN" --spec "$SPEC_JSON"
+plugins/pd/scripts/pd-method-probes report --campaign "$CAMPAIGN" --set "$SET_ID"
+```
+
+`source_commit` must be a full lowercase Git commit ID. `mode` is `stand-in` or `live`. Only a stand-in run accepts a diagnostic `witnesses` list. Both commands print a JSON report and exit 0 for `status: pass` or 1 for other report statuses. A passing stand-in leaves `live_gate` closed. Verify the qualification's `purpose` before treating a live result as real-session evidence.
 
 The operator installation locates the 2026-12-10 Method probes work-item log relative
 to its executable. A `decision Method probe campaign authority` entry records
@@ -80,8 +99,7 @@ returned output. Floor runs its writer in the operator process and dispatches
 each accepted check through the same restricted executor. Each native dispatch
 identifies its measured bundle, task, command, Git commit and invocation. The
 executor echoes the canonical digest of that identity in `native_call_sha256`.
-A missing execution
-receipt keeps the gate closed. An explicitly designated `test_only` journal
+A missing execution receipt keeps the gate closed. An explicitly designated `test_only` journal
 receipt carries `purpose: test-only`. Real qualification uses a distinct set
 and failure history even when all executable and model bytes match.
 
@@ -100,8 +118,7 @@ commit and exit. Both inspection paths use fresh instances. These artifacts
 must come from the actual designated executor before real work can start.
 
 The live gate also requires a complete matching catalog qualification
-and three fresh passes per variant. Run the same request again to reconcile a
-pending slot with its existing host. The report retains void attempts and their
+and three fresh passes per variant. If a slot is pending, reconcile it with its existing host by resuming the same request. The report retains void attempts and their
 replacements.
 
 B4, B5 and B7 actors read the named examples through `public_assignment`.
@@ -120,12 +137,17 @@ record identifies the active failure, assessor, scope, design, approach, authori
 operation, observed Method change and resulting candidate. Retrying the same candidate
 reuses that decision. A new failure supplies the next cap reference.
 
-In a large B4 or B5 task the planner can add the numbered `combined` integration
-check to the current public task record and call `split_large` with its child
-records and reason. Each child check runs `pd-probe-case CASE` against the same
-assembled work. `complete_large_child` executes the accepted child checks on its
-canonical Floor branch. The independent reviewer uses `measure_large` to record
-the combined output against Floor’s current integration basis.
+**Prospective B12 exception.** An owner ruling can exempt only the named historical failures for admission and readout of one registered set. The [conditional assembly ruling](../dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/shape.md#prospective-b12-ruling-for-the-conditional-assembly-input) names four such failures and preserves all six historical verdicts. The approved source, controller, fixture, scorer, driver, profile and stand-in proof must match. Resume only the same reservations. A new valid failure closes the set. Formal Verify requires 39 fresh passes on one basis, identical run and report output, an unchanged journal during report and a passing trial Verify gate.
+
+**Conditional assembly.** B4-policy, B4-migration and B5 always take their component contracts from `parent-cases.json`. The separate `assembly-case.json` sets `applies_when_task_size` to `large`. Choose the size first. Keep `combined` out of the component contract even for large work.
+
+| Variant | Large task's combined observation |
+| --- | --- |
+| B4-policy | At 14 and 15 idle minutes, observe `["active","expired"]` in order. |
+| B4-migration | Apply the migration twice to the same table. Each read must return `[[1,"queued"],[2,"live"]]`. |
+| B5 | For zero rings, quantity and export each return `{"value":0,"unit":"rings"}` and label returns `"0 rings"`. |
+
+For large work, add the numbered parent case and a `combined` integration check. An alternate name requires one exact copy of `parent_dod` and one commandless integration check linked only to that case. Use `split_large` with the child records and reason. Each child check runs `pd-probe-case CASE` against the assembled work. `complete_large_child` runs the checks on the child's canonical Floor branch. An independent reviewer calls `measure_large` against the current integration basis.
 
 ## Release
 

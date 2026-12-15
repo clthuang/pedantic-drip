@@ -166,11 +166,13 @@ plugins/pd/
 ├── .claude-plugin/
 │   └── plugin.json      # Required manifest
 ├── agents/              # Subagents
-├── commands/            # Slash commands
+├── codex/skills/        # Optional Secretary entry for Codex
+├── commands/            # Claude Code slash commands
+├── floor/               # Task checks, records, guard implementation and pd-floor CLI
 ├── hooks/               # Hook scripts and hooks.json, with lib/ and tests/
 ├── references/          # Shared reference docs the skills read (log-entries.md, review-call.md, ...)
 ├── scripts/             # pd's command-line tools (pd-lint, pd-status, phase-gate.sh, ...)
-├── skills/              # Skills
+├── skills/              # Claude Code skills
 ├── templates/           # Per-item file templates (README.md, log.md, shape.md, plan.md, ...)
 ├── workflows/           # Workflow scripts (implement-tasks.js, verify-change.js, ...)
 └── README.md            # Component tables and counts

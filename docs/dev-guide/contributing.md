@@ -1,6 +1,6 @@
 ---
-last-updated: 2026-10-18T06:00:00Z
-source-workitem: thin-pd (docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md)
+last-updated: '2026-12-15T13:08:25Z'
+source-workitem: '2026-12-10-method-probes-gate-the-trial'
 ---
 
 # Contributing
@@ -15,6 +15,8 @@ How to work on pedantic-drip: starting and finishing a work item, commit convent
 - **Release steps:** ["Release Process"](../../README_FOR_DEV.md#release-process).
 
 ## Starting a Work Item
+
+This section covers **Full pd** in Claude Code. A bounded Native change needs no Full work item. Dynamic starts from an open Floor assignment. If it belongs to a Full item, the conductor still owns project verification and merge. See [Architecture Overview](architecture-overview.md#top-level-model).
 
 ```
 /pd:create-workitem "<title>"
@@ -43,7 +45,7 @@ Use conventional commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore
 /pd:finish-workitem
 ```
 
-It runs the security review, docs, the `metrics` entry and the retro check, then merges to `main` (here through a PR, as `main`'s ruleset requires) and cleans up the branches. A retro, when one is owed, runs before cleanup: the branches are its input.
+For a Full work item, Finish runs the security review when required, updates documentation and metrics, and checks whether a retrospective is due. Any retrospective runs while the branches still exist. With the required approvals, Finish merges through a PR into `main` and cleans up afterward. Resuming a task or passing an independent Method review grants no merge authority.
 
 ## PR Process
 

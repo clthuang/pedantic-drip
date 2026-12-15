@@ -1,24 +1,27 @@
 ---
-last-updated: 2026-10-18T06:00:00Z
-source-workitem: thin-pd (docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md)
+last-updated: '2026-12-15T13:08:25Z'
+source-workitem: '2026-12-10-method-probes-gate-the-trial'
 ---
 
 # Architecture Overview
 
-A map of the plugin's components and how they connect. Read this before diving into one area.
+Start with the entry point and the record that controls the next action. A saved request cannot override an existing project or task obligation.
 
 ## Top-Level Model
 
-```
-User
- ├── /pd:<stage>        → Command (thin entry point) → Stage skill (the conductor's playbook)
- │                            ├── scripts (pd-new, phase-gate.sh, pd-lint, pd-status, …)
- │                            ├── workflows (implement-tasks, verify-change, …) → Agents
- │                            └── direct dispatches (the review call, calvin-runner, security-reviewer, retro-facilitator, …) → Agents
- └── /pd:secretary <req> → triage → a stage command, or a specialist agent, skill or command
-```
+| Entry | Who acts | Authoritative state |
+| --- | --- | --- |
+| Native Codex via `$secretary` | Codex edits a bounded set of files and runs the agreed check. | The user's request, checkout, current edit and test result. No Full intake or implicit commit. |
+| Dynamic Method via `/pd:method` or an eligible Secretary client | The assigned builder integrates the work. An independent reviewer submits their own verdict. | The active Floor assignment, its direct or managed writer, the delivered version and current proof. Only `pd-floor done` completes the task. |
+| Full pd via Claude Code | The main session (conductor) handles triage, decisions, phase transitions and commits. Agents return results for the conductor to record. | Committed work-item files under `{pd_artifacts_root}` (default `docs/dev_artifacts/`). `pd-status` derives progress and blockers. |
 
-The main session is the **conductor**: it asks the user, writes the files and commits. Workflows and agents return results; they never write state. State lives in committed files under `{pd_artifacts_root}` (default `docs/dev_artifacts/`); everything else is computed from them by `pd-status`.
+Outside the opt-in pilot, `/pd:secretary` triages Full requests or refers a specialist. Direct phase commands and `/pd:method` enter their own playbooks. The pilot adds a shared [routing policy](../../plugins/pd/references/secretary-routing.md) for the Codex skill and Claude Code command.
+
+1. `pd-route` reads the checkout and selects a next step. Preview, status and advice end here. A handoff names the owner without starting another client.
+2. Only the coordinator can claim a ready action with `pd-continuation begin`, then `check` immediately before acting. It records progress with `checkpoint`, `pause` or `close`. Private continuations live under `~/.claude/pd/secretary/v1/`.
+3. On resume, recheck the checkout, limits and current evidence. Reconcile any pending operation before another attempt. A continuation cannot grant approval, increase a budget or renew YOLO.
+
+For Dynamic, `pd-method-brief` identifies the open assignment and writer. A managed record comes from `pd-floor tree show --record`. The parent checks the exact child versions together and keeps valid sibling proof if one part changes. A linked Full item still follows its project gates.
 
 ## Component Locations
 
@@ -27,6 +30,8 @@ The main session is the **conductor**: it asks the user, writes the files and co
 | Skills | `plugins/pd/skills/{name}/SKILL.md` | |
 | Agents | `plugins/pd/agents/{name}.md` | |
 | Commands | `plugins/pd/commands/{name}.md` | |
+| Codex entry | `plugins/pd/codex/skills/secretary/SKILL.md` | Separate from the Claude skill count |
+| Floor | `plugins/pd/floor/` | Task records, checks, hooks and the `pd-floor` CLI |
 | Hooks | `plugins/pd/hooks/` | each `.sh` is registered in `hooks.json`; `pre-edit-unicode-guard.py` is a worker its `.sh` wrapper runs |
 | Workflows | `plugins/pd/workflows/*.js` | listed under [Workflows](#workflows) |
 | Scripts | `plugins/pd/scripts/` | see [api-reference.md](../technical/api-reference.md) |
@@ -36,6 +41,8 @@ The main session is the **conductor**: it asks the user, writes the files and co
 The component counts live in [plugins/pd/README.md](../../plugins/pd/README.md#components), checked by `scripts/check-doc-drift.sh`.
 
 ## Stages and Phases
+
+The following phases belong to **Full pd**. Standard uses the full sequence, small combines design and plan review, and express goes from a mini-spec to implementation. Full depth differs from Method task size (`small`, `medium`, `large`). Project stage (`mvp` or `production`) sets the review standard.
 
 ```
 Clarify (brainstorm | rca) → specify → design → create-plan → implement → verify → finish
@@ -53,6 +60,8 @@ A work item's README frontmatter holds `phase:`, one of `specify`, `design`, `cr
 - **Goal runs:** `goal: <id> target <phase> session <id>` in `## Now`; the Stop hook decides when the run may stop.
 
 ## Workflows
+
+These four Claude Code scripts run within Full pd. The conductor calls them through the relevant stage skill.
 
 | Workflow | Stage | What it does |
 |----------|-------|--------------|
@@ -81,8 +90,8 @@ Each hook, its trigger and what it does: [README_FOR_DEV.md](../../README_FOR_DE
 
 | Principle | Meaning |
 |-----------|---------|
-| Everything is prompts | Skills and agents are instruction files; the scripts only check and compute |
-| Files are truth | State is committed markdown; any session resumes from it |
-| Checks over prose | A rule a script can check lives in `phase-gate.sh` or `pd-lint`, not in a skill |
-| Humans unblock | Every hard stop is an AskUserQuestion, never a loop to a cap |
+| Clear ownership | Commands and skills guide the caller. Scripts also write records, verify proof and enforce transitions. |
+| Check the current record | Compare saved progress with the checkout and the responsible writer before resuming. |
+| Checks over prose | Full uses `phase-gate.sh` and `pd-lint`. Floor validates task checks, integration and completion. |
+| Bounded recovery | A Full review cap goes to the user. Method preserves failed work for independent assessment. |
 | No backward compatibility | Private tooling — delete old code, no shims |

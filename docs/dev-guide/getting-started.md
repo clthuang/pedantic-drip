@@ -1,6 +1,6 @@
 ---
-last-updated: 2026-10-18T06:00:00Z
-source-workitem: thin-pd (docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md)
+last-updated: '2026-12-15T13:08:25Z'
+source-workitem: '2026-12-10-method-probes-gate-the-trial'
 ---
 
 # Getting Started
@@ -9,12 +9,9 @@ A guide for contributors who want to set up the development environment and run 
 
 ## Prerequisites
 
-Everything in the user guide's [Prerequisites](../user-guide/installation.md#prerequisites), plus:
+For the local test battery, use a macOS or Linux shell with Git, `jq`, Node.js, [uv](https://github.com/astral-sh/uv) and Python 3.14 or newer. Check `python3 --version` on the same `PATH` that runs the scripts and hooks. The project virtual environment alone does not select the shell's `python3`. Use `uv` for dependencies and `uv run` for `pd-html.py`.
 
-- macOS or Linux shell (zsh/bash)
-- Python 3.14+ (`plugins/pd/pyproject.toml`); the scripts are stdlib-only, except `pd-html.py`
-- [uv](https://github.com/astral-sh/uv) — all Python dependency management (`uv add`, never `pip install`); `pd-html.py` runs through `uv run`
-- Node.js — the workflow scripts' test
+For interactive tests, follow the [prerequisites for your client](../user-guide/installation.md#prerequisites). The Claude Code Floor guard needs the compatible `python3` even when Floor is disabled.
 
 ## Repository Setup
 
@@ -38,7 +35,7 @@ The installed copy changes only through a release, which reaches installs throug
 
 ## Project Configuration
 
-Each project's settings live in `.claude/pd.local.md`, written by `/pd:init`. Key fields:
+`/pd:init` writes `.claude/pd.local.md` for Full projects. A Native pilot only needs a Git project with the [linked Codex skill](../user-guide/installation.md#optional-secretary-pilot). To exercise Dynamic, use an existing open Floor assignment with active hooks, its designated writer and an independent reviewer.
 
 | Field | Default | Purpose |
 |-------|---------|---------|
@@ -47,6 +44,7 @@ Each project's settings live in `.claude/pd.local.md`, written by `/pd:init`. Ke
 | `qa_battery` | none | The QA commands Verify requires; `phase-gate.sh verify` fails without it |
 | `workflow_output_cap` | none (`/pd:init` writes `2000000`) | Output tokens per workflow run |
 | `stage` | `production` | `mvp` or `production`: the bar a work item's reviews hold it to; `/pd:secretary --stage` sets a new item's |
+| `floor_checks` | `off` when absent | `on` activates Floor checks in the target project. Initialization does not enroll a managed task tree. |
 | `main_read_budget` | unset | Counted read calls per turn the main session may make before the read-budget hook points it at `pd:codebase-explorer` |
 | `workitem_token_budget` | unset | Tokens per work item, checked by the Stop hook |
 
