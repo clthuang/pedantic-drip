@@ -5,7 +5,7 @@ argument-hint: "<request> [--standard|--small|--express] [--yolo] [--stage mvp|p
 
 # /pd:secretary
 
-**Opt-in routing pilot.** For a requested workflow, new or resume selector, explanation, continuation or registered Secretary trial, first follow `${CLAUDE_PLUGIN_ROOT}/references/secretary-routing.md` from this project's checkout. Identify Claude Code as the client. Only an authorized Full receiver may proceed into the corresponding legacy step below. Never repeat intake on resume. A preview or conflicting flags stop before YOLO. Otherwise an explicit YOLO request stays on Full and requires the existing confirmation before triage. Outside the pilot retain the existing Full entry.
+**Opt-in routing pilot.** For a requested workflow, new or resume selector, explanation, continuation or registered Secretary trial, first follow `${CLAUDE_PLUGIN_ROOT}/references/secretary-routing.md` from this project's checkout. Identify Claude Code as the client. First select with `pd-route`. Before entering any receiver, including an assignment check, use `pd-continuation begin` then `pd-continuation check` as described there. Only an authorized Full receiver may proceed into the corresponding legacy step below. Never repeat intake on resume. A preview or conflicting flags stop before YOLO. Otherwise an explicit YOLO request stays on Full and requires the existing confirmation before triage. Outside the pilot retain the existing Full entry.
 
 Triage: what kind of work this is, and how deep it must go. It creates the item for the way the work arrived, then routes. Files and commits follow the `pd:workflow-transitions` skill.
 

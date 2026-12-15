@@ -10,7 +10,7 @@ import tempfile
 import uuid
 
 from secretary_observation import (Hold, assignment, checkout, digest, fingerprint, inventory,
-                                   project_state, check_free, tracked, safe_path, facts, linked_obligations)
+                                   project_state, check_free, tracked, safe_path, facts, linked_obligations, finish_proof)
 
 
 class Refusal(Hold):
@@ -176,6 +176,8 @@ def begin(body, basis, found):
                 or peer["intent"]["goal"] == data["intent"]["goal"]
                 or data["target"].get("id") and data["target"] == peer["target"]):
             conflict("Existing coordinator still owns this checkout or objective")
+    data.pop("release", None)
+    data.pop("unsettled", None)
     data["stopAfter"] = decision["boundary"]["stopAfter"]
     if data["stopAfter"] == "inherit":
         conflict("Resolve the stopping point before enrollment")
@@ -207,7 +209,9 @@ def snapshot(data, basis):
         projects = [p for p in inventory() if (p["kind"], p["id"]) == (data["target"]["kind"], data["target"]["id"])]
         if len(projects) != 1:
             conflict("Cannot identify the project control")
-        project_state(projects[0], basis)
+        _, entries = project_state(projects[0], basis)
+        if projects[0]["step"] == "finish":
+            finish_proof(entries, basis, projects[0]["stage"])
         if data["workflow"] == "dynamic":
             linked_obligations(projects[0], basis)
     return basis
@@ -222,13 +226,24 @@ def advance(action, body, basis, found):
     if result not in {"edited","passed","failed","recorded","unsent","interrupted","completed","blocked"}:
         raise Refusal("invalid_request", "An unsettled action must remain pending")
     receipt = text(body["receipt"], "evidence reference")
+    if data.get("unsettled") and "reconcile" not in body:
+        conflict("Reconcile the interrupted worker and its effect before settlement")
     if "reconcile" in body:
         release = body["reconcile"]
-        if (action != "pause" or release.get("operation") != data["operation"]
+        if (not isinstance(release, dict) or result in ("interrupted", "blocked")
+                or action != "pause" or release.get("operation") != data["operation"]
                 or release.get("session") != data["session"] or release.get("stopped") is not True
                 or release.get("settled") is not True):
             conflict("Confirm both the original coordinator and its worker have stopped")
-        data["release"] = text(release["source"], "specific confirmation")
+        data["release"] = dict(operation=data["operation"], session=data["session"],
+                               source=text(release["source"], "specific confirmation"))
+        data.pop("unsettled", None)
+    if result in ("interrupted","blocked"):
+        if action != "pause" or body.get("item") or body.get("source"):
+            conflict("Retain ownership until the operation is settled")
+        data["unsettled"] = dict(result=result, receipt=receipt, operation=data["operation"],
+                                 session=data["session"])
+        return data
     if body.get("source"):
         source = body["source"]
         if (data["workflow"] != "full" or data["target"]["kind"] != "new"
@@ -251,11 +266,11 @@ def advance(action, body, basis, found):
         if binding(data["basis"]) != binding(basis):
             conflict()
         return dict(version=1, id=data["id"], repo=basis["repo"], revision=data["revision"], state="closed")
-    if result in ("unsent","interrupted","blocked"):
+    if result == "unsent":
         if action != "pause":
             conflict("Reconcile this operation before more work")
         current = data["basis"]
-        data["unsettled"] = dict(result=result, receipt=receipt, operation=data["operation"])
+        data["unsent"] = dict(receipt=receipt, operation=data["operation"])
     else:
         current = snapshot(data, basis)
         data.pop("unsettled", None)
@@ -277,7 +292,7 @@ def write(action, body):
     if action == "check":
         expected = body["claim"]
         data = records(basis).get(expected["id"])
-        if not data or data["state"] != "active" or expected != claim(data):
+        if not data or data["state"] != "active" or data.get("unsettled") or expected != claim(data):
             conflict()
         try:
             if snapshot(data, basis) != data["basis"] or records(basis).get(data["id"]) != data:

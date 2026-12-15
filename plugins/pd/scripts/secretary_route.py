@@ -246,13 +246,16 @@ def full_receiver(req, result, subject, entries):
     if req["options"].get("depth") and req["options"]["depth"] != subject.get("mode"):
         raise Hold("Retain the original depth and approval obligations")
     if (subject["kind"] == "workitem" and scope not in ("delivery","inherit","advice","status")
-            and step != {"plan":"create-plan"}.get(scope, scope)):
+            and not (scope == "plan" and step in ("design", "create-plan")) and step != scope):
         raise Hold("The requested " + scope + " limit excludes phase " + step)
     bounded = scope != "delivery" or subject["kind"] != "workitem"
     dispatch = {"type":"bounded" if bounded else "conductor", "item":subject["id"]}
     if bounded:
         dispatch["section"] = step
         dispatch["stop"] = scope
+        if subject["kind"] == "workitem" and req["host"].get("conductor") is not True:
+            name = "finish-workitem" if step == "finish" else step
+            dispatch["reference"] = {"command":name, "item":subject["id"]}
     else:
         dispatch["entry"] = "finish-workitem" if step == "finish" else step
     if scope == "inherit" and req["host"].get("conductor") is True:
@@ -304,6 +307,8 @@ def existing(req, result, subject):
         result["step"] = step
         pointer = {"type":"method","task":task["task"],"branch":task["branch"],
                    "record":task["record"],"head":task["head"],"writer":task["writer"]}
+        if req["intent"] == "inspect" or req["stopAfter"] in ("status","advice"):
+            return answer(result, "answer", "Open assignment and current proof", step=step)
         if host.get("method") is not True:
             return answer(result, "handoff", "Requires method host", receiver=pointer)
         for capability in ("enforcement", "reviewer", "submission"):
@@ -326,11 +331,31 @@ def alternative(record, basis):
             changed = (basis["head"] != old["head"] or
                        fingerprint(record["intent"]["scope"]) != old.get("inputs"))
             step = "reconcile changed inputs" if changed else "inspect the saved edit and proof"
-        elif record["workflow"] == "dynamic":
-            step = "verify assignment and child basis"
         else:
-            step = "recheck the project phase and approvals"
+            # Reuse normal gate checks without starting another discovery pass.
+            request = dict(intent="resume", stopAfter="inherit", preference="auto", host={},
+                           evidence={}, options={}, authority={}, preview=True)
+            result = dict(basis=basis.copy(), boundary={}, receiver=None)
+            try:
+                decision = recover(request, result, record)
+                if not decision:
+                    matches = candidates(request, result["basis"])
+                    if len(matches) != 1:
+                        raise Hold("reconcile the specific assignment")
+                    decision = existing(request, result, matches[0])
+                step = decision["step"] or decision["reason"]
+            except Hold as error:
+                step = "reconcile " + str(error)
     return dict(id=record["id"], goal=record["intent"]["goal"], step=step, checkout=old["root"][0])
+
+
+def matches_target(record, target):
+    bound = record["target"]
+    if target.get("kind") == "task":
+        return (record["workflow"] == "dynamic"
+                and record["basis"]["assignment"]["task"] == target["id"])
+    return (target.get("kind", bound["kind"]) == bound["kind"]
+            and bound.get("id") == target["id"])
 
 
 def selected(req, result, found):
@@ -346,11 +371,11 @@ def selected(req, result, found):
         match = found.get(req["continuation"])
         if not match or match["state"] == "closed":
             raise Hold("Saved objective is closed" if match else "Unknown continuation")
-        if req.get("target") and match["target"].get("task", match["target"].get("id")) != req["target"]["id"]:
+        if req.get("target") and not matches_target(match, req["target"]):
             raise Hold("Conflicting selectors")
         return match
     if req.get("target"):
-        active = [c for c in active if c["target"].get("task", c["target"].get("id")) == req["target"]["id"]]
+        active = [c for c in active if matches_target(c, req["target"])]
     here = [c for c in active if binding(c["basis"]) == binding(basis)]
     choices = []
     if here:
@@ -410,7 +435,7 @@ def recover(req, result, current):
     req["preference"] = current["workflow"]
     if current["state"] == "active":
         raise Hold("Observe or reconcile pending operation " + current["operation"], current["owner"])
-    if (current.get("pausedBy") == req["host"].get("session") and not req.get("preview")
+    if (current.get("pausedBy") == req["host"].get("session")
             and stop not in ("status","advice") and not req["authority"].get("resume")):
         raise Hold("Pause ends this turn. Wait for a new user instruction to continue.", "user")
     last = current["completed"][-1] if current["completed"] else None
@@ -418,7 +443,7 @@ def recover(req, result, current):
             and (last["result"] in ("passed","completed")
                  or ceiling == "specify" and last["result"] == "edited")):
         raise Hold("The saved stopping point is reached. Confirm any further scope.", "user")
-    if current.get("unsettled", {}).get("result") in ("interrupted", "blocked") and not current.get("release"):
+    if current.get("unsettled", {}).get("result") in ("interrupted", "blocked"):
         raise Hold("Reconcile the interrupted effect before resuming", current["owner"])
     if binding(old) != binding(basis):
         if not (req["options"].get("transfer") and req.get("continuation") == current["id"]):
@@ -453,7 +478,8 @@ def resolve(req):
                   owner="user", step=None, basis=basis, receiver=None,
                   boundary=dict(stopAfter=req["stopAfter"], completed=[]))
     try:
-        if req["intent"] == "inspect" and not req.get("target") and not req.get("continuation"):
+        if (req["intent"] == "inspect" and req["stopAfter"] == "advice"
+                and not req.get("target") and not req.get("continuation")):
             return answer(result, "answer", "Read-only request. Do not start work.", step=req["stopAfter"])
         if req["intent"] == "unclear":
             return answer(result, "clarify", "Resume existing work or start a separate objective?")
@@ -479,6 +505,8 @@ def resolve(req):
             result.update(subject=req["target"], workflow="native")
             return native(req, result, "inspect edit")
         choices = candidates(req, basis)
+        if not choices and req["intent"] == "inspect":
+            return answer(result, "answer", "No current objective", step="status")
         if len(choices) != 1:
             result["alternatives"] = choices
             return answer(result, "clarify", "Which objective?" if choices else "Identify the work to resume")

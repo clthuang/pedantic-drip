@@ -271,8 +271,6 @@ def implementation_obligations(entries):
     """Only later proof for the same task can replace a failed task row."""
     tasks = {}
     for entry in entries:
-        if entry["kind"] == "phase" and "(back)" in entry["rest"]:
-            tasks = {n:r for n,r in tasks.items() if r == "merged, proof pass"}
         if entry["kind"] != "run":
             continue
         for line in entry["body"]:
@@ -296,6 +294,46 @@ def implementation_obligations(entries):
     return tasks
 
 
+def finish_proof(entries, basis, stage):
+    """Identify the last Verify exit and the exact reviewed and tested code."""
+    recent = []
+    for entry in entries:
+        if entry["kind"] == "phase" and entry["rest"] != "verify -> finish":
+            recent.clear()
+        recent.append(entry)
+    phases = [e for e in recent if e["kind"] == "phase"]
+    reviews = [e for e in recent if e["kind"] == "review"]
+    checks = [e for e in recent if e["kind"] == "qa"]
+    gates = [e for e in recent if e["kind"] == "gate" and e["rest"].startswith("verify")]
+    if (not phases or phases[-1]["rest"] != "verify -> finish"
+            or not reviews or not reviews[-1]["rest"].startswith("verify") or not checks
+            or gates and not re.fullmatch("verify (?:—|-) pass", gates[-1]["rest"])):
+        raise Hold("Recover passing Verify evidence before Finish")
+    review = "\n".join(reviews[-1]["body"])
+    qa = "\n".join(checks[-1]["body"])
+    config = pd.load_config(".")
+    battery = pd.as_list(config.get("qa_battery"))
+    ran = dict(re.findall(r"^Ran: `(.+)` -> (pass|fail)\s*$", qa, re.M))
+    if (not re.search(r"^Verdict: approved\b", review, re.M) or "Stage: " + stage not in reviews[-1]["body"]
+            or not battery or any(ran.get(cmd) != "pass" for cmd in battery)):
+        raise Hold("Confirm the Verify verdict, stage and passing battery")
+    commits = set()
+    for text in (review, qa):
+        hashes = re.findall(r"\bCommit: ([a-f0-9]{7,40})\b", text)
+        if len(hashes) != 1:
+            raise Hold("Identify the reviewed and tested commit")
+        commits.add(git("rev-parse", "--verify", hashes[0] + "^{commit}").decode().strip())
+    if len(commits) != 1:
+        raise Hold("Reconcile different review and QA commits")
+    commit = commits.pop()
+    git("merge-base", "--is-ancestor", commit, basis["head"])
+    root = pd.dir_prefix(config["artifacts_root"])
+    for args in (("diff","--cached","--name-only","-z",commit,"--"), ("diff","--name-only","-z",commit,"--"),
+                 ("ls-files","-z","--others","--exclude-standard")):
+        if any(p and not os.fsdecode(p).startswith(root) for p in git(*args).split(b"\0")):
+            raise Hold("Confirm work changed since the QA commit")
+
+
 def prerequisites(subject, entries, basis):
     if subject["kind"] != "workitem" or subject["step"] == "specify":
         return
@@ -314,14 +352,20 @@ def prerequisites(subject, entries, basis):
     if not express:
         rulings = [e for e in entries if e["kind"] == "decision"
                    and any(line.lower().strip() == "q: criteria signed off?" for line in e["body"])]
-        if not rulings or not any(re.match(r"""A \(user, verbatim\):\s*["'“]?(yes|approved)\b""", line, re.I)
-                                  for line in rulings[-1]["body"]):
+        answers = [line for line in rulings[-1]["body"] if line.startswith("A (")] if rulings else []
+        cases = [dict(id=name) for name in re.findall(r"(?m)^\s*-?\s*(B\d+)\b", requirements)]
+        if (len(answers) != 1 or not answers[0].startswith("A (user, verbatim):")
+                or not history.affirmative(answers[0].partition(":")[2].strip().strip("\"'“”"), cases)):
             raise Hold("Verify current criteria sign-off in log.md", "user")
         if phase != "design" and not sections.get("Design","").strip():
             raise Hold("Recover the approved design before " + phase)
     if phase in ("implement","verify","finish"):
         if not express and (not plan.is_file() or not pd.sections(plan.read_text()).get("Plan")):
             raise Hold("Recover the current plan.md before " + phase)
+        if not express:
+            meta = pd.split_frontmatter(plan.read_text())[0] or {}
+            if meta.get("from_shape") != git("hash-object", "--no-filters", "--", str(shape)).decode().strip():
+                raise Hold("The plan is stale. Reconcile its from_shape with shape.md")
         tasks = pd.parse_tasks(requirements if express else plan.read_text())
         if not tasks or (express and len(tasks) != 1) or any(
                 not t["cases"] or not all(t["fields"].get(k) for k in ("files","uses","command","junit"))
@@ -332,15 +376,30 @@ def prerequisites(subject, entries, basis):
             raise Hold("Recover missing run proof for tasks " + str(sorted(missing)))
         if phase == "implement" and not missing:
             raise Hold("All tasks have proof. Check the phase exit without replay.")
-        if phase == "finish" and not all(any(e["kind"] == k for e in entries) for k in ("review","qa","gate")):
-            raise Hold("Recover Verify receipts before Finish")
+        if phase == "finish":
+            finish_proof(entries, basis, subject["stage"])
 
 
 def check_free(basis):
     """A new goal may not take a branch with its own active work."""
+    tracked(basis["head"], [".claude/pd.local.md"])
+    root = safe_path(pd.artifacts_dir(".", pd.load_config(".")))
+    for command in (("diff","--cached"), ("diff",basis["head"])):
+        names = git(*command, "--name-only", "--no-renames", "-z", "--", str(root))
+        for name in names.split(b"\0"):
+            if not name:
+                continue
+            parts = Path(os.fsdecode(name)).relative_to(root).parts
+            if (len(parts) == 3 and parts[0] == "workitems" and parts[2] == "README.md"
+                    or len(parts) == 2 and parts[0] in ("brainstorms","rca","plans") and parts[1].endswith(".md")):
+                raise Hold("Reconcile changed ownership metadata " + os.fsdecode(name))
     for project in inventory():
         if project["branch"] == basis["branch"] and project["status"] in ("active","blocked"):
             raise Hold("Active project owns the checkout: " + project["id"])
+        if not project["branch"]:
+            _, body, _ = pd.split_frontmatter(safe_path(project["path"]).read_text())
+            if "run in flight:" in pd.sections(body).get("Now", ""):
+                raise Hold("Observe the active run for " + project["id"])
     config = facts.active(Path.cwd())
     if config.on and facts.usage_task_id(basis["branch"]):
         ref = facts.active_task(Path.cwd(), config.artifacts_root)
