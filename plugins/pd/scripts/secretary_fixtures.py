@@ -53,6 +53,17 @@ def commit():
 def item(name=ITEM, phase="specify", now="Draft acceptance tests.", log="", root="docs/dev_artifacts",
          status="active", branch=None):
     directory = Path(root) / "workitems" / name
+    if phase != "specify":
+        log = '## 2025-12-31 01:00+08:00 decision\nQ: criteria signed off?\nA (user, verbatim): "Yes"\n' + log
+        put(directory/"shape.md","## Requirements\nB1: input -> output\n## Design\nParse the input.\n")
+    if phase in ("implement","verify","finish"):
+        put(directory/"plan.md","## Plan\n### Wave 1\n#### Task 1: read input\n- files: f\n- uses: input\n"
+            "- command: `true`\n- junit: t.xml\n- test cases:\n  C1 input -> output\n")
+    if phase in ("verify","finish"):
+        log += f"\n## 2026-01-02 12:00+08:00 run implement-tasks\n- task 1: merged, proof pass, cycles 0, branch pd/{name}/task-1\n"
+    if phase == "finish":
+        for entry in ("review","qa","gate"):
+            log += "## 2026-01-03 12:00+08:00 " + entry + " verify\n"
     put(directory / "log.md", log)
     put(directory / "README.md", f"""---
 id: {name}

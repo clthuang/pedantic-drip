@@ -111,3 +111,46 @@ def test_current_project_links_and_later_transfer(project):
     history.append_checkpoint(directory,replacement)
     commit()
     assert "transferred" in route(**method())["reason"]
+
+
+def test_superseded_authority_is_not_restored_by_history(project):
+    import test_method_handoff as history
+    directory = item(phase="implement").resolve()
+    assign(history.TASK)
+    draft = history.draft_for(project,directory)
+    history.append_checkpoint(directory,dict(draft,open=[]))
+    commit()
+    assert route(**method())["outcome"] == "ready"
+    with (directory/"log.md").open("a") as log:
+        log.write('## 2026-01-05 16:00+08:00 decision\nQ: criteria signed off?\nA (user, verbatim): "No"\n')
+    commit()
+    assert route(**method())["outcome"] == "blocked"
+
+
+def test_invalid_current_example(project):
+    import test_method_handoff as history
+    directory = item(phase="implement").resolve()
+    assign(history.TASK.replace("Reports API example: read report -> total 2","No example"))
+    draft = history.draft_for(project,directory)
+    history.append_checkpoint(directory,dict(draft,open=[]))
+    commit()
+    result = route(**method())
+    assert "worked" in result["reason"] and result["outcome"] == "blocked"
+
+
+def test_linked_authority_checked_again_at_entry(project):
+    import test_method_handoff as history
+    directory = item(phase="implement").resolve()
+    assign(history.TASK)
+    draft = history.draft_for(project,directory)
+    history.append_checkpoint(directory,dict(draft,open=[]))
+    commit()
+    claim = begin(method())["claim"]
+    assert write("check",dict(claim=claim))["valid"]
+    put(directory/"authority.md","## Authority\nOwner: someone else\n")
+    assert write("check",dict(claim=claim),2)["error"] == "conflict"
+    pause(claim,result="unsent")
+    commit()
+    fresh = method()
+    fresh["host"]["session"] = "new"
+    assert route(**fresh)["outcome"] == "blocked"

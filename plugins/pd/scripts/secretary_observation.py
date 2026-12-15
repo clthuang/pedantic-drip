@@ -113,7 +113,7 @@ def inventory():
             continue
         branch = meta.get("branch") or ("workitem/" + name if kind == "workitem" else "")
         candidates.append(dict(id=name, kind=kind, path=str(path), branch=branch,
-                               status=meta.get("status"), mode=meta.get("mode"), origin=meta.get("origin"),
+                               status=meta.get("status"), mode=meta.get("mode"), stage=pd.item_stage(meta), origin=meta.get("origin"),
                                goal=meta.get("title") or name,
                                step=meta.get("phase") or kind))
     return candidates
@@ -124,7 +124,7 @@ def project_state(subject, basis):
     work = subject["kind"] == "workitem"
     controls = [path, Path(".claude/pd.local.md")]
     if work:
-        controls.append(path.parent / "log.md")
+        controls.extend(path.parent / name for name in ("shape.md","plan.md","log.md"))
     tracked(basis["head"], controls)
     if not path.is_file() or (work and not controls[-1].is_file()):
         raise Hold("Missing project control or log for " + subject["id"])
@@ -210,9 +210,25 @@ def assignment(basis):
         raise Hold("Restore and recheck the same Floor writer: " + str(exc), "parent") from exc
 
 
+class PublishedReader(history.Reader):
+    """Resolve current citations without invoking the writer or taking its lock."""
+    def resolve(self, ref, current=False, *, worked=False):
+        if current:
+            tracked(self.at, [ref["path"]])
+        return super().resolve(ref, current, worked=worked)
+
+
 def linked_obligations(subject, basis):
-    task = basis["assignment"]["task"]
-    reader = history.Reader(dict(item=subject["id"], task=task, at=basis["head"], live=False, draft=None))
+    assignment = basis["assignment"]
+    task = assignment["task"]
+    if assignment["stage"] and assignment["stage"] != subject["stage"]:
+        raise Hold("Reconcile the assignment stage with the project", "parent")
+    if subject["branch"] != basis["branch"]:
+        # An assigned child can have its own branch. A later parent hold still wins.
+        if git("diff-tree", "-r", "--name-only", "refs/heads/" + subject["branch"], basis["head"],
+               "--", *basis["controls"]):
+            raise Hold("Reconcile current parent controls before acting on the child", "parent")
+    reader = PublishedReader(dict(item=subject["id"], task=task, at=basis["head"], live=False, draft=None))
     _, report = reader.run("read")
     if report["issues"]:
         issue = report["issues"][0]
@@ -224,3 +240,109 @@ def linked_obligations(subject, basis):
         raise Hold("Refresh changed assignment and Method checkpoint", "parent")
     if report["proofDue"]:
         raise Hold("Project log proof due: " + str(report["proofDue"][0]), "parent")
+    prior = event["basis"]
+    if (prior["branch"] != basis["branch"] or
+            (prior["managed"] is not None) != (assignment["writer"] == "managed")):
+        raise Hold("Restore the assigned branch and writer", "parent")
+    if prior["managed"]:
+        children = {c["task"]: [c["commit"], c["version"]] for c in prior["managed"]["children"]}
+        if children != {k:v[:2] for k,v in assignment["children"].items()}:
+            raise Hold("Refresh changed child proof with the parent", "parent")
+    reader.bind(event)
+    ref = facts.active_task(Path.cwd(), facts.active(Path.cwd()).artifacts_root)
+    if not ref or ref.id != task:
+        raise Hold("Recheck the current assignment", "parent")
+    parsed, raw, _ = managed(ref) if ref.managed else direct(ref)
+    if digest(raw) != assignment["record"]:
+        raise Hold("Assignment changed during observation", "parent")
+    pairs = [history.pair(line.strip().removeprefix("- ")) for line in parsed.dod]
+    reader.worked_case(event["binding"], parsed, pairs)
+    if report["issues"]:
+        issue = report["issues"][0]
+        raise Hold(issue["where"] + " " + issue["action"], issue["owner"])
+    expected = sorted((m[1], history.pair(m[2])) for line in reader.source.splitlines()
+                      if (m := re.fullmatch(r"-? *([A-Za-z][\w.-]*): (.+ -> .+)", line.strip())))
+    cases = event["binding"]["cases"]
+    if len(cases) != len(pairs) or sorted((c["id"], pair) for c, pair in zip(cases, pairs)) != expected:
+        raise Hold("Match each assigned case to the approved input and outcome", "parent")
+
+
+def implementation_obligations(entries):
+    """Only later proof for the same task can replace a failed task row."""
+    tasks = {}
+    for entry in entries:
+        if entry["kind"] == "phase" and "(back)" in entry["rest"]:
+            tasks = {n:r for n,r in tasks.items() if r == "merged, proof pass"}
+        if entry["kind"] != "run":
+            continue
+        for line in entry["body"]:
+            if not line.startswith("- task "):
+                continue
+            row = re.fullmatch(r"- task (\d+): (.+), cycles (\d+), branch (.+)", line)
+            if not row:
+                raise Hold("Reconcile malformed task row in log.md")
+            number, status, cycles, branch = row.groups()
+            tasks[int(number)] = status if status == "merged, proof pass" else (status,int(cycles),branch)
+    for number, row in tasks.items():
+        if row == "merged, proof pass":
+            continue
+        status, cycles, branch = row
+        problem = f"task {number} on {branch} stopped after {cycles} cycles"
+        if status == "wrong-test":
+            raise Hold(problem + ". Return to create-plan for the incorrect test.")
+        if cycles >= 3 or "conflict" in status:
+            raise Hold(problem + ". Locate the specific owner ruling before another attempt.", "user")
+        raise Hold(problem + ". Reconcile partial results and remaining allowance.")
+    return tasks
+
+
+def prerequisites(subject, entries, basis):
+    if subject["kind"] != "workitem" or subject["step"] == "specify":
+        return
+    phase = subject["step"]
+    folder = safe_path(subject["path"]).parent
+    shape = folder / "shape.md"
+    plan = folder / "plan.md"
+    merged = implementation_obligations(entries) if phase in ("implement","verify","finish") else {}
+    if not shape.is_file():
+        raise Hold("Recover shape.md before " + phase)
+    sections = pd.sections(shape.read_text())
+    requirements = sections.get("Requirements","")
+    if not requirements.strip():
+        raise Hold("Supply shape.md Requirements")
+    express = subject["mode"] == "express"
+    if not express:
+        rulings = [e for e in entries if e["kind"] == "decision"
+                   and any(line.lower().strip() == "q: criteria signed off?" for line in e["body"])]
+        if not rulings or not any(re.match(r"""A \(user, verbatim\):\s*["'“]?(yes|approved)\b""", line, re.I)
+                                  for line in rulings[-1]["body"]):
+            raise Hold("Verify current criteria sign-off in log.md", "user")
+        if phase != "design" and not sections.get("Design","").strip():
+            raise Hold("Recover the approved design before " + phase)
+    if phase in ("implement","verify","finish"):
+        if not express and (not plan.is_file() or not pd.sections(plan.read_text()).get("Plan")):
+            raise Hold("Recover the current plan.md before " + phase)
+        tasks = pd.parse_tasks(requirements if express else plan.read_text())
+        if not tasks or (express and len(tasks) != 1) or any(
+                not t["cases"] or not all(t["fields"].get(k) for k in ("files","uses","command","junit"))
+                for t in tasks):
+            raise Hold("Reconcile incomplete tasks in the mini-spec or plan")
+        missing = {t["n"] for t in tasks} - set(merged)
+        if phase != "implement" and missing:
+            raise Hold("Recover missing run proof for tasks " + str(sorted(missing)))
+        if phase == "implement" and not missing:
+            raise Hold("All tasks have proof. Check the phase exit without replay.")
+        if phase == "finish" and not all(any(e["kind"] == k for e in entries) for k in ("review","qa","gate")):
+            raise Hold("Recover Verify receipts before Finish")
+
+
+def check_free(basis):
+    """A new goal may not take a branch with its own active work."""
+    for project in inventory():
+        if project["branch"] == basis["branch"] and project["status"] in ("active","blocked"):
+            raise Hold("Active project owns the checkout: " + project["id"])
+    config = facts.active(Path.cwd())
+    if config.on and facts.usage_task_id(basis["branch"]):
+        ref = facts.active_task(Path.cwd(), config.artifacts_root)
+        if ref and (ref.managed or Path(ref.record_path).exists()):
+            raise Hold("Respect the existing Floor assignment", "parent")

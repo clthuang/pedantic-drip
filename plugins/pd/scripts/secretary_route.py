@@ -5,7 +5,7 @@ import re
 import pd_common as pd
 from secretary_state import binding, encode, records
 from secretary_observation import (Hold, assignment, checkout, digest, facts, fingerprint, git, inventory,
-                                   linked_obligations, project_state, safe_path, tracked)
+                                   linked_obligations, project_state, safe_path, tracked, prerequisites, check_free)
 
 
 KINDS = {"local", "investigation", "migration", "security", "formal", "systemic", "discovery",
@@ -54,6 +54,10 @@ def native(req, result, step="edit"):
     if evidence.get("kind") in ("security", "migration", "formal"):
         raise Hold("Pause before expanding the change. Full is required.", "conductor")
     scope = evidence.get("scope", [])
+    if (result["subject"] or {}).get("kind") == "native":
+        source = safe_path(evidence["source"])
+        tracked(result["basis"]["head"], [source])
+        result["basis"]["ticket"] = digest(source.read_bytes())
     result["basis"]["inputs"] = fingerprint(scope)
     if req["stopAfter"] == "delivery" and (not scope or not evidence.get("check")):
         return answer(result, "clarify", "Identify the authorized files and observable check")
@@ -219,6 +223,7 @@ def project_gate(req, result, subject, now, entries):
                     upcoming.append(row)
             if not any(set(pd.as_list(row.get("after") or [])) <= done for row in upcoming):
                 raise Hold("Reconcile missing or unfinished roadmap dependencies")
+    prerequisites(subject, entries, basis)
     if subject["step"] == "finish" and not req["authority"].get("merge"):
         raise Hold("Owner decision required before finish, close or merge", "user")
     if subject["step"] == "verify":
@@ -226,7 +231,7 @@ def project_gate(req, result, subject, now, entries):
         for entry in entries:
             if entry["kind"] == "phase":
                 phase_entries.clear()
-            if entry["kind"] in ("qa","review","run"):
+            if entry["kind"] in ("qa","review") or entry["kind"] == "run" and "verify" in entry["rest"]:
                 phase_entries.append(entry["ref"])
         if phase_entries:
             result["boundary"]["completed"] = phase_entries
@@ -240,6 +245,9 @@ def full_receiver(req, result, subject, entries):
     scope = req["stopAfter"]
     if req["options"].get("depth") and req["options"]["depth"] != subject.get("mode"):
         raise Hold("Retain the original depth and approval obligations")
+    if (subject["kind"] == "workitem" and scope not in ("delivery","inherit","advice","status")
+            and step != {"plan":"create-plan"}.get(scope, scope)):
+        raise Hold("The requested " + scope + " limit excludes phase " + step)
     bounded = scope != "delivery" or subject["kind"] != "workitem"
     dispatch = {"type":"bounded" if bounded else "conductor", "item":subject["id"]}
     if bounded:
@@ -266,7 +274,10 @@ def existing(req, result, subject):
         gate = project_gate(req, result, subject, now, entries)
         if gate:
             return gate
-        if subject["branch"] and subject["branch"] != basis["branch"]:
+        assigned = facts.usage_task_id(basis["branch"])
+        if dynamic and assigned and assigned.startswith(subject["id"] + "/"):
+            subject["task"] = assigned
+        elif subject["branch"] and subject["branch"] != basis["branch"]:
             return answer(result, "handoff", "Verify the assigned checkout " + subject["branch"])
     if dynamic and subject["kind"] != "task" and subject["step"] != "implement":
         result.update(workflow="full", owner="conductor")
@@ -286,6 +297,8 @@ def existing(req, result, subject):
             original = prior["basis"]["assignment"]
             if any(task[k] != original[k] for k in ("writer","record","task","head","branch")):
                 raise Hold("Refresh the changed assignment with its original writer", "parent")
+        if req["stopAfter"] == "inherit":
+            raise Hold("Confirm the assignment’s stopping point before claiming it", "parent")
         host = req["host"]
         step = "combine" if task.get("children") else "resolve assignment"
         result["step"] = step
@@ -303,10 +316,29 @@ def existing(req, result, subject):
     return full_receiver(req, result, subject, entries)
 
 
+def alternative(record, basis):
+    old = record["basis"]
+    step = "verify the assigned checkout"
+    if binding(old) == binding(basis):
+        if record["state"] == "active":
+            step = "reconcile active operation"
+        elif record["workflow"] == "native":
+            changed = (basis["head"] != old["head"] or
+                       fingerprint(record["intent"]["scope"]) != old.get("inputs"))
+            step = "reconcile changed inputs" if changed else "inspect the saved edit and proof"
+        elif record["workflow"] == "dynamic":
+            step = "verify assignment and child basis"
+        else:
+            step = "recheck the project phase and approvals"
+    return dict(id=record["id"], goal=record["intent"]["goal"], step=step, checkout=old["root"][0])
+
+
 def selected(req, result, found):
     basis = result["basis"]
     active = [c for c in found.values() if c["state"] != "closed"]
     if req["intent"] == "new":
+        if any(c["intent"]["goal"] == req["evidence"].get("goal") for c in active):
+            raise Hold("Resume the existing objective instead of enrolling it twice")
         if any(c["basis"]["root"] == basis["root"] and c["state"] == "active" for c in active):
             raise Hold("An operation is already active here")
         return None
@@ -314,21 +346,50 @@ def selected(req, result, found):
         match = found.get(req["continuation"])
         if not match or match["state"] == "closed":
             raise Hold("Saved objective is closed" if match else "Unknown continuation")
-        if req.get("target") and match["target"].get("id") != req["target"]["id"]:
+        if req.get("target") and match["target"].get("task", match["target"].get("id")) != req["target"]["id"]:
             raise Hold("Conflicting selectors")
         return match
     if req.get("target"):
-        active = [c for c in active if c["target"].get("id") == req["target"]["id"]]
+        active = [c for c in active if c["target"].get("task", c["target"].get("id")) == req["target"]["id"]]
     here = [c for c in active if binding(c["basis"]) == binding(basis)]
+    choices = []
     if here:
         active = here
-    elif not req.get("target") and any(p["branch"] == basis["branch"] for p in inventory()):
-        return None
-    if len(active) > 1:
-        result["alternatives"] = [dict(id=c["id"], goal=c["intent"]["goal"], step=c["next"],
-                                      checkout=c["basis"]["root"][0]) for c in active]
+    if active and not req.get("target"):
+        projects = candidates(req, basis)
+        branch = [p for p in projects if p["branch"] == basis["branch"] and basis["branch"]]
+        if not here and branch:
+            return None
+        linked = {(r["target"].get("kind"), r["target"].get("id")) for r in active}
+        for p in (branch if here else projects):
+            if (p["kind"],p["id"]) in linked:
+                continue
+            if p["kind"] != "task":
+                try:
+                    now, entries = project_state(p, basis.copy())
+                    if pd.open_blockers(entries) or "run in flight:" in now:
+                        p["step"] = "reconcile project obligations"
+                except Hold as error:
+                    p["step"] = str(error)
+            choices.append(dict(id=p["id"], goal=p["goal"], step=p["step"], checkout=basis["root"][0]))
+    if len(active) + len(choices) > 1:
+        result["alternatives"] = [alternative(c,basis) for c in active] + choices
         return None
     return active[0] if active else None
+
+
+def verify_source(current):
+    old = current["basis"]
+    previous = os.getcwd()
+    try:
+        os.chdir(old["root"][0])
+        source = checkout()
+        if (source["repo"] != old["repo"] or binding(source) != binding(old)
+                or source["head"] != old["head"] or git("status", "--porcelain")
+                or old.get("inputs", {}) != fingerprint(current["intent"]["scope"])):
+            raise Hold("Reconcile changed transfer source")
+    finally:
+        os.chdir(previous)
 
 
 def recover(req, result, current):
@@ -352,15 +413,23 @@ def recover(req, result, current):
     if (current.get("pausedBy") == req["host"].get("session") and not req.get("preview")
             and stop not in ("status","advice") and not req["authority"].get("resume")):
         raise Hold("Pause ends this turn. Wait for a new user instruction to continue.", "user")
+    last = current["completed"][-1] if current["completed"] else None
+    if (stop == ceiling and last and last["step"] == ceiling
+            and (last["result"] in ("passed","completed")
+                 or ceiling == "specify" and last["result"] == "edited")):
+        raise Hold("The saved stopping point is reached. Confirm any further scope.", "user")
+    if current.get("unsettled", {}).get("result") in ("interrupted", "blocked") and not current.get("release"):
+        raise Hold("Reconcile the interrupted effect before resuming", current["owner"])
     if binding(old) != binding(basis):
         if not (req["options"].get("transfer") and req.get("continuation") == current["id"]):
             return answer(result, "handoff", "Use the saved checkout and branch")
         if (old["root"] == basis["root"] or old["head"] != basis["head"]
                 or not req["authority"].get("transfer") or current["workflow"] == "dynamic"
-                or git("-C", old["root"][0], "status", "--porcelain")
                 or git("status", "--porcelain")):
             raise Hold("Verify transfer authorization, source and destination before moving ownership")
+        verify_source(current)
     if current["workflow"] == "native":
+        check_free(basis)
         if req["evidence"].get("kind") in ("migration", "security", "formal") or req["evidence"].get("formal"):
             raise Hold("New obligation requires Full before expanding the change")
         req["evidence"] = current["intent"]
@@ -372,7 +441,8 @@ def recover(req, result, current):
         return native(req, result, step)
     if current["target"]["kind"] == "new":
         raise Hold("Reconcile interrupted intake at its destination")
-    req["target"] = current["target"]
+    target = current["target"]
+    req["target"] = dict(kind="task", id=target["task"]) if "task" in target else target
     return None
 
 
@@ -395,12 +465,16 @@ def resolve(req):
             if decision:
                 return decision
         if req["intent"] == "new":
-            return new_work(req, result)
+            decision = new_work(req, result)
+            if decision["outcome"] == "ready":
+                check_free(basis)
+            return decision
         if not current and (req.get("target") or {}).get("kind") == "native":
             source = req["evidence"].get("source")
             if (req["preference"] not in ("auto","native") or req["stopAfter"] == "inherit"
                     or not source or not safe_path(source).is_file()):
                 raise Hold("Identify the durable request and confirm its original scope")
+            check_free(basis)
             tracked(basis["head"], [source])
             result.update(subject=req["target"], workflow="native")
             return native(req, result, "inspect edit")

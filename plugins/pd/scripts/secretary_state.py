@@ -9,7 +9,8 @@ import stat
 import tempfile
 import uuid
 
-from secretary_observation import Hold, assignment, checkout, digest, fingerprint, inventory, project_state
+from secretary_observation import (Hold, assignment, checkout, digest, fingerprint, inventory,
+                                   project_state, check_free, tracked, safe_path, facts, linked_obligations)
 
 
 class Refusal(Hold):
@@ -161,17 +162,28 @@ def begin(body, basis, found):
             conflict()
     else:
         subject = decision["subject"]
-        target = {k: subject[k] for k in ("kind","id") if k in subject}
+        target = {k: subject[k] for k in ("kind","id","task") if k in subject}
         data = dict(id=uuid.uuid4().hex, version=1, revision=0, repo=basis["repo"],
                     intent=intent_from(request, decision), workflow=decision["workflow"],
                     target=target, start=basis["head"], completed=[], stopAfter=decision["boundary"]["stopAfter"])
     for peer in found.values():
+        if (peer["state"] != "closed" and peer["id"] != data["id"]
+                and peer["intent"]["goal"] == data["intent"]["goal"]):
+            conflict("Resume the existing objective")
         if peer["state"] != "active":
             continue
         if (peer["basis"]["root"] == basis["root"] or peer["basis"]["root"] == data.get("basis",basis)["root"]
                 or peer["intent"]["goal"] == data["intent"]["goal"]
                 or data["target"].get("id") and data["target"] == peer["target"]):
             conflict("Existing coordinator still owns this checkout or objective")
+    data["stopAfter"] = decision["boundary"]["stopAfter"]
+    if data["stopAfter"] == "inherit":
+        conflict("Resolve the stopping point before enrollment")
+    if current and request.get("evidence",{}).get("limits"):
+        old = data["intent"].get("limits","")
+        extra = text(request["evidence"]["limits"], "additional limit")
+        if extra != old:
+            data["intent"]["limits"] = text(" | ".join(filter(None,[old,extra])), "preserved limits")
     data.update(state="active", basis=decision["basis"], owner=decision["owner"],
                 next=decision["step"], operation=uuid.uuid4().hex,
                 session=text(request["host"]["session"],"session",120))
@@ -181,15 +193,23 @@ def begin(body, basis, found):
 def snapshot(data, basis):
     if binding(data["basis"]) != binding(basis):
         conflict("Checkout changed")
+    if data["target"]["kind"] == "new" or data["workflow"] == "native":
+        check_free(basis)
+    if data["target"]["kind"] == "native":
+        source = safe_path(data["intent"]["source"])
+        tracked(basis["head"], [source])
+        basis["ticket"] = digest(source.read_bytes())
     if data["workflow"] == "native":
         basis["inputs"] = fingerprint(data["intent"]["scope"])
     if data["workflow"] == "dynamic":
         basis["assignment"] = assignment(basis)
-    if data["target"].get("id") and data["target"].get("kind") != "task":
+    if data["target"].get("id") and data["target"].get("kind") not in ("task", "native"):
         projects = [p for p in inventory() if (p["kind"], p["id"]) == (data["target"]["kind"], data["target"]["id"])]
         if len(projects) != 1:
             conflict("Cannot identify the project control")
         project_state(projects[0], basis)
+        if data["workflow"] == "dynamic":
+            linked_obligations(projects[0], basis)
     return basis
 
 
@@ -209,6 +229,13 @@ def advance(action, body, basis, found):
                 or release.get("settled") is not True):
             conflict("Confirm both the original coordinator and its worker have stopped")
         data["release"] = text(release["source"], "specific confirmation")
+    if body.get("source"):
+        source = body["source"]
+        if (data["workflow"] != "full" or data["target"]["kind"] != "new"
+                or source.get("kind") not in ("brainstorm","rca","plan")
+                or not source.get("id") or body.get("item")):
+            conflict("Expected the exact created source")
+        data["target"] = dict(kind=source["kind"],id=source["id"])
     if body.get("item"):
         if data["workflow"] != "full" or data["target"]["kind"] != "new":
             conflict("Unexpected intake transition")
@@ -224,9 +251,16 @@ def advance(action, body, basis, found):
         if binding(data["basis"]) != binding(basis):
             conflict()
         return dict(version=1, id=data["id"], repo=basis["repo"], revision=data["revision"], state="closed")
-    current = snapshot(data, basis)
-    data["completed"] = (data["completed"] + [dict(result=result, receipt=receipt, head=current["head"],
-                                                  step=data["next"], operation=data["operation"])])[-4:]
+    if result in ("unsent","interrupted","blocked"):
+        if action != "pause":
+            conflict("Reconcile this operation before more work")
+        current = data["basis"]
+        data["unsettled"] = dict(result=result, receipt=receipt, operation=data["operation"])
+    else:
+        current = snapshot(data, basis)
+        data.pop("unsettled", None)
+        data["completed"] = (data["completed"] + [dict(result=result, receipt=receipt, head=current["head"],
+                                                      step=data["next"], operation=data["operation"])])[-4:]
     data.update(basis=current, next=text(body["next"], "next obligation",120),
                 owner=text(body.get("owner", data["owner"]), "role", 100))
     if action == "pause":
@@ -243,9 +277,13 @@ def write(action, body):
     if action == "check":
         expected = body["claim"]
         data = records(basis).get(expected["id"])
-        if (not data or data["state"] != "active" or expected != claim(data)
-                or snapshot(data, basis) != data["basis"] or records(basis).get(data["id"]) != data):
+        if not data or data["state"] != "active" or expected != claim(data):
             conflict()
+        try:
+            if snapshot(data, basis) != data["basis"] or records(basis).get(data["id"]) != data:
+                conflict()
+        except (Hold, facts.Unreadable, OSError) as error:
+            conflict(str(error))
         return dict(valid=True, version=1)
     if action == "begin" and body["request"].get("preview"):
         conflict("Preview cannot claim")
