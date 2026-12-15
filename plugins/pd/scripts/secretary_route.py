@@ -102,6 +102,10 @@ def candidates(req, basis):
     if explicit:
         project = [p for p in projects if p["id"] == explicit["id"]
                    and explicit.get("kind", p["kind"]) == p["kind"]]
+        if explicit.get("kind") == "task":
+            if explicit["id"] != facts.usage_task_id(basis["branch"]):
+                raise Hold("Assigned task differs from target", "parent")
+            project = [p for p in projects if p["kind"] == "workitem" and p["id"] == explicit["id"].split("/")[0]]
         if not project and explicit.get("kind") != "task":
             raise Hold("Unknown explicit target " + explicit["id"])
         if project:
@@ -113,9 +117,9 @@ def candidates(req, basis):
         matching = [p for p in projects if p["id"] == task.split("/")[0] and p["kind"] == "workitem"]
     if matching:
         return matching
-    if task and facts.active(os.getcwd()).on and (req.get("preference") == "dynamic"
-            or explicit or branch.startswith("floor/") or
-            (pd.artifacts_dir(".", pd.load_config(".")) / "workitems" / task / "task.md").is_file()):
+    if task and (req.get("preference") == "dynamic" or explicit or branch.startswith("floor/")
+                 or facts.active(os.getcwd()).on and
+                 facts.active_task(os.getcwd(), facts.active(os.getcwd()).artifacts_root).managed):
         if explicit and task != explicit["id"]:
             raise Hold("Assigned task differs from target", "parent")
         return [dict(kind="task", id=task, branch=branch, goal=task, step="assignment")]
@@ -133,7 +137,8 @@ def answer(result, outcome, reason, *, step=None, owner=None, receiver=None):
 
 def existing(req, result, subject):
     basis = result["basis"]
-    dynamic = subject["kind"] == "task" or req.get("preference") == "dynamic"
+    dynamic = (subject["kind"] == "task" or req.get("preference") == "dynamic"
+               or (req.get("target") or {}).get("kind") == "task")
     result.update(subject=subject, workflow="dynamic" if dynamic else "full",
                   owner="parent" if dynamic else "conductor", step=subject["step"])
     if subject["kind"] != "task":
@@ -142,11 +147,36 @@ def existing(req, result, subject):
             raise Hold("Resolve open blockers in log.md")
         if subject["branch"] and subject["branch"] != basis["branch"]:
             return answer(result, "handoff", "Verify the assigned checkout " + subject["branch"])
+    if dynamic and subject["kind"] != "task" and subject["step"] != "implement":
+        result.update(workflow="full", owner="conductor")
+        return answer(result, "handoff", "Recheck the earlier project gate", owner="conductor")
     if dynamic:
-        basis["assignment"] = assignment(basis)
+        task = basis["assignment"] = assignment(basis)
+        if task["status"] != "open":
+            raise Hold("Task closed. Return existing proof to the conductor if linked", "parent")
         if subject["kind"] != "task":
             linked_obligations(subject, basis)
-        return answer(result, "handoff", "Check Method capabilities")
+        if task["stage"] not in pd.STAGES and subject["kind"] == "task":
+            raise Hold("Supply the governing stage", "parent")
+        if not task["example"] and subject["kind"] == "task":
+            raise Hold("Confirm the parent's worked example against the assigned DoD", "parent")
+        prior = result["continuation"]
+        if prior:
+            original = prior["basis"]["assignment"]
+            if any(task[k] != original[k] for k in ("writer","record","task","head","branch")):
+                raise Hold("Refresh the changed assignment with its original writer", "parent")
+        host = req["host"]
+        step = "combine" if task.get("children") else "resolve assignment"
+        result["step"] = step
+        pointer = {"type":"method","task":task["task"],"branch":task["branch"],
+                   "record":task["record"],"head":task["head"],"writer":task["writer"]}
+        if host.get("method") is not True:
+            return answer(result, "handoff", "Requires method host", receiver=pointer)
+        for capability in ("enforcement", "reviewer", "submission"):
+            if host.get(capability) is not True:
+                raise Hold("Verify " + capability + " for the original writer", "parent")
+        return receiver(req, result, step, "Open assignment and current proof", "parent" if task.get("children")
+                        else "builder", pointer, True)
     if req["preference"] == "native":
         raise Hold("Cannot downgrade a project obligation")
     return receiver(req, result, subject["step"], "Current project obligation", "conductor",

@@ -176,6 +176,11 @@ def managed(ref):
         except facts.Unreadable:
             raise Hold("Refresh child proof " + child, "parent")
         children[child] = [proof["commit"], proof["version"], proof["work_version"]]
+    if children:
+        try:
+            tree._checked_subtree(ref.root, nodes, ref.id, tree.checkout_head(ref.root))
+        except facts.Unreadable as error:
+            raise Hold("Reconcile the current assembly: " + str(error), "parent")
     raw = tree.record_projection(node).encode()
     return record.parse(node["record"], managed=True), raw, dict(
         revision=snapshot["revision"], children=children,
@@ -195,7 +200,9 @@ def assignment(basis):
         if problems:
             raise Hold("Correct assignment " + ", ".join(problems), "parent")
         stage = (pd.split_frontmatter(history.task_text(raw))[0] or {}).get("stage")
-        return dict(task=ref.id, writer="managed" if ref.managed else "direct",
+        example = any(before in parsed.why and after in parsed.why
+                      for before, after in (history.pair(row.removeprefix("- ")) for row in parsed.dod))
+        return dict(task=ref.id, example=example, writer="managed" if ref.managed else "direct",
                     record=digest(raw), branch=ref.branch, head=basis["head"],
                     stage=stage, status=parsed.status, **observation)
     except (facts.Unreadable, record.Unreadable, OSError, LookupError, ValueError, TypeError, AttributeError) as exc:
@@ -211,5 +218,8 @@ def linked_obligations(subject, basis):
         raise Hold(issue["where"] + " " + issue["action"], issue["owner"])
     if reader.events and list(reader.events.values())[-1]["basis"]["task"] != task:
         raise Hold("Project log transferred the assignment away from " + task, "parent")
+    event = report["published"]["event"]
+    if event and event["basis"]["record"] != basis["assignment"]["record"]:
+        raise Hold("Refresh changed assignment and Method checkpoint", "parent")
     if report["proofDue"]:
         raise Hold("Project log proof due: " + str(report["proofDue"][0]), "parent")
