@@ -23,7 +23,11 @@ def installation(skill=None):
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--installation":
         return installation(sys.argv[2])
-    raise ValueError("Expected --installation SKILL.md")
+    if len(sys.argv) != 1:
+        raise ValueError("Expected a request on stdin or --installation SKILL.md")
+    installation()
+    from secretary_route import route
+    return route(json.load(sys.stdin))
 
 
 if __name__ == "__main__":
