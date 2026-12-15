@@ -1,51 +1,54 @@
 ---
-last-updated: 2026-10-18T06:00:00Z
-source-workitem: thin-pd (docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md)
+last-updated: '2026-12-15T13:03:07Z'
+source-workitem: '2026-12-10-method-probes-gate-the-trial'
 ---
 
 # pd Plugin — Overview
 
-pd is a Claude Code plugin that turns an idea into a merged change through fixed stages. Each stage hands the next one a committed file; from Criteria on, a script checks that hand-off before the stage closes.
+Choose a workflow by what you need to deliver. A one-file correction with a known test can stay in Codex. An assigned Method task gets an independent review. A change that needs sign-off, project QA and a merge belongs in a Full work item.
 
 ## What pd Does
 
-- **Stages in order:** Clarify (brainstorm or RCA), Criteria (`specify`), Contracts (`design`), Plan (`create-plan`), Execute (`implement`), Verify (`verify`), Finish (`finish`).
-- **State in committed files:** each work item is a folder under `{pd_artifacts_root}/workitems/<id>/` (default `docs/dev_artifacts/`) holding `README.md` (status, phase, mode, `## Now`), `log.md` (append-only history), `shape.md` and `plan.md`. Nothing lives in a database.
-- **Mechanical checks:** `phase-gate.sh` checks what each stage from Criteria to Finish must hand down (Clarify has no exit check); the commit hook runs `pd-lint --staged` before each `git commit` in a Bash command Claude runs (one inside a script file, an `eval` or an alias isn't seen). Commits you type in a terminal aren't checked.
-- **Review calls** at Contracts, Plan and Verify: Codex first unless your CLAUDE.md says `**Codex reviewer: DISABLED**`, otherwise (or when Codex fails twice) a Claude reviewer; one pass, up to three fix cycles against runnable checks, then you.
-- **Three depths:** standard, small (one joint review over design and plan) and express (a mini-spec, straight to implement).
+| If you need to… | Use | Where to start |
+| --- | --- | --- |
+| Make a small, reversible edit that follows an existing example | **Native Codex** | Tell Codex the file, expected result, check and stopping point. Use `$secretary` to save a pause. |
+| Deliver an assigned outcome that needs investigation or integration | **Dynamic Method** | In the assigned checkout, use `/pd:method` in Claude Code or ask Secretary to resume the assignment on a capable client. |
+| Explore an idea, diagnose a bug or take a change through project review and delivery | **Full pd** | In Claude Code, use `/pd:secretary` for triage or start with a [direct command](usage.md#quick-start). |
 
-## Key Features
-
-### Tests first, proven per task
-
-`/pd:implement` runs the `implement-tasks` workflow: one `implementer` per plan task, each in its own worktree on a `pd/<id>/task-<n>` branch. The `merger` lands a task only if its tests failed at the task's first commit and pass at its head (`pd-proof`). A `proof: green-only` task (a refactor, infra or fixture task) needs only the passing run at its head.
-
-### Verify: review beside QA
-
-`/pd:verify` runs `verify-change`: the code review and `qa-executor` (which runs your `qa_battery` and reports, fixing nothing) side by side, then up to three cycles of a separate fixer and a QA re-run.
-
-### Long runs: goal runs
-
-A goal run drives a work item to a target phase. The Stop hook (`pd-stop-gate.sh`) holds the run until the target is reached with no open blocker and `pd-lint` passing, yields to running workflows, and asks "continue or stop?" at the per-work-item token budget.
-
-### Security review at finish
-
-`pd:security-reviewer` runs at `/pd:finish-workitem`, on Anthropic models:
-
-- **Always** for a work item tagged `risk: security`.
-- **Otherwise when the branch diff touches a security surface:** auth, secrets, input parsing at a trust boundary, permissions, data deletion, dependency bumps.
-
-A blocker sends the work item back to Verify, where the fixer gets a fresh three fix cycles.
-
-### Retros on a trigger
-
-A retro runs only when `log.md` records a trigger (a second backward move, a cap, a cost overrun, a post-merge defect); otherwise finish writes one `note` entry.
-
-### Domain Knowledge
-
-- **Data science** — methodology assessment, pitfall analysis, modeling approach
+The optional [Secretary pilot](installation.md#optional-secretary-pilot) can preview a route or recover a pause. Try `$secretary --explain continue` in Codex or `/pd:secretary --explain continue` in Claude Code. Direct commands work without the pilot.
 
 ## How the Workflow Fits Together
 
-The stages run in the order above. A backward move sets `phase:` back and appends a `phase <from> -> <to> (back)` entry naming its reason and what it invalidates. Express work items skip specify's full criteria, design and create-plan: the mini-spec in `shape.md` carries the one task.
+**Native** ends at your requested result. Codex can leave an edit uncommitted, then run its check in a later session. If the Secretary pilot uncovers a migration or a security change, it stops and explains how to move to Full.
+
+**Dynamic** starts with an open task. Floor enforces the assignment and controls who can record results. One builder owns the outcome, even when the task splits into parts. The builder checks the parts together and an independent reviewer checks the delivered version. A linked Full work item still needs its project reviews, QA and merge decision.
+
+**Full** can start with a brainstorm or root-cause analysis. Once you create a work item, pd tracks it on its own branch. Standard work goes through Criteria, Contracts, Plan, Execute, Verify and Finish. [Small and express](usage.md#the-standard-workflow) shorten that sequence. Each phase has an exit check and a committed record.
+
+## Key Features
+
+The following tools are part of Full pd.
+
+### Tests first, proven per task
+
+Each implementation task gets its own worktree. The merger runs the planned test at the first and latest task commits. At the first commit the tests must load. The reviewer sees which tests already passed or were skipped. At the latest commit, failures, errors, missing tests and new skips block the merge. A task marked `proof: green-only`, such as a refactor, needs the final run only.
+
+### Review and QA in parallel
+
+In standard Verify, a reviewer checks the branch while QA runs the project's `qa_battery`. After one review and up to three rounds of fixes and checks, unresolved blockers come back to you.
+
+### Goal runs
+
+A goal run keeps the main session working toward a target phase. It pauses for decisions, including whether to continue at the token budget.
+
+### Security review at finish
+
+A separate Claude reviewer checks items tagged `risk: security` and changes to sensitive areas such as permissions, data deletion and dependencies. A blocker sends the item back to Verify.
+
+### Retros on a trigger
+
+Full runs a retrospective when the log shows a trigger such as a second backward move, a review limit reached, a cost overrun or a post-merge defect. Otherwise Finish records a note.
+
+### Domain Knowledge
+
+For a data science review without a work item, try `/pd:review-ds-analysis` for methodology or `/pd:review-ds-code` for code.
