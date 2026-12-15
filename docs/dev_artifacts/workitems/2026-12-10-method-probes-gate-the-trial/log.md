@@ -1584,3 +1584,15 @@ Pros/cons: A small team needed fewer tokens in both workflows and retained indep
 Trade-off: Keep the original comparison and the later diagnosis separately visible. Allow a specialist on a concrete need. Avoid another mandatory approval after one executable correction.
 Implications: No condition attained a 25% final token advantage. No change to the formal gate, published plugin, pandas upstream or branch merge status.
 Premortem: A test can observe successful background work even if its output is discarded. A reader can count lines where a user means records. Trace what reaches the user and vary representation before treating a clean suite as sufficient.
+
+## 2026-12-15 13:58+08:00 decision resume the approved conditional cohort preflight
+
+Q: How should the resumed formal goal use the existing approvals and the earlier QA runs?
+A (conductor, on the user's behalf): Resume Verify with the one unused conditional-assembly ruling. Freeze the current admission runtime and run the configured battery from a clean checkout. Run the exact-source stand-ins separately in the designated campaign, verify refusal and history, and finish registration proof before any live reservation.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+Evidence: The [B5 approval](shape.md#prospective-b12-ruling-after-the-b5-assembly-repair) was consumed by set `dab00637c98d`. The [current approval](shape.md#prospective-b12-ruling-for-the-conditional-assembly-input) matches `eaffc161f473`. All six staged runtime hashes at `3430e1de` still match. The canonical journal has 945 rows and SHA-256 `6897706e3ef074dafafc68fb45842a4691f7d90cc5268c6ff08d2e9e3b241c5f`. The early review and subsequent comparisons are recorded. The user resumed the original verification goal. The [Secretary checks](../../plans/2026-12-14-secretary-workflow-routing/trials.md#repository-verification) established coverage across two runs. The earlier admission test was interrupted.
+Pros/cons: A fresh complete battery costs hours and establishes one stable result. Counting split runs saves that time but leaves a failed configured command. Reusing the named B5 grant would skip the later fixture correction and exceed the grant. Continuing to hold avoids cost but prevents the requested qualification.
+Trade-off: Run independent offline checks concurrently on unchanging code. Keep the original interruptions and all six formal outcomes. Reuse qualifying proof only with verified matching inputs.
+Implications: Preserve the prior authority until exact preflight. Neither the prior counts nor the early holistic assessment meet the resumed goal. Keep Secretary opt-in. No merge or publication.
+Premortem: If tracked inputs drift during QA, the checkout or hash comparison will fail. Discard that QA run and recheck the unchanged candidate. Split receipts could hide a mixed collection, as the earlier ten failures show. Require exit zero on one complete run. A spent grant would collide with the journal, so reject it before dispatch. An indefinite hold would leave no qualifying set, so use the later scoped adoption and stop on a real binding result.
