@@ -2,6 +2,7 @@
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -64,6 +65,31 @@ def test_c3_ci_and_qa_run_every_suite_and_self_test():
     assert any(l.strip().startswith("if ") and '"$s" --self-test' in l for l in battery)
     for name in SELF_TESTED:
         assert "--self-test" in text(f"plugins/pd/scripts/{name}"), name
+
+
+def test_ci_workers_require_the_partition_exported_by_checks(tmp_path, monkeypatch):
+    def collect(group):
+        return subprocess.run(
+            [sys.executable, "-B", "scripts/ci.py", "test", group, "--collect-only"],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+
+    output = tmp_path / "outputs"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.delenv("EXPECTED_PARTITION", raising=False)
+    common = collect("checks")
+    assert common.returncode == 0, common.stderr
+    exported = re.fullmatch(r"partition=([0-9a-f]{64})\n", output.read_text())
+    assert exported
+    signature = exported[1]
+    monkeypatch.setenv("EXPECTED_PARTITION", signature)
+    worker = collect("core")
+    assert worker.returncode == 0, worker.stderr
+    changed = ("1" if signature[0] == "0" else "0") + signature[1:]
+    monkeypatch.setenv("EXPECTED_PARTITION", changed)
+    mismatch = collect("core")
+    assert mismatch.returncode == 4
+    assert "test partition differs from the common checks" in mismatch.stderr
 
 
 def test_c4_config_table_has_stage_and_read_budget_rows():
