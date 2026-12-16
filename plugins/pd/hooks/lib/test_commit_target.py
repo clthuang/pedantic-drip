@@ -145,7 +145,7 @@ def test_c24_double_dash_edges(repo):
     assert seen("git checkout nosuch -- && git commit -m t", repo) == f"{repo}\t\n"
 
 
-def test_c26_changelog():  # CI runs this file: scripts/test-all.sh collects plugins/pd whole
+def test_c26_changelog():
     with open(os.path.join(_ROOT, "CHANGELOG.md")) as f:
         changelog = f.read()
     # any section: release-pr.sh moves [Unreleased] entries under the new version's heading

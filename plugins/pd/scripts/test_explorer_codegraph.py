@@ -165,7 +165,7 @@ def test_c8_rename_checklist_line(skill):
     assert lines == [RENAME_CHECKLIST_LINE]
 
 
-def test_c9_changelog():  # CI runs this file: scripts/test-all.sh collects plugins/pd whole
+def test_c9_changelog():
     changelog = (ROOT / "CHANGELOG.md").read_text()  # any section: a release moves [Unreleased] under a version
     assert any("codebase-explorer" in l and "CodeGraph" in l for l in changelog.splitlines())
 

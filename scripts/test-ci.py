@@ -42,8 +42,14 @@ class ScopeTests(unittest.TestCase):
     def scope(self, event="pull_request", branch="docs/clarify"):
         return ci.scope(event, branch, self.base, self.root)
 
+    def test_missing_parent_and_empty_diff_both_require_full(self):
+        self.assertEqual(self.scope(), "full")
+        self.git("commit", "--allow-empty", "-qm", "empty comparison")
+        self.assertEqual(self.git("rev-parse", "HEAD^1"), self.base)
+        self.assertEqual(self.git("diff", "--raw", self.base, "HEAD"), "")
+        self.assertEqual(self.scope(), "full")
+
     def test_short_route_requires_a_known_guide_edit_on_a_non_release_pr(self):
-        self.assertEqual(self.scope(), "full")  # empty comparison
         self.guide.write_text("revised")
         self.write("docs/dev-guide/commands-reference.md", "revised")
         self.commit()

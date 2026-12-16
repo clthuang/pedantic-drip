@@ -30,7 +30,7 @@ uv run --project plugins/pd pytest -q plugins/pd/scripts/test_secretary_*.py
 uv run --project plugins/pd pytest -q plugins/pd/scripts/test_method_handoff.py plugins/pd/floor/tests
 uv run --project plugins/pd pytest -q plugins/pd/scripts/test_method_probe_*.py
 
-# On a pull request: released CHANGELOG sections are unchanged (new entries go under [Unreleased])
+# Compare with the current main branch. To reproduce CI, supply the PR event's base commit instead.
 bash scripts/check-changelog.sh origin/main
 ```
 

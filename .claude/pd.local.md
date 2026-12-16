@@ -9,7 +9,7 @@ release_script:
 # Comma-separated documentation tiers: user-guide, dev-guide, technical
 doc_tiers: user-guide,dev-guide,technical
 
-# Commands Verify's QA runs; each must pass at the QA commit (scripts/test-all.sh is CI's battery too)
+# Verify runs the whole battery at the QA commit. Full CI divides it across jobs.
 qa_battery:
   - bash scripts/test-all.sh
 # Output cap for every pd workflow run (the /pd:init default)
