@@ -90,6 +90,67 @@ jobs:
           EXPECTED_PARTITION: ${{ needs.checks.outputs.partition }}
         run: uv run --project plugins/pd python -B scripts/ci.py test "$GROUP"
 
+  # Observation only. Compute the scope on each runner so no suite waits for checks.
+  # Each full worker independently collects the entire plugin. The trial gate compares
+  # its partition and completed phases with the common job's inventory.
+  trial:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [checks, core, floor, probes, history]
+    outputs:
+      proof_checks: ${{ steps.common.outputs.proof_checks }}
+      proof_core: ${{ steps.worker.outputs.proof_core }}
+      proof_floor: ${{ steps.worker.outputs.proof_floor }}
+      proof_probes: ${{ steps.worker.outputs.proof_probes }}
+      proof_history: ${{ steps.worker.outputs.proof_history }}
+      scope: ${{ steps.plan.outputs.scope }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Select trial scope
+        id: plan
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/ci.py plan | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.plan.outputs.scope == 'full'
+        with:
+          python-version: ${{ env.UV_PYTHON }}
+      - uses: astral-sh/setup-uv@v6
+        if: steps.plan.outputs.scope == 'full'
+      - name: Check released notes
+        if: steps.plan.outputs.scope == 'full' && matrix.group == 'checks' && github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash scripts/check-changelog.sh "$BASE_SHA"
+      - name: Prepare the proof shells
+        if: steps.plan.outputs.scope == 'full' && matrix.group == 'checks'
+        run: |
+          if [[ ! -x /bin/zsh ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends zsh
+          fi
+          /bin/zsh --version
+          /bin/bash --version
+      - name: Run the full common battery
+        if: steps.plan.outputs.scope == 'full' && matrix.group == 'checks'
+        id: common
+        env:
+          CI_LANE: trial
+        run: bash scripts/test-all.sh --checks
+      - name: Run the assigned trial tests
+        if: steps.plan.outputs.scope == 'full' && matrix.group != 'checks'
+        id: worker
+        env:
+          CI_LANE: trial
+          GROUP: ${{ matrix.group }}
+        run: uv run --project plugins/pd python -B scripts/ci.py test "$GROUP"
+
   # Keep the required check visible even when an earlier job failed or was skipped.
   validate:
     if: always()
