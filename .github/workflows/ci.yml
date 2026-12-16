@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+# The hooks run python3 on PATH. Use the same minor version for uv commands.
+env:
+  UV_PYTHON: '3.14'
+
 # Supersede obsolete PR runs. A main run can still be needed for publication.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
@@ -13,7 +17,7 @@ concurrency:
 
 jobs:
   checks:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     outputs:
       scope: ${{ steps.plan.outputs.scope }}
       workers: ${{ steps.plan.outputs.workers }}
@@ -26,7 +30,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.14'
+          python-version: ${{ env.UV_PYTHON }}
 
       - name: Released CHANGELOG sections unchanged
         if: github.event_name == 'pull_request'
@@ -40,6 +44,15 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: python3 scripts/ci.py plan | tee -a "$GITHUB_OUTPUT"
 
+      - name: Prepare both shells for the proof tests
+        run: |
+          if [[ ! -x /bin/zsh ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends zsh
+          fi
+          /bin/zsh --version
+          /bin/bash --version
+
       - uses: astral-sh/setup-uv@v6
       - name: Run common checks and documentation tests
         id: common
@@ -52,14 +65,14 @@ jobs:
       fail-fast: false
       matrix:
         group: ${{ fromJSON(needs.checks.outputs.workers) }}
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.14'
+          python-version: ${{ env.UV_PYTHON }}
       - uses: astral-sh/setup-uv@v6
       - name: Verify collection and run assigned tests
         env:

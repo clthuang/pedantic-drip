@@ -43,6 +43,8 @@ def test_c3_ci_and_qa_run_every_suite_and_self_test():
     # Local Verify collects the whole plugin. CI starts with the same non-pytest
     # suites, then splits that collection and keeps the validate gate on every PR.
     ci = text(".github/workflows/ci.yml")
+    runners = re.findall(r"^ +runs-on: (\S+)", ci, re.M)
+    assert runners and all(label.startswith("ubuntu-") for label in runners)
     assert "run: bash scripts/test-all.sh --checks" in ci
     assert "fromJSON(needs.checks.outputs.workers)" in ci
     assert "EXPECTED_PARTITION: ${{ needs.checks.outputs.partition }}" in ci
