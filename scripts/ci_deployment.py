@@ -117,7 +117,11 @@ def main():
                               [sys.executable, "-B", str(Path(__file__)), stage, "read"])
     except (ValueError, KeyError, TimeoutError, subprocess.TimeoutExpired) as error:
         result = {"state": fallback, "reason": str(error)[:200]}
-    print("CI deployment " + json.dumps({"stage": stage, "time": time.time(), **result}))
+    observation = json.dumps({"stage": stage, "time": time.time(), **result})
+    print("CI deployment " + observation)
+    if os.getenv("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+            print("observation=" + observation, file=output)
 
 
 if __name__ == "__main__":

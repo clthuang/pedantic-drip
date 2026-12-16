@@ -16,6 +16,7 @@ import ci_deployment as deployment
 import ci_evidence as evidence
 from ci_floor import complete, part_for
 from ci_history import direct_git, trace_history
+from ci_trial import comparison
 
 
 HEAD = "1" * 40
@@ -68,6 +69,26 @@ class ReceiptTests(unittest.TestCase):
         del self.receipts["history"]
         with self.assertRaises(ValueError):
             self.qualify()
+
+    def test_pairing_requires_identical_fresh_complete_results(self):
+        jobs = dict.fromkeys(("checks", "tests", "validate", "trial", "trial_gate"), "success")
+        reference = {"proof_" + key: json.dumps(value) for key, value in self.receipts.items()}
+        trial = {"proof_" + key: json.dumps({**value, "lane": "trial"}) for key, value in self.receipts.items()}
+        trial["scope"] = "full"
+        self.assertEqual(comparison(PUSH, "full", jobs, reference, trial)["result"], "agree")
+        for job in jobs:
+            with self.assertRaises(ValueError):
+                comparison(PUSH, "full", {**jobs, job: "cancelled"}, reference, trial)
+        for group, field in (("floor", "nested"), ("history", "history")):
+            proof = json.loads(trial["proof_" + group])
+            if group == "floor":
+                proof[field]["installed"]["results"] = "3"*64
+            else:
+                proof[field]["trace"] = "4"*64
+            with self.assertRaises(ValueError):
+                comparison(PUSH, "full", jobs, reference, {**trial, "proof_" + group: json.dumps(proof)})
+        with self.assertRaises(ValueError):
+            comparison(PUSH, "full", jobs, reference, {**trial, "scope": "guides"})
 
     def test_equally_many_cases_can_hide_a_substitution_skip_repeat_or_teardown_failure(self):
         phases = evidence.PHASES

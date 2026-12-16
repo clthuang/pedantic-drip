@@ -175,6 +175,9 @@ jobs:
   # release its own run didn't publish; main's strict up-to-date rule means that tree passed CI on its PR.
   publish:
     needs: [checks, validate]
+    outputs:
+      before: ${{ steps.ready.outputs.observation }}
+      after: ${{ steps.confirm.outputs.observation }}
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.checks.outputs.scope == 'full' && needs.validate.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -195,6 +198,7 @@ jobs:
 
       # Read-only observations under the existing lock. Only the original script writes.
       - name: Observe readiness
+        id: ready
         continue-on-error: true
         run: python3 -B scripts/ci_deployment.py before
 
@@ -202,6 +206,55 @@ jobs:
         run: bash scripts/publish-release.sh "$GITHUB_SHA"
 
       - name: Reconcile actual release refs even after a lost reply
+        id: confirm
         if: always()
         continue-on-error: true
         run: python3 -B scripts/ci_deployment.py after
+
+  trial_gate:
+    if: always()
+    needs: trial
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check trial outcomes independently
+        env:
+          TRIAL: ${{ toJSON(needs.trial.outputs) }}
+          TRIAL_RESULT: ${{ needs.trial.result }}
+        run: python3 -B scripts/ci_trial.py gate
+
+  comparison:
+    if: always()
+    needs: [checks, tests, validate, publish, trial, trial_gate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare the same run and attempt
+        env:
+          SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          SCOPE: ${{ needs.checks.outputs.scope }}
+          CHECK_PROOF: ${{ needs.checks.outputs.proof_checks }}
+          WORKER_PROOFS: ${{ toJSON(needs.tests.outputs) }}
+          TRIAL: ${{ toJSON(needs.trial.outputs) }}
+          ELIGIBLE: ${{ needs.validate.outputs.eligible }}
+          BEFORE: ${{ needs.publish.outputs.before }}
+          AFTER: ${{ needs.publish.outputs.after }}
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          TESTS_RESULT: ${{ needs.tests.result }}
+          VALIDATE_RESULT: ${{ needs.validate.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          TRIAL_RESULT: ${{ needs.trial.result }}
+          TRIAL_GATE_RESULT: ${{ needs.trial_gate.result }}
+        run: python3 -B scripts/ci_trial.py record
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-comparison-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/comparison.json
+          if-no-files-found: error
