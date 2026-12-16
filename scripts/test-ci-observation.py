@@ -241,6 +241,20 @@ class DeadlineTests(unittest.TestCase):
 
 
 class LedgerTests(unittest.TestCase):
+    def test_skipped_publisher_never_ran_but_executed_jobs_need_ordered_timestamps(self):
+        # A skipped job on PR 61 was created one second after its reported finish.
+        job = dict(name="publish", started_at="2026-12-16T20:15:06Z",
+                   completed_at="2026-12-16T20:15:05Z", conclusion="skipped")
+        run = dict(id=1, event="pull_request", head_sha=HEAD, created_at="2026-12-16T19:44:21Z")
+        jobs = dict(total_count=1, jobs=[job])
+        with patch.object(ci_report, "api", return_value=jobs), patch.object(ci_report, "receipt", return_value={}):
+            result = ci_report.sample(run, 1)
+            self.assertEqual(result["other_job_s"], 0)
+            self.assertEqual(result["outcomes"]["publish"], "skipped")
+            self.assertFalse(result["eligible_pair"])
+            job["conclusion"] = "success"
+            self.assertEqual(ci_report.sample(run, 1)["error"], "inconsistent times")
+
     def test_percentiles_count_misses_and_unknowns(self):
         self.assertEqual(ci_report.stats([*range(1, 20), 61, None]),
                          {"samples": 20, "unknown": 1, "median": 10.5, "p95": 19, "max": 61, "misses": 1})

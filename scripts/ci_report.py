@@ -154,7 +154,7 @@ def sample(run, attempt):
                               ("trial", ("trial (", "trial_gate")), ("other", ("comparison", "publish"))):
             row[key + "_job_s"] = sum(elapsed(timestamp(job["completed_at"]), timestamp(job["started_at"]))
                                        for name, job in jobs.items() if name.startswith(prefixes)
-                                       and job["started_at"] and job["completed_at"])
+                                       and job["conclusion"] != "skipped" and job["started_at"] and job["completed_at"])
         row["outcomes"] = {name: job["conclusion"] for name, job in jobs.items()}
         measure(row, receipt(run["id"], attempt), jobs)
     except (KeyError, ValueError, TypeError, AttributeError, OSError, subprocess.SubprocessError) as error:
