@@ -61,4 +61,6 @@ def full_results(context, lane, groups, receipts):
         require(receipt["exit"] == 0 and receipt["count"] > 0, f"incomplete worker {group}")
         require(common["expected"][group] == {key: receipt[key] for key in ("count", "results")},
                 f"missing, failed or repeated test phase in {group}")
-    return {key: common[key] for key in ("partition", "expected", "python")}
+    history = receipts["history"]["history"]
+    require(history["calls"] > 0 and re.fullmatch(r"[0-9a-f]{64}", history["trace"]), "missing history")
+    return {"history": history, **{key: common[key] for key in ("partition", "expected", "python")}}

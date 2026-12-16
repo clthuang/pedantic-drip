@@ -2,8 +2,10 @@
 from copy import deepcopy
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 from types import SimpleNamespace
 import unittest
@@ -12,6 +14,7 @@ from unittest.mock import patch
 import ci
 import ci_deployment as deployment
 import ci_evidence as evidence
+from ci_history import direct_git, trace_history
 
 
 HEAD = "1" * 40
@@ -36,6 +39,7 @@ class ReceiptTests(unittest.TestCase):
                 execution = evidence.Execution()
                 record(execution, node)
                 self.receipts[name] = execution.receipt(self.groups, name, "reference", 0)
+        self.receipts["history"]["history"] = {"calls": 1, "trace": "f"*64}
 
     def qualify(self, context=PUSH, scope="full"):
         workers = {"proof_" + key: json.dumps(value) for key, value in self.receipts.items() if key != "checks"}
@@ -73,6 +77,42 @@ class ReceiptTests(unittest.TestCase):
             self.receipts["core"]["results"] = ci.digest(execution.outcomes)
             with self.subTest(node=node, observed=observed), self.assertRaises(ValueError):
                 self.qualify()
+
+
+class HistoryTests(unittest.TestCase):
+    def test_resolution_keeps_git_identity_and_restores_path(self):
+        previous = os.environ["PATH"]
+        command = ["git", "--version", "--build-options"]
+        expected = subprocess.check_output(command)
+        with direct_git():
+            self.assertEqual(subprocess.check_output(command), expected)
+        self.assertEqual(os.environ["PATH"], previous)
+
+    def test_trace_detects_changed_refusal_transition_or_order(self):
+        def measure(code="authority_mismatch", slot="B1/pass", commands=("run", "report")):
+            receipt = {}
+            result = {"mode": "live", "live_gate": "closed", "status": "fail", "attempts": [],
+                      "qualification": None, "method_handoff": None,
+                      "discrepancies": [{"phase": "setup", "code": code}]}
+            response = subprocess.CompletedProcess([], 1, json.dumps(result).encode())
+            with tempfile.TemporaryDirectory() as campaign:
+                event = {"type": "reservation", "slot": slot}
+                if slot:
+                    Path(campaign, "journal.jsonl").write_text(json.dumps(event) + "\n")
+                with patch("subprocess.run", return_value=response) as call, trace_history(receipt):
+                    for command in commands:
+                        self.assertIs(subprocess.run(["pd-method-probes", command, "--campaign", campaign]), response)
+                    self.assertEqual(call.call_count, len(commands))
+            return receipt
+
+        baseline = measure()
+        self.assertEqual(baseline, measure())
+        self.assertNotEqual(baseline, measure(code="binding_task_failure"))
+        self.assertNotEqual(baseline, measure(slot="B2/pass"))
+        self.assertNotEqual(baseline, measure(commands=("report", "run")))
+        self.assertNotEqual(baseline, measure(code="journal_missing", slot=None))
+        with self.assertRaises(FileNotFoundError):
+            measure(slot=None)
 
 
 class DeadlineTests(unittest.TestCase):

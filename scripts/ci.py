@@ -1,5 +1,6 @@
 """Choose the validation scope and partition one whole-plugin pytest collection."""
 import argparse
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -142,10 +143,19 @@ def main():
         if args.collect_only:
             options.append("--collect-only")
         selection = Selection(args.group)
-        status = pytest.main(options, plugins=[selection])
         lane = os.getenv("CI_LANE")
+        history = {}
+        with ExitStack() as stack:
+            if lane and args.group == "history" and not args.collect_only:
+                from ci_history import direct_git, trace_history
+                if lane == "trial":
+                    stack.enter_context(direct_git())
+                stack.enter_context(trace_history(history))
+            status = pytest.main(options, plugins=[selection])
         if lane and not args.collect_only and selection.groups:
             receipt = selection.receipt(selection.groups, args.group, lane, status)
+            if history:
+                receipt["history"] = history
             with open(os.environ["GITHUB_OUTPUT"], "a") as output:
                 print(f"proof_{args.group}={json.dumps(receipt)}", file=output)
         return status
