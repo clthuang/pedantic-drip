@@ -6,9 +6,10 @@ on:
   pull_request:
     branches: [main]
 
-# The hooks run python3 on PATH. Use the same minor version for uv commands.
+# Different runner images can resolve the same minor to different patches.
+# Pin both the hooks' python3 on PATH and uv to one build for the whole comparison.
 env:
-  UV_PYTHON: '3.14'
+  UV_PYTHON: '3.14.11'
 
 # Supersede obsolete PR runs. A main run can still be needed for publication.
 concurrency:

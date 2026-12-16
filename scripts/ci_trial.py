@@ -17,16 +17,18 @@ def verify(lane, context, outputs):
 
 def comparison(context, scope, jobs, reference, trial):
     require(scope == trial["scope"], "different scopes")
-    require(all(jobs[name] == "success" for name in ("checks", "validate", "trial", "trial_gate")),
-            "incomplete jobs")
+    for name in ("checks", "validate", "trial"):
+        require(jobs[name] == "success", f"{name} ended with {jobs[name]}")
     if scope == "guides":
-        require(jobs["tests"] == "skipped" and context["GITHUB_EVENT_NAME"] == "pull_request",
+        require(jobs["tests"] == "skipped" and jobs["trial_gate"] == "success"
+                and context["GITHUB_EVENT_NAME"] == "pull_request",
                 "invalid guide run")
         return {"result": "guides"}
     require(scope == "full" and jobs["tests"] == "success", "incomplete full suite")
     original = verify("reference", context, reference)
     candidate = verify("trial", context, trial)
     require(original == candidate, "inventory, history, nested results or runtime changed")
+    require(jobs["trial_gate"] == "success", "trial gate did not pass")
     return {"result": "agree", "evidence": original}
 
 

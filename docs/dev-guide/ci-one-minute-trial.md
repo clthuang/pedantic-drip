@@ -25,7 +25,9 @@ Run focused checks before advancing to the next step. A correctness failure bloc
 
 ## Running and interpreting the pilot
 
-The [CI workflow](../../.github/workflows/ci.yml) runs the experiment on Linux. The five trial jobs select their own scope at the same commit. On full runs the common battery and four Python groups can start together. The original jobs keep their dependency order. Both paths collect the whole plugin and record the results of setup, call and teardown. A guide-only PR contributes no pair.
+The [CI workflow](../../.github/workflows/ci.yml) runs the experiment on Linux. Use the same exact Python patch for all ten test jobs. In the [first attempt](https://github.com/clthuang/pedantic-drip/actions/runs/49875490935), nine machines used Python 3.14.10 and one used 3.14.11. The trial gate rejected that comparison even though the tests passed. Keep this attempt in the report.
+
+The five trial jobs select their own scope at the same commit. On full runs the common battery and four Python groups can start together. The original jobs keep their dependency order. Both paths collect the whole plugin and record the results of setup, call and teardown. A guide-only PR contributes no pair.
 
 The trial runs direct Floor, installed hooks and the standalone copy in separate processes. Inside each copy, two workers divide whole files. Each worker sees the complete inventory before selection. The checks compare the combined results with a separate unfiltered collection and keep the two named task-tree replays. Both history jobs still run the ordered admission case. On macOS the trial can resolve Apple's Git launcher once after checking the build and execution path. Linux already invokes Git directly.
 
@@ -36,6 +38,8 @@ python3 scripts/ci_report.py --first-run "$FIRST_CI_RUN_ID" > comparison-history
 ```
 
 Keep the first run fixed. The report reads GitHub's run numbers, attempts, job times and individual comparison artifacts. It lists missing evidence as incomplete and stops on gaps in the run list. Save the report before artifacts expire. For PRs the clock starts at the head commit and the evidence identifies the tested merge commit separately. Job seconds measure elapsed runner time and include parallel jobs.
+
+**A changed test inventory ends this timing series.** Both paths still run every selected test, including additions. The report pins the original partition so that even a same-count substitution shared by both paths cannot pass unnoticed. If a test is added, removed, renamed or reassigned, keep the earlier report. Compare the two inventories by ID, verify that every original case and its protections remain covered, then review the new baseline before starting a fresh series. Never use a later start to hide a failure or a slow run.
 
 On a push the original gate records the time before the publisher queues. A separate parent process bounds each read-only observation under the publication lock. Reruns cannot create a new deadline. An expired or unavailable check, an unknown catch-up or a lost reply needs reconciliation. The existing publisher remains the only writer and can still run after the experimental deadline. The report requires a new tag, an actual write recorded by the publisher and matching final refs to count a release.
 

@@ -133,8 +133,8 @@ def measure(row, record, jobs):
         row["deployment_s"] = elapsed(max(timestamp(publish["completed_at"]), record["after"]["time"]), eligible)
         log = gh("run", "view", "--repo", REPOSITORY, "--job", str(publish["id"]), "--log")
         row["release"] = release_confirmed(record, log)
-    require(row["result"] == "agree" and record["scope"] == "full"
-            and record["evidence"]["partition"] == REFERENCE_PARTITION, "missing or changed test inventory")
+    require(row["result"] == "agree" and record["scope"] == "full", record.get("error", "no full comparison"))
+    require(record["evidence"]["partition"] == REFERENCE_PARTITION, "missing or changed test inventory")
     required = ["checks", "validate", "trial_gate", "comparison", "trial (checks)"]
     required.extend(f"{lane} ({group})" for group in WORKERS for lane in ("tests", "trial"))
     require(all(jobs[name]["conclusion"] == "success" for name in required), "missing or failed jobs")

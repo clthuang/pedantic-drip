@@ -56,8 +56,9 @@ def full_results(context, lane, groups, receipts):
     for group, receipt in receipts.items():
         require(receipt["context"] == context and receipt["lane"] == lane and receipt["group"] == group,
                 f"wrong source for {group}")
-        require(receipt["partition"] == common["partition"] and receipt["python"] == common["python"],
-                f"inconsistent worker {group}")
+        require(receipt["partition"] == common["partition"], f"changed partition in {group}")
+        require(receipt["python"] == common["python"],
+                f"{lane} {group} used Python {receipt['python']}, checks used {common['python']}")
         require(receipt["exit"] == 0 and receipt["count"] > 0, f"incomplete worker {group}")
         require(common["expected"][group] == {key: receipt[key] for key in ("count", "results")},
                 f"missing, failed or repeated test phase in {group}")

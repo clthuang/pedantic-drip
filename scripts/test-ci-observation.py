@@ -3,6 +3,7 @@ from copy import deepcopy
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -57,6 +58,19 @@ class ReceiptTests(unittest.TestCase):
                 self.qualify({**PUSH, key: "2" if key == "GITHUB_RUN_ATTEMPT" else "changed"})
         with self.assertRaises(ValueError):
             self.qualify(scope="guides")
+
+    def test_runners_share_an_exact_patch_and_mismatch_survives_a_failed_gate(self):
+        workflow = Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml"
+        source = workflow.read_text()
+        self.assertRegex(source, re.compile(r"^  UV_PYTHON: '3\.14\.\d+'$", re.M))
+        self.assertEqual(source.count("python-version: ${{ env.UV_PYTHON }}"), source.count("actions/setup-python@"))
+        reference = {"proof_" + key: json.dumps(value) for key, value in self.receipts.items()}
+        trial = {"proof_" + key: json.dumps({**value, "lane": "trial"}) for key, value in self.receipts.items()}
+        trial["scope"] = "full"
+        trial["proof_checks"] = json.dumps({**self.receipts["checks"], "lane": "trial", "python": "3.14.11"})
+        jobs = dict(checks="success", tests="success", validate="success", trial="success", trial_gate="failure")
+        with self.assertRaisesRegex(ValueError, "trial core used Python 3.14.10, checks used 3.14.11"):
+            comparison(PUSH, "full", jobs, reference, trial)
 
     def test_incomplete_or_mixed_workers(self):
         original = self.receipts
