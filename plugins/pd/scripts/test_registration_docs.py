@@ -40,12 +40,24 @@ def test_c2_read_budget_registered_for_reads_and_prompts():
 
 
 def test_c3_ci_and_qa_run_every_suite_and_self_test():
-    # One battery, scripts/test-all.sh, for CI and Verify's QA: pytest collects plugins/pd whole, and its
-    # loop runs the self-test of every plugins/pd/scripts/pd-* file (not .py) that names --self-test.
-    assert "run: bash scripts/test-all.sh" in text(".github/workflows/ci.yml")
+    # Local Verify collects the whole plugin. CI starts with the same non-pytest
+    # suites, then splits that collection and keeps the validate gate on every PR.
+    ci = text(".github/workflows/ci.yml")
+    assert "run: bash scripts/test-all.sh --checks" in ci
+    assert "fromJSON(needs.checks.outputs.workers)" in ci
+    assert "EXPECTED_PARTITION: ${{ needs.checks.outputs.partition }}" in ci
+    assert 'scripts/ci.py test "$GROUP"' in ci
+    assert "validate:\n    if: always()\n    needs: [checks, tests]" in ci
+    assert "run: python3 scripts/ci.py gate" in ci
+    publish = ci.split("\n  publish:\n", 1)[1]
+    assert "needs: [checks, validate]" in publish
+    assert "github.event_name == 'push' && github.ref == 'refs/heads/main'" in publish
+    assert "needs.checks.outputs.scope == 'full' && needs.validate.result == 'success'" in publish
     assert "  - bash scripts/test-all.sh" in text(".claude/pd.local.md").splitlines()
     battery = text("scripts/test-all.sh").splitlines()
-    assert "uv run --project plugins/pd pytest -q plugins/pd" in battery
+    assert "uv run --project plugins/pd pytest -q plugins/pd --durations=15" in battery
+    assert "    exec uv run --project plugins/pd python -B scripts/ci.py test checks" in battery
+    assert "python3 -B scripts/test-ci.py" in battery
     assert "for s in plugins/pd/scripts/pd-*; do" in battery
     assert any(l.strip().startswith("if ") and '"$s" --self-test' in l for l in battery)
     for name in SELF_TESTED:
