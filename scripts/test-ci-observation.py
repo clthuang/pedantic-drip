@@ -14,6 +14,7 @@ from unittest.mock import patch
 import ci
 import ci_deployment as deployment
 import ci_evidence as evidence
+from ci_floor import complete, part_for
 from ci_history import direct_git, trace_history
 
 
@@ -40,6 +41,8 @@ class ReceiptTests(unittest.TestCase):
                 record(execution, node)
                 self.receipts[name] = execution.receipt(self.groups, name, "reference", 0)
         self.receipts["history"]["history"] = {"calls": 1, "trace": "f"*64}
+        self.receipts["floor"]["nested"] = {name: evidence.expected(["unit"]) for name in
+                                              ("installed", "standalone", "installed-tree", "standalone-tree")}
 
     def qualify(self, context=PUSH, scope="full"):
         workers = {"proof_" + key: json.dumps(value) for key, value in self.receipts.items() if key != "checks"}
@@ -77,6 +80,27 @@ class ReceiptTests(unittest.TestCase):
             self.receipts["core"]["results"] = ci.digest(execution.outcomes)
             with self.subTest(node=node, observed=observed), self.assertRaises(ValueError):
                 self.qualify()
+
+
+class FloorTests(unittest.TestCase):
+    def test_all_floor_ids_have_one_destination(self):
+        for module, target in (("installed_pd", "installed"), ("standalone", "standalone"),
+                               ("future", "direct")):
+            self.assertEqual(part_for(f"floor/tests/test_floor_{module}.py::test_case"), target)
+
+    def test_nested_results_are_an_exact_disjoint_cover(self):
+        ids = ["a.py::test_1", "b.py::test_2"]
+        first, second = ({"ids": ids, "results": {node: evidence.PHASES}, "exit": 0} for node in ids)
+        self.assertEqual(sorted(complete(ids, [first, second])), ids)
+        for records in ([first], [first, first], [first, second, second],
+                        [first, {**second, "exit": 1}],
+                        [first, {**second, "ids": ["other", ids[1]]}],
+                        [first, {**second, "results": {"other": evidence.PHASES}}],
+                        [first, {**second, "results": {ids[1]: evidence.PHASES[:-1]}}],
+                        [first, {**second, "results": {ids[1]: [("call", "skipped")]}}],
+                        [first, {**second, "results": {ids[1]: [("call", "failed")]}}]):
+            with self.subTest(records=records), self.assertRaises(ValueError):
+                complete(ids, records)
 
 
 class HistoryTests(unittest.TestCase):

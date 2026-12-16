@@ -63,4 +63,10 @@ def full_results(context, lane, groups, receipts):
                 f"missing, failed or repeated test phase in {group}")
     history = receipts["history"]["history"]
     require(history["calls"] > 0 and re.fullmatch(r"[0-9a-f]{64}", history["trace"]), "missing history")
-    return {"history": history, **{key: common[key] for key in ("partition", "expected", "python")}}
+    nested = receipts["floor"]["nested"]
+    require(set(nested) == {"installed", "standalone", "installed-tree", "standalone-tree"}
+            and nested["installed-tree"] == nested["standalone-tree"]
+            and all(value["count"] > 0 and re.fullmatch(r"[0-9a-f]{64}", value["results"])
+                    for value in nested.values()), "missing nested test evidence")
+    return {"history": history, "nested": nested,
+            **{key: common[key] for key in ("partition", "expected", "python")}}

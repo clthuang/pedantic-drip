@@ -5,8 +5,11 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
+from unittest.mock import patch
 
 from ci_evidence import Execution, digest
+from ci_floor import PARTS, nested_results, parallel_floor, part_for
 
 
 GUIDES = {
@@ -86,10 +89,11 @@ def partition(ids):
 
 
 class Selection(Execution):
-    def __init__(self, name):
+    def __init__(self, name, floor_part=None):
         super().__init__()
         self.name = name
         self.groups = None
+        self.floor_part = floor_part
 
     def pytest_collection_modifyitems(self, config, items):
         import pytest
@@ -107,6 +111,8 @@ class Selection(Execution):
             with open(os.environ["GITHUB_OUTPUT"], "a") as output:
                 print(f"partition={signature}", file=output)
         selected = groups[self.name]
+        if self.floor_part:
+            selected = [node for node in selected if part_for(node) == self.floor_part]
         print(f"CI selection {self.name} {len(selected)} {digest(selected)} partition={signature}")
         keep = set(selected)
         config.hook.pytest_deselected(items=[item for item in items if item.nodeid not in keep])
@@ -121,6 +127,7 @@ def main():
     run = commands.add_parser("test")
     run.add_argument("group", choices=("checks", *WORKERS))
     run.add_argument("--collect-only", action="store_true")
+    run.add_argument("--floor-part", choices=PARTS, help=argparse.SUPPRESS)
     args = parser.parse_args()
     event = os.getenv("GITHUB_EVENT_NAME", "")
     branch = os.getenv("GITHUB_HEAD_REF", "")
@@ -142,20 +149,43 @@ def main():
         options = ["-q", "plugins/pd", "--durations=15"]
         if args.collect_only:
             options.append("--collect-only")
-        selection = Selection(args.group)
+        selection = Selection(args.group, args.floor_part)
         lane = os.getenv("CI_LANE")
         history = {}
+        nested = {}
         with ExitStack() as stack:
             if lane and args.group == "history" and not args.collect_only:
                 from ci_history import direct_git, trace_history
                 if lane == "trial":
                     stack.enter_context(direct_git())
                 stack.enter_context(trace_history(history))
-            status = pytest.main(options, plugins=[selection])
+            if args.floor_part:
+                if args.group != "floor" or lane != "trial" or args.collect_only:
+                    parser.error("Floor parts require a full trial worker")
+                status = pytest.main(options, plugins=[selection])
+                if not status:
+                    path = Path(os.environ["PD_FLOOR_REPORTS"], args.floor_part + ".json")
+                    with path.open("x") as output:
+                        json.dump({"groups": selection.groups, "ids": selection.groups["floor"],
+                                   "results": selection.outcomes, "exit": int(status)}, output)
+                return status
+            if lane and args.group == "floor" and not args.collect_only:
+                directory = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="floor-evidence-")))
+                if lane == "trial":
+                    status = parallel_floor(directory, selection)
+                else:
+                    stack.enter_context(patch.dict(os.environ, PD_FLOOR_REPORTS=str(directory)))
+                    status = pytest.main(options, plugins=[selection])
+                if not status:
+                    nested = nested_results(directory, 2 if lane == "trial" else 1)
+            else:
+                status = pytest.main(options, plugins=[selection])
         if lane and not args.collect_only and selection.groups:
             receipt = selection.receipt(selection.groups, args.group, lane, status)
             if history:
                 receipt["history"] = history
+            if nested:
+                receipt["nested"] = nested
             with open(os.environ["GITHUB_OUTPUT"], "a") as output:
                 print(f"proof_{args.group}={json.dumps(receipt)}", file=output)
         return status

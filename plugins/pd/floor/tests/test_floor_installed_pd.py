@@ -8,6 +8,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 from conftest import FLOOR_DIR
+from ci_cases import observe, run_suites
 
 PD_ROOT = FLOOR_DIR.parent
 REPO_ROOT = PD_ROOT.parents[1]
@@ -52,15 +53,12 @@ def test_c2_hook_driven_suites_hold_beside_pds_hooks(tmp_path):
     files = [str(FLOOR_DIR / "tests" / name) for name in HOOK_FILES]
     base = [sys.executable, "-m", "pytest", *files, "-q", "-p", "no:cacheprovider"]
     env = {**os.environ, "FLOOR_REGISTRATION": "pd"}
-    collected = subprocess.run([*base, "--collect-only"], capture_output=True, text=True, env=env, cwd=REPO_ROOT)
+    collected = subprocess.run([*base, "--collect-only"], capture_output=True, text=True,
+                               env=observe(env, "installed-collection"), cwd=REPO_ROOT)
+    assert collected.returncode == 0, collected.stdout[-3000:] + collected.stderr[-1000:]
     listed = [line for line in collected.stdout.splitlines() if "::" in line]
     report = tmp_path / "r.xml"
-    run = subprocess.run([*base, f"--junitxml={report}"], capture_output=True, text=True, env=env, cwd=REPO_ROOT)
-    assert run.returncode == 0, run.stdout[-3000:]
-    suite = ET.parse(report).getroot()
-    suite = suite if suite.tag == "testsuite" else suite[0]
-    assert int(suite.get("errors")) == 0 and int(suite.get("skipped")) == 0
-    assert int(suite.get("tests")) == len(listed) > 0
+    assert run_suites("installed", base, REPO_ROOT, env, report) == len(listed) > 0
 
 
 def test_c3_a_record_less_branch_is_refused_then_allowed(repo, home, make_record, monkeypatch, write_call, bash_call):
@@ -111,7 +109,7 @@ def test_c25_named_task_tree_cases_agree_in_pd_and_standalone(tmp_path):
 
     def replay(directory, registration, report):
         cases = [f"{directory}/tests/{module}.py::{name}" for module, name in selected.items()]
-        env = {**base_env, "FLOOR_REGISTRATION": registration}
+        env = observe({**base_env, "FLOOR_REGISTRATION": registration}, report.stem)
         run = subprocess.run([sys.executable, "-Bm", "pytest", "-q", "-p", "no:cacheprovider", *cases,
                               f"--junitxml={report}"], cwd=tmp_path, env=env, capture_output=True, text=True)
         assert run.returncode == 0, run.stdout[-3000:] + run.stderr[-1000:]

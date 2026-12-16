@@ -14,6 +14,14 @@ import pytest
 FLOOR_DIR = Path(__file__).resolve().parents[1]  # the "<floor dir>" of the plan
 sys.path.insert(0, str(FLOOR_DIR))
 
+
+def pytest_configure(config):
+    job = os.environ.pop("PD_FLOOR_JOB", None)
+    if job:
+        from ci_cases import NestedEvidence
+        config.pluginmanager.register(NestedEvidence(*json.loads(job)))
+
+
 ALPHA_ID = "2026-01-01-alpha"
 ALPHA_BRANCH = f"workitem/{ALPHA_ID}"
 DEFAULT_TS = "2026-01-02T10:00:00Z"
