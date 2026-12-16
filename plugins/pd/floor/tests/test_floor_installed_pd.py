@@ -43,8 +43,9 @@ def test_c1_hooks_json_registers_what_settings_prints(floor_cli):
         assert script.exists() and os.access(script, os.X_OK), script
     readme = (REPO_ROOT / "README_FOR_DEV.md").read_text()
     assert re.search(r"^\| `floor-guard` \|.*PostToolUseFailure", readme, re.M)
-    unreleased = (REPO_ROOT / "CHANGELOG.md").read_text().split("## [Unreleased]")[1].split("\n## [")[0]
-    assert any("floor-guard" in line and "PostToolUseFailure" in line for line in unreleased.splitlines())
+    # release-pr.sh moves the same entry from Unreleased to a versioned section.
+    changelog = (REPO_ROOT / "CHANGELOG.md").read_text()
+    assert any("floor-guard" in line and "PostToolUseFailure" in line for line in changelog.splitlines())
 
 
 def test_c2_hook_driven_suites_hold_beside_pds_hooks(tmp_path):

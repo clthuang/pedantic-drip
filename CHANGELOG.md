@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.0.0] - 2026-12-16
+
 ### Upgrade
 
 - **Check `python3 --version` before updating.** Use Python 3.14 or newer in the shell that launches Claude Code. The Floor guard checks the target project even when Floor is off. If the guard cannot start, file edits are blocked. See [installation](docs/user-guide/installation.md#prerequisites).
