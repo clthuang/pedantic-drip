@@ -40,11 +40,13 @@ Only the coordinator uses this [local writer](../../plugins/pd/scripts/secretary
 
 | Action | Inputs and result |
 | --- | --- |
-| `begin` | Send the original non-preview `request` and selection `token` for an authorized action. The writer selects again and returns a claim containing `id`, `revision`, `operation` and `session`. |
+| `begin` | Send the original non-preview `request` and selection `token` for an authorized action. The writer selects again and returns a claim containing `id`, `revision`, `operation`, `session` and a private `ownerKey`. |
 | `check` | Send the exact `claim` immediately before the operation. Require `valid: true` and current permission. |
 | `checkpoint` | Send `claim`, `result`, a short evidence reference as `receipt` and the `next` obligation. Check the new claim before proceeding. |
 | `pause` | Supply the same fields, optionally naming the next `owner`. A settled pause ends the turn. `blocked` or `interrupted` leaves the operation active until the original workers and effects are reconciled. |
 | `close` | Supply `claim`, `receipt` and a result of `passed` or `completed` only at the confirmed stopping point. The closed ID cannot resume. |
+
+Keep the complete claim with the coordinator. Each checkpoint replaces the key. The saved continuation and read-only route expose only the four recovery fields of the claim. If the coordinator loses its claim, follow [reconciliation step 5](../../plugins/pd/references/secretary-routing.md#record-the-work) before handing off. A successor can use those four fields only for a `pause` with evidence that the original workers stopped and the outcome is known.
 
 A refusal exits 2 with `error` and `reason`. Stop and inspect the last durable revision. Keep private continuation records in the same home and checkout. A saved record never renews YOLO or authorizes a merge.
 

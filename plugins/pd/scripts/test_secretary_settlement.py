@@ -2,7 +2,7 @@
 import pytest
 
 from secretary_fixtures import ITEM, commit, git, item, project, put, request, route
-from test_secretary_recovery import begin, pause, resume, start, write
+from test_secretary_recovery import begin, files, pause, resume, start, write
 
 
 def test_branchless_run_owns_the_checkout(project):
@@ -70,6 +70,37 @@ def test_applicable_approval_and_current_plan(project,file,old,new):
 def release(claim):
     return dict(operation=claim["operation"],session=claim["session"],stopped=True,settled=True,
                 source="Verified coordinator exit and checked the actual file")
+
+
+@pytest.mark.parametrize("action", ["check", "checkpoint", "pause", "close"])
+def test_observing_pending_work_does_not_grant_ownership(project, action):
+    owner = begin(start())["claim"]
+    cold = route(**resume())
+    assert cold["outcome"] == "blocked"
+    recovery = {k: cold["continuation"][k] for k in ("id", "revision", "session", "operation")}
+    saved, = files()
+    before = saved.read_bytes()
+    body = dict(claim=recovery, result="passed", receipt="tooltip test", next="check")
+    assert write(action, body, 2)["error"] == "conflict"
+    assert saved.read_bytes() == before
+    assert write("check", dict(claim=owner))["valid"]
+
+
+def test_checkpoint_rotates_ownership_and_preserves_cold_reconciliation(project):
+    first = begin(start())["claim"]
+    current = write("checkpoint", dict(claim=first, result="edited", receipt="tooltip.txt", next="check"))["claim"]
+    assert write("check", dict(claim=current))["valid"]
+    cold = route(**resume())
+    saved, = files()
+    assert current["ownerKey"] not in saved.read_text() and current["ownerKey"] not in str(cold)
+    assert write("check", dict(claim=dict(current, ownerKey=first["ownerKey"])), 2)["error"] == "conflict"
+    recovery = {k: cold["continuation"][k] for k in ("id", "revision", "session", "operation")}
+    body = dict(claim=recovery, result="unsent", receipt="checked worker exit", next="check")
+    for invalid in (None, release(first), dict(release(current), settled=False)):
+        assert write("pause", dict(body, reconcile=invalid), 2)["error"] == "conflict"
+    assert write("pause", dict(body, reconcile=release(current)))["state"] == "paused"
+    assert route(**resume())["outcome"] == "ready"
+    assert write("check", dict(claim=current), 2)["error"] == "conflict"
 
 
 def test_interrupted_worker_owns_claim_until_its_own_release(project):

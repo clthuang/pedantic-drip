@@ -146,6 +146,20 @@ def conflict(detail="Recheck the current owner, operation and revision"):
     raise Refusal("conflict", detail)
 
 
+def active_operation(found, supplied, *, reconcile=False):
+    expected = supplied.copy()
+    data = found.get(expected["id"])
+    if not data or data["state"] != "active":
+        conflict()
+    if not reconcile or "ownerKey" in expected:
+        key = expected.pop("ownerKey", None)
+        if not isinstance(key, str) or digest(key.encode()) != data["operation"]:
+            conflict("Use the current coordinator's claim or reconcile the stopped operation")
+    if expected != claim(data):
+        conflict()
+    return data
+
+
 def begin(body, basis, found):
     from secretary_route import route
     request = body["request"]
@@ -187,7 +201,7 @@ def begin(body, basis, found):
         if extra != old:
             data["intent"]["limits"] = text(" | ".join(filter(None,[old,extra])), "preserved limits")
     data.update(state="active", basis=decision["basis"], owner=decision["owner"],
-                next=decision["step"], operation=uuid.uuid4().hex,
+                next=decision["step"],
                 session=text(request["host"]["session"],"session",120))
     return data
 
@@ -218,10 +232,7 @@ def snapshot(data, basis):
 
 
 def advance(action, body, basis, found):
-    expected = body["claim"]
-    data = found.get(expected["id"])
-    if not data or data["state"] != "active" or claim(data) != expected:
-        conflict()
+    data = active_operation(found, body["claim"], reconcile=action == "pause" and "reconcile" in body)
     result = body.get("result")
     if result not in {"edited","passed","failed","recorded","unsent","interrupted","completed","blocked"}:
         raise Refusal("invalid_request", "An unsettled action must remain pending")
@@ -280,8 +291,6 @@ def advance(action, body, basis, found):
                 owner=text(body.get("owner", data["owner"]), "role", 100))
     if action == "pause":
         data.update(state="paused", pausedBy=data["session"], operation=None, session=None)
-    else:
-        data["operation"] = uuid.uuid4().hex
     return data
 
 
@@ -290,9 +299,8 @@ def write(action, body):
         raise ValueError("Expected version 1 and begin, check, checkpoint, pause or close")
     basis = checkout()
     if action == "check":
-        expected = body["claim"]
-        data = records(basis).get(expected["id"])
-        if not data or data["state"] != "active" or data.get("unsettled") or expected != claim(data):
+        data = active_operation(records(basis), body["claim"])
+        if data.get("unsettled"):
             conflict()
         try:
             if snapshot(data, basis) != data["basis"] or records(basis).get(data["id"]) != data:
@@ -306,6 +314,14 @@ def write(action, body):
         found = records(basis)
         data = begin(body, basis, found) if action == "begin" else advance(action, body, basis, found)
         data["revision"] += 1
+        # Observers need a stable operation ID for recovery. Only the coordinator
+        # receives the matching key, once per newly assigned operation.
+        if action in ("begin", "checkpoint"):
+            key = uuid.uuid4().hex
+            data["operation"] = digest(key.encode())
+            issued = dict(claim(data), ownerKey=key)
+        else:
+            issued = claim(data) if data["state"] != "closed" else None
         publish(directory, data)
         return dict(version=1, state=data["state"], id=data["id"], revision=data["revision"],
-                    claim=claim(data) if data["state"] != "closed" else None)
+                    claim=issued)
