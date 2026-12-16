@@ -27,7 +27,7 @@ The main session is the conductor. It owns every decision that needs the user, a
 4. **Report** one line: the phase, its review and fix cycles, open blockers, the next phase.
 
 ## The review call
-`${CLAUDE_PLUGIN_ROOT}/references/review-call.md`: Codex first, one Claude reviewer if it fails. The stage skill puts its own `## Review checklist` section inline in the prompt. The conductor runs it at Contracts and Plan; `verify-change` runs it inside its script. The security review at finish is not this call.
+`${CLAUDE_PLUGIN_ROOT}/references/review-call.md`: Codex first, one Claude reviewer if it fails. The stage skill sends versioned references to its `## Review checklist`, the stage bar and the schema. The conductor runs it at Contracts and Plan; `verify-change` runs it inside its script. The security review at finish is not this call.
 
 ## Loops and caps
 - **One reviewer pass, then up to three fix cycles** against runnable checks, then the user. Before code, a pass with no blocker ends the stage.
@@ -60,7 +60,7 @@ YOLO lets a goal run proceed without questions: the owner turns it on per sessio
 ## Stage changes
 Changing an open item's stage (`mvp` or `production`) takes a decision entry and the README's `stage:` edited, committed first.
 - **mvp to production** past specify (the README's phase isn't `specify`) also moves back to specify with `Invalidates:`, per "Phase entry".
-- **production to mvp moves nothing back.** At finish the conductor makes a review call with `pd-review-prompt verifying <dir>` before the finish gate, so the review applies the new stage.
+- **production to mvp moves nothing back.** At finish the conductor makes a review call with the `--references` form of `pd-review-prompt verifying <dir>` before the finish gate, so the review applies the new stage.
 - **Done items:** a done item is refused; propose a new production work item from its harden-later backlog line.
 
 ## Dispatch

@@ -40,6 +40,8 @@ PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 
 A hook that doesn't take its root from stdin's `cwd` uses `PROJECT_ROOT="$(detect_project_root)"` from `lib/common.sh` instead, which walks up from the working directory (`pre-commit-guard.sh` does so for its test-file check; the commit's own directory comes from `cwd`, through `lib/commit_target.py`).
 
+**Floor resolves file targets separately.** The registered `hooks/floor-guard.sh` delegates to `floor/floor-guard.sh`. For `Write`, `Edit` and `NotebookEdit`, the guard always starts `python3` to resolve the target file's checkout before checking `floor_checks`. Bash uses the caller's checkout. Keep Python 3.14 or newer on Claude Code's `PATH`. Failure to start the guard blocks those file calls even if Floor is disabled.
+
 ### When to Use Each
 
 | Variable | Use For | Example |
@@ -105,14 +107,16 @@ Build JSON with `jq -nc --arg`, or escape each value with `escape_json()`. Write
 |------|-----------------|
 | `pd-yolo-guard` | PreToolUse (AskUserQuestion, Bash) |
 | `pd-read-budget` | PreToolUse (reads and searches), UserPromptSubmit |
+| `floor-guard` | SessionStart and all three tool events below for Write, Edit, NotebookEdit and Bash |
 
-The rest are in the README_FOR_DEV.md table above. A new hook is registered in `hooks.json` and named in that table; `scripts/check-doc-drift.sh` fails otherwise.
+See [README_FOR_DEV.md](../../README_FOR_DEV.md#hooks) for the full list. A new hook is registered in `hooks.json` and named in that table; `scripts/check-doc-drift.sh` fails otherwise.
 
 ## Testing Hooks
 
 Four hooks have their own suite (`plugins/pd/hooks/tests/test-pd-*.sh`); `pre-commit-guard`, `cleanup-stale-versions` and the shared library are tested in the integration suite, `test-hooks.sh`. [commands-reference.md](commands-reference.md) lists every suite CI runs:
 ```bash
 bash plugins/pd/hooks/tests/test-hooks.sh
+uv run --project plugins/pd pytest -q plugins/pd/floor/tests/test_floor_guard.py
 ```
 
 `./validate.sh` runs `test-hooks.sh` too. The full list of test commands is in [commands-reference.md](commands-reference.md).
@@ -133,9 +137,14 @@ The events pd registers in `plugins/pd/hooks/hooks.json`:
 
 | Event | pd hooks | Stdin fields pd reads | Can block | Responds with |
 |-------|----------|------------------------|-----------|---------------|
-| SessionStart | `pd-session-start.sh`, `cleanup-stale-versions.sh` | `source` (`startup`, `resume`, `clear`, `compact`), `cwd` | No | `hookSpecificOutput.additionalContext`, or nothing |
-| PreToolUse | `pre-commit-guard.sh`, `pd-commit-lint.sh` (Bash); `pre-edit-unicode-guard.sh`, `pd-agent-write-guard.sh` (Write, Edit) | `tool_name`, `tool_input` (`command`, `file_path`, `old_string`, `new_string`, `content`), `cwd`, `session_id`, `agent_type` | Yes | pd emits exit 2 with stderr, `additionalContext`, `{"continue": true}` (the unicode guard), or nothing; the protocol also allows `permissionDecision`, which no pd hook sets |
-| Stop | `pd-stop-gate.sh` (fires each time Claude finishes a response) | `session_id`, `cwd`, `stop_hook_active`, `transcript_path` (token charging), `background_tasks` (yielding to running work) | Yes | exit 2 with the reason on stderr keeps Claude working |
+| SessionStart | `pd-session-start`, `cleanup-stale-versions` (except compact), `floor-guard` | `source`, `cwd`, `session_id`, `transcript_path` | No | Project context or silence. Floor registers the session for token accounting. |
+| UserPromptSubmit | `pd-read-budget` | `cwd`, `session_id`, `hook_event_name` | No | Resets the turn's read count when configured. |
+| PreToolUse | `pre-commit-guard`, `pd-commit-lint`, `pd-yolo-guard`, `pre-edit-unicode-guard`, `pd-agent-write-guard`, `pd-read-budget`, `floor-guard` | `tool_name`, `tool_input`, `cwd`, session, tool and agent IDs, `agent_type` | Yes | Exit 2 with a reason, context, `{"continue": true}` or silence. Floor has `onFailure: block` here. |
+| PostToolUse | `floor-guard` | Tool and caller identity, `tool_input`, `cwd`, `tool_response` | No reversal | Observes the result and settles a matching managed operation. |
+| PostToolUseFailure | `floor-guard` | Tool and caller identity, `tool_input`, `cwd` | No reversal | Checks for actual effects, including partial edits. A failed managed record write cannot submit results. |
+| Stop | `pd-stop-gate` | `session_id`, `cwd`, `stop_hook_active`, `transcript_path`, `background_tasks` | Yes | Exit 2 with the reason keeps Claude working. |
+
+Both post events run after the operation. An error can report missing evidence but cannot undo the tool call. For managed work, check the pending observation against the same session and tool before attributing a change.
 
 `validate.sh` accepts these event names in `hooks.json`: PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, Stop, SubagentStop, SessionStart, SessionEnd, PreCompact, Notification.
 

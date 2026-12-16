@@ -14,6 +14,6 @@ One paragraph: what this skill guides, and what it hands down.
 
 ## Review checklist
 
-Only for a skill that makes the review call; the reviewer gets this section inline.
+For a skill that makes the review call, point the reviewer to this section with `pd-review-prompt --references`.
 
 - **[Criterion]:** [what passes, and what a blocker looks like]

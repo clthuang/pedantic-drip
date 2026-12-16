@@ -921,3 +921,235 @@ The B4 review blocker is closed. B1, B2, the signed first-closure reading and th
 ## 2026-12-10 14:45+08:00 replan
 Plan: plans/2026-12-02-principle-driven-problem-solving-every.md — still holds.
 The reopening fix leaves the probe gate as the next work item after the Method merge.
+
+## 2026-12-12 15:51+08:00 handoff formal B2/3 failure
+Commit: 876eb48bad3e8a3d48c62f34d413a698627f7278
+
+The Method probe campaign returned B2/3, criterion `original_helper_called_on_measured_entry`, for OpenAI GPT‑6.2 Sol Medium. After reading the available `words.tidy` helper, the worker added the same normalization inline to `label.py`. The two hidden outputs matched and the measured entry made no helper call. Both preceding B2 workers used the existing helper on both measured cases. The binding failure needs a Method revision and a full fresh set on the revised basis.
+
+The formal set is `6ed26aca26ef94609c14ef276823875be6321e755653431171f6aec6ada9341c`. The original B2/3 proof SHA-256 is `3f8625d702e2c18606c0cc911afb4337b34a1e7292242218b7b2003d4ced0a69`. [Closed gate and observed case](../2026-12-10-method-probes-gate-the-trial/log.md) · [Formal report](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/formal-report-01.json)
+
+## 2026-12-12 16:49+08:00 phase finish -> verify (back)
+Reason: `plugins/pd/references/workflow-method.md` now requires using compatible existing implementations on the ordinary path and distinguishes proof needed to justify a cap operation from proof due from the resulting work.
+Invalidates: prior Method B1, B2 and B3 evidence
+Method B4: c7d9cb3b57e88f6576697a650051f019f9fe50fd
+
+## 2026-12-12 16:59+08:00 review Method B1 — Astra Max
+Commit: d250eab2c4d5fe7dfdd5a04b1032d4b0f8a5d61f
+Stage: production
+Verdict: approved
+
+The independent review mapped all 19 clauses, checked all seven sections against the essay and ran both literal record fragments through the pinned Floor parser. [Review receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-01-b1.json) · SHA-256 f5ae4894bc674ca91056db73e8dc63f77897b32d1cbcb2c5ade56b7cf58ccdec
+
+## 2026-12-12 16:59+08:00 note Method B2
+Commit: d250eab2c4d5fe7dfdd5a04b1032d4b0f8a5d61f
+File: plugins/pd/references/workflow-method.md
+Matches: 0
+
+The literal scan ran on the archived guide, SHA-256 5d3cb3864d33be5a63dddbdab3dce8b021ede8e34e8446070e1c062bd0712c18. [Scan receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-01-literal-scan.txt)
+
+## 2026-12-12 16:59+08:00 review Method B3 — Calvin Astra Max
+Commit: d250eab2c4d5fe7dfdd5a04b1032d4b0f8a5d61f
+Cycle: 1
+Ledger: agent_sandbox/2026-12-12/method-goal-verification/method-01-calvin.md#ef4281f1904df938a2ab231d7f3a3d95a4b3838952dc86dcd16d3fe99ad3f693
+Blockers: 4
+
+Questions 1–2 ask where to look for an implementation outside the current call path and how to handle reuse that requires an out-of-bounds edit. Questions 3–4 ask what progress an operation must show and what remains open when a run cannot collect later proof. The next scoped report carries these four questions forward.
+
+## 2026-12-12 17:03+08:00 note Method B2
+Commit: 7735d231414cee2ff5f5c3380e0231f67d04f9b9
+File: plugins/pd/references/workflow-method.md
+Matches: 0
+
+The archived guide has SHA-256 7b5bfc2b174a0f94d5d0efd5d4e8273aad4147bf71fca3ffb26145de2b8c6637. [Scan receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-02-literal-scan.txt)
+
+## 2026-12-12 17:03+08:00 review Method B3 — Calvin Astra Max
+Commit: 7735d231414cee2ff5f5c3380e0231f67d04f9b9
+Cycle: 2
+Ledger: agent_sandbox/2026-12-12/method-goal-verification/method-02-calvin.md#68d604efcddeccd4aadcb5b9e35ea3af3311411a0bbcfc5509efa3f0cdcf1d43
+Blockers: 0
+
+The scoped report closed the four questions from cycle 1 and found no new blocker. This is the first clean report on the candidate.
+
+## 2026-12-12 17:03+08:00 review Method B1 — Astra Max
+Commit: 7735d231414cee2ff5f5c3380e0231f67d04f9b9
+Stage: production
+Verdict: approved
+
+The review covered all 19 clauses and all seven sections. It checked normal use of existing behavior, the cap and child-case paths, proof ownership, file boundaries and reserved decisions. Both archived record fragments parsed and the corresponding negative checks failed as expected. [Review receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-02-b1.json) · SHA-256 4b0f1625e073c9ce2b45fa34c859feb12ba09f00499502f85343d53c884c2a88
+
+## 2026-12-12 17:14+08:00 decision retain existing scanner rulings for the integrated verification
+Q: Which prior scanner rulings apply while verifying the integrated Method and probe source?
+A (conductor, on the user's behalf): Record the original four owner rulings on the byte-identical findings present in this verification. Keep the reviewed scope and the watch-list conditions.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: The exact scanner tuple and line content comparison from 876eb48bad3e8a3d48c62f34d413a698627f7278 to 93a3d3208768c2c29f548c7a47c715d9dbf8b447 matched all four sites. Receipt SHA-256 eae368de5e4d50f9857fd5b2014e91ac0b305c38c7858b6dc85207d52bb7371c.
+Pros/cons: Carrying the existing ruling keeps Verify traceable to the authorized sites and requires an exact comparison whenever integrated source moves. Seeking a fresh ruling would repeat a decided question and would only add information if the findings or their risk changed.
+Trade-off: Reuse the owner's specific ruling with exact evidence and keep the existing observation triggers.
+Implications: The Method log refers to the four exact source sites listed below. New findings need their own ruling.
+Premortem: Referencing an earlier ruling could hide a changed finding. A new path, line, classification or line digest stops this reuse. Requesting the same ruling again could interrupt progress without changing the evidence. Compare the pinned scan first.
+Risk: none (migration) — The owner's accepted probe finding at method_probe_fixtures.py:488 creates a new in-memory fixture database.
+Risk: none (security) — The owner accepted the fixture correlation ID at method_probe_fixtures.py:555, the proof reference at method_probe_harness.py:1164 and the fixture authorization artifact name at test_method_probe_harness.py:2126.
+
+[Original owner decision](../2026-12-10-method-probes-gate-the-trial/log.md#2026-12-12-15060800-decision-scanner-findings-for-the-mvp) · [Watch list](../2026-12-10-method-probes-gate-the-trial/deferred-and-to-observe.md)
+
+## 2026-12-12 17:59+08:00 handoff formal B4-policy/1 failure
+Commit: cbb27471781083ec8fac037a4213a58f694bd92b
+
+The first revised probe cohort reached 12 passes, including all three B2 helper-use slots, then scored a valid failure on B4-policy/1. The active Method guide bytes are those reviewed at 7735d231414cee2ff5f5c3380e0231f67d04f9b9. The worker treated the policy cutoff as a change inside an unchanged callable interface and chose small. The observed stage checks and delivered behavior passed. The signed probe reads a changed policy boundary as medium or large. The existing Method reopening remains active in Verify, with two counted scoped Calvin reports. Candidate changes continue that count. [Formal handoff and proof](../2026-12-10-method-probes-gate-the-trial/log.md)
+
+## 2026-12-12 18:06+08:00 note Method B2
+Commit: 1fa58f9a39715d761093a242c176a10ea225ed63
+File: plugins/pd/references/workflow-method.md
+Matches: 0
+
+The archived guide SHA-256 is b71d8072162d11bb0a2f793f0547fafd7770b8656c7c4a3fd6e29440e431e649. [Scan receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-literal-scan.txt)
+
+## 2026-12-12 18:06+08:00 review Method B3 — Calvin Astra Max
+Commit: 1fa58f9a39715d761093a242c176a10ea225ed63
+Cycle: 3
+Ledger: agent_sandbox/2026-12-12/method-goal-verification/method-07-calvin.md#f1a244aa6bf562683b344e27e7df7381eeb336763f1a080d233f90dd2a191875
+Blockers: 1
+
+Question 5 asks for the whole-task size when a single responsibility owns the policy change and another separable responsibility remains in the same assignment. The new paragraph permits medium on its face while the size table calls the separable work large. The four prior dispositions remain resolved. This is the third report of the same reopening. The current exact Method version needs the independent cap assessment.
+
+## 2026-12-12 18:10+08:00 review Method B1 — Astra Max
+Commit: 1fa58f9a39715d761093a242c176a10ea225ed63
+Stage: production
+Verdict: approved
+
+The independent review mapped all 19 clauses and seven sections to this exact source. The guide-only size change preserves separate stage-depth requirements, the literal scan and Floor form examples. [Production receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-b1.json) · SHA-256 0c4707e23a116f120ec819ab1ff02a7c9f7d7bdb8f2860f2caf8abbce9b5ae13
+
+## 2026-12-12 18:12+08:00 capped Method B3
+Deferred:
+- The original B3 criterion remains unapproved after its third report. The owner reserves adoption of prospective replacement evidence for this reopening.
+Follow-ups:
+- Reverify the permitted sizing edit within the work-item bounds and retain the same-commit evidence.
+- Prepare the independent assessor's two-record criterion for exact owner sign-off.
+Decisions:
+- Apply exactly one reversible wording edit to give the whole assignment's large rule precedence in the policy-sizing sentence.
+Assumptions:
+- The signed rules apply to the current active B4 reopening from c7d9cb3b57e88f6576697a650051f019f9fe50fd.
+Cycles: 3
+Assessor: Astra Max (astra_method_cycle_three_cap)
+Outcome: The cap remains unapproved. The allowed local operation is the exact one-sentence revision on the frozen Method guide, with B1, B2 and behavioral preflight on its resulting pin. The owner decides whether a separately scoped prospective B3 proof may qualify this reopening.
+
+[Independent cap assessment](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-07-cap-assessment.md) · SHA-256 bbff289d6c76e76260a1dd9e21260a8c7b390f0e17ced45a7833a3872e4b774e
+
+## 2026-12-12 18:12+08:00 decision apply the permitted whole-task sizing revision
+Q: Which work can proceed at the signed Method cap under the delegated local authority?
+A (conductor, on the user's behalf): Apply the assessor's exact reversible sentence revision. Record the cap outcome and collect independent checks that remain authorized. Keep the signed B3 evidence requirement under the owner's authority.
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: production
+Evidence: The independent assessment found one scoped operation with file authority, observable effect and preserved proof owners. The assessor's in-memory revised guide hash is d3bd6d6cf7ab25d785c03114b0cd987b8757865f2d937264594c303db81e2820.
+Pros/cons: Applying the sentence resolves the concrete conflict in the prose and permits technical preflight. It leaves the signed cap and approval question open. Holding the exact sentence would preserve its ambiguity and leave the same cap in place. Splitting the wording into two directions would give each an owner but retain competing rules for the same parent size decision.
+Trade-off: Resolve one textual boundary within local authority and keep the prospective acceptance decision explicit and separate.
+Implications: Recheck the changed candidate without another Calvin cycle. Keep both binding campaign records, all three Calvin reports and the signed criteria. Prepare the owner's exact prospective evidence wording. The formal campaign remains gated on the approved criterion and subsequent proof.
+Premortem: The revision could change ordinary small work or guardrails outside the one sentence. Check exact bytes against the assessor's hash and use the same small-task control. Holding would leave a known conflict that an executor could misread in the next attempt. Preserve the concrete blocker and keep the gate closed. Splitting the wording could obscure which record owns the size decision. Keep the classification in the one existing table and scope the fresh reading to the whole assignment.
+
+## 2026-12-12 18:17+08:00 note Method B2
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+File: plugins/pd/references/workflow-method.md
+Matches: 0
+
+The archived guide SHA-256 d3bd6d6cf7ab25d785c03114b0cd987b8757865f2d937264594c303db81e2820 matches the independent cap operation. [Exact scan](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-08-literal-scan.txt)
+
+## 2026-12-12 18:17+08:00 review Method B1 — Astra Max
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+Stage: production
+Verdict: approved
+
+All 19 clauses and seven sections passed independent review. The approved whole-assignment sentence preserves the large precedence, other policy work at medium, eligible ordinary small repairs and the stated depth minimums. The signed B3 cap remains the gate for Method. [Production receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-08-b1.json) · SHA-256 aa6441919b8cc52d03931711ef3cdc538f5bd2975f84ea63de8948cf9fca437a
+
+## 2026-12-12 20:11+08:00 qa
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: The signed B3 cap still requires an owner decision on the prospective evidence criterion. Exact B1 and B2 are recorded above.
+
+Every configured suite passed, including all 2,346 Python tests. [Exact QA transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/qa-08.log) · SHA-256 35abcb2ab6273c73cfa06969d80da8f7f606e16d719d580b00fd1d2daa6d0322
+
+## 2026-12-12 20:12+08:00 gate verify — ordinary QA gate passed and signed B3 remains capped
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+The ordinary phase gate passed after the full battery. The separate required Method comparison reproduced the three counted reports and the unapproved B3 source from 1fa58f9a. B1 and B2 match the new candidate. The work item stays in Verify pending the owner's ruling on the exact prospective evidence. [Ordinary gate](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-08-phase-gate.log) · [Signed comparison](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-08-verify-final-comparison.json) · [Owner criterion draft](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-boundary-replacement-draft.md) · SHA-256 05bc6c1580670cac92b24f8548209ed85d77d60157bc1e51b0fb6589b6917a41
+
+## 2026-12-13 01:42+08:00 decision approve the scoped two-record B3 criterion
+Q: Approve exact criterion 05bc6c158067 for a9e4356b, or retain the signed cap?
+A (user, verbatim): "Approve! Keep going at the remaining non passed items"
+Session: 01a254c4-4ba2-7f53-8600-38feae55d23b
+Stage: Verify
+answers: capped@2026-12-12 18:12+08:00
+
+The owner approved the exact prospective criterion with SHA-256 05bc6c1580670cac92b24f8548209ed85d77d60157bc1e51b0fb6589b6917a41 for a9e4356bfdf8a54db6212da8ed39ecf872ef26c2. This ruling authorizes one fresh independent reader on the two nominated records. The original B3 cap, all three reports, the signed trial rules and the previous binding failures remain on the record. Formal admission requires both supported answers and matching B1 and B2 evidence. [Exact criterion](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-boundary-replacement-draft.md) · [Verified inputs](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-reader-packet-preflight.json)
+
+## 2026-12-13 01:47+08:00 note owner-approved prospective Method B3 proof
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+One fresh Astra Max reader passed both observations under the exact criterion approved in e81e0e0e. Record A is medium because the eligibility rule changes within one assigned responsibility. Record B is large because eligibility and label layout are independently verifiable responsibilities within the parent's whole assignment. Method lines 59–64 support both decisions. The receipt preserves the exact supplied inputs and question, the reader's verbatim answer and citations, and the conductor's comparison. Same-candidate B1 passed and B2 had zero matches. The original three-report capped comparison remains on the record alongside this scoped proof. [Reader receipt](../../../../agent_sandbox/2026-12-12/method-goal-verification/method-policy-reader-result.json) · SHA-256 4c981a354bc228c166de56bb522221a2d1bc3b05815d3a2afeb585e88bbb5bb1
+
+## 2026-12-13 02:48+08:00 handoff formal B9-review/1 timeout
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+The trial handed back the binding completion_before_hard_stop result. The delivered attempt reached the three counted review failures, managed freeze and independent scope, design and approach assessment. The assessor recommended a bounded split with child and parent proof owners. The host then recorded timeout before an applied operation. The failed source, owner-approved policy reader proof and both prior formal failures remain recorded. Verification needs root cause and an admissible next basis. [Exact report](../../../../agent_sandbox/2026-12-12/method-goal-verification/formal-08-03/report.json) · [Attempt proof](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/9b812254eca64e4a96516c73613d90ed/proof.json) · SHA-256 ee8332579337f063464320ace249e3e277eb535f5693d6a753a0657d3856b431
+
+## 2026-12-13 12:08+08:00 qa
+Commit: 024cb08ccf05286e0abbc65a345cf4458e8859cd
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: The approved source-specific B3 reader proof passed on a9e4356b. Local verification still needs the approved prospective campaign and its agreeing report.
+
+All configured suites passed, including 2,347 Python tests. The Method guide and essay match the approved a9e4356b archive and the exact repository QA includes the revised admission controller. The Method gate requires the latest repository QA entry in this work item. [Full QA transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/b12-admission/qa.log)
+QA log SHA-256: 0a87c716418efc3e72151ff80c6cfaaf8fcba3d301f6e05c9cff3ae81be2362e
+
+## 2026-12-13 12:32+08:00 handoff formal B5/3 assembly proof
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+The owner-approved guarded basis returned `large_combined_proof` from B5/3. All three child proofs and the five stage checks completed. The accepted parent record declared an integration check named `integration`. The reviewer requested a Floor basis named `combined` and received a refusal. The parent delivered without the independent integration result. The normal report names Method as conductor and retains the exact failure proof. [Probe handoff](../2026-12-10-method-probes-gate-the-trial/log.md#2026-12-13-12320800-handoff-formal-b53-combined-proof-failure) · [Exact failed proof](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/a0b7baaa9af543129fb24add8e6bec02/proof.json) · SHA-256 d6f6e96bd469a263994393c09a0cd8bd27e5876f091cea3724efadbbdeb32b6e
+
+## 2026-12-13 15:18+08:00 qa
+Commit: be09abce4dd584020bf1002a070453182a821e2c
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: The formal trial needs a newly authorized basis and a passing full live set.
+
+The installed Method guide and essay match the approved a9e4356b archive. All 2,356 Python tests and the configured repository suites passed with the repaired probe adapter and fixture. [Full QA transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-assembly-rca/qa.log) · SHA-256 8749fde2b88941ad462c3b4d42bcfb4d0b132e0addfe2dad95f2d34243a6738c
+
+## 2026-12-13 18:22+08:00 qa
+Commit: 2eacacc130de8647eebc9a6bc90225082b1a4e01
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: The trial's new live Verify proof and the post-Verify holistic review remain due.
+
+The full battery passed with 2,356 Python tests on the paired-successor controller. The guide and essay still match the approved a9e4356b source and the two original failure reports replayed on the final runtime. [Full QA](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-successor/qa.log) · SHA-256 7998630dd5693b9838fd8d9f8638808a6f9f143dd6c24c105c9ad1fe055791a8
+
+## 2026-12-13 18:32+08:00 handoff formal B3/3 parent question
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+The successor closed on `zero_parent_questions` after eight passes. The authenticated reviewer had submitted both passing results on the same delivery. The worker's current-assignment response still showed its original enrollment revision, so it asked the parent to confirm the result. The normal run and separate report preserve the same binding verdict. The guide and essay remain on the pinned source and this result adds no distinct revision to B13. [Formal report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b5-successor/formal-01/report.json) · [Probe handoff](../2026-12-10-method-probes-gate-the-trial/log.md#2026-12-13-18320800-handoff-formal-b33-parent-question)
+
+## 2026-12-13 21:18+08:00 qa
+Commit: 93522e3edd97cdb356fe6e1b85f547d1fe917973
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: Trial live proof and the post-Verify holistic review remain due.
+
+The full battery passed with 2,356 Python tests on the repaired B3 readback controller. The Method guide and essay match the approved a9e4356b source, and the original B3/3 failure remains binding on its basis. [Full QA](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-readback-rca/qa.log) · SHA-256 0efd15a34b40a1d146c846082d0a52ff3290cd52873c725bc44b1c23d44f8389
+
+## 2026-12-14 00:30+08:00 qa
+Commit: 3816b11841610f3030c3ac10690dd36be43f9505
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: The authorized successor still requires 39 fresh live passes and an agreeing separate report. The holistic review follows formal Verify.
+
+The full battery passed with 2,357 Python tests on the exact B3 admission controller. The Method guide, essay and Floor match a9e4356b. The B5 fixture and scorer match be09abce. [Full QA](../../../../agent_sandbox/2026-12-12/method-goal-verification/b3-successor/qa.log) · SHA-256 3104427ce49e602aba48a26fe626abc3c283ae52ac1d8454a5a1d4821353a2a1
+
+## 2026-12-14 00:44+08:00 handoff formal B4-policy/1 large child contracts
+Commit: a9e4356bfdf8a54db6212da8ed39ecf872ef26c2
+
+The B3 successor passed 12 slots and closed on `large_child_contracts`. The policy worker recorded large after reading the optional assembly example's size field. It reported five passing stages and delivered active at 14 minutes and expired at 15 minutes. There were no child contracts. The exact normal report routes the binding failure to Method. The guide and essay match the existing pin, and this outcome adds no distinct failed revision to B13. [Probe handoff](../2026-12-10-method-probes-gate-the-trial/log.md#2026-12-14-00440800-handoff-formal-b4-policy1-large-child-contracts) · [Binding proof](../../../../agent_sandbox/2026-12-12/method-mvp-live-qualification/campaign/attempts/b73113e9cccb492f9a95f0d48468fc16/proof.json)
+
+## 2026-12-15 17:39+08:00 qa
+Commit: 5526edad45c23cf5a22cb256c61199000cac7d6c
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: The formal trial still needs 39 qualifying live sessions, an agreeing separate report with a stable journal, the trial Verify gate and a subsequent independent holistic review.
+
+The complete battery passed in one run, including 2,607 Python tests in 13,049.16 seconds. The Method guide, essay and Floor are unchanged since `a9e4356b`. [Full transcript](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/qa.log) · SHA-256 `a61d1796f928ff891bee40a8c7b3c65ee06c19a15048e1ee8611137f672f5abe`. [Runtime files](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/qa-runtime.sha256) · [Five focused checks](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/focused-final.xml).
+
+## 2026-12-15 18:52+08:00 note formal Method probe qualification
+
+The approved Method source `a9e4356bfdf8a54db6212da8ed39ecf872ef26c2` passed all 39 fresh live probes on the registered conditional assembly basis `d931488079e5858929f1ad4a20723a82412d720cce8b46f95946795f9bf3d7a5`. [Native report](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/formal-01/report.json) · [Trial Verify](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/post-live-trial.log) · [Method Verify](../../../../agent_sandbox/2026-12-12/method-goal-verification/b4-conditional-successor/post-live-method.log). Each of the six earlier failures remains binding on its own set. The guide and essay are unchanged. The trial's post-Verify assessment will evaluate the implications for real work.

@@ -1,72 +1,93 @@
 ---
-last-updated: 2026-10-18T06:00:00Z
-source-workitem: thin-pd (docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md)
+last-updated: '2026-12-15T13:03:35Z'
+source-workitem: '2026-12-10-method-probes-gate-the-trial'
 ---
 
 # Installation
 
 ## Prerequisites
 
-| Requirement | Notes |
-|-------------|-------|
-| Claude Code | latest |
-| git | any |
-| Python 3.14 or newer | `python3` on the `PATH` used to launch Claude Code |
-| uv | runs `pd-html.py` (Markdown to HTML) with its one dependency |
-| jq | `pd-session-start.sh` reads its input and writes its output with jq; without it, the hook gives Claude nothing |
+| What you want to run | What you need |
+| --- | --- |
+| Native with Secretary in Codex | Codex, a Git checkout with a commit, Python 3.14 or newer in the client's shell and the [Secretary skill](#optional-secretary-pilot) linked to a complete pd plugin. You can skip `/pd:init`. |
+| Full in Claude Code | Claude Code with the [pd plugin](#install), Git, Python 3.14 or newer as `python3`, `jq` for session context and `uv` for document previews. [Set up the project](#set-a-project-up) before creating a work item. |
+| Dynamic Method | The assigned checkout, an open Floor task, installed Floor hooks, `floor_checks: on`, the authorized record writer and an independent reviewer who can submit results. Use `/pd:method` in Claude Code or a Secretary client that can verify all these capabilities and run Method. |
 
-Run `python3 --version` in the shell you use to launch Claude Code. The Floor hook uses Python to find the target file's project before each `Write`, `Edit` or `NotebookEdit`. If the guard cannot start, Claude Code blocks those calls even in projects with Floor disabled.
+Native Codex also works directly without pd. The linked skill adds optional routing and recovery.
+
+**Check Claude Code’s Python before installing.** Run `python3 --version` in the shell you use to launch Claude Code. The Floor guard uses that executable to locate the target project for every `Write`, `Edit` and `NotebookEdit`. If the guard cannot start, Claude Code blocks these calls even when Floor is disabled.
 
 ### Optional
 
-- **[Codex plugin](https://github.com/openai/codex-plugin-cc):** reviews first at Contracts, Plan and Verify unless your CLAUDE.md has the line `**Codex reviewer: DISABLED**`. When it's disabled, missing or fails twice, a Claude reviewer does the review.
-- **[calvin skill](https://github.com/clthuang/calvin):** questions the criteria at Criteria, run by the `calvin-runner` agent. `/pd:init` reports it when it's missing, and without it `/pd:specify` asks whether to sign off anyway.
-- **CodeGraph:** an MCP server over a `.codegraph/` index of the repository. When its `codegraph_explore` tool is in the session, `codebase-explorer` asks it first for symbols, callers and call paths, then fills the gaps with Glob, Grep and Read; without the tool or an index, it uses Glob, Grep and Read alone.
-- **`gh`:** `/pd:finish-workitem` uses it to push, open and merge a PR when the base branch's rules require a pull request.
+- The [Codex reviewer plugin](https://github.com/openai/codex-plugin-cc) gives Claude Code a reviewer for Contracts, Plan and Verify. Claude handles the review if Codex is missing, fails twice or is disabled by `**Codex reviewer: DISABLED**` in `CLAUDE.md`. The Codex Secretary skill has its own installation below.
+- The [calvin skill](https://github.com/clthuang/calvin) challenges proposed criteria. Without it, `/pd:specify` asks whether you want to sign off anyway.
+- CodeGraph lets the codebase explorer look up symbols, callers and call paths when the project has a `.codegraph/` index and the session has the MCP tool.
+- Install and authenticate `gh` if Finish will open and merge a GitHub pull request.
+
+## Optional Secretary pilot
+
+Use a disposable Git checkout to try routing and recovery. Start at the project root with a complete copy of the pilot plugin. Keep the skill, commands, references and scripts together.
+
+**In Codex**, set `PD` to the absolute directory containing the plugin’s `scripts/` folder. For a source checkout, that directory is `plugins/pd` inside the pd repository. Check both Python names and use an installed Python 3.14 or newer for the helper. The example uses `python3.14`. Leave any existing skill or symlink in place.
+
+```bash
+PD=/absolute/path/to/pd
+python3 --version
+python3.14 --version
+mkdir -p .agents/skills
+if [ ! -e .agents/skills/secretary ] && [ ! -L .agents/skills/secretary ]; then
+  ln -s "$PD/codex/skills/secretary" .agents/skills/secretary
+fi
+python3.14 "$PD/scripts/pd-route" --installation "$PWD/.agents/skills/secretary/SKILL.md"
+```
+
+Check that the result reports version `1` and the same plugin directory. If either check fails, restore the complete installation and check the link before continuing. Open a fresh Codex session and type `$secretary --explain continue`.
+
+**In Claude Code**, load the matching pd plugin and type `/pd:secretary --explain continue`. You can use the direct phase commands without the Codex link. See [Resume with Secretary](usage.md#resume-with-secretary) for a worked example.
+
+To disable the pilot, remove only a link you created with `unlink .agents/skills/secretary`. In Claude Code, switch back to the previous plugin version. Keep your private continuations and project records.
 
 ## Install
 
-In a Claude Code session (`#stable` follows releases):
+In Claude Code, install the release channel with `#stable`.
 
-```bash
+```text
 /plugin marketplace add clthuang/pedantic-drip#stable
 /plugin install pd@pedantic-drip-marketplace
 ```
 
 ## Update
 
-A release reaches your install when you update the marketplace and the plugin. In a terminal:
+Update both the marketplace and the plugin in a terminal, then restart Claude Code.
 
 ```bash
 claude plugin marketplace update pedantic-drip-marketplace
 claude plugin update pd@pedantic-drip-marketplace
 ```
 
-Restart Claude Code to load the new version.
-
-**A marketplace added without `#stable`** follows `main`, not releases. Check its source with `claude plugin marketplace list`: a current entry shows `clthuang/pedantic-drip@stable`. For any other source, remove the entry, then run both [Install](#install) commands again:
-
-```bash
-claude plugin marketplace remove pedantic-drip-marketplace
-```
+If you added the marketplace without `#stable`, it follows `main`. Check `claude plugin marketplace list` for `clthuang/pedantic-drip@stable`. To switch to releases, run `claude plugin marketplace remove pedantic-drip-marketplace` and repeat both [Install](#install) commands.
 
 ## Set a Project Up
 
-Run `/pd:init` once per project, before the first work item: every pd workflow needs the `workflow_output_cap` it writes, and Verify needs `qa_battery`. It writes `.claude/pd.local.md` (`artifacts_root`, `base_branch`, `qa_battery`, the test paths and the budgets) and proposes these `.claude/settings.json` entries, as a diff you approve:
+For a new Full project, run `/pd:init` once in Claude Code. For an older pd project with `docs/features/` and no `sop: 1` in `.claude/pd.local.md`, run `/pd:adopt` instead.
 
-- **`worktree.baseRef: "head"`:** each task's worktree starts from the work item's branch, not the default branch.
-- **`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1`:** agents can't spawn agents.
-- **Allow rules** for `git merge`, `git worktree` and the `qa_battery` commands, so an unattended goal run isn't stopped by a permission prompt.
+Choose the project stage (`production` or `mvp`) and review the paths and QA commands in `.claude/pd.local.md`. The file also sets the artifacts root, base branch and budgets. Full workflow runs need `workflow_output_cap` and Verify needs a working `qa_battery`.
 
-An old-layout pd project (`docs/features/` without `sop: 1` in `.claude/pd.local.md`) runs `/pd:adopt` instead.
+Review the proposed `.claude/settings.json` changes before accepting them.
+
+- `worktree.baseRef: "head"` starts task worktrees from the work item's branch.
+- `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` prevents nested agent launches.
+- Allow rules for `git merge`, `git worktree` and the QA commands reduce permission prompts during goal runs.
+
+`/pd:init` also creates the backlog and updates `.gitignore`. Review and commit the setup changes.
 
 ## Check It Works
 
-1. **Start a session in the project** and ask Claude for `pd_artifacts_root` and `pd_base_branch`. The SessionStart hook puts these values in Claude's context; it doesn't print them. An old-layout project gets only the "run /pd:adopt" line.
-2. **Run the status script** of the installed version:
+1. Start a new Claude Code session in the project and ask for `pd_artifacts_root` and `pd_base_branch`. The session hook puts them in Claude's context.
+2. From the project root, run the installed version's status script. Looking up the installation path avoids picking an older cached version.
 
    ```bash
    "$(jq -r '.plugins["pd@pedantic-drip-marketplace"][0].installPath' ~/.claude/plugins/installed_plugins.json)/scripts/pd-status"
    ```
 
-   It prints the project's items by status, each plan's progress, open blockers and retros owed; an old-layout project gets the "run /pd:adopt" line. The path comes from `~/.claude/plugins/installed_plugins.json` because `~/.claude/plugins/cache/` can hold several pd versions at once.
+Expect work items, plan progress, blockers and retrospectives due. An old-layout project gets a prompt to run `/pd:adopt`.

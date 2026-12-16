@@ -59,6 +59,12 @@ size. Record the reason for setting or changing `size` in a `decision` entry.
 | `medium` | One responsibility needs a new or changed boundary, a sequence of changes, or proof across several files. Its contract and cases can still be judged together. |
 | `large` | The work has separable responsibilities or requires judging a broad combined outcome. Plan the boundaries and the parent's proof before dispatching children. |
 
+A policy boundary includes the rule that decides which inputs qualify for an action or receive a
+lifecycle status. When a task revises those conditions, use `large` if the whole task meets the
+table’s `large` criteria. Otherwise use `medium`, even for a change at one existing entry point. A local
+correction to meet an unchanged rule, or a change in how the same outcome is displayed, can meet
+the `small` criteria when the minimums below allow it.
+
 Use all five stages for security work, schema or data migrations, changes across many files,
 unfamiliar domains, or criteria that cannot be stated as observable outcomes. Use the named files
 and their consumers to trace how far changes and combined proof must reach. Judge familiarity by
@@ -98,6 +104,12 @@ supply or revise the case before proceeding.
 | `plan` | Order the work and bind each step to its contract, cases, and file scope. | Trace every required case to a step, and check that each step has its prerequisites before anyone executes it. |
 | `implementation` | Change only the behavior and boundaries needed to satisfy the assigned contract and cases within the file bounds. | For changed behavior, run the parent-derived test on the earlier version and observe the intended failure. Keep that exact test for the after run. Compare changed files with the given bounds. |
 | `review` | Decide independently whether the exact delivered work meets its criteria and works with its consumers. | Run the assigned checks on that version and record observed outcomes and any missing proof. |
+
+For a code change, look for the assigned behavior in affected files, other readable files in their
+directories, and relevant readable dependencies. Reuse an existing implementation for the part of
+the assigned contract it meets when all edits needed to use it fit the permitted files. Implement
+what remains within those files. In the implementation and review checks, trace the assigned case
+through the reused implementation on the ordinary path.
 
 Before code, a check can be an independent comparison of a case with the design, contract, or plan.
 Save the exact failing test before implementation and run it again after the change. Where the work
@@ -239,6 +251,13 @@ conductor commissions an assessor who did not author the work that failed.
 At a clarity cap the assessor examines scope and proposes one permitted breakdown when the
 responsibilities can separate. At a pre-code review or post-code review or QA cap the assessor
 examines scope, design, and approach.
+
+Before recommending a stop because proof is missing, distinguish evidence needed to justify the
+operation from proof due from the resulting work. Assess all in-scope responsibilities. If they
+can have separate cases and owners, consider a split that gives each its own case and keeps the
+shared case with its current owner. Recommend an operation only if its effect can be checked
+independently against the frozen task contract. Name the owner of each remaining proof and keep
+the affected result open. Record any proof the run's limits prevent collecting.
 
 Keep the cap record with the task's `## Decision log`. Record the assessment, its outcome, deferred
 work, follow-up, decisions, and assumptions. For the proposed operation, use the invariants in the

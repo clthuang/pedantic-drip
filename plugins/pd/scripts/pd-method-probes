@@ -1,0 +1,28 @@
+#!/usr/bin/env -S python3 -IB
+"""Run or read one retained Method probe campaign."""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+
+SCRIPT = Path(__file__).resolve()
+sys.path.insert(0, str(SCRIPT.parent))
+from method_probe_harness import campaign_command
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for action, option in (("run", "--spec"), ("report", "--set")):
+        command = commands.add_parser(action)
+        command.add_argument("--campaign", required=True, type=Path)
+        command.add_argument(option, dest="argument", required=True)
+    args = parser.parse_args()
+    report = campaign_command(SCRIPT.parents[3], args.command, args.campaign, args.argument)
+    print(json.dumps(report, sort_keys=True, ensure_ascii=False))
+    return int(report["status"] != "pass")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

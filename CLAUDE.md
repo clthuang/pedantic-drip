@@ -9,7 +9,7 @@ Claude Code plugin providing a structured development workflow—skills, command
 ## Key Principles
 
 - **No backward compatibility** - This is private tooling with no external users. Delete old code, don't maintain compatibility shims.
-- **Branches for all modes** - All workflow modes (standard, small, express) create a `workitem/<id>` branch. Branches are lightweight.
+- **Full pd work items** - Standard, small and express each create a `workitem/<id>` branch. Native Codex can work directly in the checkout. Dynamic Method uses an existing Floor assignment. See [workflow selection and recovery](docs/user-guide/usage.md#resume-with-secretary).
 - **Retro before cleanup** - Retrospective runs BEFORE branch deletion so context is still available.
 - **Plugin portability** - Never use hardcoded `plugins/pd/` paths in agent, skill, or command files. Prefer `${CLAUDE_PLUGIN_ROOT}/...`; where a Glob is needed, use two-location Glob: primary `~/.claude/plugins/cache/*/pd*/*/...`, fallback `plugins/*/...` (dev workspace). Mark fallback lines with "Fallback" or "dev workspace" so `validate.sh` can distinguish them from violations (`docs/dev-guide/component-authoring.md`).
 - **Project-aware design** - pd is used across multiple projects. Paths resolution, configs, and state must be relative to the current project context — never assume a specific project root.
@@ -152,7 +152,7 @@ A hookify rule (`.claude/hookify.docs-sync.local.md`) will remind you on plugin 
 
 **Agent model tiers:** Every `subagent_type:` dispatch must include `model:` (fable/opus/sonnet/haiku) matching the agent's frontmatter. Verify with: `grep -rn 'subagent_type:' plugins/pd/ | wc -l` and confirm each has a nearby `model:` line.
 
-**Reviewer prompt consistency:** Every review prompt carries the return schema pinned in `plugins/pd/references/workflow-results.md` ("The review call"), inline, per `plugins/pd/references/review-call.md` — never prose like "Return assessment with approval status".
+**Agent handoffs:** Give the role, assigned checkout and exact revision, the question and pointers to the relevant files, sections or writer commands. Use prompt space for context unavailable there. The recipient verifies the version before relying on it. For review, reference the pinned return schema in `plugins/pd/references/workflow-results.md` under “The review call” per `plugins/pd/references/review-call.md`. Resolve stale or inaccessible pointers before accepting a result.
 
 **Base branch for this repo is `main`** — `base_branch: auto` resolves to it from the remote HEAD. Branches merge to `main` through PRs; releases go through `scripts/release-pr.sh`.
 

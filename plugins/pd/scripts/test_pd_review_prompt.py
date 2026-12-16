@@ -1,5 +1,8 @@
 """Tests for pd-review-prompt and stage-bars.md (shape.md ReviewPromptCLI, StageBars; plan Task 10, cases C1 to C6, C12)."""
+import hashlib
+import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -99,3 +102,74 @@ def test_c6_stage_bars_sections():
 
 def test_c12_self_test():
     assert run("--self-test").returncode == 0
+
+
+def test_references_resolve_the_full_review_without_copying_its_contents(pd_repo):
+    for stage, skills in (("mvp", ["designing", "planning"]), ("production", ["verifying"])):
+        item = item_dir(pd_repo, f"stage: {stage}")
+        full = run(*skills, item)
+        short = run("--references", *skills, item)
+        assert short.returncode == full.returncode == 0, short.stderr
+        lines = short.stdout.splitlines()
+        assert lines[0] == full.stdout.splitlines()[0] == f"Stage: {stage}"
+        assert lines[1].startswith("Review sources: ")
+        sources = json.loads(lines[1].removeprefix("Review sources: "))
+        expected = [(PLUGIN / "skills" / name / "SKILL.md", "Review checklist") for name in skills]
+        expected += [(PLUGIN / "references/stage-bars.md", stage),
+                     (PLUGIN / "references/workflow-results.md", "The review call")]
+        assert [(Path(r["path"]), r["heading"]) for r in sources] == expected
+        for ref in sources:
+            assert hashlib.sha256(Path(ref["path"]).read_bytes()).hexdigest() == ref["sha256"]
+            body = section(ref["path"], "## " + ref["heading"])
+            if ref["heading"] == "The review call":
+                body = schema_block()
+            assert body in full.stdout and body not in short.stdout
+        assert len(short.stdout) < len(full.stdout)
+
+
+def test_reference_refresh_detects_drift_and_refuses_missing_sections(pd_repo, tmp_path):
+    installed = tmp_path / "relocated plugin"
+    for folder in ("scripts", "skills", "references"):
+        shutil.copytree(PLUGIN / folder, installed / folder, ignore=shutil.ignore_patterns("__pycache__"))
+    item = item_dir(pd_repo, None)
+
+    def refresh():
+        return subprocess.run([sys.executable, installed / "scripts" / SCRIPT.name, "--references",
+                               "verifying", item], capture_output=True, text=True)
+
+    original = refresh()
+    assert original.returncode == 0 and original.stdout.startswith("Stage: production\n")
+    source = installed / "skills/verifying/SKILL.md"
+    assert str(source) in original.stdout
+    source.write_text(source.read_text().replace("## Review checklist\n", "## Review checklist\n" + "x" * 50000))
+    changed = refresh()
+    assert changed.returncode == 0 and changed.stdout != original.stdout
+    assert len(original.stdout) == len(changed.stdout)
+    source.write_text("## A different section\n")
+    missing = refresh()
+    assert missing.returncode == 1 and "Review checklist" in missing.stderr and missing.stdout == ""
+
+
+def test_read_only_reviewer_snapshot_pins_committed_marker_and_diff(pd_repo):
+    item = pd_repo.root / "docs/dev_artifacts/workitems" / pd_repo.id
+    base = pd_repo.git("rev-parse", "HEAD")
+    pd_repo.set_now("run in flight: verify-change session example")
+    (item / "log.md").write_text("## 2026-01-10 09:00+08:00 capped verify\nAssumptions:\n- A1: test assumption\n")
+    (pd_repo.root / "reader.py").write_text("print('candidate')\n")
+    args = ("--snapshot", base, "verifying", item)
+    dirty = run(*args)
+    assert dirty.returncode == 1 and "clean" in dirty.stderr and not dirty.stdout
+    pd_repo.git("add", "-A")
+    pd_repo.git("commit", "-qm", "Candidate and run marker")
+    head = pd_repo.git("rev-parse", "HEAD")
+    pd_repo.git("config", "diff.relative", "true")
+    snapshot = run(*args)
+    assert snapshot.returncode == 0, snapshot.stderr
+    assert f"Commit: {head}" in snapshot.stdout and f"Base: {base}" in snapshot.stdout
+    assert f"Checkout: {pd_repo.root}" in snapshot.stdout
+    assert run("--references", "verifying", item).stdout in snapshot.stdout
+    assert "capped@2026-01-10 09:00+08:00#A1" in snapshot.stdout
+    assert "diff --git a/reader.py b/reader.py" in snapshot.stdout and "+print('candidate')" in snapshot.stdout
+    pd_repo.git("commit", "--allow-empty", "-qm", "Head moved")
+    assert snapshot.stdout != run(*args).stdout
+    assert run("--snapshot", "main", "verifying", item).returncode == 1

@@ -22,7 +22,7 @@ roadmap:
     after: [yolo-baseline-on-a-real-item]
   - workitem: workitems/2026-12-02-principles-method-for-every-task
     after: [floor-checks-and-bounds-on-every-task, amend-essay-for-one-agent-tasks-and-capped-loops]
-  - planned: method-probes-gate-the-trial
+  - workitem: workitems/2026-12-10-method-probes-gate-the-trial
     after: [floor-checks-and-bounds-on-every-task, principles-method-for-every-task, floor-checks-across-the-task-tree]
   - workitem: workitems/2026-12-09-floor-checks-across-the-task-tree
     after: [floor-checks-and-bounds-on-every-task]
@@ -41,7 +41,7 @@ roadmap:
 
 ## Now
 
-Root Floor (1a-i) merged in PR #53 as `577de737`. The essay amendment merged in PR #54 as `be55fb4d`. The task-tree Floor merged in PR #55 as `bd5647ae`. Method (1a-ii) passed Verify and Finish after the PR #56 reopening repair. It is ready for owner review of the Criteria author’s exposure and the guide’s examples. Method takes backlog 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions as input. Method and task-tree Floor precede the Method probe gate, which comes before the sealed emergence trial.
+Root Floor (1a-i) merged in PR #53 as `577de737`. The essay amendment merged in PR #54 as `be55fb4d`. The task-tree Floor merged in PR #55 as `bd5647ae`. Method (1a-ii) merged in PR #56 as `798a5a5d`. Method takes backlog 2026-12-05-capped-loop-rule-proposals-principles and 2026-12-06-pd-verifying-hard-stop-questions as input. Method and task-tree Floor precede the Method probe gate, which comes before the sealed emergence trial.
 
 ## Links
 

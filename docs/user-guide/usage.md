@@ -1,99 +1,143 @@
 ---
-last-updated: 2026-10-18T06:00:00Z
-source-workitem: thin-pd (docs/dev_artifacts/plans/2026-10-14-thin-pd-native-design.md)
+last-updated: '2026-12-15T13:04:17Z'
+source-workitem: '2026-12-10-method-probes-gate-the-trial'
 ---
 
 # Usage
 
-## Set a Project Up
-
-```bash
-/pd:init     # a new project: writes .claude/pd.local.md, proposes .claude/settings.json changes
-/pd:adopt    # an old-layout pd project (docs/features/ without `sop: 1`): migrates it once
-```
-
-What `/pd:init` writes and proposes: [Set a Project Up](installation.md#set-a-project-up). Set `qa_battery` in `.claude/pd.local.md`: Verify needs it.
-
 ## Quick Start
 
-`/pd:secretary` triages a request — work item (at a depth), brainstorm, RCA or specialist — states why, and routes:
+Pick the line that fits your [workflow](overview.md#what-pd-does). Type it in the named client.
 
-```bash
-/pd:secretary "add email validation to the signup form"
+| You want to… | Client | Try |
+| --- | --- | --- |
+| Make a direct edit | Codex | `Change recieved to received in tooltip.txt. Run python3.14 verify.py and leave the edit uncommitted.` |
+| Preview a local correction | Codex with the Secretary skill | `$secretary --explain --workflow native Fix the typo in tooltip.txt and check it with verify.py. No commit.` |
+| Deliver the open Floor task in your assigned checkout | Claude Code | `/pd:method` |
+| Let Full triage a new feature | Claude Code | `/pd:secretary "Add email validation to the signup form"` |
+| Preview Full intake with a clear stop | Claude Code | `/pd:secretary --explain --workflow full "Draft criteria for CSV export. Stop before review."` |
+
+Plain `/pd:secretary` in Claude Code uses Full triage outside a registered pilot trial. Asking for a workflow, preview, new goal or continuation opts into [Secretary routing](#resume-with-secretary). A preference can result in a handoff or a question. Secretary never starts a different client for you.
+
+## Set a Project Up
+
+For Full in Claude Code, use `/pd:init` for a new project or `/pd:adopt` for the old pd layout. Check `qa_battery` in `.claude/pd.local.md` before Verify. Native works in an ordinary Git project. Dynamic requires an existing assignment. See [Installation](installation.md#prerequisites).
+
+## Resume with Secretary
+
+After [linking the Codex skill](installation.md#optional-secretary-pilot), try a pause in a disposable project. This example assumes a committed `tooltip.txt` containing only `recieved` and an existing `verify.py` that passes when the text is `received`. Substitute your own file and runnable check if needed.
+
+**1. Ask for the edit and name the pause.** In Codex, type this request.
+
+```text
+$secretary --workflow native Change only tooltip.txt from recieved to received. Pause after the edit, before running python3.14 verify.py. Stop after reporting the test result. Do not commit.
 ```
 
-Or start directly:
+**2. Preview the remaining work.** Start a fresh Codex session in the same checkout, on the same branch, with the same home directory.
 
-```bash
-/pd:brainstorm "your idea here"                          # Clarify: a PRD in brainstorms/<id>.md
-/pd:root-cause-analysis "the export drops the last row"  # Clarify for a bug: rca/<id>.md
-/pd:create-workitem "add user auth"                      # a standard work item and its branch
-/pd:create-workitem "fix the pagination off-by-one" --mode express
+```text
+$secretary --explain continue
 ```
 
-A finished brainstorm or RCA becomes a work item through promotion:
+Expect the check to be next. Preview, status and advice leave the project and saved work unchanged. The client can still record its own session activity.
 
-```bash
-/pd:create-workitem "<title>" --from brainstorms/<id>.md  # or --from rca/<id>.md
-```
+**3. Resume.** If the preview matches your intent, enter `$secretary continue`. Codex checks the existing edit, runs the test once and reports the result. It leaves the edit uncommitted. A failure stays available for recovery.
+
+In Claude Code, preview with `/pd:secretary --explain continue` and resume with `/pd:secretary --resume`. Use the selector that identifies your goal.
+
+| Selector | Purpose |
+| --- | --- |
+| `--resume=<id>` | Pick a saved continuation. |
+| `--workitem=<id>` | Pick a project work item. |
+| `--new` | Start a separate goal. |
+
+Only the coordinating session saves the goal, limits and evidence references under `~/.claude/pd/secretary/v1/`. Another home or clone can inspect project evidence only. If several goals match, Secretary asks you to choose. Without a saved goal, an edited file alone cannot identify the original request.
+
+If the files changed, an operation might still be running or a previous result is uncertain, Secretary stops until the responsible owner checks what happened. A handoff names the next owner and step. Keep the original limit, even if the handoff mentions a whole phase. Resuming grants no new budget, YOLO, push, merge or release authority.
+
+## Work on an assigned task
+
+Use `/pd:method` directly or ask Secretary to resume in the assigned checkout, for example `/pd:secretary --workflow dynamic --resume "Continue the assigned task through review only."` The assigning person or parent task supplies the outcome, worked example, allowed files, stage, budget and authorized Floor writer. If anything is missing, return to that owner. Choosing Dynamic creates no assignment.
+
+Method sizes describe the task. **Small** follows a local example, **medium** covers one responsibility across a changed boundary or several steps, and **large** involves separable responsibilities or a broad combined outcome. One builder can handle several parts and checks the combined result. An independent reviewer checks the exact version and submits their own result.
+
+If a part changes, the parent renews the affected proof. After code review, the builder has up to three tries to fix a failed check. A stricter Floor limit takes priority. At the limit, someone independent examines the failure. They can recommend a split, a redesign or another approach. The team can take one authorized action within the existing budget. If none is justified, the task stays open.
+
+Only `pd-floor done` can mark the task complete. A review-only request ends after review, and project QA, approvals and merge remain with the project owner.
+
+See the [Method guide](../../plugins/pd/references/workflow-method.md#stop-at-the-cap-and-assess-the-work) for how to assess a repeated failure.
 
 ## The Standard Workflow
 
-```bash
-/pd:specify        # shape.md ## Requirements: B-numbered expectations, calvin, your sign-off
-/pd:design         # shape.md ## Design: diagram, contracts, test strategy → review call
-/pd:create-plan    # plan.md: task blocks with test cases → test-case review
-/pd:implement      # implement-tasks: one implementer per task, the merger lands each
-/pd:verify         # verify-change: code review beside QA, then fix cycles
-/pd:finish-workitem # security review, docs, metrics, retro if owed, merge, cleanup
-```
+For Full pd, start directly in Claude Code when you know what you need. Choose one entry point.
 
-Each command invokes its stage skill. Before `phase:` moves on, `phase-gate.sh <phase> <workitem-dir>` must pass, and each `git commit` in a Bash command Claude runs is checked by `pd-lint --staged` (not one inside a script file, an `eval` or an alias, nor commits you type in a terminal).
+| Starting point | Command |
+| --- | --- |
+| Explore an idea | `/pd:brainstorm "Should we offer CSV export?"` |
+| Diagnose an unexplained failure | `/pd:root-cause-analysis "The export drops the last row"` |
+| Create a work item and branch | `/pd:create-workitem "Add CSV export"` |
+| Promote a brainstorm or diagnosis | `/pd:create-workitem "Add CSV export" --from brainstorms/<id>.md` or use `--from rca/<id>.md` |
 
-- **calvin:** a separately installed skill ([Optional](installation.md#optional)) that questions the criteria at `/pd:specify`; without it, `/pd:specify` asks whether to sign off anyway.
-- **Small** (`--mode small`): design and plan are written in one sitting and reviewed in one joint call.
-- **Express** (`--mode express`): `shape.md` holds a mini-spec with one task block; `/pd:implement` runs that one task and Verify is lighter.
-- **Backward moves:** a wrong criterion or test case sends the work item back (`phase <from> -> <to> (back)` in `log.md`); merged tasks stay merged.
+Full **depth** determines the phases and reviews. Secretary chooses a depth at triage. Request one with `--standard`, `--small` or `--express`, or use `--mode small` on `/pd:create-workitem`.
+
+- **Standard** follows the steps below. At MVP, only security work and schema or data migrations require standard depth. In production, unfamiliar areas, hard-to-state outcomes and changes above `many_files` (default 10) also require it.
+- **Small** combines design and planning in one sitting with one joint review.
+- **Express** uses a mini-spec and a single task following an existing example. Verify still needs the proving command and QA battery. The code review can be skipped with a recorded reason.
+
+The project **stage** sets the review standard. A new item can override the project default with `--stage mvp` or `--stage production`. MVP can defer some hardening to the backlog. Neither stage nor depth authorizes extra work. For example, a request to draft criteria only ends with the draft in `shape.md`, before review, sign-off or phase advancement.
+
+| Full phase | Command | What to expect |
+| --- | --- | --- |
+| Criteria | `/pd:specify` | Observable requirements, questions from [calvin](installation.md#optional) if installed and your sign-off. |
+| Contracts | `/pd:design` | Design, contracts, test strategy and review. |
+| Plan | `/pd:create-plan` | Tasks and test cases for review. |
+| Execute | `/pd:implement` | A worktree for each task and checks before combining the changes. |
+| Verify | `/pd:verify` | Branch review, project QA and up to three fix cycles. |
+| Finish | `/pd:finish-workitem` | Applicable security review, documentation, metrics, any retrospective due, authorized merge and cleanup. |
+
+Each phase must pass its exit check. If an earlier decision changes, pd records the reason and which evidence needs updating in `log.md`. Previously merged tasks stay merged. The commit hook runs `pd-lint --staged` on direct Git commits in Claude's Bash commands. It misses commits inside scripts, aliases and `eval`, and those you make in a terminal.
 
 ## Long Runs
 
-Start a goal run on a work item: the main session (the conductor) offers one once the plan is approved, or ask for one. It writes `goal: <id> target <phase> session <id>` to the README's `## Now`; you don't type `/goal`. The Stop hook holds the run until the target is reached with no open blocker, and asks "continue or stop?" at `workitem_token_budget`.
+Ask for a Full goal run or accept one when offered. The main session records the target phase in the work item's `## Now`. The Stop hook keeps the run going toward that target and asks whether to continue at `workitem_token_budget`. You can ask it to stop.
+
+`/pd:secretary --yolo` requests Full with fewer prompts. It requires confirmation for this session. Hard stops still need your decision. A preview never turns it on.
 
 ## Check Progress
 
-Run `pd-status` as [Check It Works](installation.md#check-it-works) shows: it prints items by status and phase, roadmaps, open blockers, retros owed and leftover worktrees.
+Run [`pd-status`](installation.md#check-it-works) for work items, roadmaps, blockers, retrospectives due and leftover worktrees. At session start, Claude also gets a summary.
 
-Its `Leftover worktrees` section lists what pd's runs left behind: a task worktree still there after its run (Execute keeps one with uncommitted changes for you), a task branch whose work item is done or abandoned, a task worktree or branch with no work item, and stray `worktree-wf_*` branches. Clear them with `pd-worktrees <id> --remove` or `pd-worktrees --strays --remove`, and delete other listed branches by hand. `pd-worktrees` never forces, so a dirty worktree stays until you commit or discard its changes.
+Inspect **Leftover worktrees** before cleanup. Run `pd-worktrees <id>` to list task worktrees and stray branches. Add `--remove` to remove eligible clean or missing worktrees and eligible stray branches. Dirty and locked worktrees stay in place.
 
-At the start of each session, the SessionStart hook gives Claude the active and blocked items, each roadmap's next ready item, the retros owed and any leftover worktrees, so you can ask about them.
+For branches alone, preview with `pd-worktrees --strays`. Adding `--remove` deletes only unused `worktree-wf_*` branches whose commits another non-stray branch already contains. It leaves worktrees and task branches in place.
 
 ## Utilities
 
-| Command | What it does |
-|---------|-------------|
-| `/pd:add-to-backlog <idea>` | Add a line to `backlog.md` without starting a work item |
-| `/pd:retrospect` | Run a retro on a work item that owes one |
-| `/pd:abandon-workitem` | Set a work item to `abandoned` |
-| `/pd:wrap-up` | End a session: commit WIP, write `## Now` and a handoff entry |
+| Claude Code command | What it does |
+| --- | --- |
+| `/pd:add-to-backlog <idea>` | Save an idea without starting a work item. |
+| `/pd:retrospect` | Run a retrospective when one is due. |
+| `/pd:abandon-workitem` | Mark a work item abandoned. |
+| `/pd:wrap-up` | Commit work in progress and write the next step and handoff. |
 
-Every command, with what it does: [README.md](../../README.md#commands).
+See the [command list](../../README.md#commands) for more.
 
 ## File Layout
 
-pd's artifacts live under `{pd_artifacts_root}` (the `artifacts_root` key, default `docs/dev_artifacts/`):
+Full stores project records under `artifacts_root`, which defaults to `docs/dev_artifacts/`.
 
-```
-{pd_artifacts_root}/
-├── workitems/<id>/       # one folder per work item; <id> is YYYY-MM-DD-slug
-│   ├── README.md         # frontmatter (status, phase, mode, branch, risk) and ## Now
-│   ├── log.md            # append-only entries: phase, review, qa, run, decision, …
-│   ├── shape.md          # ## Requirements + ## Design
-│   ├── plan.md           # ## Plan: waves of task blocks
-│   └── retro.md          # only when a retro trigger fired
-├── plans/<id>.md         # a multi-item plan with its roadmap
-├── brainstorms/<id>.md   # a PRD, with its ## Log
-├── rca/<id>.md           # a root-cause report, with its ## Log
+```text
+docs/dev_artifacts/
+├── workitems/<id>/
+│   ├── README.md         # status, phase, mode, branch, risk and next step
+│   ├── log.md            # append-only history of reviews, decisions and runs
+│   ├── shape.md          # requirements and design, or the express mini-spec
+│   ├── plan.md           # tasks and their checks for standard and small items
+│   └── retro.md          # when a retrospective is due
+├── plans/<id>.md         # roadmap for multiple work items
+├── brainstorms/<id>.md   # product brief
+├── rca/<id>.md           # root-cause report
 └── backlog.md            # one line per idea
 ```
 
-Everything else — progress, next ready items, open blockers — is computed by `pd-status` from these files. Each file's sections: [workflow-artifacts.md](../technical/workflow-artifacts.md).
+See [Workflow artifacts](../technical/workflow-artifacts.md) for each file's sections.

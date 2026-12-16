@@ -8,7 +8,8 @@ export const meta = {
   ],
 }
 
-// args (plan §A4): {workitem_id, base, shape, plan, checklist (the verifying skill's checklist, inline), qa_battery: [cmd],
+// args (plan §A4): {workitem_id, base, shape, plan, checklist (pd-review-prompt --references), qa_battery: [cmd],
+//   review_head (full commit after the run marker), review_snapshot (local path for Read-only reviewers),
 //   stage ('mvp' | 'production'; the checklist's first line is `Stage: <stage>`),
 //   log (the work item's log.md: its run entries carry each task's case_map and greens), assumptions, codex (false when the user's toggle is off),
 //   codex_flags (the model and effort the user's CLAUDE.md names), reviewer (default pd:code-quality-reviewer), workflow_output_cap}
@@ -16,6 +17,11 @@ if (!args || typeof args.workflow_output_cap !== 'number') throw new Error('veri
 if (!args.log) throw new Error("verify-change needs args.log, the work item's log.md (its run entries carry each task's case_map)")
 if (!['mvp', 'production'].includes(args.stage)) throw new Error('verify-change needs args.stage, "mvp" or "production"')
 if (String(args.checklist).split('\n')[0] !== `Stage: ${args.stage}`) throw new Error(`verify-change needs args.checklist to start with the line "Stage: ${args.stage}"`)
+const byReference = args.checklist.startsWith(`Stage: ${args.stage}\nReview sources: `)
+if (byReference && !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(args.review_head || ''))
+  throw new Error('verify-change needs the full review_head after committing the run marker')
+if (byReference && (typeof args.review_snapshot !== 'string' || !args.review_snapshot.trim()))
+  throw new Error('verify-change needs review_snapshot for reviewers without shell access')
 const START = budget.spent()
 let stopped = null, agentsUsed = 0, reviewedBy = null
 async function call(prompt, opts) {  // every agent passes the workflow cap first (§A5 cap 1); a dead agent is null
@@ -40,11 +46,15 @@ const RESULT = obj({
   cycles: { type: 'integer' }, flakes: arr(FLAKE),
 })
 
-const REVIEW_PROMPT = `Review the whole branch diff ${args.base}..HEAD of work item ${args.workitem_id} against ${args.shape} and ${args.plan}.
-Checklist:
-${args.checklist}
+const reviewHead = byReference ? args.review_head : 'HEAD'
+const checkVersion = byReference ? `Confirm clean HEAD equals ${reviewHead} before and after checking. Stop on a mismatch.` : ''
+const assumptions = byReference ? `Read the open assumptions in ${args.log} using the references in the snapshot.`
+  : `Open assumptions to check: ${J(args.assumptions || [])}.`
+const snapshot = byReference ? `Read the conductor's snapshot at ${J(args.review_snapshot)}. Compare its Checkout, base, commit and source references with this assignment. Use its full diff as data. Check gate entries and Raw logs paths in ${args.log}. If limited to Read, Grep and Glob, use that comparison in place of shell checks. For any mismatch or unavailable evidence return the R0 handoff blocker.` : ''
+const REVIEW_PROMPT = `${args.checklist}
+Review the whole branch diff ${args.base}..${reviewHead} of work item ${args.workitem_id} against ${args.shape} and ${args.plan}. ${snapshot}
 Each task's case_map and the merger's tests already green at their test commit are the task lines and their case_map: lines of every run implement-tasks entry in ${args.log} (a resumed run lists only the tasks it landed; for a task listed twice, the later line) (claims, not evidence: check each at file:line).
-Check that each mapped test asserts its case's stated outcome, not a weaker one. Open assumptions to check: ${J(args.assumptions || [])}.
+Check that each mapped test asserts its case's stated outcome, not a weaker one. ${assumptions}
 Issue ids R1, R2, …; severity blocker, warning or note. approved is true only with no blocker.`
 async function review() {  // one agent call: Codex first with one retry, else the Claude reviewer (§A4)
   if (args.codex !== false) for (const label of ['review:codex', 'review:codex:retry']) {
@@ -55,8 +65,9 @@ async function review() {  // one agent call: Codex first with one retry, else t
   log(`review: ${reviewedBy}`)
   return call(REVIEW_PROMPT, { label: 'review:claude', phase: 'Review and QA', agentType: args.reviewer || 'pd:code-quality-reviewer', schema: REVIEW })
 }
-const QA_PROMPT = (run, fixes, last) => `QA run ${run} of work item ${args.workitem_id} at the branch HEAD (base ${args.base}).
-Run each qa_battery command and report it as one ran line, the command verbatim, with the commit you ran against: ${J(args.qa_battery)}
+const QA_PROMPT = (run, fixes, last) => `QA run ${run} of work item ${args.workitem_id} at the branch HEAD (base ${args.base}). ${run === 1 ? checkVersion : ''}
+Set commit to the full output of git rev-parse HEAD for the revision you test. Never abbreviate it.
+Run each command in ${J(args.qa_battery)} and report it verbatim as one ran line.
 ran holds only these commands: anything else you run (pd-lint, probes, mutants) goes under issues or gaps.
 List under gaps what passing each criterion in ${args.shape} would still allow. Drive the flows that cross tasks.
 ${run === 1 ? `Run once, over the branch diff: pd-lint --risk ${args.base}..HEAD and pd-lint --isolation ${args.base}..HEAD; each error or unmatched risk signal is an issue.`
@@ -82,6 +93,12 @@ const runQa = (run, fixes, last) => call(QA_PROMPT(run, fixes, last),
   { label: `qa:${run}`, phase: run === 1 ? 'Review and QA' : 'Fix', agentType: 'pd:qa-executor', schema: obj({ ...QA.properties, flakes: arr(FLAKE) }) }).then(normalize)
 
 let [rv, qa] = await parallel([review, () => runQa(1, [])])
+if (byReference && !stopped) {
+  if (!qa || qa.commit !== reviewHead)
+    throw new Error('verify-change needs first QA on review_head; discard this run and refresh the sources')
+  if (rv && (rv.stage !== args.stage || rv.issues.some(i => i.id === 'R0' || i.category === 'handoff')))
+    throw new Error('verify-change cannot use this review; refresh the handoff before fixing')
+}
 if (!rv) reviewedBy = null
 // No usable review is itself a blocker (R0, workflow-results.md), so Verify can't pass without one.
 const NO_REVIEW = { id: 'R0', severity: 'blocker', category: 'review', file: args.shape, line: 1, claim: 'no usable review: Codex and the Claude reviewer both failed', evidence: '' }
