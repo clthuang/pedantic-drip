@@ -22,3 +22,21 @@ The [reference release](https://github.com/clthuang/pedantic-drip/actions/runs/4
 The observer owns the deadline outside the queued publisher. Pin the first eligibility time for the candidate across attempts. Require same-count ID replacements to fail and retain both named Floor replays. Pair results by repository, event, exact commit, run and attempt. Reconcile the chronological run list with GitHub. Count distinct confirmed version writes once and exclude confirmations of previously published versions.
 
 Run focused checks before advancing to the next step. A correctness failure blocks the affected experiment until repaired. A speed miss keeps the reference path active. Independent measurements may continue. Do not change the release version, merge to main, publish or enable a replacement on the strength of a partial sample.
+
+## Running and interpreting the pilot
+
+The [CI workflow](../../.github/workflows/ci.yml) runs the experiment on Linux. The five trial jobs select their own scope at the same commit. On full runs the common battery and four Python groups can start together. The original jobs keep their dependency order. Both paths collect the whole plugin and record the results of setup, call and teardown. A guide-only PR contributes no pair.
+
+The trial runs direct Floor, installed hooks and the standalone copy in separate processes. Inside each copy, two workers divide whole files. Each worker sees the complete inventory before selection. The checks compare the combined results with a separate unfiltered collection and keep the two named task-tree replays. Both history jobs still run the ordered admission case. On macOS the trial can resolve Apple's Git launcher once after checking the build and execution path. Linux already invokes Git directly.
+
+For a local comparison run `python3 -B scripts/test-ci.py` and `python3 -B scripts/test-ci-observation.py` first. Use the same checkout and Python 3.14 environment for each lane. For a full hosted comparison, keep the ID of the first CI run in the series and run the following with authenticated GitHub CLI access.
+
+```bash
+python3 scripts/ci_report.py --first-run "$FIRST_CI_RUN_ID" > comparison-history.json
+```
+
+Keep the first run fixed. The report reads GitHub's run numbers, attempts, job times and individual comparison artifacts. It lists missing evidence as incomplete and stops on gaps in the run list. Save the report before artifacts expire. For PRs the clock starts at the head commit and the evidence identifies the tested merge commit separately. Job seconds measure elapsed runner time and include parallel jobs.
+
+On a push the original gate records the time before the publisher queues. A separate parent process bounds each read-only observation under the publication lock. Reruns cannot create a new deadline. An expired or unavailable check, an unknown catch-up or a lost reply needs reconciliation. The existing publisher remains the only writer and can still run after the experimental deadline. The report requires a new tag, an actual write recorded by the publisher and matching final refs to count a release.
+
+The extra jobs consume runner time. Check the 30-pair sample and timing result separately from manual review of refusals, review status, cold starts and failure recovery. No result activates rollout.

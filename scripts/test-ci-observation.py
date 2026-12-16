@@ -17,6 +17,7 @@ import ci_evidence as evidence
 from ci_floor import complete, part_for
 from ci_history import direct_git, trace_history
 from ci_trial import comparison
+import ci_report
 
 
 HEAD = "1" * 40
@@ -178,6 +179,40 @@ class DeadlineTests(unittest.TestCase):
         with self.assertRaises(subprocess.TimeoutExpired):
             deployment.bounded_read(time.time() - 54.8, False,
                                     [sys.executable, "-c", "import time; time.sleep(10)"])
+
+
+class LedgerTests(unittest.TestCase):
+    def test_percentiles_count_misses_and_unknowns(self):
+        self.assertEqual(ci_report.stats([*range(1, 20), 61, None]),
+                         {"samples": 20, "unknown": 1, "median": 10.5, "p95": 19, "max": 61, "misses": 1})
+
+    def test_a_missing_pair_or_repeated_version_cannot_meet_the_threshold(self):
+        rows = [dict(event="push", agree=True, eligible_pair=True, result="agree",
+                     release=f"1.0.{i}" if i < 3 else None) for i in range(30)]
+        self.assertTrue(ci_report.summarize(rows)["sample_and_time_met"])
+        for altered in (rows[:-1], rows + [dict(event="push", result="incomplete")],
+                        [{**rows[0], "release": rows[1]["release"]}, *rows[1:]],
+                        [*rows[:-1], {**rows[-1], "eligible_pair": False}]):
+            self.assertFalse(ci_report.summarize(altered)["sample_and_time_met"])
+
+    def test_history_must_be_consecutive(self):
+        start = dict(id=1, workflow_id=5, path=".github/workflows/ci.yml", run_number=12, created_at="start")
+        page = [{"workflow_runs": [start, {**start, "id": 3, "run_number": 14}]}]
+        with patch.object(ci_report, "gh", side_effect=[json.dumps(start), json.dumps(page)]):
+            with self.assertRaisesRegex(ValueError, "gap"):
+                ci_report.inventory(1)
+
+    def test_confirmation_alone_cannot_count_as_a_new_release(self):
+        before = dict(stage="before", state="would-publish", version="9.0.1", release=HEAD, tag=None, stable=OLD)
+        after = dict(before, stage="after", state="confirmed", tag=HEAD, stable=HEAD)
+        record = dict(before=before, after=after, source=HEAD)
+        log = f"publish: v9.0.1 at {HEAD}"
+        self.assertEqual(ci_report.release_confirmed(record, log), "9.0.1")
+        with self.assertRaises(ValueError):
+            ci_report.release_confirmed(record, "")
+        with self.assertRaises(ValueError):
+            ci_report.release_confirmed(dict(record, after=dict(after, state="unknown")), log)
+        self.assertIsNone(ci_report.release_confirmed(dict(record, before=dict(after, stage="before")), log))
 
 
 class RefTests(unittest.TestCase):
