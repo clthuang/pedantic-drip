@@ -1,10 +1,11 @@
 """Choose the validation scope and partition one whole-plugin pytest collection."""
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
+
+from ci_evidence import Execution, digest
 
 
 GUIDES = {
@@ -83,13 +84,11 @@ def partition(ids):
     return groups
 
 
-def digest(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
-
-
-class Selection:
+class Selection(Execution):
     def __init__(self, name):
+        super().__init__()
         self.name = name
+        self.groups = None
 
     def pytest_collection_modifyitems(self, config, items):
         import pytest
@@ -98,6 +97,7 @@ class Selection:
             groups = partition([item.nodeid for item in items])
         except ValueError as error:
             raise pytest.UsageError(str(error)) from error
+        self.groups = groups
         signature = digest(groups)
         expected = os.environ.get("EXPECTED_PARTITION")
         if expected is not None and expected != signature:
@@ -129,13 +129,26 @@ def main():
     elif args.command == "gate":
         if not accept(event, branch, os.getenv("SCOPE"), os.getenv("CHECKS"), os.getenv("TESTS")):
             raise SystemExit("Required CI jobs did not complete successfully")
+        if os.getenv("GITHUB_OUTPUT") and os.getenv("SCOPE") == "full":
+            import time
+            # Start before the publisher queues. A rerun cannot mint a fresh deadline.
+            if os.getenv("GITHUB_RUN_ATTEMPT") == "1":
+                with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                    print(f"eligible={time.time()}", file=output)
     else:
         import pytest
 
         options = ["-q", "plugins/pd", "--durations=15"]
         if args.collect_only:
             options.append("--collect-only")
-        return pytest.main(options, plugins=[Selection(args.group)])
+        selection = Selection(args.group)
+        status = pytest.main(options, plugins=[selection])
+        lane = os.getenv("CI_LANE")
+        if lane and not args.collect_only and selection.groups:
+            receipt = selection.receipt(selection.groups, args.group, lane, status)
+            with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                print(f"proof_{args.group}={json.dumps(receipt)}", file=output)
+        return status
 
 
 if __name__ == "__main__":

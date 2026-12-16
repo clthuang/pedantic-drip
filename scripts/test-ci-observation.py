@@ -1,0 +1,132 @@
+"""Negative controls for the read-only CI pilot. Use no network or publishing credentials."""
+from copy import deepcopy
+import json
+import os
+import subprocess
+import sys
+import time
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+import ci
+import ci_deployment as deployment
+import ci_evidence as evidence
+
+
+HEAD = "1" * 40
+OLD = "2" * 40
+PUSH = {"GITHUB_REPOSITORY": deployment.REPOSITORY, "GITHUB_EVENT_NAME": "push",
+        "GITHUB_WORKFLOW_REF": f"{deployment.REPOSITORY}/.github/workflows/ci.yml@{deployment.MAIN}",
+        "GITHUB_WORKFLOW_SHA": HEAD, "GITHUB_SHA": HEAD, "GITHUB_REF": deployment.MAIN,
+        "GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "1"}
+
+
+def record(execution, node, phases=evidence.PHASES):
+    for phase, outcome in phases:
+        execution.pytest_runtest_logreport(SimpleNamespace(nodeid=node, when=phase, outcome=outcome))
+
+
+class ReceiptTests(unittest.TestCase):
+    def setUp(self):
+        self.groups = {group: [group + "::test_one"] for group in ("checks", *ci.WORKERS)}
+        self.receipts = {}
+        with patch.dict(os.environ, PUSH), patch("platform.python_version", return_value="3.14.10"):
+            for name, (node,) in self.groups.items():
+                execution = evidence.Execution()
+                record(execution, node)
+                self.receipts[name] = execution.receipt(self.groups, name, "reference", 0)
+
+    def qualify(self, context=PUSH, scope="full"):
+        workers = {"proof_" + key: json.dumps(value) for key, value in self.receipts.items() if key != "checks"}
+        return deployment.qualification(context, scope, json.dumps(self.receipts["checks"]), workers)
+
+    def test_exact_push_and_context(self):
+        self.assertEqual(self.qualify()["partition"], ci.digest(self.groups))
+        for key in PUSH:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.qualify({**PUSH, key: "2" if key == "GITHUB_RUN_ATTEMPT" else "changed"})
+        with self.assertRaises(ValueError):
+            self.qualify(scope="guides")
+
+    def test_incomplete_or_mixed_workers(self):
+        original = self.receipts
+        for key, value in (("context", {**PUSH, "GITHUB_RUN_ID": "124"}), ("exit", 1),
+                           ("lane", "trial"), ("partition", "e" * 64), ("group", "checks"),
+                           ("python", "3.14.9"), ("count", 0)):
+            self.receipts = deepcopy(original)
+            self.receipts["floor"][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.qualify()
+        del self.receipts["history"]
+        with self.assertRaises(ValueError):
+            self.qualify()
+
+    def test_equally_many_cases_can_hide_a_substitution_skip_repeat_or_teardown_failure(self):
+        phases = evidence.PHASES
+        for node, observed in (("core::test_other", phases), ("core::test_one", phases[:-1]),
+                               ("core::test_one", phases + phases), ("core::test_one", phases[::-1]),
+                               ("core::test_one", [phases[0], ("call", "skipped"), phases[-1]]),
+                               ("core::test_one", phases[:2] + [("teardown", "failed")])):
+            execution = evidence.Execution()
+            record(execution, node, observed)
+            self.receipts["core"]["results"] = ci.digest(execution.outcomes)
+            with self.subTest(node=node, observed=observed), self.assertRaises(ValueError):
+                self.qualify()
+
+
+class DeadlineTests(unittest.TestCase):
+    def test_queue_retry_future_timestamp_and_backward_clock(self):
+        with self.assertRaises(TimeoutError):
+            deployment.Deadline(100, 55, lambda: 155)
+        with self.assertRaises(TimeoutError):
+            deployment.Deadline(100, 60, lambda: 175)
+        for invalid in ("nan", "inf", "101", ""):
+            with self.assertRaises(ValueError):
+                deployment.Deadline(invalid, 55, lambda: 100)
+        ticks = iter([20, 21, 22])
+        clock = deployment.Deadline(100, 55, lambda: 153, lambda: next(ticks))
+        with self.assertRaises(TimeoutError):
+            clock.remaining()
+
+    def test_stalled_worker_is_cut_off_by_parent(self):
+        with self.assertRaises(subprocess.TimeoutExpired):
+            deployment.bounded_read(time.time() - 54.8, False,
+                                    [sys.executable, "-c", "import time; time.sleep(10)"])
+
+
+class RefTests(unittest.TestCase):
+    def read(self, stable=OLD, tag=None, main=HEAD, release=HEAD, changed=False, confirming=False):
+        snapshots = iter([main, OLD if changed else main])
+
+        def git(action, *args):
+            if action == "rev-parse":
+                return HEAD
+            if action == "rev-list":
+                return release
+            if action == "show":
+                if args[0].endswith(":CHANGELOG.md"):
+                    return "## [9.0.1]"
+                return json.dumps({"version": "9.0.0" if "^:" in args[0] else "9.0.1"})
+            if action == "merge-base":
+                return OLD
+            self.assertEqual(action, "ls-remote")
+            return (f"{next(snapshots)}\t{deployment.MAIN}\n{stable}\t{deployment.STABLE}"
+                    + (f"\n{tag}\trefs/tags/v9.0.1" if tag else ""))
+
+        return deployment.observe(HEAD, git, confirming)["state"]
+
+    def test_ready_recovery_and_lost_reply_never_infer_a_write(self):
+        self.assertEqual(self.read(), "would-publish")
+        self.assertEqual(self.read(confirming=True), "unknown")
+        self.assertEqual(self.read(stable=HEAD, tag=HEAD, confirming=True), "confirmed")
+        self.assertEqual(self.read(stable=OLD, tag=OLD, release=OLD), "confirmed")
+
+    def test_ref_conflict_race_and_unqualified_catch_up(self):
+        for kwargs in (dict(changed=True), dict(main=OLD), dict(tag=OLD), dict(stable="3"*40), dict(release=OLD)):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                self.read(**kwargs)
+
+
+if __name__ == "__main__":
+    unittest.main()
