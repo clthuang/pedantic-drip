@@ -612,6 +612,28 @@ def publish(root, item, proposal):
 
 
 class TestPublish:
+    @pytest.mark.parametrize("newline", ["\n", "\r\n"])
+    def test_pasted_separators_do_not_move_handoff_sections(self, project, newline):
+        root, item = project
+        readme = item / "README.md"
+        pasted = "one\u2028two\u0085three\ffour\rfive"
+        marker = "run in flight: verify-change session s1"
+        text = readme.read_text().replace("## Now", pasted + "\n\n## Now")
+        text = text.replace("Created by pd-new.", "Old\u2028note\n" + marker)
+        text = (text + "\n" + pasted + "\n").replace("\n", newline)
+        readme.write_bytes(text.encode())
+        draft = draft_for(root, item)
+        draft["open"].extend(invoke(root, "check", request(item, True, draft))["proofDue"])
+        proposal = invoke(root, "prepare", request(item, True, draft))["proposal"]
+        updated = proposal["readme"]
+        assert updated.partition("## Now")[:2] == text.partition("## Now")[:2]
+        assert updated.count("## Now") == updated.count("## Links") == 1
+        assert newline + marker + newline + draft["next"] + newline in updated
+        assert updated.count(pasted) == 2 and "Old\u2028note" not in updated
+        assert "[log](log.md)" in updated
+        publish(root, item, proposal)
+        assert invoke(root, "prepare", request(item, True, draft))["proposal"] is None
+
     def test_outstanding_proof_survives_a_clean_clone(self, project):
         root, item = project
         draft = draft_for(root, item)

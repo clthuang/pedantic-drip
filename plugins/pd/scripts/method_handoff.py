@@ -652,7 +652,8 @@ class Reader:
     def readme(self, raw, event):
         text = raw.decode()
         newline = "\r\n" if "\r\n" in text else "\n"
-        lines = text.splitlines()
+        # Match visible()'s physical lines. Pasted separators belong to the text.
+        lines = text.replace("\r\n", "\n").removesuffix("\n").split("\n")
         visible_lines = visible(text)
         now, links = (visible_lines.index("## " + s) for s in ("Now", "Links"))
         if links <= now or any(s.startswith("## ") for s in visible_lines[now + 1:links] + visible_lines[links + 1:]):
