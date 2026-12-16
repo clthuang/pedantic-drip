@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -142,10 +143,54 @@ class FloorTests(unittest.TestCase):
 class HistoryTests(unittest.TestCase):
     def test_resolution_keeps_git_identity_and_restores_path(self):
         previous = os.environ["PATH"]
+        prior_git = shutil.which("git")
         command = ["git", "--version", "--build-options"]
         expected = subprocess.check_output(command)
         with direct_git():
+            if sys.platform == "darwin" and prior_git == "/usr/bin/git":
+                self.assertNotEqual(shutil.which("git"), prior_git)
+            else:
+                self.assertEqual(os.environ["PATH"], previous)
             self.assertEqual(subprocess.check_output(command), expected)
+        self.assertEqual(os.environ["PATH"], previous)
+
+    def test_mac_launcher_selection_and_identity_checks_on_every_runner(self):
+        previous = os.environ["PATH"]
+        which = shutil.which
+        selected = Path(sys.executable).resolve()
+        options = [("--version", "--build-options"), ("--exec-path",)]
+
+        def exercise(mismatch):
+            calls = []
+
+            def check_output(command, **kwargs):
+                if command == ["/usr/bin/xcrun", "--find", "git"]:
+                    return str(selected) + "\n"
+                executable, *args = command
+                arguments = tuple(args)
+                self.assertIn(arguments, options)
+                candidate = str(executable) != "/usr/bin/git"
+                if candidate:
+                    self.assertTrue(Path(executable).is_symlink())
+                    self.assertEqual(Path(executable).resolve(), selected)
+                calls.append((candidate, arguments))
+                return b"different" if candidate and arguments == mismatch else b"same"
+
+            with patch("ci_history.sys", SimpleNamespace(platform="darwin")), \
+                    patch("ci_history.shutil.which", return_value="/usr/bin/git"), \
+                    patch("ci_history.subprocess.check_output", side_effect=check_output):
+                with direct_git():
+                    self.assertIsNone(mismatch, "incompatible Git accepted")
+                    link = Path(which("git"))
+                    self.assertEqual(link.resolve(), selected)
+                    self.assertEqual(os.environ["PATH"], str(link.parent) + os.pathsep + previous)
+                self.assertFalse(link.is_symlink())
+            self.assertCountEqual(calls, [(candidate, args) for args in options for candidate in (True, False)])
+
+        exercise(None)
+        for mismatch in options:
+            with self.subTest(mismatch=mismatch), self.assertRaisesRegex(ValueError, "differs"):
+                exercise(mismatch)
         self.assertEqual(os.environ["PATH"], previous)
 
     def test_trace_detects_changed_refusal_transition_or_order(self):
