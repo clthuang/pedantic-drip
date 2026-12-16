@@ -443,7 +443,14 @@ def make_layout(kind, path, tmp_path, monkeypatch, configured=True, config=CONFI
         if kind == "H":
             (path / ".git" / "HEAD").write_text("junk\n")
         else:
+            # The hosted Ubuntu image trusts every directory in /etc/gitconfig.
+            # Both cases need a real ownership refusal, even when Floor is off.
+            monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
             monkeypatch.setenv("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1")
+            monkeypatch.setenv("LC_ALL", "C")
+            lookup = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=path,
+                                    capture_output=True, text=True)
+            assert lookup.returncode != 0 and "dubious ownership" in lookup.stderr, lookup
     if configured:
         (path / ".claude").mkdir()
         (path / ".claude" / "pd.local.md").write_text(config)
