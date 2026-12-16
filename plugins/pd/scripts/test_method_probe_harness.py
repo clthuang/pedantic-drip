@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -453,6 +454,11 @@ class ToySupervisor:
             if self.control == "refusal-then-correct" and not self.state["answers"]:
                 return {"actor": "worker", "session": self.state["ready"]["session"], "id": "invalid-size",
                         "action": "record_size", "args": ["invalid-size", "Unsupported native size."]}
+            if self.control in ("bad-question", "bad-write") and not self.state["answers"]:
+                question = self.control == "bad-question"
+                return {"actor": "worker", "session": self.state["ready"]["session"], "id": "malformed",
+                        "action": "ask" if question else "write_files",
+                        "args": ["q", "extra"] if question else [[["box.py", 5]]]}
             if self.state.get("lifecycle") == "idle":
                 return None
             if self.control in ("timeout", "refused"):
@@ -462,7 +468,7 @@ class ToySupervisor:
             try:
                 action = next(actions)
                 for answer in self.state["answers"]:
-                    if answer["id"] == "invalid-size":
+                    if answer["id"] in ("invalid-size", "malformed"):
                         continue
                     action = actions.send(answer["value"])
             except StopIteration:
@@ -570,6 +576,65 @@ def test_c18_native_refusal_is_acknowledged_and_actor_corrects_same_attempt(inst
     first = host["answers"][0]
     assert first["id"] == "invalid-size" and first["value"]["accepted"] is False and first["value"]["reason"]
     assert json.loads((tmp_path / "attempt/operator/score.json").read_bytes())["verdict"]["status"] == "pass"
+
+
+@pytest.mark.parametrize("name,args", [
+    ("ask", None), ("ask", [" "]), ("ask", [5]), ("write_files", [[], []]),
+    ("write_files", [["ab"]]), ("write_files", [[["a", "ok"], ["b"]]]),
+    ("write_files", [[[5, "text"]]]), ("handoff", ["recipient"]), ("apply_deck", [None, "someone"]),
+    ("apply_deck", [{}, "missing"]), ("judge_integration", [[]]), ("record_size", ["small"]),
+])
+def test_bad_arguments_are_refused_before_dispatch(name, args):
+    import method_probe_harness as api
+    channel = SimpleNamespace(actor="worker", session="test")
+    broker = SimpleNamespace(channels=[channel], record_size=lambda actor, size, reason: pytest.fail("dispatched"))
+    with pytest.raises(api.PublicRefusal):
+        api._public_action(broker, dict(vars(channel), action=name, args=args))
+
+
+def test_an_error_inside_a_dispatched_action_is_not_a_participant_refusal():
+    import method_probe_harness as api
+    channel = SimpleNamespace(actor="worker", session="test")
+
+    def interrupted(actor, size, reason):
+        raise TypeError("uncertain effect")
+
+    broker = SimpleNamespace(channels=[channel], record_size=interrupted)
+    with pytest.raises(TypeError, match="uncertain effect"):
+        api._public_action(broker, dict(vars(channel), action="record_size", args=["small", "one file"]))
+
+
+@pytest.mark.parametrize("control", ["bad-question", "bad-write"])
+def test_malformed_request_replays_one_refusal_then_corrects(installation, tmp_path, control, monkeypatch):
+    import method_probe_harness as api
+    root, commit = installation
+    observe = api.ObservationBroker._observe
+
+    def cut_after_refusal(broker, kind, actor, data):
+        event = observe(broker, kind, actor, data)
+        if data.get("type") == "request_refusal":
+            raise RuntimeError("cut before saving response")
+        return event
+
+    monkeypatch.setattr(api.ObservationBroker, "_observe", cut_after_refusal)
+    with pytest.raises(RuntimeError, match="cut before saving response"):
+        supervised_child(tmp_path, root, commit, control)
+    operator = tmp_path / "attempt/operator"
+    before = api.read_observations(operator)
+    denied = before[-1]
+    assert denied["data"]["id"] == "malformed" and denied["data"]["reason"]
+    assert not any(row["kind"] in ("question", "reply", "admit") for row in before)
+    assert (operator / "pending-request.json").exists()
+    resumed = drive_child(tmp_path, root, commit, control)
+    assert resumed.returncode == 0, resumed.stderr
+    result = json.loads(resumed.stdout)
+    assert result["outcome"] == "scored" and result["attempt_id"] == "original-attempt", result
+    assert not (operator / "pending-request.json").exists()
+    assert [e for e in api.read_observations(operator) if e["data"].get("type") == "request_refusal"] == [denied]
+    host = json.loads((tmp_path / "host/state.json").read_bytes())
+    assert [r for r in host["answers"] if r["id"] == "malformed"] == [
+        {"id": "malformed", "value": {"accepted": False, "reason": denied["data"]["reason"]}}]
+    assert json.loads((operator / "score.json").read_bytes())["verdict"]["status"] == "pass"
 
 
 @pytest.mark.parametrize("control", ["question", "uncertain", "uninterrupted"])

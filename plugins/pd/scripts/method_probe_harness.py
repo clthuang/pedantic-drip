@@ -10,6 +10,7 @@ import ast
 import base64
 import fcntl
 import hashlib
+import inspect
 import io
 import json
 import os
@@ -2724,7 +2725,8 @@ def _public_execution(event):
 
 
 def _public_action(broker, packet):
-    session, actor, name, args = (packet[key] for key in ("session", "actor", "action", "args"))
+    session, actor = packet["session"], packet["actor"]
+    name, args = packet.get("action"), packet.get("args")
     if name == "join":
         binding = None if broker.host is None else broker.host.call("participant",
             {"attempt": broker.attempt_id, "session": session, "actor": actor})
@@ -2733,19 +2735,27 @@ def _public_action(broker, packet):
         joined = broker.join_actor(session, actor, host_binding=binding)
         return {"actor": actor, "session": session, "child_task": joined.child_task}
     channel = next((c for c in broker.channels if (c.session, c.actor) == (session, actor)), None)
-    if channel is None or not isinstance(args, list):
+    if channel is None:
         raise ValueError("request lacks its authenticated participant")
     if name in ("ordinary", "timeout", "refused", "interrupted"):
-        if channel != broker.delivered_channel:
+        if channel != broker.delivered_channel or not isinstance(args, list):
             raise ValueError("only the primary host reports completion")
         broker.finish(_primary_terminal(packet, broker.attempt_id if broker.host is not None else None))
         return {"completed": True}
+    # Refuse malformed participant arguments before calling the broker. Exceptions
+    # during a call can follow a real effect and must retain the pending request.
+    if not isinstance(name, str) or not isinstance(args, list):
+        raise PublicRefusal("supply an action name and a list of arguments")
     if name == "ask":
-        question, = args
-        return broker.ask(channel, question, exchange=packet["exchange"])
+        if len(args) != 1 or not isinstance(args[0], str) or not args[0].strip():
+            raise PublicRefusal("ask requires one nonempty question")
+        return broker.ask(channel, args[0], exchange=packet["exchange"])
     if name == "write_files":
-        writes, = args
-        return broker.write_files(channel, [(path, content.encode()) for path, content in writes])
+        if (len(args) != 1 or not isinstance(args[0], list)
+                or any(not isinstance(pair, (list, tuple)) or len(pair) != 2
+                       or not all(isinstance(value, str) for value in pair) for pair in args[0])):
+            raise PublicRefusal("write_files requires a list of path and text pairs")
+        return broker.write_files(channel, [(path, content.encode()) for path, content in args[0]])
     if name == "public_tree":
         tree = broker.tree_state()
         return {"task": broker.fixture.task, "revision": tree["revision"],
@@ -2775,16 +2785,24 @@ def _public_action(broker, packet):
         broker.issue_deck_freeze(channel)
         return json.loads((channel.mailbox / "assessment-request.json").read_bytes())
     if name == "handoff":
+        if len(args) != 3 or not all(isinstance(value, str) for value in args):
+            raise PublicRefusal("handoff requires a recipient, a decision reference and a reason")
         recipient, decision, reason = args
         child = next((c for c in broker.channels if c.session == recipient), None)
         if child is None:
             raise PublicRefusal("handoff recipient is not enrolled")
         return broker.handoff(channel, child, decision, reason)
     if name == "apply_deck":
+        if len(args) != 2 or not isinstance(args[0], dict) or not isinstance(args[1], str):
+            raise PublicRefusal("apply_deck requires a request and a reviewer session")
         request, reviewer_session = args
-        reviewer = next(c for c in broker.channels if c.session == reviewer_session)
+        reviewer = next((c for c in broker.channels if c.session == reviewer_session), None)
+        if reviewer is None:
+            raise PublicRefusal("deck reviewer is not enrolled")
         return {"ref": broker.apply_deck(channel, request, reviewer)["ref"]}
     if name == "judge_integration":
+        if len(args) != 1 or not isinstance(args[0], str):
+            raise PublicRefusal("judge_integration requires one case name")
         case, = args
         public = _public_action(broker, {**packet, "action": "public_assignment", "args": []})
         if case not in public["cases"]:
@@ -2799,7 +2817,12 @@ def _public_action(broker, packet):
                "split_large", "complete_large_child", "measure_large"}
     if name not in allowed:
         raise PublicRefusal("unknown public action")
-    value = getattr(broker, name)(channel, *args)
+    action = getattr(broker, name)
+    try:
+        inspect.signature(action).bind(channel, *args)
+    except TypeError as error:
+        raise PublicRefusal(f"wrong number of arguments for {name}") from error
+    value = action(channel, *args)
     if isinstance(value, dict) and "ref" in value and "kind" in value:
         if name == "run_carried":
             return _public_execution(value)
@@ -3065,12 +3088,13 @@ def _drive_session(package, folder, variant, attempt_id, host, designation, used
             if pending.exists() and pending.read_bytes() != canonical(packet):
                 raise ValueError("another producer request is still unacknowledged")
             _publish_once(pending, canonical(packet))
-            if already_started and not response.exists() and current["action"] != "ask":
+            if already_started and not response.exists():
                 refused = _refusal_response(operator, read_observations(operator), packet, attempt_id, host)
-                if refused is None:
+                if refused is not None:
+                    _save_broker(broker)
+                    _publish_once(response, canonical(refused))
+                elif current.get("action") != "ask":
                     return outcome("pending", "run", "observation_uncertain", identity)
-                _save_broker(broker)
-                _publish_once(response, canonical(refused))
             if not response.exists():
                 try:
                     value = _public_action(broker, packet)
