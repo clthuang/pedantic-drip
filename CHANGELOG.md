@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.0.1] - 2026-12-17
+
 ### Changed
 
 - GitHub CI runs common checks on Ubuntu and divides the remaining Python tests among four parallel Ubuntu jobs. Edits limited to approved guides get a shorter PR check. Release PRs and all pushes to `main` keep full validation. Local checks still support macOS.
