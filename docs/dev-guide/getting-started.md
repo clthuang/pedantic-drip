@@ -9,7 +9,9 @@ A guide for contributors who want to set up the development environment and run 
 
 ## Prerequisites
 
-For the local test battery, use a macOS or Linux shell with Git, `jq`, Node.js, [uv](https://github.com/astral-sh/uv) and Python 3.14 or newer. Check `python3 --version` on the same `PATH` that runs the scripts and hooks. The project virtual environment alone does not select the shell's `python3`. Use `uv` for dependencies and `uv run` for `pd-html.py`.
+For the local test battery, use macOS or Linux with Git, `jq`, Node.js, [uv](https://github.com/astral-sh/uv) and Python 3.14 or newer. The proof tests run both `/bin/bash` and `/bin/zsh`.
+
+GitHub uses Ubuntu and Python 3.14. To match it on a Mac, select Python 3.14 in your shell with a tool such as `pyenv` and check `python3 --version` on the same `PATH` that runs the hooks. Use `uv` for project dependencies and `uv run` for `pd-html.py`. The project virtual environment alone does not select the shell's `python3`.
 
 For interactive tests, follow the [prerequisites for your client](../user-guide/installation.md#prerequisites). The Claude Code Floor guard needs the compatible `python3` even when Floor is disabled.
 

@@ -32,6 +32,8 @@ All plugin code lives in `plugins/pd/`.
 
 ### Continuous integration
 
+GitHub runs CI on Ubuntu with Python 3.14. You can run the same tests on a Mac.
+
 Every PR runs the common checks. Only edits confined to [listed guides](scripts/ci.py) can finish there. Release PRs and every push to `main` always run the full battery. For a full run, four independent jobs divide the remaining Python tests. Each job checks the same collection and group assignments before running its share.
 
 The required `validate` check waits for the selected jobs and rejects incomplete results. New PR commits supersede older runs of that PR. Pushes to `main` remain independent so release publication can finish. See [local commands](docs/dev-guide/commands-reference.md#tests-and-checks) and the [timing and coverage targets](docs/dev-guide/ci-benchmark.md).
