@@ -2,6 +2,7 @@
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -40,16 +41,55 @@ def test_c2_read_budget_registered_for_reads_and_prompts():
 
 
 def test_c3_ci_and_qa_run_every_suite_and_self_test():
-    # One battery, scripts/test-all.sh, for CI and Verify's QA: pytest collects plugins/pd whole, and its
-    # loop runs the self-test of every plugins/pd/scripts/pd-* file (not .py) that names --self-test.
-    assert "run: bash scripts/test-all.sh" in text(".github/workflows/ci.yml")
+    # Local Verify collects the whole plugin. CI starts with the same non-pytest
+    # suites, then splits that collection and keeps the validate gate on every PR.
+    ci = text(".github/workflows/ci.yml")
+    runners = re.findall(r"^ +runs-on: (\S+)", ci, re.M)
+    assert runners and all(label.startswith("ubuntu-") for label in runners)
+    assert "run: bash scripts/test-all.sh --checks" in ci
+    assert "fromJSON(needs.checks.outputs.workers)" in ci
+    assert "EXPECTED_PARTITION: ${{ needs.checks.outputs.partition }}" in ci
+    assert 'scripts/ci.py test "$GROUP"' in ci
+    assert "validate:\n    if: always()\n    needs: [checks, tests]" in ci
+    assert "run: python3 scripts/ci.py gate" in ci
+    publish = ci.split("\n  publish:\n", 1)[1]
+    assert "needs: [checks, validate]" in publish
+    assert "github.event_name == 'push' && github.ref == 'refs/heads/main'" in publish
+    assert "needs.checks.outputs.scope == 'full' && needs.validate.result == 'success'" in publish
     assert "  - bash scripts/test-all.sh" in text(".claude/pd.local.md").splitlines()
     battery = text("scripts/test-all.sh").splitlines()
-    assert "uv run --project plugins/pd pytest -q plugins/pd" in battery
+    assert "uv run --project plugins/pd pytest -q plugins/pd --durations=15" in battery
+    assert "    exec uv run --project plugins/pd python -B scripts/ci.py test checks" in battery
+    assert "python3 -B scripts/test-ci.py" in battery
     assert "for s in plugins/pd/scripts/pd-*; do" in battery
     assert any(l.strip().startswith("if ") and '"$s" --self-test' in l for l in battery)
     for name in SELF_TESTED:
         assert "--self-test" in text(f"plugins/pd/scripts/{name}"), name
+
+
+def test_ci_workers_require_the_partition_exported_by_checks(tmp_path, monkeypatch):
+    def collect(group):
+        return subprocess.run(
+            [sys.executable, "-B", "scripts/ci.py", "test", group, "--collect-only"],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+
+    output = tmp_path / "outputs"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.delenv("EXPECTED_PARTITION", raising=False)
+    common = collect("checks")
+    assert common.returncode == 0, common.stderr
+    exported = re.fullmatch(r"partition=([0-9a-f]{64})\n", output.read_text())
+    assert exported
+    signature = exported[1]
+    monkeypatch.setenv("EXPECTED_PARTITION", signature)
+    worker = collect("core")
+    assert worker.returncode == 0, worker.stderr
+    changed = ("1" if signature[0] == "0" else "0") + signature[1:]
+    monkeypatch.setenv("EXPECTED_PARTITION", changed)
+    mismatch = collect("core")
+    assert mismatch.returncode == 4
+    assert "test partition differs from the common checks" in mismatch.stderr
 
 
 def test_c4_config_table_has_stage_and_read_budget_rows():

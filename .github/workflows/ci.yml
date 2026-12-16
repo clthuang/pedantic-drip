@@ -6,9 +6,22 @@ on:
   pull_request:
     branches: [main]
 
+# The hooks run python3 on PATH. Use the same minor version for uv commands.
+env:
+  UV_PYTHON: '3.14'
+
+# Supersede obsolete PR runs. A main run can still be needed for publication.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  validate:
-    runs-on: macos-latest
+  checks:
+    runs-on: ubuntu-latest
+    outputs:
+      scope: ${{ steps.plan.outputs.scope }}
+      workers: ${{ steps.plan.outputs.workers }}
+      partition: ${{ steps.common.outputs.partition }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,25 +30,77 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.14'
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v6
-
-      - name: Run the test battery
-        run: bash scripts/test-all.sh
+          python-version: ${{ env.UV_PYTHON }}
 
       - name: Released CHANGELOG sections unchanged
         if: github.event_name == 'pull_request'
-        run: bash scripts/check-changelog.sh "origin/$GITHUB_BASE_REF"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash scripts/check-changelog.sh "$BASE_SHA"
+
+      - name: Select validation scope
+        id: plan
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/ci.py plan | tee -a "$GITHUB_OUTPUT"
+
+      - name: Prepare both shells for the proof tests
+        run: |
+          if [[ ! -x /bin/zsh ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends zsh
+          fi
+          /bin/zsh --version
+          /bin/bash --version
+
+      - uses: astral-sh/setup-uv@v6
+      - name: Run common checks and documentation tests
+        id: common
+        run: bash scripts/test-all.sh --checks
+
+  tests:
+    needs: checks
+    if: needs.checks.outputs.scope == 'full'
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.checks.outputs.workers) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.UV_PYTHON }}
+      - uses: astral-sh/setup-uv@v6
+      - name: Verify collection and run assigned tests
+        env:
+          GROUP: ${{ matrix.group }}
+          EXPECTED_PARTITION: ${{ needs.checks.outputs.partition }}
+        run: uv run --project plugins/pd python -B scripts/ci.py test "$GROUP"
+
+  # Keep the required check visible even when an earlier job failed or was skipped.
+  validate:
+    if: always()
+    needs: [checks, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require all selected jobs to pass
+        env:
+          SCOPE: ${{ needs.checks.outputs.scope }}
+          CHECKS: ${{ needs.checks.result }}
+          TESTS: ${{ needs.tests.result }}
+        run: python3 scripts/ci.py gate
 
   # On each push to main, once validate has passed on that commit: tags vX.Y.Z on the commit where
   # plugin.json's version became X.Y.Z and fast-forwards stable, the branch the marketplace follows
   # (scripts/publish-release.sh). Between releases it does nothing. A later push's run catches up on a
   # release its own run didn't publish; main's strict up-to-date rule means that tree passed CI on its PR.
   publish:
-    needs: validate
-    if: github.event_name == 'push'
+    needs: [checks, validate]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.checks.outputs.scope == 'full' && needs.validate.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:

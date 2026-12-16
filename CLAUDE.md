@@ -115,7 +115,8 @@ See [Commands Reference](docs/dev-guide/commands-reference.md) for the full list
 
 **Quick reference:**
 ```bash
-bash scripts/test-all.sh         # The whole test battery, as CI and Verify's QA run it
+bash scripts/test-all.sh         # Full local and Verify battery. CI splits this across jobs.
+bash scripts/test-all.sh --checks  # Common CI checks and guide tests only
 ./validate.sh                    # Validate components
 bash plugins/pd/hooks/tests/test-hooks.sh  # Hook integration tests
 scripts/release-pr.sh minor      # Release: opens the release PR into main; the bump (patch, minor or major) by semver

@@ -398,7 +398,7 @@ def test_c23_guard_is_not_vacuous():
                  ["update-ref", "--no-deref", "-d", "refs/heads/worktree-wf_r-1", oid]])
 
 
-def test_c24_changelog():  # CI runs these files: scripts/test-all.sh collects plugins/pd whole
+def test_c24_changelog():
     assert "pd-worktrees" in (ROOT / "CHANGELOG.md").read_text()  # any section: a release moves [Unreleased] under a version
 
 
