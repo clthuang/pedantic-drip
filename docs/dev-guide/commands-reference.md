@@ -12,9 +12,15 @@ Run them in a throwaway shell, so no test touches your real `~/.claude`:
 ```bash
 export HOME=$(mktemp -d); unset ENTITY_DB_PATH
 
-# The whole battery, as CI and Verify's QA run it (scripts/test-all.sh lists each suite):
+# Run the complete release and Verify battery locally.
 # validate.sh, the hook suites, the release tests, each supported pd-* self-test, the workflow tests, pytest over plugins/pd
 bash scripts/test-all.sh
+
+# Run the common checks, including all non-pytest suites and guide tests.
+bash scripts/test-all.sh --checks
+
+# Reproduce one remaining CI job. Replace floor with core, probes or history.
+uv run --project plugins/pd python -B scripts/ci.py test floor
 
 # One piece alone, for example:
 ./validate.sh                    # components, the version and doc drift (0 errors, 0 warnings expected)
@@ -27,6 +33,14 @@ uv run --project plugins/pd pytest -q plugins/pd/scripts/test_method_probe_*.py
 # On a pull request: released CHANGELOG sections are unchanged (new entries go under [Unreleased])
 bash scripts/check-changelog.sh origin/main
 ```
+
+### How CI selects tests
+
+The common job checks the version, released changelog entries on PRs, plugin components, hooks, release scripts, self-tests, JavaScript workflows and documentation contracts. It also collects the whole pytest suite. Pass `--collect-only` after a group name to inspect its test IDs. A normal run prints the slowest 15 durations.
+
+Only a non-release PR modifying existing, regular files on the [guide list](../../scripts/ci.py) can stop after the common job. A new file, rename, deletion, executable Markdown, mixed change or uncertain comparison requires the full run. A missing PR base that prevents checking the changelog blocks validation.
+
+The full path adds four jobs. `floor` includes the standalone and installed copies. `probes` keeps the Method harness and shared campaign fixtures together. `history` runs the independent admission history. `core` takes all remaining tests, including new modules. The required `validate` check must pass before publication on `main`. A guide-only PR can never publish.
 
 ## Workflow helpers
 

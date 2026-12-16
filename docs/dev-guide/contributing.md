@@ -35,7 +35,7 @@ Use conventional commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore
 ## Checks Before Committing
 
 - **`./validate.sh`** — component validation; 0 errors expected.
-- **`bash scripts/test-all.sh`** — the whole battery, as CI and Verify's QA run it (`validate.sh` is its first step).
+- **`bash scripts/test-all.sh`** runs the full release and Verify battery. Use [the common checks](commands-reference.md#how-ci-selects-tests) for quick feedback on a guide edit.
 - **`pd-commit-lint`** (PreToolUse hook on Claude's Bash tool) — runs `pd-lint --staged` before each `git commit` Claude runs; commits you type in a terminal aren't checked. An error blocks the commit: fix it, never bypass it.
 - **`pre-commit-guard`** (PreToolUse hook on Claude's Bash tool) — never blocks or approves a call. On a commit that lands on `main`/`master`, or a commit in a project with test files, it adds a reminder to Claude's context.
 

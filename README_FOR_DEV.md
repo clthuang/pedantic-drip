@@ -30,6 +30,12 @@ All plugin code lives in `plugins/pd/`.
 
 [docs/dev-guide/contributing.md](docs/dev-guide/contributing.md) covers the checks a change must pass and where new components go.
 
+### Continuous integration
+
+Every PR runs the common checks. Only edits confined to [listed guides](scripts/ci.py) can finish there. Release PRs and every push to `main` always run the full battery. For a full run, four independent jobs divide the remaining Python tests. Each job checks the same collection and group assignments before running its share.
+
+The required `validate` check waits for the selected jobs and rejects incomplete results. New PR commits supersede older runs of that PR. Pushes to `main` remain independent so release publication can finish. See [local commands](docs/dev-guide/commands-reference.md#tests-and-checks) and the [timing and coverage targets](docs/dev-guide/ci-benchmark.md).
+
 ## Version
 
 One version: `version` in `plugins/pd/.claude-plugin/plugin.json`, plain `X.Y.Z`. `marketplace.json` carries none. Between releases `main` keeps the last released version.
@@ -81,7 +87,8 @@ The installed copy changes only through a release, which reaches installs throug
 | File | Purpose |
 |------|---------|
 | `validate.sh` | Validates every component, the version and the docs; the battery's first step |
-| `scripts/test-all.sh` | The test battery: CI and Verify's QA (`qa_battery`) both run it |
+| `scripts/test-all.sh` | Runs the complete Verify battery by default. CI starts with `--checks`. |
+| `scripts/ci.py` | Selects the PR scope, assigns each Python test to one job and evaluates the required result |
 | `scripts/release-pr.sh` | Opens the release PR: bumps the version and promotes the CHANGELOG |
 | `scripts/publish-release.sh` | Tags `vX.Y.Z` and fast-forwards `stable`; run by CI's `publish` job |
 | `scripts/check-version.sh` | The version rules above; run by `validate.sh` |
