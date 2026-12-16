@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Secretary gives each new operation a private claim. Another coordinator can inspect pending work and must confirm the original workers stopped and account for their effects before taking over.
+- Method handoffs preserve the `Now` and `Links` headings when pasted text contains unusual line breaks.
+- The Method probe runner returns a recorded refusal for malformed questions and file writes. A participant can correct the request in the same attempt, even after a restart.
 - **The merger runs the recorded test command.** `pd-proof run` reads the task definition, runs the test at the requested commit and checks the JUnit report. An empty report fails the proof. A first run that already passes is flagged for Verify.
 
 ## [8.2.0] - 2026-11-29

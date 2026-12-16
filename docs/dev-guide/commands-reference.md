@@ -85,6 +85,11 @@ actor’s public tools. It implements the following operations.
 | `participant` | Attest the current participant’s actor, session and prepared child task, if assigned. |
 | `execute` | Run the supplied Python workload in the independently qualified readout runtime. Return its actual exit, stdout and stderr with the original attempt, invocation, executor digest, input digest and result digest. |
 
+If a participant sends a malformed question or file write, acknowledge the
+recorded refusal and send the correction under a new request ID in the same
+attempt. A restart replays the saved refusal. If an action may have taken
+effect, keep the request pending until its outcome is known.
+
 The independent rehearsal receipt binds the qualifier, provider, effective model,
 driver and profile digests, and observed session. Its `observations` references
 the ready, isolation, hook-admission and ordinary terminal records from that
@@ -125,6 +130,10 @@ B4, B5 and B7 actors read the named examples through `public_assignment`.
 Reviewers receive the observed values, exits and case references for those
 examples. B7’s parent can use the native child ownership listed in the public
 assignment and the failed integration result to address its handoff.
+
+The [39 live passes](../dev_artifacts/workitems/2026-12-10-method-probes-gate-the-trial/retro.md)
+apply to the original pinned build. The subsequent change to request handling
+has scripted regression coverage only.
 
 Each live set retains its original verified provider designation, rehearsal observations
 and full catalog qualification in its admission receipt. A qualifying failure returns
