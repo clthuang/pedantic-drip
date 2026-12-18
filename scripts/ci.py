@@ -181,12 +181,17 @@ def main():
             else:
                 status = pytest.main(options, plugins=[selection])
         if lane and not args.collect_only and selection.groups:
+            output_path = os.getenv("GITHUB_OUTPUT")
+            if not output_path:
+                if os.getenv("GITHUB_ACTIONS") == "true":
+                    raise ValueError("GITHUB_OUTPUT is required for CI evidence in Actions")
+                return status
             receipt = selection.receipt(selection.groups, args.group, lane, status)
             if history:
                 receipt["history"] = history
             if nested:
                 receipt["nested"] = nested
-            with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+            with open(output_path, "a") as output:
                 print(f"proof_{args.group}={json.dumps(receipt)}", file=output)
         return status
 

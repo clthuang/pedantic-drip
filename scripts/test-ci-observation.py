@@ -52,6 +52,35 @@ class ReceiptTests(unittest.TestCase):
         workers = {"proof_" + key: json.dumps(value) for key, value in self.receipts.items() if key != "checks"}
         return deployment.qualification(context, scope, json.dumps(self.receipts["checks"]), workers)
 
+    def run_worker(self, environment, status):
+        def run_tests(options, plugins):
+            plugins[0].groups = self.groups
+            record(plugins[0], self.groups["core"][0])
+            return status
+
+        with patch.dict(os.environ, environment, clear=True), \
+             patch.dict(sys.modules, pytest=SimpleNamespace(main=run_tests)), \
+             patch.object(sys, "argv", ["ci.py", "test", "core"]):
+            return ci.main()
+
+    def test_local_lanes_preserve_pytest_status_without_actions_metadata(self):
+        for lane in ("reference", "trial"):
+            for status in (0, 1):
+                with self.subTest(lane=lane, status=status):
+                    self.assertEqual(self.run_worker({"CI_LANE": lane}, status), status)
+
+    def test_actions_lane_still_requires_and_writes_proof(self):
+        hosted = {**PUSH, "GITHUB_ACTIONS": "true", "CI_LANE": "trial"}
+        with self.assertRaisesRegex(ValueError, "GITHUB_OUTPUT"):
+            self.run_worker(hosted, 0)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "outputs"
+            self.assertEqual(self.run_worker({**hosted, "GITHUB_OUTPUT": str(output)}, 0), 0)
+            key, proof = output.read_text().split("=", 1)
+            self.assertEqual(key, "proof_core")
+            self.assertEqual(json.loads(proof)["context"], PUSH)
+            self.assertEqual(json.loads(proof)["results"], evidence.expected(self.groups["core"])["results"])
+
     def test_exact_push_and_context(self):
         self.assertEqual(self.qualify()["partition"], ci.digest(self.groups))
         for key in PUSH:
