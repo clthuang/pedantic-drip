@@ -11,6 +11,7 @@ fi
 
 ./validate.sh
 python3 -B scripts/test-ci.py
+python3 -B scripts/test-ci-observation.py
 bash plugins/pd/hooks/tests/test-hooks.sh
 bash scripts/test-release.sh
 for t in plugins/pd/hooks/tests/test-pd-*.sh plugins/pd/scripts/test-phase-gate.sh; do bash "$t"; done
