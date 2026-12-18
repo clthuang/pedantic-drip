@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- GitHub CI compares the full validation suite with a parallel run on the same Python patch. It checks completed test cases, Method history and the installed and standalone Floor suites. The existing validation gate and release publisher remain in control.
+
 ## [9.0.1] - 2026-12-17
 
 ### Changed
