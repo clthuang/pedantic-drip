@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `/pd:adopt` refuses a gitignored `.claude/pd.local.md` before it writes anything, and says how to fix the ignore rule. It used to stop half way on a new `pd-adopt` branch.
+- `pd-adopt --apply` builds its branch in a throwaway worktree, so a failure changes nothing in the project. It keeps the originals of the gitignored state files it converts, and an earlier run's sandbox. The project's commit hooks no longer run on its commits.
+- `pd-adopt` refuses an `artifacts_root` that leads out of the project. With an absolute path, even a dry run moved the project's files into its temporary copy and deleted them.
+- `pd-adopt` no longer commits or moves gitignored documents, or anything in a directory ignored as a whole. It leaves them where they are and lists them.
+- `pd-adopt` matches a registry project keyed by its number alone (`P001`) to its directory, so its work items keep their origin and the plan its recorded status.
+- Legacy review entries keep the time in their heading, so `log.md` is in order.
+- `pd-adopt` maps `superseded` to `abandoned` and keeps its reason in `log.md`, maps `in_progress` to `active`, and treats `archived` as no recorded status. It lists statuses on which `.meta.json` and the registry disagree.
+- The dry run refuses a dirty tree and an existing `pd-adopt` branch, as `--apply` does.
+- `pd-lint` asks for `shape.md` and `plan.md` on an unfinished legacy work item. It used to send you back to `/pd:adopt`, which refuses.
+- `pd-adopt` removes the config fields of the retired memory system, UI server, backfill and doctor.
+
+### Added
+
+- `pd-adopt` lists files that only an unmerged branch has under the old directories, with the command that moves them, and old paths left in prose, code and ignore lines.
+- `pd-lint` warns about work items left under `docs/features/` after adoption.
+
 ## [9.0.2] - 2026-12-18
 
 ### Changed

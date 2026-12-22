@@ -223,6 +223,11 @@ Run it from the project root. The registry is opened once, read-only (`immutable
 - **`--workspace`:** the registry workspace to read; by default, the one whose project root is this project.
 - **A non-empty `-wal` file:** pd-adopt refuses to run, since `immutable=1` would skip it; checkpoint the registry first.
 - **No registry:** pd-adopt takes the state from `.meta.json` alone.
+- **Refusals, in both modes:** a dirty tree, `sop: 1` already set, an existing `pd-adopt` branch, a gitignored `.claude/pd.local.md`, an `artifacts_root` or config path that leads out of the repository, or a submodule in the old layout.
+- **`--apply` builds the branch in a throwaway worktree:** the project switches to it only when every step has passed, so a failure changes nothing. The project's commit hooks don't run on these commits.
+- **Gitignored files in the old layout:** only pd's own state (`.meta.json`, `.review-history.md`, `.qa-gate*`, the generated `docs/backlog.md`) and Finder's `.DS_Store` are converted or cleared away, with the originals kept in `agent_sandbox/<date>/pd-adopt/originals/` (`pd-adopt-2` when that name is taken). Any other gitignored file may be private, and so may everything in a directory ignored as a whole: none of it is committed or moved, and a note lists it.
+- **Statuses:** `superseded` becomes `abandoned`, with its reason in `log.md`. `archived` counts as no recorded status. One with no mapping is written as it is and listed as `MAP BY HAND`; `pd-lint` fails until the user maps it.
+- **Unmerged branches:** files they add under the old directories are listed as `MOVE BY HAND`, with the command to run after merging `pd-adopt` into the branch.
 
 ## pd-html.py — markdown to HTML
 

@@ -18,7 +18,9 @@ FILES = {
         "---\nartifacts_root: docs\nbase_branch: auto\n"
         "doc_tiers: user-guide,dev-guide,technical\n# Fully autonomous mode\nyolo_mode: true\nyolo_max_stop_blocks: 50\n"
         "yolo_usage_limit: 0\n"
-        "plan_mode_review: true\nmax_concurrent_agents: 5\nactivation_mode: manual\n---\n"),
+        "plan_mode_review: true\nmax_concurrent_agents: 5\nactivation_mode: manual\n"
+        "# Memory\nmemory_injection_enabled: true\nmemory_decay_dry_run: false\nui_server_enabled: true\nui_server_port: 8718\n"
+        "backfill_scan_dirs: docs\ndoctor_schedule:\n---\n"),
     "docs/features/.gitkeep": "",
     "docs/features/001-alpha/spec.md": (
         "# Alpha parser\n\nSee the [usage guide](../../user-guide/usage.md) and [beta](../002-beta/spec.md).\n"),
@@ -26,7 +28,8 @@ FILES = {
     "docs/features/001-alpha/.review-history.md": (
         "# Review History — Feature 001\n\n## Step 1: Spec-Reviewer Review - Iteration 1 - 2026-01-02\n\n"
         "**Decision:** Needs Revision\n- [blocker] status: wrong field\n\n"
-        "## Step 1: Spec-Reviewer Review - Iteration 2 - 2026-01-02\n\n**Decision:** Approved\n"),
+        "## Step 1: Spec-Reviewer Review - Iteration 2 - 2026-01-02\n\n**Decision:** Approved\n\n"
+        "## Step 1: Spec-Reviewer Review - Iteration 3 (MAX) - 2026-01-02T10:15:00Z\n\n**Decision:** Approved\n"),
     "docs/features/001-alpha/.qa-gate.json": json.dumps(
         {"feature": "001-alpha", "gate_run_at": "2026-01-03T10:00:00Z", "verdict": "PASS"}, indent=2),
     "docs/features/001-alpha/implementation-log.md": "# Implementation Log — 001\n\n## T1 — 2026-01-03\n- done\n",
@@ -48,6 +51,12 @@ FILES = {
         "# Roadmap: Alpha evolution\n\n```mermaid\ngraph TD\n    F001[001-alpha] --> F002[002-beta]\n```\n\n"
         "Alpha first, then beta.\n"),
     "docs/projects/P002-empty/prd.md": "# PRD: Empty idea\n",
+    "docs/projects/P003-bare-key/prd.md": "# PRD: Bare key\n",  # its registry key is `P003`, without the slug
+    "docs/features/007-eta/spec.md": "# Eta\n",
+    "docs/features/008-theta/spec.md": "# Theta\n",
+    "docs/brainstorms/20260103-000000-iota.prd.md": "---\nstatus: archived\n---\n# PRD: Iota\n",
+    "README.md": "# Demo\n\nProjects live in docs/projects/ today.\n",  # neither a link nor backticked: not rewritten
+    "src/cast.test.ts": "const x = 1;\n// covers docs/features/001-alpha/spec.md\n",
     "docs/user-guide/usage.md": (
         "# Usage\n\nRead the [alpha spec](../features/001-alpha/spec.md) and `docs/features/001-alpha/plan.md`.\n"),
     "docs/dev_guides/old.md": "# Old dev guide\n",
@@ -65,6 +74,10 @@ IGNORED = {
     "docs/features/006-zeta/spec.md": "# Zeta\n",
     "docs/features/006-zeta/.meta.json": json.dumps({"status": "active", "branch": "feature/zeta-old"}),
     "docs/features/005-epsilon/.meta.json": json.dumps({"status": "abandoned"}),
+    "docs/features/008-theta/.meta.json": json.dumps(  # the registry says completed
+        {"status": "superseded", "brainstorm_source": "docs/brainstorms/20260101-000000-alpha.prd.md",
+         "superseded_by": "P003-bare-key", "superseded_note": "Split into alpha and beta."}),
+    "docs/features/007-eta/.meta.json": json.dumps({"status": "archived"}),
     "docs/features/001-alpha/.qa-gate.log": "raw gate log\n",
     "docs/features/001-alpha/.qa-gate/security.json": "{}\n",  # a tracked sidecar directory
     "docs/features/001-alpha/.qa-gate/raw.log": "ignored, inside it\n",
@@ -112,6 +125,10 @@ def build(tmp):
          "docs/projects/P001-alpha-evolution", t, "container", "project"),
         ("p5", WS, "project:005-alpha-evolution", "005-alpha-evolution", "Alpha evolution", "active", None,
          "docs/projects/005-alpha-evolution", t, "container", "project"),  # the same initiative under a second id
+        ("p3", WS, "project:P003", "P003", "Bare key", "completed", None, None, t, "container", "project"),
+        ("p9", WS, "project:P009", "P009", "No directory", "active", None, None, t, "container", "project"),
+        ("f7", WS, "feature:007-eta", "007-eta", "eta", "completed", "p3", None, t, "work", "feature"),
+        ("f8", WS, "feature:008-theta", "008-theta", "theta", "completed", "p9", None, t, "work", "feature"),
         ("f1", WS, "feature:001-alpha", "001-alpha", "alpha", "completed", "p1", None, t, "work", "feature"),
         ("f2", WS, "feature:002-beta", "002-beta", "beta", "in-progress", "p1", None, t, "work", "feature"),
         ("bl1", WS, "backlog:00001", "00001", "Flaky UI test", "open", None, None, "2026-01-05T08:00:00Z",
