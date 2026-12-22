@@ -109,6 +109,7 @@ class Linter:
     def run(self):
         self.check_backlog()
         self.check_forbidden()
+        self.check_left_behind()
         seen = {}
         for it in self.items:
             fid = (it["fm"] or {}).get("id")
@@ -131,7 +132,7 @@ class Linter:
         fm = it["fm"]
         if it["legacy"]:  # done legacy items are checked only for frontmatter vocabulary, ids and links
             if it["type"] == pc.WORKITEM and fm.get("status") not in ("done", "abandoned"):  # abandoned work won't resume
-                self.warn(it["path"], 1, "legacy work item not done: convert it with /pd:adopt before work on it resumes")
+                self.warn(it["path"], 1, "legacy work item not done: write shape.md and plan.md before work on it resumes")
             return
         self.check_sections(it)
         self.check_one_fact(it)
@@ -238,6 +239,17 @@ class Linter:
         for f in self.art.rglob("*"):
             if f.name in (".meta.json", ".review-history.md") or f.name.startswith(".qa-gate"):
                 self.err(f, 1, f"forbidden file under sop: 1 ({f.name}): state is frontmatter, history is log.md")
+
+    def check_left_behind(self):
+        """Legacy items a merge brought back under docs/features/, known by the files pd wrote or by the item's id: the directory may be the project's own."""
+        old = f"docs/{pc.OLD_ITEM_DIR}"
+        if str(self.cfg.get("sop")) != "1" or self.art == self.root / "docs":  # there, old_names reports it
+            return
+        files = (pc.git(["ls-files", "-z", "--", old], self.root, check=False) or "").split("\0")
+        ours, items = re.compile(r"((spec|design|plan|tasks|prd)\.md|\.meta\.json|\.review-history\.md)$|\.qa-gate"), self.art / pc.TYPE_DIRS[pc.WORKITEM]
+        found = [m.groups() for f in files if (m := re.match(rf"({old}/(\d{{3}}-[^/]+))/(.+)", f))]
+        for d in sorted({d for d, id_, rest in found if ours.match(rest) or (items / id_).is_dir()}):
+            self.warn(self.root / d, 1, f"left in the old layout, where pd doesn't read it: move it to {self.rel(self.art)}/{pc.TYPE_DIRS[pc.WORKITEM]}/")
 
     def check_backlog(self):
         for name in ("backlog.md", "backlog-archive.md"):
@@ -905,8 +917,10 @@ def cases(code):
         ("a defect on a done work item only warns", lambda r: add(f(r) / "log.md", f"\n## 2026-10-20 10:00+08:00 defect\nFixed by: {code}\n"), [], "warn", "a retro is owed"),
         ("earlier phases' exit checks", rm_entry("decision"), [], "error", "phase-gate specify"),
         ("a done legacy item is exempt", lambda r: put(r, {f"{ART}/workitems/134-old/README.md": LEGACY}), [], "ok", ""),
-        ("a legacy work item not done warns", lambda r: put(r, {f"{ART}/workitems/134-old/README.md": LEGACY.replace("done", "active")}), [], "warn", "/pd:adopt"),
-        ("an abandoned legacy work item doesn't warn", lambda r: put(r, {f"{ART}/workitems/134-old/README.md": LEGACY.replace("done", "abandoned")}), [], "nowarn", "/pd:adopt"),
+        ("a legacy work item not done warns", lambda r: put(r, {f"{ART}/workitems/134-old/README.md": LEGACY.replace("done", "active")}), [], "warn", "legacy work item not done: write shape.md and plan.md"),
+        ("an abandoned legacy work item doesn't warn", lambda r: put(r, {f"{ART}/workitems/134-old/README.md": LEGACY.replace("done", "abandoned")}), [], "nowarn", "legacy work item not done"),
+        ("an item left in the old layout warns", lambda r: commit(r, {"docs/features/135-late/spec.md": "# Late\n"}), [], "warn", "left in the old layout"),
+        ("a project's own docs/features/ page doesn't warn", lambda r: commit(r, {"docs/features/overview.md": "# Features\n", "docs/features/2026-12-22-notes/guide.md": "# Guide\n", "docs/features/001-sign-in/guide.md": "# Guide\n"}), [], "nowarn", "left in the old layout"),
         ("--staged lints only staged items", lambda r: (rw(nf(r) / "README.md", "status: active", "status: bogus"), add(f(r) / "log.md", "\n## 2026-10-14 17:00+08:00 handoff\nNext: none.\n"),
                                                         pc.git(["add", F], r)), ["--staged"], "ok", ""),
         ("--staged reports a staged item", lambda r: (rw(nf(r) / "README.md", "status: active", "status: bogus"), pc.git(["add", "-A"], r)), ["--staged"], "error", "status: bogus"),
