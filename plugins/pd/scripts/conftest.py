@@ -69,6 +69,12 @@ class PdRepo:
         readme.write_text(readme.read_text().replace("Created by pd-new.", "\n".join(lines)))
 
 
+@pytest.fixture(autouse=True)
+def outside_a_session(monkeypatch):
+    """The owner-only floor commands refuse while CLAUDECODE is set; the suite must pass when an agent runs it too."""
+    monkeypatch.delenv("CLAUDECODE", raising=False)
+
+
 @pytest.fixture
 def pd_repo(tmp_path):
     root = tmp_path / "repo"
