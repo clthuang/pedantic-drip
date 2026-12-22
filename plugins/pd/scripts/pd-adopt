@@ -274,7 +274,7 @@ class Adopt:
         self.reg = {"ws": None, "entities": [], "phases": {}, "events": {}}
         self.backlog_ids, self.metas, self.plan_of, self.groups = {}, {}, {}, []
         fm = pc.split_frontmatter((root / CFG).read_text())[0] if (root / CFG).is_file() else None
-        self.old = str((fm or {}).get("artifacts_root") or "docs").rstrip("/")
+        self.old = posixpath.normpath(str((fm or {}).get("artifacts_root") or "docs"))
         self.base = self.git("rev-parse", "HEAD")
         self.old_files = self.tracked()
 
@@ -364,6 +364,9 @@ class Adopt:
                     raise Refused(f"{rel} is a symlink out of the repository; adopt would write through it")
             elif line.startswith("160000 ") and line.split("\t", 1)[1].startswith(tuple(f"{self.old}/{d}/" for d in MOVED + ("projects",))):
                 raise Refused(f"{line.split(chr(9), 1)[1]} is a submodule inside the old layout: move it out first")
+        for x in (CFG, ".gitignore", "agent_sandbox", self.old, NEW):  # through a linked directory, a `..` or an absolute path
+            if not (self.root / x).resolve().is_relative_to(self.root.resolve()):
+                raise Refused(f"{x} leads out of the repository; adopt would write there (artifacts_root is a path inside the project, such as docs)")
         for step in (self.step0, self.step1, self.step2, self.step3, self.step4,
                      self.step5, self.step6, self.step7, self.step8):
             step()
@@ -612,8 +615,8 @@ class Adopt:
         lines = [f"{k}: {v}" for k, v in add.items() if k not in (fm or {})]
         new = ("---\n" + "\n".join(lines) + "\n---\n" + text) if fm is None else \
             text.replace("---\n", "---\n" + "".join(x + "\n" for x in lines), 1)
-        if fm and "status" in fm and status and status != fm["status"]:  # the frontmatter's first status: line
-            new = re.sub(r"^status:.*$", f"status: {status}", new, count=1, flags=re.M)
+        if fm and "status" in fm and (status or raw) != fm["status"]:  # the frontmatter's first status: line
+            new = re.sub(r"^status:.*$", f"status: {status or raw}", new, count=1, flags=re.M)
         if pc.ID_RE.match(f.stem) and not re.search(r"^## Log[ \t]*$", pc.blank_fences(new), re.M):
             # pd-lint reads a date-form id as a current item: it needs ## Now and a last ## Log
             new = new.rstrip("\n") + f"\n\n## Now\n\nLegacy item, adopted by pd-adopt on {self.today}.\n\n## Log\n"
@@ -739,6 +742,7 @@ class Adopt:
             ent = self.entity("feature", fid)
             meta = self.metas.get(fid, {})
             entries += event_entries((self.reg["events"].get(ent["type_id"]) if ent else None) or meta_events(meta))
+            meta = {**((ent or {}).get("meta") or {}), **meta}
             if meta.get("superseded_by") or meta.get("superseded_note"):  # step 2 deleted .meta.json: keep why the work stopped
                 entries.append((self.file_date(d / ".meta.json"), "note", "legacy superseded",
                                 [f"Superseded by: {meta.get('superseded_by') or 'not recorded'}", *notes_lines(meta.get("superseded_note"))]))
@@ -910,6 +914,9 @@ def migrated(root, registry, workspace, git_options=()):
             more = f" and {len(stay) - 10} more" if len(stay) > 10 else ""
             run.note(f"MAP BY HAND: {len(stay)} gitignored files stay where they are: {', '.join(sorted(stay)[:10])}{more}")
         run.run()
+        left = run.git("status", "--porcelain", "--untracked-files=normal")
+        if left:
+            raise Refused(f"the steps left something uncommitted, so nothing was adopted; is artifacts_root spelled as the directory is? {left[:300]}")
         yield run, state
     finally:
         pc.git(["worktree", "remove", "--force", str(work)], root, check=False)
@@ -1199,10 +1206,16 @@ def self_test():
         (repo2 / "docs/backlog.md").write_text("# Backlog\n\n| ID | Item |\n|---|---|\n| 00042 | flaky gate |\n")
         (repo2 / "docs/features/003-gamma/.meta.json").write_text(json.dumps({"status": "weird"}))
         (repo2 / "docs/features/009-nostate").mkdir()
+        (repo2 / "docs/brainstorms/20260105-000000-shelf.prd.md").write_text("---\nstatus: archived\n---\n# PRD: Shelf\n")
+        (repo2 / "docs/features/008-theta/.meta.json").unlink()
         (repo2 / "docs/features/009-nostate/spec.md").write_text("# No state\n")
         (repo2 / "docs/brainstorms/20260104-000000-odd.prd.md").write_text("---\nstatus: weird\n---\n# PRD: Odd\n")
         con = sqlite3.connect(reg2)
         con.execute("UPDATE entities SET status = 'weird' WHERE uuid IN ('p1', 'p5', 'b1')")
+        con.execute("INSERT INTO entities (uuid, workspace_uuid, type_id, entity_id, name, status, artifact_path, created_at, updated_at, type, kind) "
+                    "SELECT 'b9', workspace_uuid, 'brainstorm:shelf', '20260105-000000-shelf', 'Shelf', 'weird', "
+                    "'docs/brainstorms/20260105-000000-shelf.prd.md', created_at, updated_at, type, kind FROM entities WHERE uuid = 'b1'")
+        con.execute("UPDATE entities SET status = 'superseded', metadata = ? WHERE uuid = 'f8'", (json.dumps({"superseded_note": "Only the registry knows."}),))
         con.execute("UPDATE entities SET type_id = 'project:P007' WHERE uuid = 'p9'")  # a number two directories carry
         for d in ("P007-one", "P007-two", "P008-P007"):
             (repo2 / "docs/projects" / d).mkdir()
@@ -1216,10 +1229,11 @@ def self_test():
                 and "MAP BY HAND: docs/backlog.md has pre-§7 lines" in out, f"a tracked pre-§7 backlog moves aside: {out[-400:]}")
         c.check("parent project:P007 has no path in the new layout" in out, "a number that two directories carry matches neither, nor a third by its slug")
         unmapped = [f"{WI}/003-gamma/README.md", f"{WI}/009-nostate/README.md", "brainstorms/20260104-000000-odd.prd.md",
-                    "brainstorms/20260101-000000-alpha.prd.md", "plans/P001-alpha-evolution.md"]
+                    "brainstorms/20260101-000000-alpha.prd.md", "brainstorms/20260105-000000-shelf.prd.md", "plans/P001-alpha-evolution.md"]
         got = [(pc.split_frontmatter((repo2 / NEW / f).read_text())[0] or {}).get("status") for f in unmapped]
-        c.check(got == ["weird", None, "weird", "weird", "weird"] and out.count("status 'weird' has no mapping; written as-is") == 4
+        c.check(got == ["weird", None, "weird", "weird", "weird", "weird"] and out.count("status 'weird' has no mapping; written as-is") == 5
                 and "009-nostate: no recorded status; none written" in out, f"an unmapped status is listed and left for the user, never guessed: {got}")
+        c.check((p := repo2 / NEW / WI / "008-theta/log.md").is_file() and "Only the registry knows." in p.read_text(), "a reason only the registry has reaches log.md")
         if lint:
             r = subprocess.run([str(lint)], cwd=repo2, capture_output=True, text=True)
             errors = [x for x in r.stdout.split("\n") if "ERROR" in x]
@@ -1280,6 +1294,37 @@ def self_test():
         git4("commit", "-qm", "a submodule for a project")
         code, out = call(repo4, "--registry", str(reg4))
         c.check(code == 1 and "docs/projects/P005-sub is a submodule" in out, f"a submodule in the old layout is refused: {out[-300:]}")
+        # A path that leads out of the repository is refused, in both modes, before a step can write or move anything there.
+        repo6, reg6 = fx.build(Path(tmp) / "six")
+        git6 = lambda *a: pc.git(list(a), repo6)
+        files = lambda d: {str(p.relative_to(d)): p.read_bytes() for p in d.rglob("*") if p.is_file() and ".git" not in p.relative_to(d).parts}
+        config6, shared = (repo6 / CFG).read_text(), Path(tmp) / "shared"
+        shutil.copytree(repo6 / "docs", Path(tmp) / "six/elsewhere")
+        for value in (str(repo6 / "docs"), "../elsewhere", ".claude/../../elsewhere"):
+            (repo6 / CFG).write_text(config6.replace("artifacts_root: docs\n", f"artifacts_root: {value}\n"))
+            git6("commit", "-qam", f"root {value}")
+            before6 = files(repo6.parent)
+            for mode in ([], ["--apply"]):
+                code, out = call(repo6, *mode, "--registry", str(reg6))
+                c.check(code == 1 and "leads out of the repository" in out and files(repo6.parent) == before6, f"artifacts_root {value} {mode} is refused: {out[-300:]}")
+        (repo6 / CFG).write_text(config6.replace("artifacts_root: docs\n", "artifacts_root: ./docs/\n"))
+        git6("commit", "-qam", "another spelling")
+        code, out = call(repo6, "--registry", str(reg6))
+        c.check(code == 0 and "rename to docs/dev_artifacts/workitems/001-alpha/plan.md" in out, f"./docs/ is docs: {out[-300:]}")
+        real = Adopt.step4
+        Adopt.step4 = lambda self: (self.root / "left.txt").write_text("x")
+        try:
+            code, out = call(repo6, "--apply", "--registry", str(reg6))
+        finally:
+            Adopt.step4 = real
+        c.check(code == 1 and "left.txt" in out and git6("branch", "--show-current") == "main", f"a step that leaves something uncommitted stops the adoption: {out[-300:]}")
+        (repo6 / ".claude").rename(shared)
+        (repo6 / ".claude").symlink_to(shared)
+        git6("add", "-A")
+        git6("commit", "-qm", "a linked .claude")
+        before6 = files(shared)
+        code, out = call(repo6, "--registry", str(reg6))
+        c.check(code == 1 and "leads out of the repository" in out and files(shared) == before6, f"a config behind a linked directory is refused, not rewritten: {out[-300:]}")
         # A fifth: whatever fails, the repository is as it was; what git ignores or quotes survives a run that works.
         repo5, reg5 = fx.build(Path(tmp) / "five")
         git5 = lambda *a: pc.git(list(a), repo5, check=False)

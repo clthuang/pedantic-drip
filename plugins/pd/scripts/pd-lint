@@ -247,7 +247,7 @@ class Linter:
             return
         files = (pc.git(["ls-files", "-z", "--", old], self.root, check=False) or "").split("\0")
         ours, items = re.compile(r"((spec|design|plan|tasks|prd)\.md|\.meta\.json|\.review-history\.md)$|\.qa-gate"), self.art / pc.TYPE_DIRS[pc.WORKITEM]
-        found = [m.groups() for f in files if (m := re.match(rf"({old}/(\d{{3}}-[^/]+))/(.+)", f))]
+        found = [m.groups() for f in files if (m := re.match(rf"({old}/((?!\d{{4}}-\d\d-)\d{{3,}}-[^/]+))/(.+)", f))]
         for d in sorted({d for d, id_, rest in found if ours.match(rest) or (items / id_).is_dir()}):
             self.warn(self.root / d, 1, f"left in the old layout, where pd doesn't read it: move it to {self.rel(self.art)}/{pc.TYPE_DIRS[pc.WORKITEM]}/")
 
@@ -920,6 +920,7 @@ def cases(code):
         ("a legacy work item not done warns", lambda r: put(r, {f"{ART}/workitems/134-old/README.md": LEGACY.replace("done", "active")}), [], "warn", "legacy work item not done: write shape.md and plan.md"),
         ("an abandoned legacy work item doesn't warn", lambda r: put(r, {f"{ART}/workitems/134-old/README.md": LEGACY.replace("done", "abandoned")}), [], "nowarn", "legacy work item not done"),
         ("an item left in the old layout warns", lambda r: commit(r, {"docs/features/135-late/spec.md": "# Late\n"}), [], "warn", "left in the old layout"),
+        ("so does one numbered past 999", lambda r: commit(r, {"docs/features/1000-late/spec.md": "# Late\n"}), [], "warn", "left in the old layout"),
         ("a project's own docs/features/ page doesn't warn", lambda r: commit(r, {"docs/features/overview.md": "# Features\n", "docs/features/2026-12-22-notes/guide.md": "# Guide\n", "docs/features/001-sign-in/guide.md": "# Guide\n"}), [], "nowarn", "left in the old layout"),
         ("--staged lints only staged items", lambda r: (rw(nf(r) / "README.md", "status: active", "status: bogus"), add(f(r) / "log.md", "\n## 2026-10-14 17:00+08:00 handoff\nNext: none.\n"),
                                                         pc.git(["add", F], r)), ["--staged"], "ok", ""),

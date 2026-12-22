@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `/pd:adopt` refuses a gitignored `.claude/pd.local.md` before it writes anything, and says how to fix the ignore rule. It used to stop half way on a new `pd-adopt` branch.
 - `pd-adopt --apply` builds its branch in a throwaway worktree, so a failure changes nothing in the project. It keeps the originals of the gitignored state files it converts, and an earlier run's sandbox. The project's commit hooks no longer run on its commits.
+- `pd-adopt` refuses an `artifacts_root` that leads out of the project. With an absolute path, even a dry run moved the project's files into its temporary copy and deleted them.
 - `pd-adopt` no longer commits or moves gitignored documents, or anything in a directory ignored as a whole. It leaves them where they are and lists them.
 - `pd-adopt` matches a registry project keyed by its number alone (`P001`) to its directory, so its work items keep their origin and the plan its recorded status.
 - Legacy review entries keep the time in their heading, so `log.md` is in order.
