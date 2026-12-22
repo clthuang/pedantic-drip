@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.1.0] - 2026-12-22
+
 ### Fixed
 
 - `/pd:adopt` refuses a gitignored `.claude/pd.local.md` before it writes anything, and says how to fix the ignore rule. It used to stop half way on a new `pd-adopt` branch.
