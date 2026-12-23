@@ -45,3 +45,11 @@ Every question went to the conductor. Answered in shape.md's Requirements (ledge
 - 8, 9: the comment above the key is rewritten; "about twice" is replaced by the measured 2 to 3.5.
 - 11: saved original budgets stay.
 Correction to cycle 1's row 21: no unfinished item has a raise. The 50,000,000 in 2026-12-02-principles-method-for-every-task stands in a `run` entry, and pd-stop-gate.sh:145 reads `decision` entries only, so the new default applies to that item.
+
+## 2026-12-23 12:47+08:00 review C3 — calvin-runner, cycle 3 (scoped)
+Verdict: all 11 rows of cycle 2 answered; 3 open questions, 0 blocker rows. The loop ends. Commit: 985d1877.
+Ledger: agent_sandbox/2026-12-23/2026-12-23-count-stop-gate-tokens-once/calvin-cycle-3.md
+All three went to the conductor and are answered in shape.md's Requirements:
+- 1: the report template's verdict column gains "Untested" and "Unchecked".
+- 2: an unchecked cause isn't named as a root cause unless the conductor checks it.
+- 3: a miss happens once per occurrence and doesn't grow with later stops.

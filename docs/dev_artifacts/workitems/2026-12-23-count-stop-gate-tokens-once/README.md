@@ -15,7 +15,7 @@ branch: workitem/2026-12-23-count-stop-gate-tokens-once
 
 ## Now
 
-Criteria are written in shape.md. Next: calvin, then the owner's sign-off, then `## Design` from the premortemed draft (agent_sandbox/2026-12-23/harness-audit-fixes/).
+Criteria are written and calvin found no blocker in cycle 3. Next: the owner's sign-off, then `## Design` from the premortemed draft (agent_sandbox/2026-12-23/2026-12-23-count-stop-gate-tokens-once/design.md).
 
 ## Links
 

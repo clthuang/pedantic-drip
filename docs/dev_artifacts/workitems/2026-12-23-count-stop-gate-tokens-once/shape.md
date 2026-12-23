@@ -41,8 +41,8 @@ Fan-out results. An agent *returns nothing* when the workflow gets no reply from
 B4: an agent in `research-fanout` or `rca-fanout` returns nothing, or never starts because of the output cap -> the result's `unanswered` holds that agent's label; when every agent that was needed answers, `unanswered` is `[]`. A label names the agent's part: a source (`codebase`, `web`, `skills`), an advisor's lens (`advisor:<name>`), the merging step (`synthesize`), or a hypothesis counted from 1 in the run's `hypotheses` (`investigate:<n>`, `refute:<n>`).
 B5: a refuter in `rca-fanout` returns nothing, or never starts because of the output cap -> its cause stays in `findings` with verdict `unchecked` and the investigator's evidence.
 B8: the step of the `root-cause-analysis` and `brainstorming` skills that reads the result -> its text gives the conductor one report per lost agent, in the RCA report's "hypotheses explored" or the PRD's Research Summary, never as refuted or as nothing found:
-  - `investigate:<n>`: that hypothesis is untested.
-  - `refute:<n>`: its cause is unchecked. The hypothesis itself was tested, so it isn't also listed as untested.
+  - `investigate:<n>`: that hypothesis is untested. The report template's verdict column offers "Untested" and "Unchecked" beside today's three values.
+  - `refute:<n>`: its cause is unchecked. The hypothesis itself was tested, so it isn't also listed as untested. An unchecked cause isn't named as a root cause unless the conductor checks it first.
   - a source or lens: not covered.
   - `synthesize`: the findings are the researchers' own, not merged.
 
@@ -68,7 +68,7 @@ B7: `pd-status` exits non-zero at session start -> the session's context gives i
 ### Edge cases and must-nots
 
 - **A usage line missing either id** counts by itself, so nothing goes uncounted. Of 20,554 usage lines in this project, one lacks a request id, with zero tokens, and no response appears in two files or two sessions (2026-12-23).
-- **Misses, each at most once, accepted because the budget is a loose cap that only asks:**
+- **Misses, one per occurrence and never growing with later stops, accepted because the budget is a loose cap that only asks:**
   - A saved count that is too high (saved by the old rule, or transcript files gone since) hides what the session used between that count and its next stop, once, up to the excess. If the total falls to zero, that lasts until the first stop with a total above zero.
   - When one of several transcript files can't be read at a stop and can at the next, that file's whole total is charged again. The gate doesn't tell it from a deleted one. When none can be read, B3 holds and nothing is charged twice.
 - **Saved per-item totals and original budgets aren't rewritten.** They would need a migration for one upgrade. An item in progress mixes both units and may reach 17M early, which only asks the owner a question. At finish its metrics may compare old units with an old budget, as today. A raise in a `decision` entry still wins over the config; no unfinished item has one.
