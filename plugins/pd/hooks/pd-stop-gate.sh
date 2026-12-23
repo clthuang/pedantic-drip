@@ -47,25 +47,31 @@ def save(p, data):
 
 
 def usage(transcript):
-    """input + output + cache-creation tokens from each entry's message.usage (cache reads excluded),
-    over the main transcript and every agent transcript under <session>/subagents/."""
+    """input + output + cache-creation tokens from message.usage (cache reads excluded), over the main transcript
+    and every agent transcript under <session>/subagents/. A response (message.id, requestId) repeats on several
+    lines, so it counts once, each figure at its largest; a line missing either id counts by itself."""
     if not transcript:
         return 0
     main = Path(transcript)
     sub = main.with_suffix("") / "subagents"
-    total = 0
+    largest = {}
     for f in [main] + (sorted(sub.rglob("agent-*.jsonl")) if sub.is_dir() else []):
         try:
             lines = f.read_text(errors="replace").split("\n")
         except OSError:
             continue
-        for line in lines:
+        for i, line in enumerate(lines):
             try:
-                u = json.loads(line)["message"]["usage"]
-                total += sum(int(u.get(k) or 0) for k in ("input_tokens", "output_tokens", "cache_creation_input_tokens"))
+                entry = json.loads(line)
+                message = entry["message"]
+                now = [int(message["usage"].get(k) or 0)
+                       for k in ("input_tokens", "output_tokens", "cache_creation_input_tokens")]
+                ids = (message.get("id"), entry.get("requestId"))
             except (ValueError, KeyError, TypeError, AttributeError):
                 continue
-    return total
+            key = ids if all(isinstance(x, str) and x for x in ids) else (f, i)
+            largest[key] = [max(a, b) for a, b in zip(largest.get(key, now), now)]
+    return sum(map(sum, largest.values()))
 
 
 def number(value):
@@ -90,8 +96,8 @@ state = lambda f: gate / repo_key / f"{f['id']}.json"
 sess_path = gate / f"{sid}.json"
 sess = load(sess_path)
 total, counted = usage(inp.get("transcript_path")), int(sess.get("counted") or 0)
-delta = total - counted if total > counted else 0
-sess["counted"] = max(total, counted)
+delta = max(total - counted, 0)
+sess["counted"] = total or counted  # follows the total down; an unreadable transcript (0) keeps the old count
 branch = pc.git(["rev-parse", "--abbrev-ref", "HEAD"], root, check=False) or ""
 here = next((f for f in workitems if f["type"] == pc.WORKITEM and branch in (f["fm"].get("branch"), f"{pc.BRANCH_PREFIX}{f['id']}")), None)
 if here and delta:
