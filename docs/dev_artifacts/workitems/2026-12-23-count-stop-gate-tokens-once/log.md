@@ -146,3 +146,19 @@ Commit: 62ecf224035a0fc2d6c98921a4fda65734d67321. Each command in shape.md's tab
 
 ## 2026-12-23 14:53+08:00 phase implement -> verify
 All four tasks are merged with their proofs, and the conductor's steps are done.
+
+## 2026-12-23 17:18+08:00 run verify-change — stopped, not credited
+Session: 9988a166-361c-49a0-ab7f-5bbe6dab1648. Agents: 2. Tokens: 166498. Cycles: 0. Reviewed commit: 1e0001cca751aa4185bf310101326b806dc59d1b. Journal: ~/.claude/projects/…/subagents/workflows/wf_e72a1f12-478/journal.jsonl; both results: agent_sandbox/2026-12-23/2026-12-23-count-stop-gate-tokens-once/verify-run-1-results.json
+Codex stopped at the handoff (R0) before reviewing any code: the gate entry of 14:53 names no raw output. The finding is right, and the gate entry below supplies it.
+QA passed `bash scripts/test-all.sh` at that commit (2622 tests, 2:05:13, no flakes). This doesn't count for the exit check: the commit has changed since, so the next run repeats it. QA found three test gaps and no fault in the code. Commit cd3e57d03e0011d95c5656249b32727965743172 closes them, and each of QA's four mutations now fails the node suite.
+
+## 2026-12-23 17:18+08:00 gate agreements across files, run again
+Commit: cd3e57d03e0011d95c5656249b32727965743172. Replaces the gate entry of 14:53. Each command in shape.md's table of that name gave the result stated for after the change. Raw logs, each with its commit, command, output and exit code: agent_sandbox/2026-12-23/2026-12-23-count-stop-gate-tokens-once/agreements-2/
+- 1-node-suite.log: all passed.
+- 2-registration-docs.log: 8 passed.
+- 3-removal-scan.log: no output; exit 1 is git grep's "no match".
+- 4-inventory.log: 2622 True.
+- 5-budget.log: 17000000.
+- 6-method-files.log: no output.
+The build's raw proofs are in agent_sandbox/junit/: `task-<n>-first.xml` and `task-<n>-head.xml` for each task's two runs, and `task-<n>-post-<m>.xml` for task n's run after task m was merged. Task 4 is green-only, so it has no first run: the `task-4-first.xml` there is another item's, dated 2026-12-03.
+The inventory's two lists are agent_sandbox/2026-12-23/2026-12-23-count-stop-gate-tokens-once/inventory-before.txt and inventory-after.txt.
