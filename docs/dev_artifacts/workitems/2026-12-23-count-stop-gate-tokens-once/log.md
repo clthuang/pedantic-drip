@@ -76,3 +76,26 @@ Closes: review@2026-12-23 14:02+08:00#R1, review@2026-12-23 14:02+08:00#R2, revi
 
 ## 2026-12-23 14:08+08:00 phase design -> create-plan
 The design review closed after one revision.
+
+## 2026-12-23 14:20+08:00 review P1 — codex (fallback: no)
+Verdict: changes requested. Commit: 10e960899f440cdb567fb8ab75e088c281598f50.
+Stage: production
+- R1 blocker docs/dev_artifacts/workitems/2026-12-23-count-stop-gate-tokens-once/plan.md:22 — C1 to C5 would pass with a count per file, a key of message id alone, or the largest single line.
+- R2 blocker docs/dev_artifacts/workitems/2026-12-23-count-stop-gate-tokens-once/plan.md:49 — C13 accepts weaker skill text than B8 asks for.
+- R3 blocker docs/dev_artifacts/workitems/2026-12-23-count-stop-gate-tokens-once/plan.md:48 — nothing checks that RESULT's verdict enum admits `unchecked`.
+- R4 blocker docs/dev_artifacts/workitems/2026-12-23-count-stop-gate-tokens-once/plan.md:56 — nothing compares REFERENCE_PARTITION itself with the collected inventory.
+- R5 note docs/dev_artifacts/workitems/2026-12-23-count-stop-gate-tokens-once/plan.md:26 — C5 and C7 hold today and should say so.
+All five hold at source. Answers: C1, C2, C5, C11 and C13 are rewritten; cases that hold today are marked; the constant moves from Task 4 to the conductor, after the merges, with a command that compares it.
+
+## 2026-12-23 14:20+08:00 review-2 K1 — calvin-runner on plan.md
+Verdict: 22 questions, 6 blocker rows. Commit: 10e960899f440cdb567fb8ab75e088c281598f50.
+Ledger: agent_sandbox/2026-12-23/2026-12-23-count-stop-gate-tokens-once/calvin-plan.md
+Every question went to the conductor. Answered (ledger rows):
+- 1, 5, 6, 9, 11, 12: the same gaps as P1's R1 to R3, answered with them; C13 names the step, the place and the words looked for.
+- 2, 3, 10: C6's fake prints an active item before it fails, the contract drops that output, and the line must hold the command's full path.
+- 4: the contract and C10 say which agents nobody needed.
+- 7, 8, 15, 22: the shared text says which cases must fail first, calls the patch differences a partial list, and states the problem; Task 4's author reports the scan's output.
+- 13, 21: the constant's comment moves with it, and the CI trial's own steps for a changed inventory are listed.
+- 14: the hook guide's `{"continue": true}` goes with the guard. Probe: no other hook prints it.
+- 16 to 20: the conductor's steps, the changelog's contents, the undo and the install order are written out.
+The contract edits in shape.md's Design go through the same scoped re-review as the plan's.

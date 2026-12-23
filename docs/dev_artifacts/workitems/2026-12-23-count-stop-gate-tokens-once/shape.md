@@ -124,10 +124,15 @@ modules: plugins/pd/workflows/{rca-fanout,research-fanout}.js, plugins/pd/refere
   plugins/pd/workflows/tests/test-workflows.mjs, plugins/pd/skills/{root-cause-analysis,brainstorming}/SKILL.md,
   plugins/pd/skills/root-cause-analysis/references/rca-report-template.md
 both results gain    unanswered: [string]   labels of agents that returned nothing or were never started at the cap;
-                       an agent nobody needed (the refuter of an unsupported hypothesis) isn't listed
-rca-fanout verdict:  survived | refuted | unchecked   (unchecked: the refuter returned nothing or never started; evidence is the investigator's)
+                       an agent nobody needed isn't listed: the refuter of an unsupported or unanswered hypothesis, or the
+                       synthesizer when there are no findings
+rca-fanout verdict:  survived | refuted | unchecked, the same three in RESULT's enum and workflow-results.md   (unchecked: the refuter returned nothing or never started; evidence is the investigator's)
 the labels are the ones the scripts already pass: codebase, web, skills, advisor:<lens>, synthesize, investigate:<n>, refute:<n>
-both skills' reading step: one report per label, as B8 lists them; the conductor may test or refute it itself instead
+root-cause-analysis step 5, for step 7's "hypotheses explored": `investigate:<n>` -> that hypothesis is untested;
+  `refute:<n>` -> its cause is unchecked, not also untested, and not named a root cause unless the conductor checks it
+brainstorming "Around the run", for the PRD's Research Summary: a source or lens label -> not covered;
+  `synthesize` -> the findings are the researchers' own, not merged
+one report per label, never as refuted or as nothing found
 rca-report-template: the verdict column's values are Confirmed/Rejected/Partial/Untested/Unchecked
 ```
 
@@ -146,7 +151,8 @@ removed: plugins/pd/hooks/pre-edit-unicode-guard.sh, plugins/pd/hooks/pre-edit-u
 ```text
 modules: plugins/pd/hooks/pd-session-start.sh, plugins/pd/hooks/tests/test-pd-session-start.sh
 pd-status exits 0        -> context as today
-pd-status exits N, not 0 -> config values, then one line: pd-status failed (exit N), items unknown rather than absent, how to see the error
+pd-status exits N, not 0 -> config values, then one line; whatever pd-status printed is dropped. The line holds
+  "pd-status failed (exit N)", "unknown, not empty", and the full path of the pd-status it ran, as the command that shows the error
 the hook itself still exits 0
 invariant: the comment naming the kept sections stays on the line above `summary=$(` (test_c28 reads it there)
 ```
@@ -157,6 +163,7 @@ invariant: the comment naming the kept sections stays on the line above `summary
 modules: scripts/ci_report.py
 REFERENCE_PARTITION = 8c9117124b2c737b44a6c116592618d7c0c89b5e9ce14108542f2540c0e97c5a
   the digest of v9.1.0's 2,630 test ids less the guard's 8; if any other id changes, this value is wrong
+the comment above it names that basis instead of v9.0.1
 ```
 
 ### Decisions
@@ -184,7 +191,7 @@ The scan reads tracked files outside `docs/dev_artifacts/` and `CHANGELOG.md`, w
 `git grep -niE 'unicode[-_ ]guard' -- . ':!docs/dev_artifacts' ':!CHANGELOG.md'`
 
 - **Delete:** `plugins/pd/hooks/pre-edit-unicode-guard.sh`, `plugins/pd/hooks/pre-edit-unicode-guard.py`, `plugins/pd/hooks/tests/test_pre_edit_unicode_guard.py`.
-- **Change:** `plugins/pd/hooks/hooks.json:64` (the whole entry), `README_FOR_DEV.md:199` and `:207`, `docs/dev-guide/architecture-overview.md:35`, `docs/dev-guide/hook-development.md:142`, `docs/technical/architecture.md:114` and `:116`. The scan can't see the hook count in `plugins/pd/README.md`'s Hooks row; `test_c5` checks it.
+- **Change:** `plugins/pd/hooks/hooks.json:64` (the whole entry), `README_FOR_DEV.md:199` and `:207`, `docs/dev-guide/architecture-overview.md:35`, `docs/dev-guide/hook-development.md:142` (the name, and the `{"continue": true}` reply that only the guard gave), `docs/technical/architecture.md:114` and `:116`. The scan can't see the hook count in `plugins/pd/README.md`'s Hooks row; `test_c5` checks it.
 - **History, left as it is:** `CHANGELOG.md:819` and `:827`, the thin-pd plan and its `inventory.md` (`docs/dev_artifacts/plans/2026-10-14-thin-pd*`), work items `099-retro-prevention-batch` and `107-fix-sessionstart-broken-pipe`.
 
 `50000000` has one live consumer, `.claude/pd.local.md:20`. The other hit, line 438 of `docs/dev_artifacts/plans/2026-12-02-principle-driven-problem-solving-every.md`, is the dated decision entry the old value came from: history.
@@ -209,12 +216,12 @@ Each holds after the change, and its command proves it. All were run on 2026-12-
 | Each fan-out script's result, its `RESULT` schema and the fan-out block in `workflow-results.md` have the same fields and verdicts, and the two skills and the report template use the same words | `node plugins/pd/workflows/tests/test-workflows.mjs` (compares the fields today; the verdicts and the skills' words are new checks) |
 | `hooks.json`, the hook files on disk and the README's hook count match | `uv run --project plugins/pd pytest plugins/pd/scripts/test_registration_docs.py` |
 | No live file names the removed guard | the scan in "Surfaces of the removal" prints nothing (12 lines today) |
-| `REFERENCE_PARTITION` is the digest of the collected tests | the command below prints `2622` and that digest (today: 2630 and the old one) |
+| `REFERENCE_PARTITION` is the digest of the collected tests | the command below prints `2622 True` (today: `2630 True`, against the old value) |
 | The gate reads the new budget | `python3 -c 'import sys; sys.path.insert(0, "plugins/pd/scripts"); import pd_common as p; from pathlib import Path; print(p.load_config(Path("."))[p.BUDGET_KEY])'` prints `17000000` (today: 50000000) |
 | No file the Workflow Method depends on changed | `git diff --name-only main... -- plugins/pd/references/workflow-method.md plugins/pd/references/workflow-principles.md plugins/pd/floor` prints nothing |
 
 ```bash
-uv run --project plugins/pd pytest plugins/pd --collect-only -q 2>/dev/null | grep '::' | python3 -I -c 'import sys; sys.path.insert(0, "scripts"); import ci, ci_evidence; ids = sys.stdin.read().split("\n")[:-1]; print(len(ids), ci_evidence.digest(ci.partition(ids)))'
+uv run --project plugins/pd pytest plugins/pd --collect-only -q 2>/dev/null | grep '::' | python3 -I -c 'import sys; sys.path.insert(0, "scripts"); import ci, ci_evidence, ci_report; ids = sys.stdin.read().split("\n")[:-1]; print(len(ids), ci_evidence.digest(ci.partition(ids)) == ci_report.REFERENCE_PARTITION)'
 ```
 
 ### Test strategy
@@ -227,4 +234,4 @@ uv run --project plugins/pd pytest plugins/pd --collect-only -q 2>/dev/null | gr
   - *Fan-outs* (`research-fanout.js:35-39` already falls back to raw findings, `rca-fanout.js:38-40` already drops a lost refuter): the exact labels in `unanswered`, the kept cause with verdict `unchecked` and the investigator's own evidence. An agent that answers with an empty list must not be in `unanswered`.
   - *Skills:* the reading step names each label's report, as B8 lists them.
   - *Stop gate:* exact charged totals, and the saved `counted` after a stop with a lower total.
-  - *Session start* (a failed `pd-status` already leaves an ordinary-looking context): the exit code, "unknown", and no item heading.
+  - *Session start* (a failed `pd-status` already leaves an ordinary-looking context): the exit code, "unknown", the command, and no item even when `pd-status` printed one before failing.
