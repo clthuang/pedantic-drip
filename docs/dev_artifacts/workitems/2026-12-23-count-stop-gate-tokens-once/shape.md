@@ -84,7 +84,7 @@ B7: `pd-status` exits non-zero at session start -> the session's context gives i
 flowchart LR
     T[session transcripts] -->|contract: ResponseUsage| G[pd-stop-gate.sh]
     C[.claude/pd.local.md] -->|contract: TokenBudget| G
-    G -->|contract: GateState| F[finishing-branch metrics entry]
+    F["~/.claude/pd/gate/SESSION.json"] -->|contract: GateState, read then written back| G
     W[research-fanout and rca-fanout] -->|contract: FanoutResult| P[brainstorming and root-cause-analysis skills]
     H[hooks.json] -->|contract: HookList| CC[Claude Code and the hook documents]
     PS[pd-status] -->|contract: StatusSummary| S[pd-session-start.sh]
@@ -105,7 +105,7 @@ ResponseUsage: usage(transcript) -> int
 GateState: ~/.claude/pd/gate/<session id>.json, key `counted`
   charge  = max(total - counted, 0)
   counted = total, or the old value when total is 0
-  no new key, no version mark; per-item files keep `tokens` and `budget` as they are
+  no new key, no version mark; the per-item files, which finish's metrics read, don't change shape
 ```
 
 #### TokenBudget
@@ -200,9 +200,31 @@ The scan reads tracked files outside `docs/dev_artifacts/` and `CHANGELOG.md`, w
 | The session-start edit separates a comment from the line a test ties it to | the suite fails | happened with the audit's patch: `test_c28_comment_and_hook_test` | the invariant in StatusSummary |
 | Removing the guard restarts the CI trial's timing series | the 8 completed comparisons since 18 December stop counting toward its 30 | `docs/dev-guide/ci-one-minute-trial.md`, "ends this timing series" | accepted by the owner; the constant moves in the same change |
 
+### Agreements across files
+
+Each holds after the change, and its command proves it. All were run on 2026-12-23 before the change: each passed or, where marked, printed today's value.
+
+| Agreement | Command |
+|---|---|
+| Each fan-out script's result, its `RESULT` schema and the fan-out block in `workflow-results.md` have the same fields and verdicts, and the two skills and the report template use the same words | `node plugins/pd/workflows/tests/test-workflows.mjs` (compares the fields today; the verdicts and the skills' words are new checks) |
+| `hooks.json`, the hook files on disk and the README's hook count match | `uv run --project plugins/pd pytest plugins/pd/scripts/test_registration_docs.py` |
+| No live file names the removed guard | the scan in "Surfaces of the removal" prints nothing (12 lines today) |
+| `REFERENCE_PARTITION` is the digest of the collected tests | the command below prints `2622` and that digest (today: 2630 and the old one) |
+| The gate reads the new budget | `python3 -c 'import sys; sys.path.insert(0, "plugins/pd/scripts"); import pd_common as p; from pathlib import Path; print(p.load_config(Path("."))[p.BUDGET_KEY])'` prints `17000000` (today: 50000000) |
+| No file the Workflow Method depends on changed | `git diff --name-only main... -- plugins/pd/references/workflow-method.md plugins/pd/references/workflow-principles.md plugins/pd/floor` prints nothing |
+
+```bash
+uv run --project plugins/pd pytest plugins/pd --collect-only -q 2>/dev/null | grep '::' | python3 -I -c 'import sys; sys.path.insert(0, "scripts"); import ci, ci_evidence; ids = sys.stdin.read().split("\n")[:-1]; print(len(ids), ci_evidence.digest(ci.partition(ids)))'
+```
+
 ### Test strategy
 
 - **Runner and JUnit option:** pytest with `--junitxml=PATH`. The bash and node suites run through the pytest tests that already wrap them: `test_c6_existing_stop_gate_suite_passes`, `test_c28_comment_and_hook_test` and `test_c11_workflow_stubs_pass`.
 - **Fixtures live in:** the suites' own temporary directories. The session-start case copies the plugin and replaces `pd-status` with a script that exits 1.
 - **Fakes:** the node suite's stubbed `agent()` and `budget` stand in for the workflow runtime.
 - **Real resources tests may touch:** none.
+- **Assertions that fail on today's code,** because each new path sits beside one that already completes without error:
+  - *Fan-outs* (`research-fanout.js:35-39` already falls back to raw findings, `rca-fanout.js:38-40` already drops a lost refuter): the exact labels in `unanswered`, the kept cause with verdict `unchecked` and the investigator's own evidence. An agent that answers with an empty list must not be in `unanswered`.
+  - *Skills:* the reading step names each label's report, as B8 lists them.
+  - *Stop gate:* exact charged totals, and the saved `counted` after a stop with a lower total.
+  - *Session start* (a failed `pd-status` already leaves an ordinary-looking context): the exit code, "unknown", and no item heading.

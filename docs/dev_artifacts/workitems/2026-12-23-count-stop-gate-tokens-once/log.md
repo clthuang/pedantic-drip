@@ -60,3 +60,11 @@ A (user, verbatim): "Sign off"
 
 ## 2026-12-23 13:43+08:00 phase specify -> design
 Criteria signed off after three calvin cycles.
+
+## 2026-12-23 14:02+08:00 review D1 — codex (fallback: no)
+Verdict: changes requested. Commit: 8a583de585a17e396f94298ceac04847caccc093.
+Stage: production
+- R1 blocker docs/dev_artifacts/workitems/2026-12-23-count-stop-gate-tokens-once/shape.md:203 — the design names no cross-file agreements with their proving commands.
+- R2 blocker docs/dev_artifacts/workitems/2026-12-23-count-stop-gate-tokens-once/shape.md:205 — the test strategy omits the assertions that tell the new failure reports from today's fallbacks.
+- R3 blocker docs/dev_artifacts/workitems/2026-12-23-count-stop-gate-tokens-once/shape.md:87 — the GateState edge points at finish's metrics, which read another file.
+All three hold at source. Answers: "Agreements across files" lists six agreements, each with a command that was run; the Test strategy names the assertions that fail on today's code; the GateState edge now joins the session's saved count to the gate, and the metrics edge is gone.
