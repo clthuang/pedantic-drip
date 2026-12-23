@@ -14,7 +14,7 @@ To preview local recovery, use `/pd:secretary --explain continue` in Claude Code
 | Skills | 20 |
 | Agents | 21 |
 | Commands | 23 |
-| Hooks | 10 |
+| Hooks | 9 |
 
 The optional [Codex Secretary entry](codex/skills/secretary/SKILL.md) sits outside these Claude registrations. Keep the complete plugin together so both clients resolve the [same routing policy](references/secretary-routing.md) and helpers. Start with a [read-only preview](../../docs/user-guide/usage.md#resume-with-secretary).
 
