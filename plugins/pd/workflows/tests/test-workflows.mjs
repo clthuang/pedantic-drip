@@ -258,7 +258,8 @@ const phasesOk = (meta, calls) => calls.every(c => meta.phases.some(p => p.title
   check('stage' in verify && 'stage' in verify.review && 'stage' in globalThis.__RESULT.properties && 'stage' in REVIEW_JS.properties,
     'verify-change: stage is in RESULT, its REVIEW and the verify-change block of workflow-results.md')
 }
-// research-fanout and rca-fanout.
+// research-fanout and rca-fanout. An agent is lost when it returns null or when its call throws.
+const LOSSES = [['returns nothing', () => null], ['throws', () => { throw new Error('agent died') }]]
 const names = r => JSON.stringify(Array.isArray(r.unanswered) ? [...r.unanswered].sort() : r.unanswered)
 const fanoutFields = (r, what) => check('unanswered' in fanout && keys(r) === keys({ ...every, ...fanout }) && keys(r) === keys(globalThis.__RESULT.properties),
   `C11 ${what}: result fields equal RESULT and the fan-out block, unanswered included: ${keys(r)}`)
@@ -271,9 +272,11 @@ const fanoutFields = (r, what) => check('unanswered' in fanout && keys(r) === ke
   check(keys(r.findings[0]) === want, `research-fanout: finding fields equal: ${keys(r.findings[0])}`)
   check(s.calls.map(c => c.agentType).join() === 'pd:codebase-explorer,pd:internet-researcher,pd:skill-searcher,pd:advisor,pd:ras-synthesizer' && phasesOk(meta, s.calls), 'research-fanout: the researchers, one advisor per lens, then the synthesizer')
   const A = { question: 'q', source: 'b.md', lenses: [{ name: 'risk', brief: 'b' }], workflow_output_cap: 1e9 }
-  const lost = await run(A, ...stubs(l => l === 'web' || l === 'synthesize' ? null : { findings: l === 'skills' ? [] : [{ claim: l, evidence: 'e', source: 's' }] }).args)
-  check(names(lost) === '["synthesize","web"]' && lost.findings.map(f => f.claim).join() === 'codebase,advisor:risk' && names(r) === '[]',
-    `C8 research-fanout: names the agents that returned nothing, not an empty answer: ${names(lost)}, all answering ${names(r)}`)
+  for (const [how, lose] of LOSSES) {
+    const lost = await run(A, ...stubs(l => l === 'web' || l === 'synthesize' ? lose() : { findings: l === 'skills' ? [] : [{ claim: l, evidence: 'e', source: 's' }] }).args)
+    check(names(lost) === '["synthesize","web"]' && lost.findings.map(f => f.claim).join() === 'codebase,advisor:risk' && names(r) === '[]',
+      `C8 research-fanout: names an agent that ${how}, not an empty answer: ${names(lost)}, all answering ${names(r)}`)
+  }
   const capped = await run({ ...A, lenses: [], workflow_output_cap: 3000 }, ...stubs(l => ({ findings: [{ claim: l, evidence: 'e', source: 's' }] })).args)
   check(capped.stopped === 'budget' && names(capped) === '["synthesize"]', `C9 research-fanout: an agent the cap never started is named: ${capped.stopped}, ${names(capped)}`)
 }
@@ -293,9 +296,11 @@ const fanoutFields = (r, what) => check('unanswered' in fanout && keys(r) === ke
   const cause = l => ({ supported: true, claim: `claim ${l}`, evidence: `evidence ${l}`, source: 's' })
   const rows = x => JSON.stringify(x.findings.map(f => [f.claim, f.verdict, f.evidence]))
   const row = n => [`claim investigate:${n}`, 'unchecked', `evidence investigate:${n}`]
-  const lost = await run(A, ...stubs(l => l === 'investigate:1' ? cause(l) : null).args)
-  check(rows(lost) === JSON.stringify([row(1)]) && names(lost) === '["investigate:2","refute:1"]',
-    `C10 rca-fanout: a lost refuter leaves its cause unchecked, and the lost agents are named: ${rows(lost)} ${names(lost)}`)
+  for (const [how, lose] of LOSSES) {
+    const lost = await run(A, ...stubs(l => l === 'investigate:1' ? cause(l) : lose()).args)
+    check(rows(lost) === JSON.stringify([row(1)]) && names(lost) === '["investigate:2","refute:1"]',
+      `C10 rca-fanout: a refuter that ${how} leaves its cause unchecked, and the lost agents are named: ${rows(lost)} ${names(lost)}`)
+  }
   const capped = await run({ ...A, workflow_output_cap: 2000 }, ...stubs(l => cause(l)).args)
   check(capped.stopped === 'budget' && rows(capped) === JSON.stringify([row(1), row(2)]) && names(capped) === '["refute:1","refute:2"]',
     `C10 rca-fanout: a cap after the investigators leaves every cause unchecked: ${rows(capped)} ${names(capped)}`)
@@ -308,14 +313,15 @@ const fanoutFields = (r, what) => check('unanswered' in fanout && keys(r) === ke
   const has = (text, ...res) => res.every(re => re.test(text))
   // A label and its word must share a line, so one label's word can't satisfy another's check.
   const line = (text, label) => text.split('\n').filter(l => l.includes(label)).join('\n')
+  const NEVER = /never as refuted or as nothing found/i
   const step5 = cut(skill('root-cause-analysis/SKILL.md'), /^## 5\.[\s\S]*?(?=^## 6\.)/m)
-  check(has(step5, /hypotheses explored/i, /one report per label/i) && has(line(step5, '`investigate:<n>`'), /untested/i)
+  check(has(step5, /hypotheses explored/i, /one report per label/i, NEVER) && has(line(step5, '`investigate:<n>`'), /untested/i)
     && has(line(step5, '`refute:<n>`'), /unchecked/i, /not also (listed as )?untested/i, /not (named )?(as )?a root cause unless/i),
     'C13 root-cause-analysis step 5 says how to report each lost agent')
   const verdicts = cut(skill('root-cause-analysis/references/rca-report-template.md'), /^### Hypotheses Explored[\s\S]*?(?=^### )/m)
   check(has(verdicts, /\bUntested\b/, /\bUnchecked\b/), 'C13 rca report template offers Untested and Unchecked verdicts')
   const around = cut(skill('brainstorming/SKILL.md'), /^- \*\*Around the run:\*\*.*(\n  .*)*/m)
-  check(has(around, /Research Summary/, /one report per label/i, /source or (a )?lens/i, /not covered/i, /`synthesize`[^\n]*not merged/i),
+  check(has(around, /Research Summary/, /one report per label/i, NEVER, /source or (a )?lens/i, /not covered/i, /`synthesize`[^\n]*not merged/i),
     'C13 brainstorming "Around the run" says how to report each lost agent')
 }
 console.log(fails ? `${fails} failed` : 'all passed')
