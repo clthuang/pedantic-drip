@@ -40,15 +40,22 @@ if [ -d "$top/docs/features" ] && [ "$adopted" = 0 ]; then
     [ "$declined" = 1 ] && exit 0
     text="pd: run /pd:adopt: this project still uses the old layout (docs/features/ without \`sop: 1\` in .claude/pd.local.md)."
 elif [ -f "$cfg" ]; then
+    pd_status="$(dirname "$SCRIPT_DIR")/scripts/pd-status"
+    status=$(cd "$top" && "$pd_status" 2>/dev/null)
+    status_exit=$?
     # Keep pd-status's Migrate warning, active and blocked rows, unfinished plans' roadmap lines, retros owed and leftover worktrees.
-    summary=$(cd "$top" && "${SCRIPT_DIR}/../scripts/pd-status" 2>/dev/null | awk '
+    summary=$(printf '%s\n' "$status" | awk '
         /^$/ {sec = ""; next}
         sec == "" {sec = $0; keep = (sec == "Migrate" || sec == "Plans" || sec == "Retros owed" || sec == "Leftover worktrees"); shown = 0; next}
         sec == "Items" && ($1 == "active" || $1 == "blocked") {print; next}
         sec == "Plans" && / plan done$/ {next}
         keep {if (!shown) {print sec; shown = 1}; print}')
     text="$vars"
-    [ -n "$summary" ] && text+=$'\n'"pd: active and blocked items, next ready, retros owed, leftover worktrees (pd-status prints the rest)"$'\n'"$summary"
+    if [ "$status_exit" -ne 0 ]; then
+        text+=$'\n'"pd: pd-status failed (exit $status_exit): active items, next ready and retros owed are unknown, not empty. Run $pd_status to see the error."
+    elif [ -n "$summary" ]; then
+        text+=$'\n'"pd: active and blocked items, next ready, retros owed, leftover worktrees (pd-status prints the rest)"$'\n'"$summary"
+    fi
 else
     case "$source" in startup|resume) ;; *) exit 0 ;; esac
     [ "$declined" = 1 ] && exit 0
