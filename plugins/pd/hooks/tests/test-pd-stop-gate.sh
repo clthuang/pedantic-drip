@@ -107,6 +107,43 @@ STATE_A=$(ls "$HOME"/.claude/pd/gate/*/"$FID.json")
 usage 30 0 0 >> "$TMP/t-S1.jsonl"
 run "$(hook "$A" S1)"
 [ "$(tokens "$STATE_A" tokens)" = 200 ] && PASSED=$((PASSED + 1)) || { FAILED=$((FAILED + 1)); echo "FAIL: only new usage is charged: $(cat "$STATE_A")"; }
+# Claude Code repeats one response's usage on several lines; a response is (message.id, requestId).
+# line <message id> <request id> <input> <output> <cache write>: one usage line; an empty id is left out.
+line() {
+  local mid="" rid=""
+  [ -n "$1" ] && mid="\"id\":\"$1\","
+  [ -n "$2" ] && rid="\"requestId\":\"$2\","
+  printf '{%s"message":{%s"usage":{"input_tokens":%s,"output_tokens":%s,"cache_creation_input_tokens":%s,"cache_read_input_tokens":100000}}}\n' "$rid" "$mid" "$3" "$4" "$5"
+}
+# charged <label> <tokens> [counted]: the item's total and, when given, the session's saved count.
+charged() {
+  local got saved
+  got=$(tokens "$STATE_A" tokens); saved=$(tokens "$HOME/.claude/pd/gate/S1.json" counted)
+  if [ "$got" = "$2" ] && { [ -z "${3:-}" ] || [ "$saved" = "$3" ]; }; then PASSED=$((PASSED + 1))
+  else FAILED=$((FAILED + 1)); echo "FAIL: $1: tokens $got (want $2), counted $saved (want ${3:-any})"; fi
+}
+{ line m1 r1 10 1 0; line m1 r1 4 5 0; } >> "$TMP/t-S1.jsonl"
+line m1 r1 4 5 2 >> "$TMP/t-S1/subagents/workflows/run1/agent-a1.jsonl"
+run "$(hook "$A" S1)"
+charged "C1 one response over several lines and files counts once, each figure at its largest" 217
+line m1 r1 10 9 0 >> "$TMP/t-S1.jsonl"
+run "$(hook "$A" S1)"
+charged "C2 a later line of a counted response charges only its rise" 221
+python3 -c 'import json, sys; p = sys.argv[1]; d = json.load(open(p)); d["counted"] = 1000000; json.dump(d, open(p, "w"))' "$HOME/.claude/pd/gate/S1.json"
+run "$(hook "$A" S1)"
+charged "C3 a saved count above the total charges nothing and follows the total down" 221 221
+line m2 r2 30 0 0 >> "$TMP/t-S1.jsonl"
+run "$(hook "$A" S1)"
+charged "C3 a response added after that is charged in full" 251 251
+mv "$TMP/t-S1.jsonl" "$TMP/away.jsonl"; mv "$TMP/t-S1/subagents" "$TMP/away-subagents"
+run "$(hook "$A" S1)"
+charged "C4 no readable transcript charges nothing and keeps the count" 251 251
+mv "$TMP/away.jsonl" "$TMP/t-S1.jsonl"; mv "$TMP/away-subagents" "$TMP/t-S1/subagents"
+run "$(hook "$A" S1)"
+charged "C4 the transcripts back unchanged charge nothing" 251 251
+{ line "" r3 7 0 0; line "" r3 7 0 0; line m4 "" 7 0 0; line m4 "" 7 0 0; line m5 r5 7 0 0; line m5 r6 7 0 0; } >> "$TMP/t-S1.jsonl"
+run "$(hook "$A" S1)"
+charged "C5 a line missing an id, or with its own request id, counts by itself" 293
 # A second session holding the work item's lock: this charge waits for it, so neither is lost.
 python3 - "$STATE_A" <<'PY' &
 import fcntl, json, sys, time
