@@ -53,3 +53,10 @@ All three went to the conductor and are answered in shape.md's Requirements:
 - 1: the report template's verdict column gains "Untested" and "Unchecked".
 - 2: an unchecked cause isn't named as a root cause unless the conductor checks it.
 - 3: a miss happens once per occurrence and doesn't grow with later stops.
+
+## 2026-12-23 13:43+08:00 decision
+Q: criteria signed off?
+A (user, verbatim): "Sign off"
+
+## 2026-12-23 13:43+08:00 phase specify -> design
+Criteria signed off after three calvin cycles.

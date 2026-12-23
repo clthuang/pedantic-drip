@@ -3,7 +3,7 @@ id: 2026-12-23-count-stop-gate-tokens-once
 type: workitem
 title: Count Stop gate tokens once and stop hiding failures
 status: active
-phase: specify
+phase: design
 mode: standard
 stage: production
 origin: backlog#2026-12-03-pd-stop-gate-sh-s
@@ -15,7 +15,7 @@ branch: workitem/2026-12-23-count-stop-gate-tokens-once
 
 ## Now
 
-Criteria are written and calvin found no blocker in cycle 3. Next: the owner's sign-off, then `## Design` from the premortemed draft (agent_sandbox/2026-12-23/2026-12-23-count-stop-gate-tokens-once/design.md).
+Criteria are signed off. Next: write `## Design` and its review call.
 
 ## Links
 
