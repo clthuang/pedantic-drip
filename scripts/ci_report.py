@@ -14,8 +14,8 @@ from ci_deployment import REPOSITORY
 from ci_evidence import require
 
 
-# v9.1.0's inventory less the 8 tests of the removed Unicode guard, collected
-# from the whole plugin on 2026-12-23. A changed inventory
+# v9.1.0's inventory less the 8 tests of the pre-edit hook removed after it,
+# collected from the whole plugin on 2026-12-23. A changed inventory
 # needs review even if the same test disappeared from both paths.
 REFERENCE_PARTITION = "8c9117124b2c737b44a6c116592618d7c0c89b5e9ce14108542f2540c0e97c5a"
 MIN_PAIRS, MIN_RELEASES = 30, 3
