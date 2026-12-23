@@ -3,7 +3,7 @@ id: 2026-12-23-count-stop-gate-tokens-once
 type: workitem
 title: Count Stop gate tokens once and stop hiding failures
 status: active
-phase: create-plan
+phase: implement
 mode: standard
 stage: production
 origin: backlog#2026-12-03-pd-stop-gate-sh-s
@@ -15,7 +15,9 @@ branch: workitem/2026-12-23-count-stop-gate-tokens-once
 
 ## Now
 
-Criteria signed off, design reviewed. Next: the plan's review and calvin on plan.md, then the implement-tasks run.
+run in flight: implement-tasks session 9988a166-361c-49a0-ab7f-5bbe6dab1648
+
+Four tasks in one wave. Next: record the run, then plan.md's "Before Verify" steps.
 
 ## Links
 

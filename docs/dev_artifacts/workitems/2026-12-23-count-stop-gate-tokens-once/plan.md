@@ -9,7 +9,7 @@ from_shape: f6588bd3129f845ad3da57a241b4ff07b186caa6
 
 Terms every task shares:
 
-- **No new or renamed pytest test id.** Each case goes inside a test that exists: a bash suite's own checks, or the node suite's `check`. The merger's proof then sees one wrapper test go red and green, and the suite prints each failed case by name. Cases marked "holds today" pass before the change too; every other case must be among the failures at the first commit, and the report lists them.
+- **No new or renamed pytest test id.** Each case goes inside a test that exists: a bash suite's own checks, or the node suite's `check`. The merger's proof then sees one wrapper test go red and green, and the suite prints each failed case by name. Cases marked "holds today" guard behaviour today's code already has, so they needn't fail at the first commit (C4 and C5 do, but only through the totals earlier cases leave). Every other case must be among the failures there, and the report lists them.
 - **Drafts to read, not to apply blindly:** the audit's patches, `agent_sandbox/2026-12-22/harness-audit-opus-5-6/diffs/` in the main checkout (the first path `git worktree list` prints; a task's worktree doesn't have them): 01 Stop gate, 07 fan-outs, 08 Unicode guard, 09 session start. The contract and the cases win where they differ. Known differences, not a full list: patch 01 keeps `max(total, counted)`, which GateState rejects. Patch 09 puts lines between a comment and `summary=$(`, which StatusSummary forbids, and keeps what a failed `pd-status` printed. Patch 07 has neither the report template nor the full reports. Patch 08 must delete its files, not empty them.
 
 ### Wave 1

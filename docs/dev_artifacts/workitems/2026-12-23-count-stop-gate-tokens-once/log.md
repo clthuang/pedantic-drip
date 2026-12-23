@@ -99,3 +99,15 @@ Every question went to the conductor. Answered (ledger rows):
 - 14: the hook guide's `{"continue": true}` goes with the guard. Probe: no other hook prints it.
 - 16 to 20: the conductor's steps, the changelog's contents, the undo and the install order are written out.
 The contract edits in shape.md's Design go through the same scoped re-review as the plan's.
+
+## 2026-12-23 14:27+08:00 review P2 — codex (fallback: no)
+Verdict: approved; scoped re-review of the plan and the contract edits, R1 to R5 resolved, nothing new. Commit: d1230ebe53ea73a61f8321d0cbfea8564c282011.
+Stage: production
+Closes: review@2026-12-23 14:20+08:00#R1, review@2026-12-23 14:20+08:00#R2, review@2026-12-23 14:20+08:00#R3, review@2026-12-23 14:20+08:00#R4
+
+## 2026-12-23 14:27+08:00 note
+After that review one sentence of plan.md changed: which cases must fail at the first commit. A run of C1 to C5 in throwaway clones gave every expected number on the proposed gate (39 checks passed), and showed that C4 and C5 fail on today's gate only through totals carried over from C1 to C3.
+No goal run is offered: the budget lands in this item while the installed gate still counts the old way.
+
+## 2026-12-23 14:27+08:00 phase create-plan -> implement
+The plan review closed after one revision, and calvin's questions on plan.md are answered.
