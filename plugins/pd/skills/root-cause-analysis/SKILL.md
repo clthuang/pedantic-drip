@@ -42,7 +42,13 @@ One `rca-investigator` per hypothesis, then a refuter (`rca-investigator` with a
 - `hypotheses`: the list from step 4;
 - `workflow_output_cap`: from `.claude/pd.local.md`.
 
-Around the run, the workflow-transitions protocol: the `run in flight:` line in the item's `## Now` before launch; after it, a `run` entry with `agents_used` and `tokens`, the line cleared, a commit. Its result is `findings[{claim, evidence, source, verdict}]`, `verdict` being `survived` or `refuted` (`${CLAUDE_PLUGIN_ROOT}/references/workflow-results.md`). An investigator's claim is a claim: re-check the evidence of each surviving cause at file:line, or by re-running its command, before it enters the report.
+Around the run, the workflow-transitions protocol: the `run in flight:` line in the item's `## Now` before launch; after it, a `run` entry with `agents_used` and `tokens`, the line cleared, a commit. Its result is `findings[{claim, evidence, source, verdict}]` and `unanswered`, `verdict` being `survived`, `refuted` or `unchecked` (`${CLAUDE_PLUGIN_ROOT}/references/workflow-results.md`).
+
+Each label in `unanswered` is a lost agent. Give one report per label in step 7's "hypotheses explored", never as refuted or as nothing found:
+- `investigate:<n>`: hypothesis n is untested.
+- `refute:<n>`: its cause is unchecked, not also untested (the hypothesis itself was tested). It is not named a root cause unless you check it first.
+
+An investigator's claim is a claim: re-check the evidence of each surviving cause at file:line, or by re-running its command, before it enters the report.
 
 ## 6. Analyze
 Identify every surviving cause and the interactions between them; draw the causal DAG ([causal-dag](references/causal-dag.md) has the cause categories and templates). A refuted cause stays in the report, with its refutation.

@@ -72,11 +72,13 @@ The structured output of pd's workflows and of the review call (plan §A4). Each
 {
   "findings": [
     {"claim": "", "evidence": "", "source": "", "verdict": "survived"}
-  ]
+  ],
+  "unanswered": ["investigate:2"]
 }
 ```
 
-- **`verdict`:** `rca-fanout` only: `survived` or `refuted`, from the refuter.
+- **`verdict`:** `rca-fanout` only: `survived` or `refuted`, from the refuter; `unchecked` when the refuter returned nothing or never started, with the investigator's evidence.
+- **`unanswered`:** the labels of the agents that returned nothing or that the cap kept from starting: `codebase`, `web`, `skills`, `advisor:<lens>`, `synthesize`, `investigate:<n>`, `refute:<n>` (n counts `hypotheses` from 1). An agent nobody needed isn't listed.
 
 ## The review call
 
