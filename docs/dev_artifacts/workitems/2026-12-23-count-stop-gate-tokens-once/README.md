@@ -15,9 +15,7 @@ branch: workitem/2026-12-23-count-stop-gate-tokens-once
 
 ## Now
 
-run in flight: implement-tasks session 9988a166-361c-49a0-ab7f-5bbe6dab1648
-
-Four tasks in one wave. Next: record the run, then plan.md's "Before Verify" steps.
+All four tasks are merged, each proof passing. Next: plan.md's "Before Verify" steps, then Verify.
 
 ## Links
 
