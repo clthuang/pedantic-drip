@@ -3,7 +3,7 @@ id: 2026-12-23-count-stop-gate-tokens-once
 type: workitem
 title: Count Stop gate tokens once and stop hiding failures
 status: active
-phase: design
+phase: create-plan
 mode: standard
 stage: production
 origin: backlog#2026-12-03-pd-stop-gate-sh-s
@@ -15,8 +15,10 @@ branch: workitem/2026-12-23-count-stop-gate-tokens-once
 
 ## Now
 
-Criteria are signed off. Next: write `## Design` and its review call.
+Criteria signed off, design reviewed. Next: the plan's review and calvin on plan.md, then the implement-tasks run.
 
 ## Links
 
+- [shape](shape.md)
+- [plan](plan.md)
 - [log](log.md)
