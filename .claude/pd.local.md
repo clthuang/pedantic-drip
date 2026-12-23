@@ -15,9 +15,10 @@ qa_battery:
 # Output cap for every pd workflow run (the /pd:init default)
 workflow_output_cap: 2000000
 # Loose per-work-item token cap (pd-stop-gate.sh asks continue-or-stop past it): the owner's "1/2 week of the subscription's
-# weekly allowance" (decision@2026-12-03 13:01+08:00 in the principle-driven roadmap). Max 20x publishes no token figure, so it's a
-# proxy: about twice this session's 25.4M gate-counted tokens; recalibrate from /usage's weekly share.
-workitem_token_budget: 50000000
+# weekly allowance" (decision@2026-12-03 13:01+08:00 in the principle-driven roadmap). Unit: each API response once, cache reads
+# excluded. Max 20x publishes no token figure, so it's a proxy: about twice the 8.27M that ruling's session had used by then;
+# recalibrate from /usage's weekly share.
+workitem_token_budget: 17000000
 
 sop: 1
 ---
