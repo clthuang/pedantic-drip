@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.2.0] - 2026-12-23
+
 ### Changed
 
 - The Stop gate counts each API response's tokens once. It used to add them again for every transcript line that repeats the response, so a count came out two to three and a half times too high. If you set `workitem_token_budget` from the old count, lower it: the same number is now two to three and a half times as loose. This repository's own budget goes from 50 million to 17 million.
