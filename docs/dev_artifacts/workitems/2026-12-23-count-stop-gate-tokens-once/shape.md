@@ -75,3 +75,134 @@ B7: `pd-status` exits non-zero at session start -> the session's context gives i
 - **No test is added to or renamed in the pytest inventory;** only the Unicode guard's 8 tests go (2,630 to 2,622). New cases go inside the bash and node suites, which three existing pytest tests run whole. The CI timing trial compares runs with one fixed inventory, so this change restarts it once.
 - **No file the Workflow Method depends on changes** (CLAUDE.md, "Reopen the Workflow Method", names them: the Method file `plugins/pd/references/workflow-method.md`, the essay `plugins/pd/references/workflow-principles.md`, and Floor's record values in `plugins/pd/floor/`): two items are still in Verify against it.
 - **No file in another project is edited.** The installed gate counts the new way wherever pd is enabled, and its saved counts under `~/.claude/pd/gate/` follow at each session's next stop.
+
+## Design
+
+### Architecture
+
+```mermaid
+flowchart LR
+    T[session transcripts] -->|contract: ResponseUsage| G[pd-stop-gate.sh]
+    C[.claude/pd.local.md] -->|contract: TokenBudget| G
+    G -->|contract: GateState| F[finishing-branch metrics entry]
+    W[research-fanout and rca-fanout] -->|contract: FanoutResult| P[brainstorming and root-cause-analysis skills]
+    H[hooks.json] -->|contract: HookList| CC[Claude Code and the hook documents]
+    PS[pd-status] -->|contract: StatusSummary| S[pd-session-start.sh]
+    PT[pytest inventory] -->|contract: CiReference| CR[ci_report.py]
+```
+
+### Contracts
+
+#### ResponseUsage, GateState
+
+```text
+modules: plugins/pd/hooks/pd-stop-gate.sh, plugins/pd/hooks/tests/test-pd-stop-gate.sh
+ResponseUsage: usage(transcript) -> int
+  tokens  = input_tokens + output_tokens + cache_creation_input_tokens   (cache reads excluded, as today)
+  files   = the session transcript and every subagents/**/agent-*.jsonl   (as today)
+  a response is (message.id, requestId); over all its lines, each of the three figures counts once, at its largest
+  a usage line missing either id counts by itself; the key spans all of the session's files
+GateState: ~/.claude/pd/gate/<session id>.json, key `counted`
+  charge  = max(total - counted, 0)
+  counted = total, or the old value when total is 0
+  no new key, no version mark; per-item files keep `tokens` and `budget` as they are
+```
+
+#### TokenBudget
+
+```text
+modules: .claude/pd.local.md
+workitem_token_budget: 17000000
+its comment gives: the owner's ruling it stands for, the unit (each API response once, cache reads excluded),
+  and the basis (twice the 8.27M that ruling's reference session had used by then)
+```
+
+#### FanoutResult
+
+```text
+modules: plugins/pd/workflows/{rca-fanout,research-fanout}.js, plugins/pd/references/workflow-results.md,
+  plugins/pd/workflows/tests/test-workflows.mjs, plugins/pd/skills/{root-cause-analysis,brainstorming}/SKILL.md,
+  plugins/pd/skills/root-cause-analysis/references/rca-report-template.md
+both results gain    unanswered: [string]   labels of agents that returned nothing or were never started at the cap;
+                       an agent nobody needed (the refuter of an unsupported hypothesis) isn't listed
+rca-fanout verdict:  survived | refuted | unchecked   (unchecked: the refuter returned nothing or never started; evidence is the investigator's)
+the labels are the ones the scripts already pass: codebase, web, skills, advisor:<lens>, synthesize, investigate:<n>, refute:<n>
+both skills' reading step: one report per label, as B8 lists them; the conductor may test or refute it itself instead
+rca-report-template: the verdict column's values are Confirmed/Rejected/Partial/Untested/Unchecked
+```
+
+#### HookList
+
+```text
+modules: plugins/pd/hooks/hooks.json, README_FOR_DEV.md, plugins/pd/README.md, docs/technical/architecture.md,
+  docs/dev-guide/architecture-overview.md, docs/dev-guide/hook-development.md
+removed: plugins/pd/hooks/pre-edit-unicode-guard.sh, plugins/pd/hooks/pre-edit-unicode-guard.py,
+  plugins/pd/hooks/tests/test_pre_edit_unicode_guard.py, and the hooks.json entry
+9 distinct hook commands registered, in 14 entries; the five documents name no other
+```
+
+#### StatusSummary
+
+```text
+modules: plugins/pd/hooks/pd-session-start.sh, plugins/pd/hooks/tests/test-pd-session-start.sh
+pd-status exits 0        -> context as today
+pd-status exits N, not 0 -> config values, then one line: pd-status failed (exit N), items unknown rather than absent, how to see the error
+the hook itself still exits 0
+invariant: the comment naming the kept sections stays on the line above `summary=$(` (test_c28 reads it there)
+```
+
+#### CiReference
+
+```text
+modules: scripts/ci_report.py
+REFERENCE_PARTITION = 8c9117124b2c737b44a6c116592618d7c0c89b5e9ce14108542f2540c0e97c5a
+  the digest of v9.1.0's 2,630 test ids less the guard's 8; if any other id changes, this value is wrong
+```
+
+### Decisions
+
+1. **A response counts once, at its largest figures** (DRY: Floor already counts "largest per response", `plugins/pd/floor/tokens.py`, `_read_file`).
+   - *Rejected:* skipping a line that repeats the previous line's response, the backlog's wording. Both rules give 75,516,245 on this project's 10,276 saved responses, but one repository shouldn't hold two rules for one number.
+   - *Rejected:* calling Floor's reader. It writes gap and cursor records to a task store (`tokens.py`, `add_gap`), and most work items have no Floor task.
+2. **The saved count follows the total down** (KISS). `counted` becomes the total whenever the total isn't zero.
+   - *Rejected:* a new key or version mark for the old units. That is migration code kept forever for one upgrade. Saved session files heal the first time each session stops.
+   - *Rejected:* keeping `max(total, counted)` (`pd-stop-gate.sh:94`). A resumed session would go uncharged until its true total passed the inflated one: 67 million tokens for the largest live case (session 7532aef4, 57.7M against a saved 124.7M).
+3. **Budget 17,000,000** (the owner's ruling, log.md, 2026-12-23). The earlier ruling was "something like 1/2 week" of the subscription, set as twice one session's use. That session's 25,416,720 was 8,271,809 when counted once, so twice is 16.5M.
+   - *Rejected:* keeping 50M, now about three of those half-weeks.
+4. **A lost agent is named in the result; the run still completes** (single responsibility: the script reports, the conductor decides).
+   - *Rejected:* failing the run. The other agents' findings are paid for and usable.
+   - *Rejected:* relying on `log()`. The conductor reads the result.
+5. **Remove the Unicode guard** (YAGNI; the owner's ruling, log.md, 2026-12-23). It warns on any character above codepoint 127, and pd's own documents use `—`, `→` and `§` throughout.
+   - *Rejected:* sending its warning to Claude through `additionalContext`. It would fire on most document edits. The systematic-debugging skill's "Tooling Friction Escape Hatches" table covers the case when it happens.
+6. **`REFERENCE_PARTITION` changes with the guard** (the constant has one reader, `scripts/ci_report.py:137`).
+   - *Rejected:* leaving the old value. That line would then mark every later run as missing evidence.
+
+### Surfaces of the removal
+
+The scan reads tracked files outside `docs/dev_artifacts/` and `CHANGELOG.md`, which hold history and this work item's own documents. It must print nothing once the change is built.
+
+`git grep -niE 'unicode[-_ ]guard' -- . ':!docs/dev_artifacts' ':!CHANGELOG.md'`
+
+- **Delete:** `plugins/pd/hooks/pre-edit-unicode-guard.sh`, `plugins/pd/hooks/pre-edit-unicode-guard.py`, `plugins/pd/hooks/tests/test_pre_edit_unicode_guard.py`.
+- **Change:** `plugins/pd/hooks/hooks.json:64` (the whole entry), `README_FOR_DEV.md:199` and `:207`, `docs/dev-guide/architecture-overview.md:35`, `docs/dev-guide/hook-development.md:142`, `docs/technical/architecture.md:114` and `:116`. The scan can't see the hook count in `plugins/pd/README.md`'s Hooks row; `test_c5` checks it.
+- **History, left as it is:** `CHANGELOG.md:819` and `:827`, the thin-pd plan and its `inventory.md` (`docs/dev_artifacts/plans/2026-10-14-thin-pd*`), work items `099-retro-prevention-batch` and `107-fix-sessionstart-broken-pipe`.
+
+`50000000` has one live consumer, `.claude/pd.local.md:20`. The other hit, line 438 of `docs/dev_artifacts/plans/2026-12-02-principle-driven-problem-solving-every.md`, is the dated decision entry the old value came from: history.
+
+### Risks
+
+| Risk | Blast radius | Evidence | Mitigation |
+|---|---|---|---|
+| The new budget meets the old count: an installed 9.1.0 gate reads 17M from the checkout and still counts about 2.2 times too high | a goal run is asked "continue or stop?" at about 8M real tokens, until the release is installed | the gate reads the config at every stop (`pd-stop-gate.sh:147`) | the budget lands last, not with the count; install the release before the next goal run |
+| Work items already in progress keep totals in the old units | such an item reaches 17M early and the owner is asked | the gate adds new charges to the saved total (`pd-stop-gate.sh:103`) and compares it with today's config (`:147-150`) | the largest unfinished item holds 6.98M and none has a raise in a `decision` entry, so none starts over the cap; an early question is answered with the usual `decision` raise |
+| Part of a transcript can't be read at one stop, so the total dips and the next stop charges the difference again | one work item over-counted by that file's share, once | `usage()` skips a file it can't open (`pd-stop-gate.sh:58-61`) | accepted: the cap is loose, and it only asks. B3 covers a fully unreadable transcript |
+| The changed hooks and workflows are never exercised by the pipeline that builds them, because it runs the installed copy | a broken script ships with green tests | backlog item `2026-12-02-pd-item-changes-agent-skill` | the wrapped suites run the checkout's own files: each builds its path from the test file |
+| The session-start edit separates a comment from the line a test ties it to | the suite fails | happened with the audit's patch: `test_c28_comment_and_hook_test` | the invariant in StatusSummary |
+| Removing the guard restarts the CI trial's timing series | the 8 completed comparisons since 18 December stop counting toward its 30 | `docs/dev-guide/ci-one-minute-trial.md`, "ends this timing series" | accepted by the owner; the constant moves in the same change |
+
+### Test strategy
+
+- **Runner and JUnit option:** pytest with `--junitxml=PATH`. The bash and node suites run through the pytest tests that already wrap them: `test_c6_existing_stop_gate_suite_passes`, `test_c28_comment_and_hook_test` and `test_c11_workflow_stubs_pass`.
+- **Fixtures live in:** the suites' own temporary directories. The session-start case copies the plugin and replaces `pd-status` with a script that exits 1.
+- **Fakes:** the node suite's stubbed `agent()` and `budget` stand in for the workflow runtime.
+- **Real resources tests may touch:** none.
