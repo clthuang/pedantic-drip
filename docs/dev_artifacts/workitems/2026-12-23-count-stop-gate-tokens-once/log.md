@@ -33,3 +33,15 @@ Answered in shape.md's Requirements (ledger rows):
 - 21: a raise in an item's log still wins; one unfinished item has one, 50,000,000.
 - 23: new cases go inside the bash and node suites that existing pytest tests run whole.
 - 27: the changelog lines are in Scope.
+
+## 2026-12-23 12:41+08:00 review C2 — calvin-runner, cycle 2 (scoped)
+Verdict: 25 of cycle 1's 27 rows answered; 11 open questions, 3 blocker rows. Commit: 89139440.
+Ledger: agent_sandbox/2026-12-23/2026-12-23-count-stop-gate-tokens-once/calvin-cycle-2.md
+Every question went to the conductor. Answered in shape.md's Requirements (ledger rows):
+- 1: B8 is judged on the skills' text by the node suite; the opening paragraph now says what the second item holds instead of "agent instructions".
+- 2, 3, 5, 6: B8 lists one report per label, `refute:<n>` and `synthesize` included, and where it goes; labels count from 1.
+- 4, 10: a file is charged again only when others could still be read, by that file's whole total.
+- 7: the scan is case-insensitive and allows a space. Probe: every other "unicode" outside history is a Python exception name.
+- 8, 9: the comment above the key is rewritten; "about twice" is replaced by the measured 2 to 3.5.
+- 11: saved original budgets stay.
+Correction to cycle 1's row 21: no unfinished item has a raise. The 50,000,000 in 2026-12-02-principles-method-for-every-task stands in a `run` entry, and pd-stop-gate.sh:145 reads `decision` entries only, so the new default applies to that item.

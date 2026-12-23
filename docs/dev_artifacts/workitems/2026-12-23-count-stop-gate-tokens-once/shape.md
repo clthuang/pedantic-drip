@@ -2,11 +2,11 @@
 
 ## Requirements
 
-First of two items cut from the harness audit of 2026-12-22. It holds the defects that test suites can prove. The second item (backlog `2026-12-23-agent-files-ds-review-commands`) holds the agent instructions, which need live model runs.
+First of two items cut from the harness audit of 2026-12-22: the defects that test suites can prove. The second item (backlog `2026-12-23-agent-files-ds-review-commands`) changes the data-science review commands and four agent files, whose effect shows only in live model runs.
 
 ### Goals
 
-- **Spend is counted once.** The Stop gate's total counts each API response's tokens (input, output and cache writes; cache reads stay out, as today) once, apart from the small misses accepted under "Edge cases". The budget is then a figure in real tokens.
+- **Spend is counted once.** The Stop gate's total counts each API response's tokens (input, output and cache writes; cache reads stay out, as today) once, apart from the misses accepted under "Edge cases". The budget is then a figure in real tokens.
 - **Two failures stop reading as "nothing found".** The conductor is told about an agent lost in a fan-out and about a failed `pd-status` at session start.
 - **Dead code goes.** The Unicode guard warned that an edit might miss text holding look-alike characters. Nobody receives the warning, and the systematic-debugging skill's "Tooling Friction Escape Hatches" table already covers the problem.
 
@@ -38,21 +38,25 @@ B3: a stop that can read none of the session's transcripts -> nothing is charged
 
 Fan-out results. An agent *returns nothing* when the workflow gets no reply from it (it died, or its reply never fitted the schema). A reply with an empty list is an answer.
 
-B4: an agent in `research-fanout` or `rca-fanout` returns nothing, or never starts because of the output cap -> the result's `unanswered` holds that agent's label; when every agent that was needed answers, `unanswered` is `[]`. A label names its question: the source, the advisor's lens, or the hypothesis by its position in the run's `hypotheses`.
+B4: an agent in `research-fanout` or `rca-fanout` returns nothing, or never starts because of the output cap -> the result's `unanswered` holds that agent's label; when every agent that was needed answers, `unanswered` is `[]`. A label names the agent's part: a source (`codebase`, `web`, `skills`), an advisor's lens (`advisor:<name>`), the merging step (`synthesize`), or a hypothesis counted from 1 in the run's `hypotheses` (`investigate:<n>`, `refute:<n>`).
 B5: a refuter in `rca-fanout` returns nothing, or never starts because of the output cap -> its cause stays in `findings` with verdict `unchecked` and the investigator's evidence.
-B8: the `root-cause-analysis` or `brainstorming` skill's step that reads the result -> it tells the conductor to report each unanswered hypothesis, source or lens as untested and each unchecked cause as unchecked, not as refuted or as nothing found.
+B8: the step of the `root-cause-analysis` and `brainstorming` skills that reads the result -> its text gives the conductor one report per lost agent, in the RCA report's "hypotheses explored" or the PRD's Research Summary, never as refuted or as nothing found:
+  - `investigate:<n>`: that hypothesis is untested.
+  - `refute:<n>`: its cause is unchecked. The hypothesis itself was tested, so it isn't also listed as untested.
+  - a source or lens: not covered.
+  - `synthesize`: the findings are the researchers' own, not merged.
 
 Hooks:
 
-B6: Claude edits a file whose text holds a character above codepoint 127 -> no pd hook inspects it for Unicode. `hooks.json` names 9 different scripts, not 10, and `git grep -nE 'unicode[-_]guard' -- . ':!docs/dev_artifacts' ':!CHANGELOG.md'` prints nothing (the two excluded paths hold history).
+B6: Claude edits a file whose text holds a character above codepoint 127 -> no pd hook inspects it for Unicode. `hooks.json` names 9 different scripts, not 10, and `git grep -niE 'unicode[-_ ]guard' -- . ':!docs/dev_artifacts' ':!CHANGELOG.md'` prints nothing. The two excluded paths hold history and this work item. Today every other mention of "unicode" in the repository is a Python exception name.
 B7: `pd-status` exits non-zero at session start -> the session's context gives its exit code, says that items are unknown rather than absent, and names the command that shows the error; the config values still appear. When `pd-status` exits 0 that message is absent.
 
 ### Scope
 
 - **In:**
   - B1 to B8.
-  - This repository's token budget, `workitem_token_budget: 17000000` in `.claude/pd.local.md` (the owner's ruling, `decision` entry of 2026-12-23). The old 50,000,000 was about twice one reference session's 25.4M line-counted tokens. Counted once, that session used 8.27M, and twice that is 16.5M. The 2.20 average isn't used: it would keep the old number's effect and drop its basis.
-  - The changelog lines for all of it, with the note that a budget set from the old count is now about twice as loose.
+  - This repository's token budget, `workitem_token_budget: 17000000` in `.claude/pd.local.md` (the owner's ruling, `decision` entry of 2026-12-23). The old 50,000,000 was about twice one reference session's 25.4M line-counted tokens. Counted once, that session used 8.27M, and twice that is 16.5M. The 2.20 average isn't used: it would keep the old number's effect and drop its basis. The comment above the key is rewritten to say this.
+  - The changelog lines for all of it, with the note that a budget set from the old count is now looser, two to three and a half times in the sessions measured here.
 - **Out, each with its reason:**
   - **The data-science review commands and four agent files:** the second item.
   - **Unreadable transcript lines are still skipped without a word,** the other half of the backlog line this item came from. None of the 154,264 lines in this project's saved transcripts is unparsable (2026-12-23); other projects weren't measured, and there it stays as it is today. It has its own backlog line.
@@ -64,10 +68,10 @@ B7: `pd-status` exits non-zero at session start -> the session's context gives i
 ### Edge cases and must-nots
 
 - **A usage line missing either id** counts by itself, so nothing goes uncounted. Of 20,554 usage lines in this project, one lacks a request id, with zero tokens, and no response appears in two files or two sessions (2026-12-23).
-- **Small misses, accepted because the budget is a loose cap that only asks:**
+- **Misses, each at most once, accepted because the budget is a loose cap that only asks:**
   - A saved count that is too high (saved by the old rule, or transcript files gone since) hides what the session used between that count and its next stop, once, up to the excess. If the total falls to zero, that lasts until the first stop with a total above zero.
-  - A transcript file that can't be read at one stop and can at the next is charged again, once. The gate doesn't tell it from a deleted one.
-- **Saved per-item totals and raises aren't rewritten.** They would need a migration for one upgrade. An item in progress mixes both units and may reach 17M early, which only asks the owner a question. A raise already in an item's log still wins over the config: one unfinished item (`2026-12-02-principles-method-for-every-task`) keeps its 50,000,000.
+  - When one of several transcript files can't be read at a stop and can at the next, that file's whole total is charged again. The gate doesn't tell it from a deleted one. When none can be read, B3 holds and nothing is charged twice.
+- **Saved per-item totals and original budgets aren't rewritten.** They would need a migration for one upgrade. An item in progress mixes both units and may reach 17M early, which only asks the owner a question. At finish its metrics may compare old units with an old budget, as today. A raise in a `decision` entry still wins over the config; no unfinished item has one.
 - **No test is added to or renamed in the pytest inventory;** only the Unicode guard's 8 tests go (2,630 to 2,622). New cases go inside the bash and node suites, which three existing pytest tests run whole. The CI timing trial compares runs with one fixed inventory, so this change restarts it once.
 - **No file the Workflow Method depends on changes** (CLAUDE.md, "Reopen the Workflow Method", names them: the Method file `plugins/pd/references/workflow-method.md`, the essay `plugins/pd/references/workflow-principles.md`, and Floor's record values in `plugins/pd/floor/`): two items are still in Verify against it.
 - **No file in another project is edited.** The installed gate counts the new way wherever pd is enabled, and its saved counts under `~/.claude/pd/gate/` follow at each session's next stop.
