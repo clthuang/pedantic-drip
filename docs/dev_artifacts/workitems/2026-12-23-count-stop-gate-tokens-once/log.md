@@ -162,3 +162,34 @@ Commit: cd3e57d03e0011d95c5656249b32727965743172. Replaces the gate entry of 14:
 - 6-method-files.log: no output.
 The build's raw proofs are in agent_sandbox/junit/: `task-<n>-first.xml` and `task-<n>-head.xml` for each task's two runs, and `task-<n>-post-<m>.xml` for task n's run after task m was merged. Task 4 is green-only, so it has no first run: the `task-4-first.xml` there is another item's, dated 2026-12-03.
 The inventory's two lists are agent_sandbox/2026-12-23/2026-12-23-count-stop-gate-tokens-once/inventory-before.txt and inventory-after.txt.
+
+## 2026-12-23 19:36+08:00 run verify-change — finished
+Session: 9988a166-361c-49a0-ab7f-5bbe6dab1648. Agents: 2. Tokens: 173999. Cycles: 0. Journal: ~/.claude/projects/…/subagents/workflows/wf_f6a8d208-bf4/journal.jsonl; both results in full: agent_sandbox/2026-12-23/2026-12-23-count-stop-gate-tokens-once/verify-run-2-results.json
+
+## 2026-12-23 19:36+08:00 review verify — codex (fallback: no)
+Verdict: approved, no findings. Commit: eaece4c4da0f7d0cdcda0a0439b32a2d0e303a6a.
+Stage: production
+It checked B1 to B8, every C1 to C13 mapping and assertion, the listed greens, the raw task proofs and the gate's raw logs. It ran its own fan-out and token-count probes. It read the suites' saved results and didn't rerun them, being read-only.
+
+## 2026-12-23 19:36+08:00 qa
+Commit: eaece4c4da0f7d0cdcda0a0439b32a2d0e303a6a
+Ran: `bash scripts/test-all.sh` -> pass
+Criteria gaps: B1: a response copied into another session's transcript is charged again, and if Claude Code renames either id, every repeated line counts again. B2, B3: the two misses shape.md accepts. B4, B5: agents were stubs, so how the live runtime signals a dead agent wasn't exercised. B6: an installed 9.1.0 keeps the guard until the release is installed. B7: only the exit code is read, so a pd-status that exits 0 with wrong output still looks like an empty project. B8: the checks read the skills' text, not a live run. The suite ran once (2622 passed in 2:13:25), so no flakes listed doesn't prove none exist.
+- Q1 warning .claude/pd.local.md:19 — security signal on the word token, a usage count and not a credential.
+- Q2 warning CHANGELOG.md:12 — security signal on the word token, a usage count and not a credential.
+- Q3 warning plugins/pd/hooks/pd-stop-gate.sh:50 — security signal on the word token, a usage count and not a credential.
+- Q4 warning plugins/pd/hooks/tests/test-pd-stop-gate.sh:118 — security signal on the word token, a usage count and not a credential.
+- Q5 warning plugins/pd/skills/brainstorming/SKILL.md:27 — security signal on the word token, a usage count and not a credential.
+- Q6 warning plugins/pd/skills/root-cause-analysis/SKILL.md:45 — security signal on the word token, a usage count and not a credential.
+- Q7 warning plugins/pd/workflows/rca-fanout.js:47 — security signal on the word token, a usage count and not a credential.
+- Q8 warning plugins/pd/workflows/research-fanout.js:32 — security signal on the word token, a usage count and not a credential.
+- Q9 note plugins/pd/workflows/research-fanout.js:42 — No test pins the FanoutResult rule that the synthesizer isn't listed in unanswered when there are no findings. The code is right today, and the `all.length &&` guard is older than this change.
+- Q10 note plugins/pd/hooks/tests/test-pd-session-start.sh:67 — C6 uses only a pd-status that exits 1, so it doesn't prove that the message carries the real exit code (B7). The code is right today.
+
+## 2026-12-23 19:36+08:00 decision
+Q: Does the Stop gate token-count change need the security risk tag? The risk scan flagged 8 lines for the word "token" (Q1 to Q8, each quoted in the question).
+A (user, verbatim): "No tag (Recommended)"
+Risk: none (security) — all 8 hits are LLM usage counts, not credentials. The security review still runs at finish.
+
+## 2026-12-23 19:36+08:00 note
+Q9 and Q10 go to the backlog. Both are notes on missing tests for code that is right, and a test change now would repeat the two-hour suite.
