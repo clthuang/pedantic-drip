@@ -111,6 +111,6 @@ The hooks, their events and their purpose: [README_FOR_DEV.md's hooks table](../
   - **`pd-yolo-guard`** (PreToolUse AskUserQuestion, Bash): while YOLO is on, a question that isn't a "Hard stop:" and a destructive command.
   - **`pd-read-budget`** (PreToolUse reads, UserPromptSubmit): a main-session read call past `main_read_budget` in a turn, and WebFetch and WebSearch at once.
   - **`pd-stop-gate`** (Stop): the stop, for the reasons in [Goal runs and the Stop gate](#goal-runs-and-the-stop-gate).
-- **Never block:** `cleanup-stale-versions`, `pd-session-start`, `pre-commit-guard` (its reminders reach Claude as `additionalContext`) and `pre-edit-unicode-guard` (it warns on stderr).
+- **Never block:** `cleanup-stale-versions`, `pd-session-start` and `pre-commit-guard` (its reminders reach Claude as `additionalContext`).
 
-**Broken-pipe rule:** a hook that writes JSON keeps `trap '' PIPE` and writes through `safe_emit_hook_json` (`hooks/lib/session-start-helpers.sh`). `pre-edit-unicode-guard.sh` doesn't follow it yet. See [hook-development.md](../dev-guide/hook-development.md).
+**Broken-pipe rule:** a hook that writes JSON keeps `trap '' PIPE` and writes through `safe_emit_hook_json` (`hooks/lib/session-start-helpers.sh`). See [hook-development.md](../dev-guide/hook-development.md).

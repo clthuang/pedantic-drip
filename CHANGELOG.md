@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The Stop gate counts each API response's tokens once. It used to add them again for every transcript line that repeats the response, so a count came out two to three and a half times too high. If you set `workitem_token_budget` from the old count, lower it: the same number is now two to three and a half times as loose. This repository's own budget goes from 50 million to 17 million.
+- `research-fanout` and `rca-fanout` return `unanswered`, the agents that returned nothing or never started at the cap. A cause whose refuter was lost is kept with the new verdict `unchecked` instead of being dropped.
+- The root-cause-analysis and brainstorming skills report each lost agent: a hypothesis as untested, a cause as unchecked and not a root cause until it's checked, a source or lens as not covered. The report template has the verdicts Untested and Unchecked.
+
+### Fixed
+
+- The Stop gate follows a transcript total that went down, so the next response is charged in full. It used to charge nothing until the total passed its old high.
+- Session start says when `pd-status` failed, with its exit code and the command that shows the error. It used to look like a project with no items.
+
+### Removed
+
+- The Unicode guard hook (`pre-edit-unicode-guard`). It only warned on stderr, where neither Claude nor the user saw it.
+
 ## [9.1.0] - 2026-12-22
 
 ### Fixed

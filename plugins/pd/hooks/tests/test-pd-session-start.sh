@@ -54,6 +54,23 @@ for src in startup compact; do
   check "adopted ($src): the {pd_*} values" eval 'has "$out" "pd_artifacts_root: docs/dev_artifacts" && has "$out" "pd_base_branch: main"'
 done
 
+check "C7: the real pd-status: the active item, not called failed" eval 'has "$out" "next: task 2" && lacks "$out" "pd-status failed"'
+
+# C6: pd-status prints an active item, then exits 1: the context says so and drops what it printed.
+B="$TMP/broken-plugin"; mkdir -p "$B"; B=$(cd "$B" && pwd)
+cp -R "$HERE/.." "$B/hooks"; cp -R "$HERE/../../scripts" "$B/scripts"
+printf '#!/bin/sh\nprintf "Items\\nactive 2026-10-14-printed-then-failed\\n"\nexit 1\n' > "$B/scripts/pd-status"
+chmod +x "$B/scripts/pd-status"
+out=$(HOOK="$B/hooks/pd-session-start.sh" ctx "$A" compact)
+printf '{"source":"compact","cwd":"%s"}' "$A" | HOME="$H" bash "$B/hooks/pd-session-start.sh" >/dev/null 2>&1; rc=$?
+check "C6: the hook itself exits 0" [ "$rc" = 0 ]
+check "C6: the exit code" has "$out" "pd-status failed (exit 1)"
+check "C6: unknown, not empty" has "$out" "unknown, not empty"
+check "C6: the full path of the pd-status it ran" has "$out" "$B/scripts/pd-status"
+check "C6: the values stay" eval 'has "$out" "pd_artifacts_root: docs/dev_artifacts" && has "$out" "pd_base_branch: main"'
+check "C6: the printed item is dropped" lacks "$out" "printed-then-failed"
+check "C6: no summary heading" lacks "$out" "active and blocked items"
+
 # Only finished plans: no Plans heading left on its own.
 F=$(repo "$TMP/finished"); mkdir -p "$F/.claude" "$F/docs/dev_artifacts/plans"
 printf -- '---\nsop: 1\n---\n' > "$F/.claude/pd.local.md"

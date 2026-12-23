@@ -27,9 +27,9 @@
 ### Hypotheses Explored
 | # | Hypothesis | Evidence For | Evidence Against | Verdict |
 |---|------------|--------------|------------------|---------|
-| 1 | {hypothesis} | {evidence} | {evidence} | {Confirmed/Rejected/Partial} |
-| 2 | {hypothesis} | {evidence} | {evidence} | {Confirmed/Rejected/Partial} |
-| 3 | {hypothesis} | {evidence} | {evidence} | {Confirmed/Rejected/Partial} |
+| 1 | {hypothesis} | {evidence} | {evidence} | {Confirmed/Rejected/Partial/Untested/Unchecked} |
+| 2 | {hypothesis} | {evidence} | {evidence} | {Confirmed/Rejected/Partial/Untested/Unchecked} |
+| 3 | {hypothesis} | {evidence} | {evidence} | {Confirmed/Rejected/Partial/Untested/Unchecked} |
 
 ### Experiments Conducted
 #### Experiment 1: {name}

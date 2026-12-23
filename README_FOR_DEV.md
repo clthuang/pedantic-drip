@@ -196,7 +196,6 @@ Hooks run automatically, registered in `plugins/pd/hooks/hooks.json`. `scripts/c
 | `cleanup-stale-versions` | SessionStart (startup\|resume\|clear) | Deletes cached pd plugin versions other than the active one, except one a running session still uses (Claude Code's `.in_use/<pid>` marker) |
 | `pre-commit-guard` | PreToolUse (Bash) | Reminders only, never a permission decision: on a `git commit` that lands on `main`/`master` (after any checkout or switch earlier in the command), or when the project has test files, it adds a reminder to Claude's context; every other Bash call passes through silently |
 | `pd-commit-lint` | PreToolUse (Bash) | Runs `pd-lint --staged` before a `git commit` Claude runs; a lint error blocks the commit (exit 2) |
-| `pre-edit-unicode-guard` | PreToolUse (Write\|Edit) | Non-blocking warning for risky Unicode codepoints in edits |
 | `pd-agent-write-guard` | PreToolUse (Write\|Edit) | QA writes only under `agent_sandbox/`; `calvin-runner` writes only its recorded ledger path (exit 2 otherwise) |
 | `pd-session-start` | SessionStart (startup\|resume\|clear\|compact) | The project's active and blocked items, next ready items, retros owed and leftover worktrees; offers `/pd:init` or `/pd:adopt`. Firing on `compact` keeps the summary after compaction |
 | `pd-yolo-guard` | PreToolUse (AskUserQuestion\|Bash) | While YOLO is on for the session (`pd-yolo on`), refuses a question that isn't a "Hard stop:" and a destructive command (exit 2) |
@@ -204,7 +203,7 @@ Hooks run automatically, registered in `plugins/pd/hooks/hooks.json`. `scripts/c
 | `floor-guard` | SessionStart (startup\|resume\|clear\|compact), PreToolUse, PostToolUse and PostToolUseFailure (Write\|Edit\|NotebookEdit\|Bash) | Wrapper for `plugins/pd/floor/floor-guard.sh`: in a project with `floor_checks: on`, refuses work on a task whose record, checks or bounds aren't met (exit 2), and records edits, results and token use |
 | `pd-stop-gate` | Stop | Holds a goal run until its target is reached with no open blocker and `pd-lint` passing; yields to background workflows; the per-work-item token cap |
 
-`pre-edit-unicode-guard.sh` delegates to `pre-edit-unicode-guard.py`, a worker the wrapper calls; it isn't registered on its own. Writing a hook: [docs/dev-guide/hook-development.md](docs/dev-guide/hook-development.md).
+Writing a hook: [docs/dev-guide/hook-development.md](docs/dev-guide/hook-development.md).
 
 ### Managed Floor task trees
 

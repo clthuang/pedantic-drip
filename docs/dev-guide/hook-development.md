@@ -139,7 +139,7 @@ The events pd registers in `plugins/pd/hooks/hooks.json`:
 |-------|----------|------------------------|-----------|---------------|
 | SessionStart | `pd-session-start`, `cleanup-stale-versions` (except compact), `floor-guard` | `source`, `cwd`, `session_id`, `transcript_path` | No | Project context or silence. Floor registers the session for token accounting. |
 | UserPromptSubmit | `pd-read-budget` | `cwd`, `session_id`, `hook_event_name` | No | Resets the turn's read count when configured. |
-| PreToolUse | `pre-commit-guard`, `pd-commit-lint`, `pd-yolo-guard`, `pre-edit-unicode-guard`, `pd-agent-write-guard`, `pd-read-budget`, `floor-guard` | `tool_name`, `tool_input`, `cwd`, session, tool and agent IDs, `agent_type` | Yes | Exit 2 with a reason, context, `{"continue": true}` or silence. Floor has `onFailure: block` here. |
+| PreToolUse | `pre-commit-guard`, `pd-commit-lint`, `pd-yolo-guard`, `pd-agent-write-guard`, `pd-read-budget`, `floor-guard` | `tool_name`, `tool_input`, `cwd`, session, tool and agent IDs, `agent_type` | Yes | Exit 2 with a reason, context or silence. Floor has `onFailure: block` here. |
 | PostToolUse | `floor-guard` | Tool and caller identity, `tool_input`, `cwd`, `tool_response` | No reversal | Observes the result and settles a matching managed operation. |
 | PostToolUseFailure | `floor-guard` | Tool and caller identity, `tool_input`, `cwd` | No reversal | Checks for actual effects, including partial edits. A failed managed record write cannot submit results. |
 | Stop | `pd-stop-gate` | `session_id`, `cwd`, `stop_hook_active`, `transcript_path`, `background_tasks` | Yes | Exit 2 with the reason keeps Claude working. |
