@@ -2,12 +2,11 @@
 id: 2026-12-23-count-stop-gate-tokens-once
 type: workitem
 title: Count Stop gate tokens once and stop hiding failures
-status: active
+status: done
 phase: finish
 mode: standard
 stage: production
 origin: backlog#2026-12-03-pd-stop-gate-sh-s
-branch: workitem/2026-12-23-count-stop-gate-tokens-once
 ---
 # Count Stop gate tokens once and stop hiding failures
 
@@ -15,7 +14,7 @@ branch: workitem/2026-12-23-count-stop-gate-tokens-once
 
 ## Now
 
-Reviewed with no findings, and the full suite passes. Next: the finish stage, then ask the owner about the pull request, the merge and the release.
+Done.
 
 ## Links
 

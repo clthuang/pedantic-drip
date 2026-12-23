@@ -196,3 +196,16 @@ Q9 and Q10 go to the backlog. Both are notes on missing tests for code that is r
 
 ## 2026-12-23 19:40+08:00 phase verify -> finish
 Codex approved the whole diff with no findings, the full suite passes on the reviewed commit, and the risk signals are settled.
+
+## 2026-12-23 19:46+08:00 review finish — security-reviewer
+Verdict: approved, no findings. Commit: f64660746ac9c79078f80e40fd2b0db0672b1f67.
+It traced the transcript values, the session-start text and the removed hook's registrations, and searched the net diff for secrets. A scan of all 34 commits and their messages then found no key, address, home path or other project's name added.
+An older gap, not made worse: a usage figure of Infinity in a transcript would end the gate with an error and let the stop through. It found no practical way for a repository to cause it.
+
+## 2026-12-23 19:46+08:00 metrics
+Mode: standard. Tokens: 14670680 (source: ~/.claude/pd/gate/35d90c4f9cf7bb47/2026-12-23-count-stop-gate-tokens-once.json).
+Budget: workitem_token_budget=50000000
+The installed 9.1.0 gate kept this total, so it's in the old count: more than twice the tokens really used.
+
+## 2026-12-23 19:46+08:00 note
+No retro trigger. The docs match the change: 9 hooks in hooks.json, in the table and in the count, and every user-visible change is in the changelog.
