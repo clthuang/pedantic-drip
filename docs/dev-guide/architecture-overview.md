@@ -32,7 +32,7 @@ For Dynamic, `pd-method-brief` identifies the open assignment and writer. A mana
 | Commands | `plugins/pd/commands/{name}.md` | |
 | Codex entry | `plugins/pd/codex/skills/secretary/SKILL.md` | Separate from the Claude skill count |
 | Floor | `plugins/pd/floor/` | Task records, checks, hooks and the `pd-floor` CLI |
-| Hooks | `plugins/pd/hooks/` | each `.sh` is registered in `hooks.json`; `pre-edit-unicode-guard.py` is a worker its `.sh` wrapper runs |
+| Hooks | `plugins/pd/hooks/` | each `.sh` is registered in `hooks.json` |
 | Workflows | `plugins/pd/workflows/*.js` | listed under [Workflows](#workflows) |
 | Scripts | `plugins/pd/scripts/` | see [api-reference.md](../technical/api-reference.md) |
 | References | `plugins/pd/references/` | entry shapes, result schemas, the review call |
