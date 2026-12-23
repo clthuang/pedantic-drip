@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SessionStart hook: a short summary of the current project (plan Part B §9, §12).
 # - adopted (or configured) project: active and blocked items with their ## Now lines, each roadmap's
-#   next ready item, the retros owed and leftover worktrees, from pd-status; on every matcher;
+#   next ready item, the retros owed and leftover worktrees, from pd-status (a failed one is said so); on every matcher;
 # - old layout (docs/features/ without `sop: 1`): "run /pd:adopt"; on every matcher;
 # - no .claude/pd.local.md: one /pd:init offer, on startup and resume only.
 # With a config or the offer, the {pd_artifacts_root}, {pd_base_branch} and {pd_release_script}
