@@ -6,9 +6,9 @@ First of two items cut from the harness audit of 2026-12-22. It holds the defect
 
 ### Goals
 
-- **Spend is counted once.** The Stop gate's token total means tokens, so the budget the owner set means what it says.
-- **A failure never reads as "nothing found".** A lost agent and a failed status command each say so.
-- **Dead code goes.** A hook whose warning nobody receives is removed.
+- **Spend is counted once.** The Stop gate's total counts each API response's tokens (input, output and cache writes; cache reads stay out, as today) once, apart from the small misses accepted under "Edge cases". The budget is then a figure in real tokens.
+- **Two failures stop reading as "nothing found".** The conductor is told about an agent lost in a fan-out and about a failed `pd-status` at session start.
+- **Dead code goes.** The Unicode guard warned that an edit might miss text holding look-alike characters. Nobody receives the warning, and the systematic-debugging skill's "Tooling Friction Escape Hatches" table already covers the problem.
 
 ### What today's version does
 
@@ -28,37 +28,46 @@ Measured on 2026-12-23 with pd 9.1.0.
 
 ### Expectations
 
+Terms: a *response* is one pair of `message.id` and `requestId`. A session's *total* covers its transcript and its subagents' transcripts.
+
 Stop gate:
 
-B1: a transcript repeats one API response's usage on several lines, then the session stops -> the work item is charged that response once, at its largest figures; a later line of the same response with a larger figure charges only the rise.
-B2: a session stops with a saved count above its transcripts' total, and that total is above zero (the count was saved by the old rule, or some transcript files are gone) -> nothing is charged at that stop, and a response added after it is charged in full at the next one.
-B3: a stop whose transcript can't be read at all -> nothing is charged, and the next readable stop charges only what is new since the last count. This holds today and must still hold.
+B1: a session's transcripts repeat one response's usage on several lines, then the session stops -> the work item is charged that response once across all those files, each of its three token figures at that figure's own largest value; a later line of the same response with a larger figure charges only the rise.
+B2: a session stops with a saved count above its total, and that total is above zero -> nothing is charged at that stop, and a response added after it is charged in full at the next one.
+B3: a stop that can read none of the session's transcripts -> nothing is charged, and the next stop that can read them charges only what is new since the last count. This holds today and must still hold.
 
-Fan-out results:
+Fan-out results. An agent *returns nothing* when the workflow gets no reply from it (it died, or its reply never fitted the schema). A reply with an empty list is an answer.
 
-B4: an agent in `research-fanout` or `rca-fanout` returns nothing, or never starts because of the output cap -> the result's `unanswered` holds that agent's label; when every agent answers, `unanswered` is `[]`.
-B5: a refuter in `rca-fanout` returns nothing -> its cause stays in `findings` with verdict `unchecked`.
+B4: an agent in `research-fanout` or `rca-fanout` returns nothing, or never starts because of the output cap -> the result's `unanswered` holds that agent's label; when every agent that was needed answers, `unanswered` is `[]`. A label names its question: the source, the advisor's lens, or the hypothesis by its position in the run's `hypotheses`.
+B5: a refuter in `rca-fanout` returns nothing, or never starts because of the output cap -> its cause stays in `findings` with verdict `unchecked` and the investigator's evidence.
+B8: the `root-cause-analysis` or `brainstorming` skill's step that reads the result -> it tells the conductor to report each unanswered hypothesis, source or lens as untested and each unchecked cause as unchecked, not as refuted or as nothing found.
 
 Hooks:
 
-B6: Claude edits a file whose text holds a character above codepoint 127 -> no pd hook inspects it for Unicode. The plugin registers 9 hook commands, not 10, and every live document that lists hooks agrees.
-B7: `pd-status` exits non-zero at session start -> the session's context says it failed, with the exit code, that active items are unknown rather than absent, and how to see the error; the config values still appear. When `pd-status` exits 0 that message is absent.
+B6: Claude edits a file whose text holds a character above codepoint 127 -> no pd hook inspects it for Unicode. `hooks.json` names 9 different scripts, not 10, and `git grep -nE 'unicode[-_]guard' -- . ':!docs/dev_artifacts' ':!CHANGELOG.md'` prints nothing (the two excluded paths hold history).
+B7: `pd-status` exits non-zero at session start -> the session's context gives its exit code, says that items are unknown rather than absent, and names the command that shows the error; the config values still appear. When `pd-status` exits 0 that message is absent.
 
 ### Scope
 
-- **In:** B1 to B7, and this repository's token budget, `workitem_token_budget: 17000000` in `.claude/pd.local.md` (the owner's ruling, `decision` entry of 2026-12-23).
+- **In:**
+  - B1 to B8.
+  - This repository's token budget, `workitem_token_budget: 17000000` in `.claude/pd.local.md` (the owner's ruling, `decision` entry of 2026-12-23). The old 50,000,000 was about twice one reference session's 25.4M line-counted tokens. Counted once, that session used 8.27M, and twice that is 16.5M. The 2.20 average isn't used: it would keep the old number's effect and drop its basis.
+  - The changelog lines for all of it, with the note that a budget set from the old count is now about twice as loose.
 - **Out, each with its reason:**
   - **The data-science review commands and four agent files:** the second item.
-  - **Unreadable transcript lines are still skipped without a word,** the other half of the backlog line this item came from. None of the 154,264 lines in this project's saved transcripts is unparsable (2026-12-23). It has its own backlog line.
+  - **Unreadable transcript lines are still skipped without a word,** the other half of the backlog line this item came from. None of the 154,264 lines in this project's saved transcripts is unparsable (2026-12-23); other projects weren't measured, and there it stays as it is today. It has its own backlog line.
   - **`pd-read-budget` reports an invalid budget only on stderr with exit 0** (`plugins/pd/hooks/pd-read-budget.sh:40`), the Unicode guard's defect again. The fix changes its wrapper too. Backlog line.
   - **Three other Stop gate items on the backlog** (`2026-11-26-pd-stop-gate-finish-saves`, `2026-12-02-stop-gate-count-running-background`, `2026-12-08-stop-gate-stall-window-running`): separate defects in the same file.
+  - **A `pd-status` that never exits.** Claude Code's own hook timeout ends it, as today.
   - **The audit's unmeasured suggestions.** One backlog line.
 
 ### Edge cases and must-nots
 
-- **A usage line without a message id or request id** counts by itself, so nothing goes uncounted.
-- **A session's total falls to zero below its saved count and the session goes on:** what it uses before its first stop with a total above zero goes uncharged, once. Accepted: the cap is loose.
-- **Saved per-item totals aren't rewritten.** They would need a migration for one upgrade. Items in progress mix both units and may reach the budget early, which only asks the owner a question.
-- **No test is added to or renamed in the pytest inventory;** only the Unicode guard's 8 tests go (2,630 to 2,622). The CI timing trial compares runs with one fixed inventory, so it restarts once, with this change, and not again.
-- **No file the Workflow Method depends on changes** (`plugins/pd/references/workflow-method.md`, `workflow-principles.md`, `plugins/pd/floor/`): two items are still in Verify against it.
-- **Nothing outside this repository changes.** Other projects set their own budgets; the changelog tells them a budget set from the old count is now about twice as loose.
+- **A usage line missing either id** counts by itself, so nothing goes uncounted. Of 20,554 usage lines in this project, one lacks a request id, with zero tokens, and no response appears in two files or two sessions (2026-12-23).
+- **Small misses, accepted because the budget is a loose cap that only asks:**
+  - A saved count that is too high (saved by the old rule, or transcript files gone since) hides what the session used between that count and its next stop, once, up to the excess. If the total falls to zero, that lasts until the first stop with a total above zero.
+  - A transcript file that can't be read at one stop and can at the next is charged again, once. The gate doesn't tell it from a deleted one.
+- **Saved per-item totals and raises aren't rewritten.** They would need a migration for one upgrade. An item in progress mixes both units and may reach 17M early, which only asks the owner a question. A raise already in an item's log still wins over the config: one unfinished item (`2026-12-02-principles-method-for-every-task`) keeps its 50,000,000.
+- **No test is added to or renamed in the pytest inventory;** only the Unicode guard's 8 tests go (2,630 to 2,622). New cases go inside the bash and node suites, which three existing pytest tests run whole. The CI timing trial compares runs with one fixed inventory, so this change restarts it once.
+- **No file the Workflow Method depends on changes** (CLAUDE.md, "Reopen the Workflow Method", names them: the Method file `plugins/pd/references/workflow-method.md`, the essay `plugins/pd/references/workflow-principles.md`, and Floor's record values in `plugins/pd/floor/`): two items are still in Verify against it.
+- **No file in another project is edited.** The installed gate counts the new way wherever pd is enabled, and its saved counts under `~/.claude/pd/gate/` follow at each session's next stop.
