@@ -3,7 +3,7 @@ id: 2026-12-23-count-stop-gate-tokens-once
 type: workitem
 title: Count Stop gate tokens once and stop hiding failures
 status: active
-phase: implement
+phase: verify
 mode: standard
 stage: production
 origin: backlog#2026-12-03-pd-stop-gate-sh-s
@@ -15,7 +15,9 @@ branch: workitem/2026-12-23-count-stop-gate-tokens-once
 
 ## Now
 
-All four tasks are merged, each proof passing. Next: plan.md's "Before Verify" steps, then Verify.
+run in flight: verify-change session 9988a166-361c-49a0-ab7f-5bbe6dab1648
+
+Built, and every agreement across files holds. Next: record the review and QA, then finish.
 
 ## Links
 

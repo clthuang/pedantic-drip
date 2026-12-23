@@ -128,3 +128,21 @@ Session: 9988a166-361c-49a0-ab7f-5bbe6dab1648. Agents: 8. Tokens: 108095. Journa
   runs: green-only, no first run; head af5534a2: pass; after the merge 348bd09d: tasks 1 to 4 pass
 Every case not marked "holds today" is among the failures at its task's first commit, by name. The greens are the suites' other tests, which the change doesn't touch.
 The merger saw pd-lint errors after each merge. They sit in two other active items and are the same at a496151a, before the build.
+
+## 2026-12-23 14:53+08:00 note
+The conductor's steps before Verify, each its own commit after the merges:
+- Test inventory: 2,630 ids before, 2,622 after. Only the removed hook's 8 are gone and none is new. `REFERENCE_PARTITION` is the digest of the new list, the value measured before the build.
+- The CI timing series that ends here: 14 attempts from run 49875490935, 11 agreeing, 11 timed trial runs with a median of 1,613 seconds against a goal of 60. The report is saved beside this item's other local files (`ci-trial-series-1.json`).
+- Changelog, then the budget: 17,000,000 in the new count.
+
+## 2026-12-23 14:53+08:00 gate agreements across files
+Commit: 62ecf224035a0fc2d6c98921a4fda65734d67321. Each command in shape.md's table of that name gave the result stated for after the change:
+- fan-out fields, verdicts and the skills' words: the node suite, all passed.
+- hooks.json, hook files and the README's count: 8 passed.
+- the removal scan: nothing. It first found the new comment in scripts/ci_report.py, reworded in the commit above.
+- the inventory: 2622 True.
+- the budget the gate reads: 17000000.
+- Method files changed against main: none.
+
+## 2026-12-23 14:53+08:00 phase implement -> verify
+All four tasks are merged with their proofs, and the conductor's steps are done.
