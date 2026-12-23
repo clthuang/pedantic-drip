@@ -3,7 +3,7 @@ id: 2026-12-23-count-stop-gate-tokens-once
 type: workitem
 title: Count Stop gate tokens once and stop hiding failures
 status: active
-phase: verify
+phase: finish
 mode: standard
 stage: production
 origin: backlog#2026-12-03-pd-stop-gate-sh-s

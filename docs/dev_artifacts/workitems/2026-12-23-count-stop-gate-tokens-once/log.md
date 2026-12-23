@@ -193,3 +193,6 @@ Risk: none (security) — all 8 hits are LLM usage counts, not credentials. The 
 
 ## 2026-12-23 19:36+08:00 note
 Q9 and Q10 go to the backlog. Both are notes on missing tests for code that is right, and a test change now would repeat the two-hour suite.
+
+## 2026-12-23 19:40+08:00 phase verify -> finish
+Codex approved the whole diff with no findings, the full suite passes on the reviewed commit, and the risk signals are settled.
