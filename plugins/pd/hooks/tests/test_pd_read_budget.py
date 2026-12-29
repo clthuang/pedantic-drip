@@ -201,7 +201,7 @@ def test_c13_broken_python_and_unwritable_state_fail_open(make_repo, run_hook, r
     py.write_text("#!/bin/sh\nexit 1\n")
     py.chmod(py.stat().st_mode | stat.S_IEXEC)
     for _ in range(3):
-        code, err = call(run_hook, repo, env={"PATH": f"{fake}:{os.environ['PATH']}"})
+        code, err = call(run_hook, repo, env={"PATH": f"{fake}:/usr/bin:/bin"})
         assert (code, err.strip()) == (0, CHECK_FAILED)
     reads_file.mkdir()
     code, err = call(run_hook, repo)

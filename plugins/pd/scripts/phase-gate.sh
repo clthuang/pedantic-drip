@@ -51,7 +51,7 @@ dupe_contract_blocks() {
 
 # The checks that read log.md, the expectations and the task blocks (pd_common.py parses them).
 log_checks() {
-  python3 - "$HERE" "$PHASE" "$DIR" "$EXPRESS" <<'PY'
+  "${PD_PYTHON:-python3}" - "$HERE" "$PHASE" "$DIR" "$EXPRESS" <<'PY'
 import re, subprocess, sys
 from pathlib import Path
 here, phase, d, express = sys.argv[1], sys.argv[2], Path(sys.argv[3]), sys.argv[4] == "1"

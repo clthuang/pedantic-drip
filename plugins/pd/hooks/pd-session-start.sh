@@ -41,7 +41,8 @@ if [ -d "$top/docs/features" ] && [ "$adopted" = 0 ]; then
     text="pd: run /pd:adopt: this project still uses the old layout (docs/features/ without \`sop: 1\` in .claude/pd.local.md)."
 elif [ -f "$cfg" ]; then
     pd_status="$(dirname "$SCRIPT_DIR")/scripts/pd-status"
-    status=$(cd "$top" && "$pd_status" 2>/dev/null)
+    source "${SCRIPT_DIR}/../floor/find-python.sh"
+    status=$(cd "$top" && "$PD_PYTHON" "$pd_status" 2>/dev/null)
     status_exit=$?
     # Keep pd-status's Migrate warning, active and blocked rows, unfinished plans' roadmap lines, retros owed and leftover worktrees.
     summary=$(printf '%s\n' "$status" | awk '

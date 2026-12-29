@@ -83,7 +83,8 @@ main() {
 
     # Where the command's `git commit` runs and the branch it lands on, after any checkout or switch
     # earlier in the command (lib/commit_target.py); nothing means it doesn't commit.
-    target=$(printf '%s' "$input" | python3 "${SCRIPT_DIR}/lib/commit_target.py" 2>/dev/null) || exit 0
+    source "${SCRIPT_DIR}/../floor/find-python.sh"
+    target=$(printf '%s' "$input" | "$PD_PYTHON" "${SCRIPT_DIR}/lib/commit_target.py" 2>/dev/null) || exit 0
     [[ -n "$target" ]] || exit 0
     dir=${target%%$'\t'*}
     branch=${target#*$'\t'}

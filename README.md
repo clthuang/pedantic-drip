@@ -16,7 +16,7 @@ pd helps you decide how much process a change needs, check the result and pick u
 
 ## Installation
 
-For the Claude Code plugin, install Git, `jq`, `uv` and **Python 3.14 or newer**. Check `python3 --version` in the shell that launches Claude Code. If the Floor guard cannot start, Claude Code blocks `Write`, `Edit` and `NotebookEdit` even with Floor disabled. The [installation guide](docs/user-guide/installation.md) also covers updates, optional tools and the separate Codex setup.
+For the Claude Code plugin, install Git, `jq`, `uv` and **Python 3.14 or newer**. pd's hooks use the first `python3` on `PATH` that is new enough, so a project can pin an older version. If the Floor guard cannot start, Claude Code blocks `Write`, `Edit` and `NotebookEdit` even with Floor disabled. The [installation guide](docs/user-guide/installation.md) also covers updates, optional tools and the separate Codex setup.
 
 In Claude Code, install from the release channel.
 

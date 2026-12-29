@@ -51,12 +51,13 @@ if ! printf '%s' "$input" | grep -Eq '"tool_name": *"(Write|Edit|NotebookEdit)"'
   fi
 fi
 
-printf '%s' "$input" | python3 "$here/guard.py"
+source "$here/find-python.sh"
+printf '%s' "$input" | "$PD_PYTHON" "$here/guard.py"
 code=$?
 [ "$code" -eq 0 ] || [ "$code" -eq 2 ] && exit "$code"
 # any other exit is non-blocking in Claude Code: before a call, turn it into a refusal
 if printf '%s' "$input" | grep -Eq '"hook_event_name": *"PreToolUse"'; then
-  echo "floor: no task: guard failed (exit $code)" >&2
+  echo "floor: no task: guard failed (exit $code) under $("$PD_PYTHON" --version 2>&1); pd needs Python 3.14 or newer" >&2
   exit 2
 fi
 exit 0

@@ -10,7 +10,8 @@ input=$(cat)
 case "$input" in *qa-executor*|*calvin-runner*) ;; *) exit 0 ;; esac
 
 # Prints a reason to refuse, or nothing to allow.
-reason=$(printf '%s' "$input" | python3 -c 'import json, os, re, subprocess, sys
+source "$(dirname "${BASH_SOURCE[0]:-$0}")/../floor/find-python.sh"
+reason=$(printf '%s' "$input" | "$PD_PYTHON" -c 'import json, os, re, subprocess, sys
 d = json.load(sys.stdin)
 agent = (d.get("agent_type") or "").split(":")[-1]
 if agent not in ("qa-executor", "calvin-runner"):

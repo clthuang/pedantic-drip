@@ -40,7 +40,7 @@ PROJECT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 
 A hook that doesn't take its root from stdin's `cwd` uses `PROJECT_ROOT="$(detect_project_root)"` from `lib/common.sh` instead, which walks up from the working directory (`pre-commit-guard.sh` does so for its test-file check; the commit's own directory comes from `cwd`, through `lib/commit_target.py`).
 
-**Floor resolves file targets separately.** The registered `hooks/floor-guard.sh` delegates to `floor/floor-guard.sh`. For `Write`, `Edit` and `NotebookEdit`, the guard always starts `python3` to resolve the target file's checkout before checking `floor_checks`. Bash uses the caller's checkout. Keep Python 3.14 or newer on Claude Code's `PATH`. Failure to start the guard blocks those file calls even if Floor is disabled.
+**Floor resolves file targets separately.** The registered `hooks/floor-guard.sh` delegates to `floor/floor-guard.sh`. For `Write`, `Edit` and `NotebookEdit`, the guard always starts Python to resolve the target file's checkout before checking `floor_checks`. Bash uses the caller's checkout. Hooks source `floor/find-python.sh` and run `"$PD_PYTHON"`, the first `python3` on `PATH` that is 3.14 or newer. Never call plain `python3` for pd code in a hook: the project's version pin decides what that runs. Failure to start the guard blocks those file calls even if Floor is disabled.
 
 ### When to Use Each
 
