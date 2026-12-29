@@ -1,5 +1,6 @@
 """find-python.sh: pd's hooks skip a python3 that is too old, such as the one a missing pyenv version falls back to."""
 import os
+import shutil
 import subprocess
 import sys
 
@@ -7,7 +8,7 @@ import pytest
 
 from conftest import FLOOR_DIR
 
-SHOW_CHOICE = f'source "{FLOOR_DIR}/find-python.sh"; printf "%s|" "$PD_PYTHON"; /bin/cat'
+FALLBACKS = "/opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3"
 OLD = "#!/bin/sh\n/bin/cat >/dev/null\nexit 1\n"  # fails the version check, and would swallow the hook's input
 NEW = f'#!/bin/sh\nexec "{sys.executable}" "$@"\n'
 BROKEN = """#!/bin/sh
@@ -20,7 +21,7 @@ exit 1
 def python_dir(tmp_path):
     def make(name, script):
         directory = tmp_path / name
-        directory.mkdir(parents=True)
+        directory.mkdir()
         python = directory / "python3"
         python.write_text(script)
         python.chmod(0o755)
@@ -28,47 +29,53 @@ def python_dir(tmp_path):
     return make
 
 
-def choose(*path, cwd, project=None):
-    """What find-python.sh picks with only these directories on PATH, then what is left of the hook's input."""
-    env = {"PATH": os.pathsep.join(map(str, path)), **({"CLAUDE_PROJECT_DIR": str(project)} if project else {})}
-    return subprocess.run(["/bin/bash", "-c", SHOW_CHOICE], input="hook input", capture_output=True, text=True,
-                          env=env, cwd=cwd).stdout
-
-
 @pytest.fixture
-def project(tmp_path):
-    directory = tmp_path / "project"
-    directory.mkdir()
-    return directory
+def floor_with_fallbacks(tmp_path):
+    """A copy of the floor whose install locations are these directories, so the host's Pythons don't matter."""
+    def make(*directories):
+        copy = tmp_path / "floor"
+        shutil.copytree(FLOOR_DIR, copy, ignore=shutil.ignore_patterns("__pycache__", "tests"))
+        script = copy / "find-python.sh"
+        text = script.read_text()
+        assert text.count(FALLBACKS) == 1
+        script.write_text(text.replace(FALLBACKS, " ".join(f"{d}/python3" for d in directories)))
+        return copy
+    return make
 
 
-def test_an_old_python_is_skipped_and_the_hook_input_survives(python_dir, project):
-    old, new = python_dir("old", OLD), python_dir("new", NEW)
-    assert choose(old, new, cwd=project) == f"{new}/python3|hook input"
+def choose(floor, *path):
+    """What find-python.sh picks with only these directories on PATH, then what is left of the hook's input."""
+    show = f'source "{floor}/find-python.sh"; printf "%s|" "$PD_PYTHON"; /bin/cat'
+    return subprocess.run(["/bin/bash", "-c", show], input="hook input", capture_output=True, text=True,
+                          env={"PATH": os.pathsep.join(map(str, path))}).stdout
 
 
-def test_the_first_suitable_python_wins(python_dir, project):
-    first, second = python_dir("first", NEW), python_dir("second", NEW)
-    assert choose(first, second, cwd=project) == f"{first}/python3|hook input"
+def test_a_suitable_python3_is_used_as_before(python_dir, floor_with_fallbacks):
+    first, installed = python_dir("first", NEW), python_dir("installed", NEW)
+    assert choose(floor_with_fallbacks(installed), first) == "python3|hook input"
 
 
-def test_with_none_new_enough_it_is_plain_python3(python_dir, project):
-    assert choose(python_dir("old", OLD), cwd=project) == "python3|hook input"
+def test_an_old_python3_gives_way_to_an_installed_one_and_the_hook_input_survives(python_dir, floor_with_fallbacks):
+    old, also_old, installed = python_dir("old", OLD), python_dir("also_old", OLD), python_dir("installed", NEW)
+    assert choose(floor_with_fallbacks(also_old, installed), old) == f"{installed}/python3|hook input"
 
 
-def test_a_python_inside_the_project_is_never_searched_for(python_dir, project):
-    old, planted, new = python_dir("old", OLD), python_dir("project/tools", NEW), python_dir("new", NEW)
-    assert choose(old, planted, new, cwd=project) == f"{new}/python3|hook input"
-    assert choose(old, "tools", new, cwd=project) == f"{new}/python3|hook input"  # a relative PATH entry
-    assert choose(old, planted, new, cwd=old, project=project) == f"{new}/python3|hook input"
+def test_the_rest_of_path_is_never_searched(python_dir, floor_with_fallbacks):
+    old, planted, installed = python_dir("old", OLD), python_dir("planted", NEW), python_dir("installed", NEW)
+    assert choose(floor_with_fallbacks(installed), old, planted) == f"{installed}/python3|hook input"
 
 
-def test_an_old_python_first_on_path_no_longer_blocks_a_write(repo, home, hook, python_dir, monkeypatch):
-    old, new = python_dir("old", OLD), python_dir("new", NEW)
+def test_with_none_new_enough_it_is_plain_python3(python_dir, floor_with_fallbacks):
+    old = python_dir("old", OLD)
+    assert choose(floor_with_fallbacks(old), old) == "python3|hook input"
+
+
+def test_an_old_python3_no_longer_blocks_a_write(repo, home, hook, python_dir, floor_with_fallbacks, monkeypatch):
+    old, installed = python_dir("old", OLD), python_dir("installed", NEW)
     payload = {"tool_name": "Write", "tool_input": {"file_path": str(repo.path.parent / "outside.txt")},
                "tool_use_id": "toolu_old_python"}
-    monkeypatch.setenv("PATH", f"{old}:{new}:{os.environ['PATH']}")
-    assert hook("PreToolUse", payload, [FLOOR_DIR / "floor-guard.sh"])[0] == 0
+    monkeypatch.setenv("PATH", f"{old}:{os.environ['PATH']}")
+    assert hook("PreToolUse", payload, [floor_with_fallbacks(installed) / "floor-guard.sh"])[0] == 0
 
 
 def test_a_refusal_names_the_python_that_ran(repo, home, hook, python_dir, monkeypatch):

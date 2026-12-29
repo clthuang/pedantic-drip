@@ -15,7 +15,7 @@ source-workitem: '2026-12-10-method-probes-gate-the-trial'
 
 Native Codex also works directly without pd. The linked skill adds optional routing and recovery.
 
-**Check Claude Code’s Python before installing.** Run `which -a python3` in the shell you use to launch Claude Code. At least one result must be Python 3.14 or newer. pd's hooks use the first one that is, so a project can pin an older version. Scripts you run yourself, such as `pd-status`, still use the project's `python3`. The Floor guard uses the chosen executable to locate the target project for every `Write`, `Edit` and `NotebookEdit`. If the guard cannot start, Claude Code blocks these calls even when Floor is disabled.
+**Check Claude Code’s Python before installing.** Run `python3 --version` in the shell you use to launch Claude Code. If a project pins an older version, pd's hooks look for Python 3.14 or newer at `/opt/homebrew/bin/python3`, `/usr/local/bin/python3` and `/usr/bin/python3`, in that order. Scripts you run yourself, such as `pd-status`, still use the project's `python3`. The Floor guard uses the chosen executable to locate the target project for every `Write`, `Edit` and `NotebookEdit`. If the guard cannot start, Claude Code blocks these calls even when Floor is disabled.
 
 ### Optional
 
