@@ -2941,5 +2941,16 @@ def test_c22_third_distinct_revision_caps_and_only_consumed_independent_operatio
     assert cli(root, "report", store, initial["set_id"])["method_handoff"] == failures[0]
 
 
+def test_an_old_python_is_refused_before_the_launcher_exists(tmp_path, monkeypatch):
+    import method_probe_harness as api
+    package = SimpleNamespace(root=ROOT, verify=lambda: None)
+    native = api.NativeFloor(SimpleNamespace(package=package, operator=tmp_path))
+    monkeypatch.setattr(api, "sys", SimpleNamespace(version_info=(3, 13)))
+    with pytest.raises(ValueError, match="Python 3.14 or newer is required"):
+        native.open()
+    assert not native.entry.exists() and not (native.runtime / "bin").exists()
+
+
+
 if __name__ == "__main__":
     supervised_child(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4])
