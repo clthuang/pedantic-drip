@@ -17,6 +17,8 @@ from uuid import uuid4
 
 import pytest
 
+# The CLI starts with env python3. Put this interpreter first, as `uv run` does.
+os.environ["PATH"] = str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"]
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = Path("plugins/pd/scripts")

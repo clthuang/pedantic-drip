@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - When a project's `python3` is older than 3.14, pd's hooks use the one from Homebrew, `/usr/local/bin` or `/usr/bin` if it is new enough. When a project pinned a version that wasn't installed, pyenv ran macOS's Python 3.9, and the Floor guard crashed and blocked every Write and Edit. A refusal now names the Python that ran.
+- `pd-method-probes` refuses to run on a Python older than 3.14, where the hooks would skip its launcher and write probe records to the real `~/.claude/pd`.
 
 ## [9.2.0] - 2026-12-23
 

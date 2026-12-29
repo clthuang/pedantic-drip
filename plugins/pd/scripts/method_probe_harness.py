@@ -280,6 +280,8 @@ class NativeFloor:
         _new_file(self.scorer, scorer_bytes)
         self.state.mkdir(mode=0o700)
         self.scratch.mkdir(mode=0o700)
+        if sys.version_info < (3, 14):
+            raise ValueError("Python 3.14 or newer is required: pd's hooks would skip this launcher and write to the real home")
         # Both the executable's env shebang and the registered shell hook start python3.
         # Relaunch the original Python entry point and bind only its persistent user paths.
         _new_file(self.entry, b"""import os, runpy, sys
