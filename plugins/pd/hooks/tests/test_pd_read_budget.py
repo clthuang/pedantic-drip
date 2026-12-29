@@ -198,10 +198,10 @@ def test_c13_broken_python_and_unwritable_state_fail_open(make_repo, run_hook, r
     fake = tmp_path / "fakebin"
     fake.mkdir()
     py = fake / "python3"
-    py.write_text("#!/bin/sh\nexit 1\n")
+    py.write_text('#!/bin/sh\ncase "$*" in *version_info*) exit 0 ;; esac\nexit 1\n')  # new enough, but broken
     py.chmod(py.stat().st_mode | stat.S_IEXEC)
     for _ in range(3):
-        code, err = call(run_hook, repo, env={"PATH": f"{fake}:/usr/bin:/bin"})
+        code, err = call(run_hook, repo, env={"PATH": f"{fake}:{os.environ['PATH']}"})
         assert (code, err.strip()) == (0, CHECK_FAILED)
     reads_file.mkdir()
     code, err = call(run_hook, repo)

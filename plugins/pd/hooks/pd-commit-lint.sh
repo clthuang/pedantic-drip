@@ -20,7 +20,7 @@ dir=${target%%$'\t'*}
 top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
 [ -n "$top" ] || exit 0
 
-if out=$(cd "$top" && "$PD_PYTHON" "${SCRIPT_DIR}/../scripts/pd-lint" --staged 2>&1); then
+if out=$(cd "$top" && source "${SCRIPT_DIR}/../floor/find-python.sh" && "$PD_PYTHON" "${SCRIPT_DIR}/../scripts/pd-lint" --staged 2>&1); then
     exit 0
 else
     code=$?
