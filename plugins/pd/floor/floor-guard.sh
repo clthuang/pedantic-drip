@@ -57,7 +57,7 @@ code=$?
 [ "$code" -eq 0 ] || [ "$code" -eq 2 ] && exit "$code"
 # any other exit is non-blocking in Claude Code: before a call, turn it into a refusal
 if printf '%s' "$input" | grep -Eq '"hook_event_name": *"PreToolUse"'; then
-  echo "floor: no task: guard failed (exit $code) under $("$PD_PYTHON" --version 2>&1); pd needs Python 3.14 or newer" >&2
+  echo "floor: no task: guard failed (exit $code) under $("$PD_PYTHON" --version 2>&1)$PD_PYTHON_PROBLEM" >&2
   exit 2
 fi
 exit 0

@@ -9,7 +9,7 @@ import pytest
 from conftest import FLOOR_DIR
 
 FALLBACKS = "/opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3"
-OLD = "#!/bin/sh\n/bin/cat >/dev/null\nexit 1\n"  # fails the version check, and would swallow the hook's input
+OLD = '#!/bin/sh\n[ "$1" = --version ] && echo "Python 3.9.6" && exit 0\n/bin/cat >/dev/null\nexit 1\n'  # would swallow the hook's input
 NEW = f'#!/bin/sh\nexec "{sys.executable}" "$@"\n'
 BROKEN = """#!/bin/sh
 case "$*" in *version_info*) exit 0 ;; --version) echo "Python 3.14.99"; exit 0 ;; esac
@@ -78,8 +78,14 @@ def test_an_old_python3_no_longer_blocks_a_write(repo, home, hook, python_dir, f
     assert hook("PreToolUse", payload, [floor_with_fallbacks(installed) / "floor-guard.sh"])[0] == 0
 
 
-def test_a_refusal_names_the_python_that_ran(repo, home, hook, python_dir, monkeypatch):
-    payload = {"tool_name": "Write", "tool_input": {"file_path": str(repo.path / "a.txt")}, "tool_use_id": "toolu_broken"}
-    monkeypatch.setenv("PATH", f"{python_dir('broken', BROKEN)}:{os.environ['PATH']}")
-    code, message = hook("PreToolUse", payload, [FLOOR_DIR / "floor-guard.sh"])
-    assert code == 2 and "under Python 3.14.99; pd needs Python 3.14 or newer" in message
+@pytest.mark.parametrize("script, ending", [
+    (OLD, "under Python 3.9.6; pd needs Python 3.14 or newer"),
+    (BROKEN, "under Python 3.14.99"),  # new enough, so the version isn't blamed
+])
+def test_a_refusal_names_the_python_and_blames_only_an_old_one(
+        repo, home, hook, python_dir, floor_with_fallbacks, monkeypatch, script, ending):
+    failing = python_dir("failing", script)
+    payload = {"tool_name": "Write", "tool_input": {"file_path": str(repo.path / "a.txt")}, "tool_use_id": "toolu_failing"}
+    monkeypatch.setenv("PATH", f"{failing}:{os.environ['PATH']}")
+    code, message = hook("PreToolUse", payload, [floor_with_fallbacks(failing) / "floor-guard.sh"])
+    assert code == 2 and message.strip().endswith(ending)
