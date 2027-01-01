@@ -384,7 +384,7 @@ def test_c24_a_failing_worker_refuses_before_a_call(repo, home, make_record, hoo
     put_record(repo, make_record)
     stub = tmp_path / "stub"
     stub.mkdir()
-    (stub / "python3").write_text("#!/bin/sh\nexit 1\n")
+    (stub / "python3").write_text('#!/bin/sh\ncase "$*" in *version_info*) exit 0 ;; esac\nexit 1\n')
     (stub / "python3").chmod(0o755)
     monkeypatch.setenv("PATH", f"{stub}:/usr/bin:/bin")
     payload = {"tool_name": "Bash", "tool_input": {"command": "echo x"}, "tool_use_id": "toolu_stub"}

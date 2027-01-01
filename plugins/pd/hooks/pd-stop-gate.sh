@@ -175,7 +175,7 @@ if promotion:
 
 # 6. The goal's conditions: open blockers, pd-lint on the work item's files, the target phase.
 reasons = [f"open blocker {b['ref']} {b['file']}:{b['line']} — {b['claim']}" for b in pc.open_blockers(entries)]
-lint = subprocess.run([str(scripts / "pd-lint"), str(f["readme"].parent)], cwd=root, capture_output=True, text=True)
+lint = subprocess.run([sys.executable, str(scripts / "pd-lint"), str(f["readme"].parent)], cwd=root, capture_output=True, text=True)
 if lint.returncode == 1:
     reasons += ["pd-lint fails:"] + [l for l in lint.stdout.splitlines() if " ERROR " in l][:10]
 status, phase = f["fm"].get("status"), f["fm"].get("phase")
@@ -191,7 +191,8 @@ if reasons:
 finish(2, f"pd gate: {fid} reached {target} with no open blockers: clear the goal: line from ## Now, commit, then stop. YOLO stays on until pd-yolo off or the session ends.")
 PY
 
-python3 -c "$GATE_PY" "$HERE"
+source "$HERE/../floor/find-python.sh"
+"$PD_PYTHON" -c "$GATE_PY" "$HERE"
 code=$?
 [ "$code" -eq 0 ] || [ "$code" -eq 2 ] && exit "$code"
 echo "pd-stop-gate: the gate failed to run (exit $code); the stop goes through" >&2

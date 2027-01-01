@@ -58,8 +58,9 @@ check "C7: the real pd-status: the active item, not called failed" eval 'has "$o
 
 # C6: pd-status prints an active item, then exits 1: the context says so and drops what it printed.
 B="$TMP/broken-plugin"; mkdir -p "$B"; B=$(cd "$B" && pwd)
-cp -R "$HERE/.." "$B/hooks"; cp -R "$HERE/../../scripts" "$B/scripts"
-printf '#!/bin/sh\nprintf "Items\\nactive 2026-10-14-printed-then-failed\\n"\nexit 1\n' > "$B/scripts/pd-status"
+cp -R "$HERE/.." "$B/hooks"; cp -R "$HERE/../../scripts" "$B/scripts"; cp -R "$HERE/../../floor" "$B/floor"
+printf 'print("Items\\nactive 2026-10-14-printed-then-failed")\nraise SystemExit(1)\n' > "$B/scripts/pd-status"
+check "C6: the stub prints an item, then exits 1" [ "$(python3 "$B/scripts/pd-status"; echo "$?")" = $'Items\nactive 2026-10-14-printed-then-failed\n1' ]
 chmod +x "$B/scripts/pd-status"
 out=$(HOOK="$B/hooks/pd-session-start.sh" ctx "$A" compact)
 printf '{"source":"compact","cwd":"%s"}' "$A" | HOME="$H" bash "$B/hooks/pd-session-start.sh" >/dev/null 2>&1; rc=$?

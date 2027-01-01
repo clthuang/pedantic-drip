@@ -98,7 +98,8 @@ if used > budget:
     refuse(f"pd read budget: {used} reads this turn (budget {budget}). Dispatch pd:codebase-explorer with one narrow question; it returns pointers.")
 PY
 
-err=$(python3 -c "$BUDGET_PY" "$HERE" 2>&1 >/dev/null)
+source "$HERE/../floor/find-python.sh"
+err=$("$PD_PYTHON" -c "$BUDGET_PY" "$HERE" 2>&1 >/dev/null)
 code=$?
 if [ "$code" -eq 0 ] || [ "$code" -eq 2 ]; then
     [ -z "$err" ] || printf '%s\n' "$err" >&2

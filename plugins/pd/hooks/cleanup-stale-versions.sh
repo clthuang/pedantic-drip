@@ -26,7 +26,8 @@ CACHE_DIR="$HOME/.claude/plugins/cache/pedantic-drip-marketplace/pd"
 
 # Extract active pd version from installed_plugins.json via python stdlib.
 # Python is preferred over jq because pd targets stdlib only (NFR-3).
-active_version=$(python3 - <<'PYEOF' 2>/dev/null || echo ""
+source "$(dirname "${BASH_SOURCE[0]:-$0}")/../floor/find-python.sh"
+active_version=$("$PD_PYTHON" - <<'PYEOF' 2>/dev/null || echo ""
 import json
 import os
 try:

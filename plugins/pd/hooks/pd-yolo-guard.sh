@@ -194,7 +194,8 @@ except Exception:
     sys.exit(3)
 PYEOF
 
-err=$(printf '%s' "$input" | python3 -c "$CHECK" "$SCRIPT_DIR" 2>&1)
+source "${SCRIPT_DIR}/../floor/find-python.sh"
+err=$(printf '%s' "$input" | "$PD_PYTHON" -c "$CHECK" "$SCRIPT_DIR" 2>&1)
 code=$?
 case $code in
     0) exit 0 ;;

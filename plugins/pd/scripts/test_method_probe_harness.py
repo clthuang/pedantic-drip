@@ -17,6 +17,8 @@ from uuid import uuid4
 
 import pytest
 
+# The CLI starts with env python3. Put this interpreter first, as `uv run` does.
+os.environ["PATH"] = str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"]
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = Path("plugins/pd/scripts")
@@ -2937,6 +2939,17 @@ def test_c22_third_distinct_revision_caps_and_only_consumed_independent_operatio
     discrepancy(duplicate, "gate", "binding_task_failure")
     assert duplicate["method_handoff"] == accepted["method_handoff"] and len(duplicate["attempts"]) == 2
     assert cli(root, "report", store, initial["set_id"])["method_handoff"] == failures[0]
+
+
+def test_an_old_python_is_refused_before_the_launcher_exists(tmp_path, monkeypatch):
+    import method_probe_harness as api
+    package = SimpleNamespace(root=ROOT, verify=lambda: None)
+    native = api.NativeFloor(SimpleNamespace(package=package, operator=tmp_path))
+    monkeypatch.setattr(api, "sys", SimpleNamespace(version_info=(3, 13)))
+    with pytest.raises(ValueError, match="Python 3.14 or newer is required"):
+        native.open()
+    assert not native.entry.exists() and not (native.runtime / "bin").exists()
+
 
 
 if __name__ == "__main__":

@@ -13,13 +13,14 @@ source "${SCRIPT_DIR}/lib/common.sh"
 install_err_trap
 
 # The directory a `git commit` in the command runs in, or nothing when the command doesn't commit (lib/commit_target.py).
-target=$(printf '%s' "$input" | python3 "${SCRIPT_DIR}/lib/commit_target.py" 2>/dev/null) || exit 0
+source "${SCRIPT_DIR}/../floor/find-python.sh"
+target=$(printf '%s' "$input" | "$PD_PYTHON" "${SCRIPT_DIR}/lib/commit_target.py" 2>/dev/null) || exit 0
 dir=${target%%$'\t'*}
 [ -n "$dir" ] || exit 0
 top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
 [ -n "$top" ] || exit 0
 
-if out=$(cd "$top" && "${SCRIPT_DIR}/../scripts/pd-lint" --staged 2>&1); then
+if out=$(cd "$top" && source "${SCRIPT_DIR}/../floor/find-python.sh" && "$PD_PYTHON" "${SCRIPT_DIR}/../scripts/pd-lint" --staged 2>&1); then
     exit 0
 else
     code=$?

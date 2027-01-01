@@ -72,11 +72,11 @@ def bash_call(command, cwd, sid="s1", **extra):
 
 
 def put_first_on_path(tmp_path, body):
-    """A python3 script first on PATH: returns the env entry for run_hook."""
+    """A python3 script first on PATH that passes the version check: returns the env entry for run_hook."""
     d = tmp_path / "fakebin"
     d.mkdir()
     script = d / "python3"
-    script.write_text("#!/bin/sh\n" + body + "\n")
+    script.write_text('#!/bin/sh\ncase "$*" in *version_info*) exit 0 ;; esac\n' + body + "\n")
     script.chmod(0o755)
     return {"PATH": f"{d}:{os.environ['PATH']}"}
 
